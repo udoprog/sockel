@@ -335,5 +335,5 @@ bash scripts/check-packaged.sh
 [`phrasebookcatalog01`]: https://docs.rs/sockel/latest/sockel/phrasebookcatalog01/index.html
 [`Styles`]: https://docs.rs/sockel/latest/sockel/struct.Styles.html
 [Yew]: https://yew.rs
-[phrasebook-catalog]: https://docs.rs/phrasebook-catalog
+[phrasebook-catalog]: https://docs.rs/phrasebook-catalog/latest/phrasebook_catalog/index.html
 [trug]: https://crates.io/crates/trug

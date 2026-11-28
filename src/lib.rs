@@ -331,7 +331,7 @@
 //! ```
 //!
 //! [Yew]: https://yew.rs
-//! [phrasebook-catalog]: https://docs.rs/phrasebook-catalog
+//! [phrasebook-catalog]: ::phrasebookcatalog01
 //! [trug]: https://crates.io/crates/trug
 
 // The build.rs examples are whole files, `fn main` included.
