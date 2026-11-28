@@ -97,9 +97,7 @@
 //!
 //! The build writes `style.css` and `classes.rs` to `OUT_DIR`. The app mounts the
 //! stylesheet once at its root with
-//! [`Styles`](https://docs.rs/sockel/latest/sockel/struct.Styles.html), and wraps
-//! itself in an
-//! [`OverlayHost`](https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html)
+//! [`Styles`], and wraps itself in an [`OverlayHost`]
 //! so menus and dialogs have somewhere to float:
 //!
 //! <!-- check: src/main.rs -->

@@ -132,9 +132,9 @@ sets one of sockel's Sass variables, such as `.with("radius-lg", "12px")`.
 Every variable, its default and what it sets is on the
 [configuration reference](https://udoprog.github.io/sockel/#reference).
 
-[`Usage`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Usage.html
-[`Config::prune`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.prune
-[`Config::css_budget`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.css_budget
-[`Config::features`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.features
-[`Config::style`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.style
-[`Config::with`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.with
+[`Usage`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html
+[`Config::prune`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.prune
+[`Config::css_budget`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.css_budget
+[`Config::features`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.features
+[`Config::style`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.style
+[`Config::with`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.with

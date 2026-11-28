@@ -101,9 +101,7 @@ fn main() {
 
 The build writes `style.css` and `classes.rs` to `OUT_DIR`. The app mounts the
 stylesheet once at its root with
-[`Styles`](https://docs.rs/sockel/latest/sockel/struct.Styles.html), and wraps
-itself in an
-[`OverlayHost`](https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html)
+[`Styles`], and wraps itself in an [`OverlayHost`]
 so menus and dialogs have somewhere to float:
 
 <!-- check: src/main.rs -->
@@ -333,7 +331,9 @@ bash scripts/check-features.sh
 bash scripts/check-packaged.sh
 ```
 
-[`phrasebookcatalog01`]: https://docs.rs/sockel/0.4.2/sockel/phrasebookcatalog01/index.html
+[`OverlayHost`]: https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html
+[`phrasebookcatalog01`]: https://docs.rs/sockel/latest/sockel/phrasebookcatalog01/index.html
+[`Styles`]: https://docs.rs/sockel/latest/sockel/struct.Styles.html
 [Yew]: https://yew.rs
 [phrasebook-catalog]: https://docs.rs/phrasebook-catalog
 [trug]: https://crates.io/crates/trug
