@@ -57,6 +57,9 @@ pub struct PillProps {
     /// No leading dot.
     #[prop_or_default]
     pub plain: bool,
+    /// An icon leading the label in place of the dot, its own flex item.
+    #[prop_or_default]
+    pub icon: Option<Html>,
     /// Makes the pill a `<button>`, called when clicked.
     #[prop_or_default]
     pub on_click: Option<Callback<MouseEvent>>,
@@ -75,10 +78,21 @@ pub struct PillProps {
 #[function_component]
 pub fn Pill(props: &PillProps) -> Html {
     let class = classes!(
-        pill(props.tone, props.plain, props.on_click.is_some()),
+        pill(
+            props.tone,
+            props.plain || props.icon.is_some(),
+            props.on_click.is_some()
+        ),
         props.class.clone()
     );
-    let label = html! { <span class={class::PILL_LABEL}>{ props.children.clone() }</span> };
+    let label = html! {
+        <>
+            if let Some(icon) = &props.icon {
+                <span class={class::PILL_ICON} aria-hidden="true">{ icon.clone() }</span>
+            }
+            <span class={class::PILL_LABEL}>{ props.children.clone() }</span>
+        </>
+    };
 
     match &props.on_click {
         Some(on_click) => with_testid(
@@ -299,6 +313,32 @@ mod tests {
             names(pill(Tone::Neutral, true, true)),
             [class::PILL, class::PLAIN, class::PILL_BUTTON]
         );
+    }
+
+    #[test]
+    fn a_pill_icon_takes_the_dots_place() {
+        let html = render::<Pill>(PillProps {
+            icon: Some(html! { <svg /> }),
+            children: html! { "Ready" },
+            ..Default::default()
+        });
+        assert!(html.contains(class::PLAIN), "{html}");
+        let icon = format!(
+            "<span aria-hidden=\"true\" class=\"{}\"><svg",
+            class::PILL_ICON
+        );
+        let at = html
+            .find(&icon)
+            .unwrap_or_else(|| panic!("no icon span in {html}"));
+        let label = html.find(class::PILL_LABEL).expect("a label span");
+        assert!(at < label, "{html}");
+
+        let html = render::<Pill>(PillProps {
+            children: html! { "Ready" },
+            ..Default::default()
+        });
+        assert!(!html.contains(class::PLAIN), "{html}");
+        assert!(!html.contains(class::PILL_ICON), "{html}");
     }
 
     #[test]

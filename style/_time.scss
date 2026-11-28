@@ -7,6 +7,7 @@
 // - `.sockel-short`: a bare span ("5m", "now"), `--time-short-width`
 //   (`4ch`).
 // - `.sockel-wide`: a date and time, `--time-wide-width` (`16ch`).
+// - `.sockel-inline`: no box, its text in the running text around it.
 // - `.sockel-end`: the text keeps to the box's end (a column of times).
 
 @use "tokens" as base;
@@ -24,6 +25,11 @@
 
     &.sockel-wide {
         min-inline-size: var(--time-wide-width, 16ch);
+    }
+
+    &.sockel-inline {
+        display: inline;
+        min-inline-size: 0;
     }
 
     &.sockel-end {

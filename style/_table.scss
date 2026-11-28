@@ -9,8 +9,9 @@
 //   (its room kept, so no row moves).
 // - `.sockel-table-bulk`: the bulk actions' room, one height whether or not
 //   it holds anything; `.sockel-idle` hides it and keeps the room.
-// - `.sockel-table-wrap`: the scroll area (its scrollbar's room kept).
-//   `.sockel-sticky` caps it at `--table-max-height`, the head held to its top.
+// - `.sockel-table-wrap`: the scroll area. `.sockel-sticky` caps it at
+//   `--table-max-height`, the head held to its top on the surface, and keeps
+//   its scrollbar's room; otherwise the head is over the page like the rows.
 // - `.sockel-table`: the table. `.sockel-fixed` sizes columns by the first
 //   row alone, so cells are cut rather than widening a column.
 // - `.sockel-table-row`: a row, tinted on hover. `.sockel-table-head-cell`
@@ -52,8 +53,9 @@
         background: var(--surface);
         box-shadow: var(--shadow-1);
 
-        .sockel-table-head-cell,
-        .sockel-sort-header {
+        // Over the sticky head's surface, so a framed sticky table keeps it.
+        .sockel-table-wrap .sockel-table-head-cell,
+        .sockel-table-wrap .sockel-sort-header {
             background: color-mix(in srgb, var(--text) 3%, var(--surface));
         }
 
@@ -84,12 +86,21 @@
 }
 
 .sockel-table-wrap {
-    @include base.scroll-area;
-
     min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
 
+    // Only a sticky wrap scrolls down, so only it keeps its scrollbar's
+    // room; the head paints the surface it hides the rows under.
     &.sockel-sticky {
         max-height: var(--table-max-height);
+        scrollbar-gutter: stable;
+
+        .sockel-table-head-cell,
+        .sockel-sort-header {
+            background: var(--surface);
+        }
     }
 }
 
@@ -212,6 +223,9 @@
 .sockel-table-head-cell {
     @include base.table-head-cell;
 
+    // Over the page like the rows, unless sticky or framed.
+    background: transparent;
+
     &.sockel-numeric {
         text-align: end;
     }
@@ -257,6 +271,7 @@
         @include base.table-head-cell;
 
         padding: 0;
+        background: transparent;
 
         &.sockel-numeric {
             text-align: end;

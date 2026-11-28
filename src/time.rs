@@ -319,6 +319,10 @@ pub struct TimeProps {
     /// The text keeps to the box's end (a column of times, right-aligned).
     #[prop_or_default]
     pub end: bool,
+    /// No fixed box: the text flows in the running text around it, so a
+    /// short span leaves no gap mid-phrase (prose, not a column).
+    #[prop_or_default]
+    pub inline: bool,
     /// The native tooltip; the moment's local date and time when `None`
     /// (for every style but [`TimeStyle::At`]).
     #[prop_or_default]
@@ -354,7 +358,7 @@ pub fn Time(props: &TimeProps) -> Html {
 
     with_testid(
         html! {
-            <time class={classes!(time(props.style, props.end), props.class.clone())}
+            <time class={classes!(time(props.style, props.end), props.inline.then_some(class::INLINE), props.class.clone())}
                 datetime={(!iso.is_empty()).then_some(iso)} {title}>
                 { text }
             </time>
@@ -454,5 +458,28 @@ mod tests {
             "{html}"
         );
         assert!(plain(html).contains(">1m ago<"));
+    }
+
+    #[test]
+    fn an_inline_time_drops_its_box() {
+        #[function_component]
+        fn Shown() -> Html {
+            html! {
+                <>
+                    <Time at={0} now={Some(90)} style={TimeStyle::Since} inline=true />
+                    <Time at={0} now={Some(90)} style={TimeStyle::Since} />
+                </>
+            }
+        }
+        let html = futures::executor::block_on(yew::LocalServerRenderer::<Shown>::new().render());
+        let inline = format!(
+            "class=\"{} {} {}\"",
+            class::TIME,
+            class::SHORT,
+            class::INLINE
+        );
+        let boxed = format!("class=\"{} {}\"", class::TIME, class::SHORT);
+        assert_eq!(html.matches(&inline).count(), 1, "{html}");
+        assert_eq!(html.matches(&boxed).count(), 1, "{html}");
     }
 }

@@ -291,8 +291,9 @@ fn feature_sizes() {
 /// budget was set, and about 5% over; raised by CodeEditor's 3 KB and
 /// CodeSnippet's 1 KB, which builds without the `code-editor` and
 /// `code-snippet` features leave out, and by the phone rules of a compact or
-/// one-row head without crumbs (0.6 KB).
-const BUDGET: usize = 126_500;
+/// one-row head without crumbs (0.6 KB), and by a table head painted only
+/// when sticky or framed, a pill's icon and an inline time (0.1 KB).
+const BUDGET: usize = 127_000;
 
 /// The stylesheet `@use "sockel/index"` gives, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

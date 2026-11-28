@@ -53,6 +53,7 @@ pub fn TimePage() -> Html {
     let style = use_state(TimeStyle::default);
     let moment = use_state(|| -50i64);
     let end = use_state(|| false);
+    let inline = use_state(|| false);
     let frozen = use_state(|| false);
 
     let controls = html! {
@@ -60,6 +61,7 @@ pub fn TimePage() -> Html {
             <Select<TimeStyle> label="style" options={STYLES} value={*style} on_change={bind(&style)} />
             <Select<i64> label="Moment" options={MOMENTS} value={*moment} on_change={bind(&moment)} />
             <Toggle label="end" value={*end} on_change={bind(&end)} />
+            <Toggle label="inline (in running text)" value={*inline} on_change={bind(&inline)} />
             <Toggle label="Frozen now" value={*frozen} on_change={bind(&frozen)} />
         </>
     };
@@ -72,7 +74,8 @@ pub fn TimePage() -> Html {
             .expr("at", "at")
             .variant("style", *style)
             .expr_if(*frozen, "now", "Some(now)")
-            .flag("end", *end),
+            .flag("end", *end)
+            .flag("inline", *inline),
     );
 
     html! {
@@ -80,7 +83,7 @@ pub fn TimePage() -> Html {
             <Stack>
                 <span class={class::CONTROL_LABEL}>
                     { "Updated " }
-                    <Time {at} style={*style} {now} end={*end} />
+                    <Time {at} style={*style} {now} end={*end} inline={*inline} />
                     { " · the words after it do not move" }
                 </span>
                 <ul class={class::SAMPLE}>

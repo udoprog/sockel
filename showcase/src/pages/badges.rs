@@ -3,8 +3,8 @@ use yew::prelude::*;
 use crate::class;
 
 use sockel::{
-    Badge, Cluster, Count, Dot, Pill, StatusLabel, Tone, badge, count, count_text, dot, pill,
-    status_label,
+    Badge, Cluster, Count, Dot, Glyph, Icon, Pill, StatusLabel, Tone, badge, count, count_text,
+    dot, pill, status_label,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -25,6 +25,7 @@ pub fn PillPage() -> Html {
     let tone = use_state(|| Tone::Success);
     let text = use_state(|| Text::Short);
     let plain = use_state(|| false);
+    let icon = use_state(|| false);
     let button = use_state(|| false);
     let disabled = use_state(|| false);
     let clicks = use_state(|| 0u32);
@@ -34,6 +35,7 @@ pub fn PillPage() -> Html {
             <Select<Tone> label="Tone" options={TONES} value={*tone} on_change={bind(&tone)} />
             <Select<Text> label="Label" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Toggle label="plain" value={*plain} on_change={bind(&plain)} />
+            <Toggle label="icon (in place of the dot)" value={*icon} on_change={bind(&icon)} />
             <Toggle label="on_click (a button)" value={*button} on_change={bind(&button)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
         </>
@@ -49,6 +51,7 @@ pub fn PillPage() -> Html {
         El::new("Pill")
             .variant("tone", *tone)
             .flag("plain", *plain)
+            .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Check} /> }")
             .expr_if(*button, "on_click", "on_click")
             .flag("disabled", *button && *disabled)
             .line_if(!label.is_empty(), text_node(&label)),
@@ -60,7 +63,8 @@ pub fn PillPage() -> Html {
                 { format!("pill(tone, plain, button) → \"{}\"", pill(*tone, *plain, *button).to_string()) }
             </code>
             <Cluster>
-                <Pill tone={*tone} plain={*plain} {on_click} disabled={*disabled}>
+                <Pill tone={*tone} plain={*plain} {on_click} disabled={*disabled}
+                    icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}>
                     { text.of("Synced") }
                 </Pill>
             </Cluster>

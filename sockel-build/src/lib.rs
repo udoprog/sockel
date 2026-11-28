@@ -1785,6 +1785,47 @@ mod tests {
     }
 
     #[test]
+    fn only_a_sticky_table_keeps_its_scrollbar_room_and_paints_its_head() {
+        let css = sockel().build().unwrap().css;
+        let wrap = declarations(&css, ".sockel-table-wrap");
+        assert!(wrap.contains(&"overflow: auto".to_owned()), "{wrap:?}");
+        assert!(
+            !wrap.iter().any(|d| d.starts_with("scrollbar-gutter")),
+            "{wrap:?}"
+        );
+        let sticky = declarations(&css, ".sockel-table-wrap.sockel-sticky");
+        assert!(
+            sticky.contains(&"scrollbar-gutter: stable".to_owned()),
+            "{sticky:?}"
+        );
+
+        // The last background of a rule is the one that holds.
+        let background = |selector: &str| {
+            declarations(&css, selector)
+                .into_iter()
+                .rfind(|d| d.starts_with("background:"))
+        };
+        let transparent = Some("background: transparent".to_owned());
+        assert_eq!(background(".sockel-table-head-cell"), transparent);
+        assert_eq!(background(".sockel-sort-header"), transparent);
+        assert_eq!(
+            background(".sockel-table-wrap.sockel-sticky .sockel-sort-header"),
+            Some("background: var(--surface)".to_owned())
+        );
+        // Framed outranks sticky (one more class), so its band holds on both.
+        assert_eq!(
+            background(".sockel-table-frame.sockel-framed .sockel-table-wrap .sockel-sort-header"),
+            Some("background: color-mix(in srgb, var(--text) 3%, var(--surface))".to_owned())
+        );
+        for head in [".sockel-table-head-cell", ".sockel-sort-header"] {
+            assert!(css.contains(&format!(".sockel-table-wrap.sockel-sticky {head}")));
+            assert!(css.contains(&format!(
+                ".sockel-table-frame.sockel-framed .sockel-table-wrap {head}"
+            )));
+        }
+    }
+
+    #[test]
     fn a_menu_keeps_its_scrollbar_room_unless_set() {
         let plain = sockel().build().unwrap();
         let menu = declarations(&plain.css, ".sockel-menu");
