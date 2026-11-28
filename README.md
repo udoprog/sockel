@@ -295,7 +295,7 @@ let book = Phrasebook::builder()
 Components read the `Phrases` provided with `ContextProvider<Phrases>`. Label
 props (`close_label` and the like) override a single use. A library built on
 sockel ships its own catalog the same way; see
-[`phrasebookcatalog01`](https://docs.rs/sockel/latest/sockel/phrasebookcatalog01/index.html).
+[`phrasebookcatalog01`].
 
 <br>
 
@@ -336,3 +336,5 @@ bash scripts/check-packaged.sh
 [Yew]: https://yew.rs
 [phrasebook-catalog]: https://docs.rs/phrasebook-catalog
 [trug]: https://crates.io/crates/trug
+
+[`phrasebookcatalog01`]: https://docs.rs/sockel/0.4.2/sockel/phrasebookcatalog01/index.html

@@ -101,9 +101,9 @@
 //! The stylesheet only holds the CSS of the sockel features the app enables. On
 //! top of that:
 //!
-//! - [`Config::prune`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.prune)
+//! - [`Config::prune`]
 //!   drops sockel's rules for components the app's sources never reach.
-//! - [`Config::css_budget`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.css_budget)
+//! - [`Config::css_budget`]
 //!   fails the build when the stylesheet grows past a size.
 //!
 //! <br>
@@ -115,15 +115,15 @@
 //! metadata). That is how the stylesheet always matches the sockel the app links.
 //! A package that only reaches sockel through another crate names them itself,
 //! with
-//! [`Config::features`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.features)
+//! [`Config::features`]
 //! and
-//! [`Config::style`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.style).
+//! [`Config::style`].
 //!
 //! <br>
 //!
 //! ## Configuring sockel
 //!
-//! [`Config::with`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.with)
+//! [`Config::with`]
 //! sets one of sockel's Sass variables, such as `.with("radius-lg", "12px")`.
 //! Every variable, its default and what it sets is on the
 //! [configuration reference](https://udoprog.github.io/sockel/#reference).
