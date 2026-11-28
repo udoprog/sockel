@@ -66,7 +66,7 @@ const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
 ## Finding dead classes
 
 A class the Sass defines and no Rust writes is dead weight.
-[`Usage`](https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html)
+[`Usage`]
 finds them in a test. So that the test checks the stylesheet the app builds,
 describe the build once, in a `style.rs` beside `build.rs`:
 
@@ -132,6 +132,7 @@ sets one of sockel's Sass variables, such as `.with("radius-lg", "12px")`.
 Every variable, its default and what it sets is on the
 [configuration reference](https://udoprog.github.io/sockel/#reference).
 
+[`Usage`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Usage.html
 [`Config::prune`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.prune
 [`Config::css_budget`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.css_budget
 [`Config::features`]: https://docs.rs/sockel-build/0.4.2/sockel_build/struct.Config.html#method.features

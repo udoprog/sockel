@@ -333,8 +333,7 @@ bash scripts/check-features.sh
 bash scripts/check-packaged.sh
 ```
 
+[`phrasebookcatalog01`]: https://docs.rs/sockel/0.4.2/sockel/phrasebookcatalog01/index.html
 [Yew]: https://yew.rs
 [phrasebook-catalog]: https://docs.rs/phrasebook-catalog
 [trug]: https://crates.io/crates/trug
-
-[`phrasebookcatalog01`]: https://docs.rs/sockel/0.4.2/sockel/phrasebookcatalog01/index.html

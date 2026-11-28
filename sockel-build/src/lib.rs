@@ -62,7 +62,7 @@
 //! ## Finding dead classes
 //!
 //! A class the Sass defines and no Rust writes is dead weight.
-//! [`Usage`](https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html)
+//! [`Usage`]
 //! finds them in a test. So that the test checks the stylesheet the app builds,
 //! describe the build once, in a `style.rs` beside `build.rs`:
 //!
