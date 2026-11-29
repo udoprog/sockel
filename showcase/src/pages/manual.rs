@@ -1,7 +1,7 @@
 //! The Manual page: a small trug-manual manual, its pages routed by the
 //! address (`#Manual/<route>`), so its links work here.
 
-use std::rc::Rc;
+use std::sync::OnceLock;
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -59,8 +59,12 @@ const STATES: &[(&str, LoadState)] = &[
     ("Error", LoadState::Error),
 ];
 
-fn sample() -> Option<Rc<trug_manual::Manual>> {
-    trug_manual::Manual::from_json(JSON).ok().map(Rc::new)
+/// The manual as `trug_manual::include!()` gives it: decoded once, `&'static`.
+fn sample() -> Option<&'static trug_manual::Manual> {
+    static MANUAL: OnceLock<Option<trug_manual::Manual>> = OnceLock::new();
+    MANUAL
+        .get_or_init(|| trug_manual::Manual::from_json(JSON).ok())
+        .as_ref()
 }
 
 /// The manual's route in the address, `""` when it names none.
@@ -77,7 +81,6 @@ fn hash_route() -> String {
 #[function_component]
 pub fn ManualPage() -> Html {
     let state = use_state(|| LoadState::Ready);
-    let loaded = use_memo((), |()| sample());
     let phrases = use_phrases_with(&L10N);
     let route = use_state(hash_route);
     {
@@ -121,12 +124,12 @@ pub fn ManualPage() -> Html {
     };
 
     let ready = *state == LoadState::Ready;
-    let shown = ready.then(|| (*loaded).clone()).flatten();
-    let title = manual_title(&phrases, shown.as_deref(), &route, "sockel");
+    let shown = ready.then(sample).flatten();
+    let title = manual_title(&phrases, shown, &route, "sockel");
     let code = snippet(
         &[],
         El::new("Manual")
-            .expr("manual", "Some(manual.clone())")
+            .expr("manual", "trug_manual::include!()")
             .text("route", &route)
             .expr_if(!ready, "state", format!("Some(LoadState::{:?})", *state)),
     );

@@ -5,6 +5,7 @@ use std::rc::Rc;
 use phrasebook02::yew023::use_phrases_with;
 use phrasebook02::{Args, Phrases};
 use trug_manual::Item;
+use yew::html::{ImplicitClone, IntoPropValue};
 use yew::prelude::*;
 
 use crate::phrasebookcatalog01::{L10N, label};
@@ -15,9 +16,10 @@ use crate::{Gap, LoadState, Loadable, NavItem, NavList, PageHead, SectionHead, S
 pub struct ManualProps {
     #[prop_or_default]
     pub class: Classes,
-    /// The manual, once the app has it.
+    /// The manual, once the app has it: what `trug_manual::include!()`
+    /// returns, an `Rc` of one or an `Option` of either.
     #[prop_or_default]
-    pub manual: Option<Rc<trug_manual::Manual>>,
+    pub manual: ManualRef,
     /// The current page's route, without the manual's prefix: `""` is the
     /// contents.
     pub route: AttrValue,
@@ -40,6 +42,90 @@ pub struct ManualProps {
     #[prop_or_default]
     pub testid: Option<AttrValue>,
 }
+
+/// The [`Manual`] component's manual, or none while it loads: a
+/// `&'static trug_manual::Manual` (what `trug_manual::include!()` returns) or
+/// an `Rc` of one. Equal when they are the same manual or equal ones.
+#[derive(Clone, Debug, Default)]
+pub struct ManualRef(Option<Shared>);
+
+#[derive(Clone, Debug)]
+enum Shared {
+    Static(&'static trug_manual::Manual),
+    Rc(Rc<trug_manual::Manual>),
+}
+
+impl ManualRef {
+    /// No manual: the component shows it loading.
+    pub const NONE: Self = Self(None);
+
+    /// The manual, if there is one.
+    pub fn get(&self) -> Option<&trug_manual::Manual> {
+        match &self.0 {
+            Some(Shared::Static(manual)) => Some(manual),
+            Some(Shared::Rc(manual)) => Some(manual),
+            None => None,
+        }
+    }
+}
+
+impl PartialEq for ManualRef {
+    fn eq(&self, other: &Self) -> bool {
+        match (self.get(), other.get()) {
+            (Some(a), Some(b)) => std::ptr::eq(a, b) || a == b,
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+impl ImplicitClone for ManualRef {}
+
+impl From<&'static trug_manual::Manual> for ManualRef {
+    fn from(manual: &'static trug_manual::Manual) -> Self {
+        Self(Some(Shared::Static(manual)))
+    }
+}
+
+impl From<Rc<trug_manual::Manual>> for ManualRef {
+    fn from(manual: Rc<trug_manual::Manual>) -> Self {
+        Self(Some(Shared::Rc(manual)))
+    }
+}
+
+impl From<trug_manual::Manual> for ManualRef {
+    fn from(manual: trug_manual::Manual) -> Self {
+        Self::from(Rc::new(manual))
+    }
+}
+
+impl<T> From<Option<T>> for ManualRef
+where
+    ManualRef: From<T>,
+{
+    fn from(manual: Option<T>) -> Self {
+        manual.map_or(Self::NONE, Self::from)
+    }
+}
+
+macro_rules! into_prop {
+    ($($ty:ty),*) => {$(
+        impl IntoPropValue<ManualRef> for $ty {
+            fn into_prop_value(self) -> ManualRef {
+                ManualRef::from(self)
+            }
+        }
+    )*};
+}
+
+into_prop!(
+    &'static trug_manual::Manual,
+    Rc<trug_manual::Manual>,
+    trug_manual::Manual,
+    Option<&'static trug_manual::Manual>,
+    Option<Rc<trug_manual::Manual>>,
+    Option<trug_manual::Manual>
+);
 
 /// A manual's classes.
 pub fn manual() -> Classes {
@@ -77,10 +163,13 @@ pub fn manual_title(
 /// page, with a link to its source, or a not-found page linking to the
 /// contents. While the manual loads the page is a placeholder and the
 /// navigation empty. Routing and scrolling to a heading are the app's.
+///
+/// It renders an `<aside>` and an `<article>`, no landmark of its own: put it
+/// in the site's `<main>`, such as an [`AppShell`](crate::AppShell)'s.
 #[function_component]
 pub fn Manual(props: &ManualProps) -> Html {
     let phrases = use_phrases_with(&L10N);
-    let manual = props.manual.as_deref();
+    let manual = props.manual.get();
     let state = props.state.unwrap_or(match manual {
         Some(..) => LoadState::Ready,
         None => LoadState::Loading,
@@ -100,13 +189,13 @@ pub fn Manual(props: &ManualProps) -> Html {
             <div class={classes!(self::manual(), props.class.clone())}>
                 <div class={class::MANUAL_COLUMNS}>
                     <aside class={class::MANUAL_NAV}>{ nav }</aside>
-                    <main class={class::MANUAL_PAGE}>
+                    <article class={class::MANUAL_PAGE}>
                         <Loadable {state} rows={12} error_cause={props.error_cause.clone()}
                             onretry={props.onretry.clone()}
                             error={AttrValue::from(phrases.text("sockel-manual-error"))}>
                             <Stack gap={Gap::Loose}>{ article }</Stack>
                         </Loadable>
-                    </main>
+                    </article>
                 </div>
             </div>
         },
@@ -252,6 +341,22 @@ mod tests {
             manual: Some(sample()),
             route: route
         }))
+    }
+
+    #[test]
+    fn a_static_manual_renders_as_an_rc_one_does() {
+        static MANUAL: std::sync::OnceLock<trug_manual::Manual> = std::sync::OnceLock::new();
+        let manual: &'static trug_manual::Manual =
+            MANUAL.get_or_init(|| trug_manual::Manual::from_json(JSON).unwrap());
+        let html = render(yew::props!(ManualProps {
+            manual: manual,
+            route: "guide"
+        }));
+        assert_eq!(html, at("guide"));
+        assert!(!html.contains("<main"), "{html}");
+        assert_eq!(ManualRef::from(manual), ManualRef::from(sample()));
+        assert_ne!(ManualRef::from(manual), ManualRef::NONE);
+        assert_eq!(ManualRef::from(None::<Rc<_>>), ManualRef::NONE);
     }
 
     #[test]

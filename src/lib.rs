@@ -620,7 +620,7 @@ pub use log_view::{
     LOG_END_SLOP, LogGroup, LogGroupProps, LogView, LogViewProps, at_end, log_group, log_view,
 };
 #[cfg(feature = "manual")]
-pub use manual::{Manual, ManualProps, manual, manual_title};
+pub use manual::{Manual, ManualProps, ManualRef, manual, manual_title};
 #[cfg(feature = "menu")]
 pub use menu::{
     ContextMenu, ContextMenuProps, Menu, MenuCheck, MenuCheckProps, MenuHeading, MenuItem,
