@@ -42,14 +42,14 @@ In `Cargo.toml`, pick the features the app renders (or leave out
 <!-- check: Cargo.toml -->
 ```toml
 [dependencies]
-sockel = { version = "0.7", default-features = false, features = ["button", "layout", "overlay"] }
+sockel = { version = "0.8", default-features = false, features = ["button", "layout", "overlay"] }
 yew = { version = "0.23", features = ["csr"] }
 
 [build-dependencies]
-sockel-build = "0.7"
+sockel-build = "0.8"
 
 [dev-dependencies]
-sockel-build = "0.7"
+sockel-build = "0.8"
 ```
 
 The app's Sass lives in `style/`, with an `_index.scss` that loads sockel's

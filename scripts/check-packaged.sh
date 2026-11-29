@@ -20,11 +20,11 @@ rm -rf "$scratch/crates" "$scratch/app" "$scratch/variants"
 mkdir -p "$scratch/crates/sockel" "$scratch/crates/sockel-build" "$scratch/app"
 
 cargo package --offline --no-verify --allow-dirty --exclude-lockfile --quiet -p sockel-build -p sockel
-for name in sockel sockel-build; do
-    version=$(cargo pkgid --offline -p "$name" | sed 's/.*[@#]//')
-    # Fresh mtimes, so a changed package rebuilds in the kept target.
-    tar -xzmf "target/package/$name-$version.crate" -C "$scratch/crates/$name"
-done
+sockel_version=$(cargo pkgid --offline -p sockel | sed 's/.*[@#]//')
+sockel_build_version=$(cargo pkgid --offline -p sockel-build | sed 's/.*[@#]//')
+# Fresh mtimes, so a changed package rebuilds in the kept target.
+tar -xzmf "target/package/sockel-$sockel_version.crate" -C "$scratch/crates/sockel"
+tar -xzmf "target/package/sockel-build-$sockel_build_version.crate" -C "$scratch/crates/sockel-build"
 
 awk -v app="$scratch/app" -v variants="$scratch/variants" '
     /^<!-- check: [^ ]+ -->$/ { file = app "/" $3; next }
@@ -46,6 +46,12 @@ for file in Cargo.toml style.rs build.rs src/main.rs style/_index.scss tests/sty
     [[ -s $file ]] || { echo "README has no check block for $file" >&2; exit 1; }
 done
 sed -i "1i [package]\nname = \"packaged-app\"\nedition = \"2024\"\npublish = false\n" Cargo.toml
+sed -i \
+    -e "s/^\(sockel = \)\"[^\"]*\"/\1\"$sockel_version\"/" \
+    -e "s/^\(sockel = {[^}]*version = \)\"[^\"]*\"/\1\"$sockel_version\"/" \
+    -e "s/^\(sockel-build = \)\"[^\"]*\"/\1\"$sockel_build_version\"/" \
+    -e "s/^\(sockel-build = {[^}]*version = \)\"[^\"]*\"/\1\"$sockel_build_version\"/" \
+    Cargo.toml
 cat >> Cargo.toml <<EOF
 
 [patch.crates-io]
