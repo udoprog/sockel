@@ -144,6 +144,12 @@ pub fn inline_edit(empty: bool, multiline: bool) -> Classes {
 #[derive(Properties, Default, PartialEq)]
 pub struct InlineEditProps {
     pub value: AttrValue,
+    /// Drawn in place of `value` while not editing (the value rendered as
+    /// markdown, say); editing still edits the raw `value`. Inline content
+    /// only: the face is a button. Not drawn with no value, where the
+    /// placeholder is.
+    #[prop_or_default]
+    pub display: Option<Html>,
     /// Told the new text when an edit commits with a change; not told of an
     /// edit that changed nothing or was cancelled.
     pub on_commit: Callback<String>,
@@ -360,7 +366,13 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
                 class={classes!(inline_edit(empty, multiline), props.busy.then_some(class::BUSY), class)}
                 aria-label={name} {title} disabled={props.disabled}
                 aria-busy={props.busy.then_some("true")} onclick={start}>
-                <span class={class::INLINE_EDIT_TEXT}>{ shown }</span>
+                <span class={class::INLINE_EDIT_TEXT}>
+                    if let (false, Some(display)) = (empty, props.display.clone()) {
+                        { display }
+                    } else {
+                        { shown }
+                    }
+                </span>
             </button>
         },
         props.testid.clone(),
@@ -429,6 +441,27 @@ mod tests {
         );
         assert!(html.contains(class::PROPERTY_HINT), "{html}");
         assert!(html.contains("aria-label=\"Title: None\""), "{html}");
+        assert!(html.contains(">None<"), "{html}");
+    }
+
+    #[test]
+    fn a_display_stands_in_for_the_value_but_not_the_placeholder() {
+        #[function_component]
+        fn Shown() -> Html {
+            html! {
+                <>
+                    <InlineEdit value="Fix `x`" label="Title" on_commit={Callback::noop()}
+                        display={html! { <>{ "Fix " }<code>{ "x" }</code></> }} />
+                    <InlineEdit value="" label="Owner" on_commit={Callback::noop()}
+                        display={html! { <em>{ "unseen" }</em> }} />
+                </>
+            }
+        }
+        let html = futures::executor::block_on(yew::LocalServerRenderer::<Shown>::new().render());
+        assert!(html.contains("<code>x</code>"), "{html}");
+        assert!(!html.contains("Fix `x`<"), "{html}");
+        assert!(html.contains("aria-label=\"Title: Fix `x`\""), "{html}");
+        assert!(!html.contains("unseen"), "{html}");
         assert!(html.contains(">None<"), "{html}");
     }
 }

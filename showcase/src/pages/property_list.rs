@@ -17,8 +17,9 @@ pub fn PropertyListPage() -> Html {
     let boxed = use_state(|| false);
     let disabled = use_state(|| false);
     let busy = use_state(|| false);
+    let display = use_state(|| true);
     let text = use_state(|| Text::Short);
-    let title = use_state(|| AttrValue::from("Redesign 2.8: property list"));
+    let title = use_state(|| AttrValue::from("Redesign 2.8: `PropertyList`"));
     let owner = use_state(|| AttrValue::from(""));
     let description = use_state(|| {
         AttrValue::from("Label and value rows.\nA row edits in place, or opens a picker.")
@@ -33,6 +34,7 @@ pub fn PropertyListPage() -> Html {
             <Toggle label="boxed" value={*boxed} on_change={bind(&boxed)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
             <Toggle label="busy" value={*busy} on_change={bind(&busy)} />
+            <Toggle label="display" value={*display} on_change={bind(&display)} />
             <Control<Text> label="Labels" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
         </>
     };
@@ -61,6 +63,7 @@ pub fn PropertyListPage() -> Html {
                 El::new("PropertyRow").text("label", "Title").child(
                     El::new("InlineEdit")
                         .expr("value", "title")
+                        .expr_if(*display, "display", "markdown(&title)")
                         .text("label", "Title")
                         .expr("on_commit", "rename")
                         .flag("disabled", *disabled)
@@ -109,6 +112,7 @@ pub fn PropertyListPage() -> Html {
             <PropertyList label="Card" boxed={*boxed}>
                 <PropertyRow label={label("Title")}>
                     <InlineEdit value={(*title).clone()} label="Title" on_commit={commit(&title)}
+                        display={display.then(|| code_spans(&title))}
                         disabled={*disabled} busy={*busy} />
                 </PropertyRow>
                 <PropertyRow label={label("Status")}>
@@ -149,4 +153,19 @@ pub fn PropertyListPage() -> Html {
             </span>
         </Demo>
     }
+}
+
+/// `text` with its backtick spans as code: the stand-in for an app's
+/// markdown renderer.
+fn code_spans(text: &str) -> Html {
+    text.split('`')
+        .enumerate()
+        .map(|(i, part)| {
+            if i % 2 == 1 {
+                html! { <code>{ part }</code> }
+            } else {
+                html! { { part } }
+            }
+        })
+        .collect()
 }
