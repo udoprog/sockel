@@ -6,6 +6,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::l10n::Args;
+use crate::l10n::Say;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
@@ -317,10 +319,10 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
                             {onkeydown} {oninput} />
                         <div class={class::INLINE_EDIT_ACTIONS}>
                             <Button size={ButtonSize::Small} onclick={cancel}>
-                                { label(&phrases, &props.cancel_label, "sockel-inline-edit-cancel") }
+                                { label(&phrases, &props.cancel_label, id!("sockel-inline-edit-cancel")) }
                             </Button>
                             <Button size={ButtonSize::Small} variant={ButtonVariant::Primary} onclick={save}>
-                                { label(&phrases, &props.save_label, "sockel-inline-edit-save") }
+                                { label(&phrases, &props.save_label, id!("sockel-inline-edit-save")) }
                             </Button>
                         </div>
                     </div>
@@ -341,17 +343,17 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
 
     let empty = props.value.is_empty();
     let shown = if empty {
-        label(&phrases, &props.placeholder, "sockel-inline-edit-none")
+        label(&phrases, &props.placeholder, id!("sockel-inline-edit-none"))
     } else {
         props.value.clone()
     };
     let mut args = Args::new();
     args.set("label", props.label.as_str())
         .set("value", shown.as_str());
-    let name = phrases.msg("sockel-inline-edit-name", &args);
+    let name = phrases.say_with(id!("sockel-inline-edit-name"), &args);
     let mut args = Args::new();
     args.set("label", props.label.as_str());
-    let title = phrases.msg("sockel-inline-edit-edit", &args);
+    let title = phrases.say_with(id!("sockel-inline-edit-edit"), &args);
     with_testid(
         html! {
             <button ref={face} type="button"

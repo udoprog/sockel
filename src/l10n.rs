@@ -25,7 +25,48 @@ pub(crate) use phrasebook02::{Args, args};
 #[cfg(not(feature = "l10n"))]
 pub use english::Phrases;
 #[cfg(not(feature = "l10n"))]
-pub(crate) use english::{Args, L10N, args, label, use_phrases_with};
+pub(crate) use english::{Args, L10N, Msg, Part, args, label, use_phrases_with};
+
+// `id!("sockel-..")`: a message of the catalog, for `Say` and `label`. With
+// `l10n` it is the id, which the app's phrasebook looks up; without, the
+// English message itself, so a build keeps only the messages its components
+// name, not the whole catalog. An id the catalog lacks fails to compile.
+include!(concat!(env!("OUT_DIR"), "/id.rs"));
+pub(crate) use id;
+
+#[cfg(feature = "l10n")]
+pub(crate) type Id = &'static str;
+#[cfg(not(feature = "l10n"))]
+pub(crate) type Id = Msg;
+
+/// The components' lookups, by [`Id`].
+pub(crate) trait Say {
+    fn say(&self, id: Id) -> std::rc::Rc<str>;
+
+    fn say_with(&self, id: Id, args: &Args<'_>) -> String;
+}
+
+#[cfg(feature = "l10n")]
+impl Say for Phrases {
+    fn say(&self, id: Id) -> std::rc::Rc<str> {
+        self.text(id)
+    }
+
+    fn say_with(&self, id: Id, args: &Args<'_>) -> String {
+        self.msg(id, args)
+    }
+}
+
+#[cfg(not(feature = "l10n"))]
+impl Say for Phrases {
+    fn say(&self, id: Id) -> std::rc::Rc<str> {
+        std::rc::Rc::from(id.render(&Args::new()))
+    }
+
+    fn say_with(&self, id: Id, args: &Args<'_>) -> String {
+        id.render(args)
+    }
+}
 
 /// The English catalog as code. Built in tests with `l10n` too, where it is
 /// checked against phrasebook's rendering of the same catalog.
@@ -50,6 +91,29 @@ mod english {
         include!(concat!(env!("OUT_DIR"), "/english.rs"))
     }
 
+    #[derive(Clone, Copy)]
+    pub(crate) struct Msg(pub(crate) &'static [Part]);
+
+    impl Msg {
+        /// The message with `args`. A variable without an argument renders
+        /// as `{$name}`, as fluent does.
+        pub(crate) fn render(self, args: &Args<'_>) -> String {
+            let mut out = String::new();
+            for part in self.0 {
+                match part {
+                    Part::Text(text) => out.push_str(text),
+                    Part::Var(name) => match args.get(name) {
+                        Some(value) => out.push_str(value),
+                        None => {
+                            let _ = write!(out, "{{${name}}}");
+                        }
+                    },
+                }
+            }
+            out
+        }
+    }
+
     /// Stands in for sockel's catalog: there is only the one.
     pub(crate) struct Catalog;
 
@@ -65,37 +129,27 @@ mod english {
         }
 
         /// The English message `id`, or `id` if sockel has none.
+        ///
+        /// This looks in the whole catalog, so a build that calls it keeps
+        /// every message; the components name theirs with `id!`.
         pub fn text(&self, id: &str) -> Rc<str> {
             Rc::from(self.msg(id, &Args::new()))
         }
 
-        /// A message with arguments, or its id if there is none. A variable
-        /// without an argument renders as `{$name}`, as fluent does.
+        /// A message with arguments, or its id if there is none.
         pub(crate) fn msg(&self, id: &str, args: &Args<'_>) -> String {
-            let Some(parts) = message(id) else {
-                return id.to_owned();
-            };
-            let mut out = String::new();
-            for part in parts {
-                match part {
-                    Part::Text(text) => out.push_str(text),
-                    Part::Var(name) => match args.get(name) {
-                        Some(value) => out.push_str(value),
-                        None => {
-                            let _ = write!(out, "{{${name}}}");
-                        }
-                    },
-                }
+            match message(id) {
+                Some(parts) => Msg(parts).render(args),
+                None => id.to_owned(),
             }
-            out
         }
     }
 
     /// The label given on a use, else `id`'s message.
-    pub(crate) fn label(phrases: &Phrases, given: &Option<AttrValue>, id: &str) -> AttrValue {
+    pub(crate) fn label(_: &Phrases, given: &Option<AttrValue>, id: Msg) -> AttrValue {
         match given {
             Some(given) => given.clone(),
-            None => AttrValue::from(phrases.text(id)),
+            None => AttrValue::from(id.render(&Args::new())),
         }
     }
 

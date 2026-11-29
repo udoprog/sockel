@@ -6,6 +6,7 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{File, HtmlTextAreaElement};
@@ -333,7 +334,7 @@ pub fn Composer(props: &ComposerProps) -> Html {
             <textarea ref={area} class={classes!(textarea(InputSize::Regular, false, false), class::COMPOSER_FIELD,
                     props.send_attached.then_some(class::GROUP_FIRST))}
                 rows="1" value={text.clone()}
-                aria-label={label(&phrases, &props.label, "sockel-composer-label")}
+                aria-label={label(&phrases, &props.label, id!("sockel-composer-label"))}
                 placeholder={props.placeholder.clone()} disabled={props.disabled}
                 {oninput} {onkeydown} />
         },
@@ -356,7 +357,7 @@ pub fn Composer(props: &ComposerProps) -> Html {
                             <span class={class::COMPOSER_FILE_NAME}>{ file.name() }</span>
                             <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
                                 icon={html! { <Icon glyph={Glyph::Close} /> }}
-                                label={label(&phrases, &None, "sockel-composer-remove")}
+                                label={label(&phrases, &None, id!("sockel-composer-remove"))}
                                 onclick={remove} />
                         </li>
                     }
@@ -365,7 +366,11 @@ pub fn Composer(props: &ComposerProps) -> Html {
         }
     });
     let empty = composed(&text).is_empty() && files.is_empty();
-    let send_label = label(&phrases, &props.send_label, "sockel-composer-send-label");
+    let send_label = label(
+        &phrases,
+        &props.send_label,
+        id!("sockel-composer-send-label"),
+    );
     let icon_only = props.send_icon_only && props.send_icon.is_some();
     let send_tip = props
         .send_tip
@@ -406,7 +411,7 @@ pub fn Composer(props: &ComposerProps) -> Html {
         html! {
             <DropZone accept={props.accept.clone()} max_size={props.max_size} multiple=true
                 paste=true disabled={props.disabled || props.busy}
-                pick={Some(label(&phrases, &props.attach_label, "sockel-composer-attach"))}
+                pick={Some(label(&phrases, &props.attach_label, id!("sockel-composer-attach")))}
                 {on_files} on_refused={props.on_refused.clone()}>
                 { for list }
                 { bar }

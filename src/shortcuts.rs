@@ -13,6 +13,7 @@ use std::sync::OnceLock;
 
 use crate::l10n::Phrases;
 use crate::l10n::use_phrases_with;
+use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::KeyboardEvent;
@@ -194,7 +195,7 @@ impl Chord {
     fn caps(&self, phrases: &Phrases, apple: bool) -> Vec<String> {
         let letter = self.key.chars().count() == 1 && self.key.chars().all(char::is_alphabetic);
         let lone_shift = letter && !self.ctrl && !self.alt && !self.meta && !self.primary;
-        let text = |id: &str| phrases.text(id).to_string();
+        let text = |id: Id| phrases.say(id).to_string();
         let mut caps = Vec::new();
         if apple {
             if self.ctrl {
@@ -211,16 +212,16 @@ impl Chord {
             }
         } else {
             if self.ctrl || self.primary {
-                caps.push(text("sockel-key-ctrl"));
+                caps.push(text(id!("sockel-key-ctrl")));
             }
             if self.alt {
-                caps.push(text("sockel-key-alt"));
+                caps.push(text(id!("sockel-key-alt")));
             }
             if self.shift && !lone_shift {
-                caps.push(text("sockel-key-shift"));
+                caps.push(text(id!("sockel-key-shift")));
             }
             if self.meta {
-                caps.push(text("sockel-key-meta"));
+                caps.push(text(id!("sockel-key-meta")));
             }
         }
         caps.push(match self.key.as_str() {
@@ -228,16 +229,16 @@ impl Chord {
             "ArrowDown" => "↓".to_owned(),
             "ArrowLeft" => "←".to_owned(),
             "ArrowRight" => "→".to_owned(),
-            " " => text("sockel-key-space"),
-            "Enter" => text("sockel-key-enter"),
-            "Escape" => text("sockel-key-escape"),
-            "Tab" => text("sockel-key-tab"),
-            "Backspace" => text("sockel-key-backspace"),
-            "Delete" => text("sockel-key-delete"),
-            "Home" => text("sockel-key-home"),
-            "End" => text("sockel-key-end"),
-            "PageUp" => text("sockel-key-page-up"),
-            "PageDown" => text("sockel-key-page-down"),
+            " " => text(id!("sockel-key-space")),
+            "Enter" => text(id!("sockel-key-enter")),
+            "Escape" => text(id!("sockel-key-escape")),
+            "Tab" => text(id!("sockel-key-tab")),
+            "Backspace" => text(id!("sockel-key-backspace")),
+            "Delete" => text(id!("sockel-key-delete")),
+            "Home" => text(id!("sockel-key-home")),
+            "End" => text(id!("sockel-key-end")),
+            "PageUp" => text(id!("sockel-key-page-up")),
+            "PageDown" => text(id!("sockel-key-page-down")),
             key if letter && self.shift => key.to_uppercase(),
             key => key.to_owned(),
         });
@@ -672,11 +673,11 @@ fn grouped(list: Vec<Shortcut>) -> Vec<(Option<AttrValue>, Vec<Shortcut>)> {
 pub fn ShortcutHelp(props: &ShortcutHelpProps) -> Html {
     let phrases = use_phrases_with(&L10N);
     let list = use_shortcut_list();
-    let title = label(&phrases, &props.title, "sockel-shortcut-help-title");
+    let title = label(&phrases, &props.title, id!("sockel-shortcut-help-title"));
     let body = if list.is_empty() {
         html! {
             <p class={class::SHORTCUT_HELP_EMPTY}>
-                { label(&phrases, &props.empty_label, "sockel-shortcut-help-none") }
+                { label(&phrases, &props.empty_label, id!("sockel-shortcut-help-none")) }
             </p>
         }
     } else {

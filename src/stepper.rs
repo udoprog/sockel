@@ -1,6 +1,7 @@
 //! Stepper (`style/_stepper.scss`).
 
 use crate::input::{InputSize, input_box};
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
@@ -362,8 +363,8 @@ pub fn Stepper(props: &StepperProps) -> Html {
             .unwrap_or_default()
             .control(&props.id, &None, props.invalid);
     let phrases = use_phrases_with(&L10N);
-    let less_label = label(&phrases, &props.less_label, "sockel-stepper-decrease");
-    let more_label = label(&phrases, &props.more_label, "sockel-stepper-increase");
+    let less_label = label(&phrases, &props.less_label, id!("sockel-stepper-decrease"));
+    let more_label = label(&phrases, &props.more_label, id!("sockel-stepper-increase"));
     let draft = use_state(|| None::<String>);
     let (min, max) = (props.min, props.max.max(props.min));
     let (decimals, pad) = (props.decimals, props.pad);

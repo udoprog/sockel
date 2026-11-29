@@ -4,6 +4,7 @@ use crate::testid::with_testid;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -317,8 +318,8 @@ enum Over {
 #[function_component]
 pub fn DropZone(props: &DropZoneProps) -> Html {
     let phrases = use_phrases_with(&L10N);
-    let drop_label = label(&phrases, &props.label, "sockel-drop-zone-drop");
-    let reject = label(&phrases, &props.reject, "sockel-drop-zone-reject");
+    let drop_label = label(&phrases, &props.label, id!("sockel-drop-zone-drop"));
+    let reject = label(&phrases, &props.reject, id!("sockel-drop-zone-reject"));
     let page_drag = use_state_eq(|| false);
     let over = use_state_eq(|| Over::No);
     let refused = use_state_eq(|| None::<Refusal>);
@@ -562,7 +563,11 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
     let problem = props.error.clone().or_else(|| {
         refused.map(|why| match why {
             Refusal::Type => reject.clone(),
-            Refusal::TooLarge => label(&phrases, &props.too_large, "sockel-drop-zone-too-large"),
+            Refusal::TooLarge => label(
+                &phrases,
+                &props.too_large,
+                id!("sockel-drop-zone-too-large"),
+            ),
         })
     });
 

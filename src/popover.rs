@@ -4,6 +4,7 @@ use crate::testid::with_testid;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -1117,7 +1118,7 @@ pub fn Popover(props: &PopoverProps) -> Html {
                 <span class={class::POPOVER_TITLE}>{ props.title.clone() }</span>
                 <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
                     icon={html! { <Icon glyph={Glyph::Close} /> }}
-                    label={label(&phrases, &props.close_label, "sockel-popover-close")} onclick={close} />
+                    label={label(&phrases, &props.close_label, id!("sockel-popover-close"))} onclick={close} />
             </div>
         }
     });

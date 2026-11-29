@@ -1,5 +1,6 @@
 //! Loadable (`style/_skeleton.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use web_sys::HtmlElement;
@@ -162,12 +163,12 @@ pub fn Loadable(props: &LoadableProps) -> Html {
         }),
         Phase::Ready => props.children.clone(),
         Phase::Empty => props.empty.clone().unwrap_or_else(|| {
-            html! { <EmptyState title={label(&phrases, &props.empty_title, "sockel-loadable-empty")} /> }
+            html! { <EmptyState title={label(&phrases, &props.empty_title, id!("sockel-loadable-empty"))} /> }
         }),
         Phase::Error => html! {
             <ErrorBox cause={props.error_cause.clone()} onretry={props.onretry.clone()}
                 retrying={props.retrying}>
-                { label(&phrases, &props.error, "sockel-loadable-error") }
+                { label(&phrases, &props.error, id!("sockel-loadable-error")) }
             </ErrorBox>
         },
     };
@@ -177,7 +178,7 @@ pub fn Loadable(props: &LoadableProps) -> Html {
             <div ref={root} class={classes!(class::LOADABLE, props.class.clone())} {style}
                 aria-busy={busy.then_some("true")}>
                 <span class={class::VISUALLY_HIDDEN} role="status">
-                    if busy { { label(&phrases, &props.label, "sockel-loadable-loading") } }
+                    if busy { { label(&phrases, &props.label, id!("sockel-loadable-loading")) } }
                 </span>
                 { content }
             </div>

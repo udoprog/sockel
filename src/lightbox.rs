@@ -6,7 +6,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::l10n::Args;
+use crate::l10n::Say;
 use crate::l10n::use_phrases_with;
+use crate::l10n::{Id, id};
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
@@ -264,7 +266,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
 
     let mut args = Args::new();
     args.set("position", index + 1).set("count", count);
-    let position = phrases.msg("sockel-lightbox-place", &args);
+    let position = phrases.say_with(id!("sockel-lightbox-place"), &args);
     let width = zoomed.then(|| {
         format!(
             "inline-size: {}px",
@@ -272,13 +274,13 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
         )
     });
     let tool = |glyph: Glyph,
-                id: &str,
+                id: Id,
                 onclick: Callback<MouseEvent>,
                 disabled: bool,
                 extra: Option<&'static str>| {
         html! {
             <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
-                icon={html! { <Icon {glyph} /> }} label={phrases.text(id).to_string()}
+                icon={html! { <Icon {glyph} /> }} label={phrases.say(id).to_string()}
                 class={classes!(extra)} {onclick} {disabled} />
         }
     };
@@ -286,19 +288,19 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
     overlays.portal(with_testid(html! {
         <div ref={root} class={classes!(lightbox(zoomed), props.class.clone())}
             role="dialog" aria-modal="true" tabindex="-1"
-            aria-label={label(&phrases, &props.label, "sockel-lightbox-label")} {onkeydown}
+            aria-label={label(&phrases, &props.label, id!("sockel-lightbox-label"))} {onkeydown}
             onpointerdown={onpointerdown_root} onclick={onclick_root}>
             <div class={class::LIGHTBOX_HEAD}>
                 <span class={class::LIGHTBOX_POSITION} aria-live="polite">{ position }</span>
                 <span class={class::LIGHTBOX_TOOLS}>
-                    { tool(Glyph::Minus, "sockel-lightbox-zoom-out", zoom_out, !zoomed, None) }
-                    { tool(Glyph::Plus, "sockel-lightbox-zoom-in", zoom_in, *zoom + 1 >= LIGHTBOX_ZOOMS.len(), None) }
+                    { tool(Glyph::Minus, id!("sockel-lightbox-zoom-out"), zoom_out, !zoomed, None) }
+                    { tool(Glyph::Plus, id!("sockel-lightbox-zoom-in"), zoom_in, *zoom + 1 >= LIGHTBOX_ZOOMS.len(), None) }
                     if let Some(href) = item.href.clone() {
                         <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small} {href}
                             icon={html! { <Icon glyph={Glyph::Eye} /> }}
-                            label={phrases.text("sockel-lightbox-open").to_string()} />
+                            label={phrases.say(id!("sockel-lightbox-open")).to_string()} />
                     }
-                    { tool(Glyph::Close, "sockel-lightbox-close", close, false, None) }
+                    { tool(Glyph::Close, id!("sockel-lightbox-close"), close, false, None) }
                 </span>
             </div>
             <div class={class::LIGHTBOX_STAGE} {onpointerdown} {onpointerup} {ondblclick}>
@@ -306,9 +308,9 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
                     src={item.src.clone()} alt={item.alt.clone()} style={width} draggable="false" />
             </div>
             <div class={class::LIGHTBOX_FOOT}>
-                { tool(Glyph::ChevronRight, "sockel-lightbox-previous", previous, index == 0, Some(class::LIGHTBOX_BACK)) }
+                { tool(Glyph::ChevronRight, id!("sockel-lightbox-previous"), previous, index == 0, Some(class::LIGHTBOX_BACK)) }
                 <span class={class::LIGHTBOX_CAPTION}>{ for item.caption.clone() }</span>
-                { tool(Glyph::ChevronRight, "sockel-lightbox-next", next, index + 1 >= count, None) }
+                { tool(Glyph::ChevronRight, id!("sockel-lightbox-next"), next, index + 1 >= count, None) }
             </div>
         </div>
     }, props.testid.clone()))

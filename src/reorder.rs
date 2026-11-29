@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use crate::l10n::use_phrases_with;
 use crate::l10n::{Args, Phrases};
+use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{DomRect, Element, HtmlElement};
@@ -168,46 +169,58 @@ pub fn use_reorder_text() -> Callback<ReorderText, String> {
 pub(crate) fn phrase_in(phrases: &Phrases, text: &ReorderText, list: &str) -> String {
     let (id, id_in) = phrase_ids(text);
     let mut args = phrase_args(text);
-    if id_in.is_empty() {
-        return phrases.msg(id, &args);
-    }
+    let Some(id_in) = id_in else {
+        return phrases.say_with(id, &args);
+    };
     args.set("list", list);
-    phrases.msg(id_in, &args)
+    phrases.say_with(id_in, &args)
 }
 
 pub(crate) fn phrase(phrases: &Phrases, text: &ReorderText) -> String {
-    phrases.msg(phrase_ids(text).0, &phrase_args(text))
+    phrases.say_with(phrase_ids(text).0, &phrase_args(text))
 }
 
-/// A text's message, and its message naming the list a row is placed in
-/// (`""`: none).
-fn phrase_ids(text: &ReorderText) -> (&'static str, &'static str) {
+/// A text's message, and its message naming the list a row is placed in,
+/// if it has one.
+fn phrase_ids(text: &ReorderText) -> (Id, Option<Id>) {
     use ReorderText as T;
     match text {
-        T::Handle { .. } => ("sockel-reorder-handle", ""),
-        T::Hint => ("sockel-reorder-hint", ""),
-        T::Lifted { .. } => ("sockel-reorder-lifted", "sockel-reorder-lifted-in"),
+        T::Handle { .. } => (id!("sockel-reorder-handle"), None),
+        T::Hint => (id!("sockel-reorder-hint"), None),
+        T::Lifted { .. } => (
+            id!("sockel-reorder-lifted"),
+            Some(id!("sockel-reorder-lifted-in")),
+        ),
         T::LiftedCarrying { .. } => (
-            "sockel-reorder-lifted-carrying",
-            "sockel-reorder-lifted-carrying-in",
+            id!("sockel-reorder-lifted-carrying"),
+            Some(id!("sockel-reorder-lifted-carrying-in")),
         ),
-        T::Moving { .. } => ("sockel-reorder-moving", "sockel-reorder-moving-in"),
+        T::Moving { .. } => (
+            id!("sockel-reorder-moving"),
+            Some(id!("sockel-reorder-moving-in")),
+        ),
         T::MovingBeside { .. } => (
-            "sockel-reorder-moving-beside",
-            "sockel-reorder-moving-beside-in",
+            id!("sockel-reorder-moving-beside"),
+            Some(id!("sockel-reorder-moving-beside-in")),
         ),
-        T::Dropped { .. } => ("sockel-reorder-dropped", "sockel-reorder-dropped-in"),
+        T::Dropped { .. } => (
+            id!("sockel-reorder-dropped"),
+            Some(id!("sockel-reorder-dropped-in")),
+        ),
         T::DroppedBeside { .. } => (
-            "sockel-reorder-dropped-beside",
-            "sockel-reorder-dropped-beside-in",
+            id!("sockel-reorder-dropped-beside"),
+            Some(id!("sockel-reorder-dropped-beside-in")),
         ),
         T::DroppedCarrying { .. } => (
-            "sockel-reorder-dropped-carrying",
-            "sockel-reorder-dropped-carrying-in",
+            id!("sockel-reorder-dropped-carrying"),
+            Some(id!("sockel-reorder-dropped-carrying-in")),
         ),
-        T::DroppedOnPage { carried: 0, .. } => ("sockel-reorder-dropped-page", ""),
-        T::DroppedOnPage { .. } => ("sockel-reorder-dropped-page-carrying", ""),
-        T::Cancelled { .. } => ("sockel-reorder-cancelled", "sockel-reorder-cancelled-in"),
+        T::DroppedOnPage { carried: 0, .. } => (id!("sockel-reorder-dropped-page"), None),
+        T::DroppedOnPage { .. } => (id!("sockel-reorder-dropped-page-carrying"), None),
+        T::Cancelled { .. } => (
+            id!("sockel-reorder-cancelled"),
+            Some(id!("sockel-reorder-cancelled-in")),
+        ),
     }
 }
 

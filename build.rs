@@ -25,14 +25,22 @@ fn main() {
         .compile();
 }
 
-/// `$OUT_DIR/english.rs`: the English catalog as code, for the components'
-/// words without the `l10n` feature (see src/l10n.rs). A message is text,
-/// `{ $variable }` and `{"literal"}` placeables, which is all the catalog
-/// uses; anything else fails the build.
+/// The English catalog as code, for the components' words without the
+/// `l10n` feature (see src/l10n.rs):
+///
+/// - `$OUT_DIR/english.rs`, a match from any id to its message, for
+///   `Phrases::text`;
+/// - `$OUT_DIR/id.rs`, the `id!` macro, one arm per id: with `l10n` the id
+///   itself, else its message, so a build keeps only the messages it names.
+///
+/// A message is text, `{ $variable }` and `{"literal"}` placeables, which is
+/// all the catalog uses; anything else fails the build.
 fn english(ftl: std::path::PathBuf) {
     println!("cargo::rerun-if-changed={}", ftl.display());
     let source = std::fs::read_to_string(&ftl).expect("locales/en-US.ftl");
     let mut out = String::from("match id {\n");
+    let mut ids = String::new();
+    let mut messages = String::new();
 
     for (n, line) in source.lines().enumerate() {
         let line = line.trim_end();
@@ -54,9 +62,9 @@ fn english(ftl: std::path::PathBuf) {
             let inner = rest[start + 1..end].trim();
             if let Some(name) = inner.strip_prefix('$') {
                 if !text.is_empty() {
-                    parts.push(format!("Part::Text({:?})", std::mem::take(&mut text)));
+                    parts.push(format!("Text({:?})", std::mem::take(&mut text)));
                 }
-                parts.push(format!("Part::Var({name:?})"));
+                parts.push(format!("Var({name:?})"));
             } else if let Some(literal) = inner.strip_prefix('"').and_then(|s| s.strip_suffix('"'))
             {
                 text.push_str(literal);
@@ -67,12 +75,28 @@ fn english(ftl: std::path::PathBuf) {
         }
         text.push_str(rest);
         if !text.is_empty() {
-            parts.push(format!("Part::Text({text:?})"));
+            parts.push(format!("Text({text:?})"));
         }
-        out.push_str(&format!("    {id:?} => Some(&[{}]),\n", parts.join(", ")));
+        let parts = parts
+            .iter()
+            .map(|part| format!("$crate::l10n::Part::{part}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        out.push_str(&format!("    {id:?} => Some(&[{parts}]),\n"));
+        ids.push_str(&format!("    ({id:?}) => {{ {id:?} }};\n"));
+        messages.push_str(&format!(
+            "    ({id:?}) => {{ $crate::l10n::Msg(&[{parts}]) }};\n"
+        ));
     }
 
     out.push_str("    _ => None,\n}\n");
     let dir = std::env::var_os("OUT_DIR").expect("OUT_DIR");
+    // `$crate` only means something inside a macro.
+    let out = out.replace("$crate::l10n::", "");
     std::fs::write(Path::new(&dir).join("english.rs"), out).expect("english.rs");
+    let id = format!(
+        "#[cfg(feature = \"l10n\")]\nmacro_rules! id {{\n{ids}}}\n\n\
+         #[cfg(not(feature = \"l10n\"))]\nmacro_rules! id {{\n{messages}}}\n"
+    );
+    std::fs::write(Path::new(&dir).join("id.rs"), id).expect("id.rs");
 }

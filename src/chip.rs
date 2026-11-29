@@ -1,5 +1,6 @@
 //! Chip, ChipToggle and ChipList (`style/_chip.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
@@ -86,7 +87,7 @@ pub fn Chip(props: &ChipProps) -> Html {
     );
 
     let remove = props.on_remove.as_ref().filter(|_| still).map(|on_remove| {
-        let name = label(&phrases, &props.remove_label, "sockel-chip-remove-label");
+        let name = label(&phrases, &props.remove_label, id!("sockel-chip-remove-label"));
 
         with_testid(html! {
             <button type="button" class={class::CHIP_REMOVE} aria-label={name.clone()} data-tip={name} onclick={on_remove.clone()}>

@@ -1,5 +1,6 @@
 //! TextInput, Textarea, SearchField and InputGroup (`style/_inputs.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
@@ -566,7 +567,7 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
                 onfocus={props.on_focus.clone()} onblur={props.on_blur.clone()}
                 {oninput} {onkeydown} /> }, props.testid.clone()) }
             <button type="button" class={classes!(class::INPUT_CLEAR, empty.then_some(class::EMPTY))}
-                aria-label={label(&phrases, &props.clear_label, "sockel-search-field-clear")} disabled={props.disabled || empty}
+                aria-label={label(&phrases, &props.clear_label, id!("sockel-search-field-clear"))} disabled={props.disabled || empty}
                 aria-hidden={empty.then_some("true")} tabindex={empty.then_some("-1")} {onclick}>
                 <Icon glyph={Glyph::Close} />
             </button>

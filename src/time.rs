@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 
 use crate::l10n::use_phrases_with;
 use crate::l10n::{Args, Phrases};
+use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
@@ -130,23 +131,46 @@ pub fn time_next(style: TimeStyle, at: i64, now: i64) -> Option<i64> {
 
 /// The words of `text` in `phrases`' language.
 fn say(phrases: &Phrases, text: &TimeText) -> String {
+    let msg = |id: &str, args: &Args<'_>| match message(id) {
+        Some(id) => phrases.say_with(id, args),
+        None => id.to_owned(),
+    };
     match *text {
         TimeText::Said(n, id) => {
             let mut args = Args::new();
             if let Some(n) = n {
                 args.set("n", n);
             }
-            phrases.msg(id, &args)
+            msg(id, &args)
         }
         TimeText::Within(n, inner, outer) => {
             let mut args = Args::new();
             args.set("n", n);
-            let span = phrases.msg(inner, &args);
+            let span = msg(inner, &args);
             let mut args = Args::new();
             args.set("span", span.as_str());
-            phrases.msg(outer, &args)
+            msg(outer, &args)
         }
     }
+}
+
+/// The message of an id [`time_text`] gives, by name, so that a build keeps
+/// only these and not the whole catalog. Any other is said as itself.
+fn message(id: &str) -> Option<Id> {
+    Some(match id {
+        "sockel-time-ago-seconds" => id!("sockel-time-ago-seconds"),
+        "sockel-time-ago-minutes" => id!("sockel-time-ago-minutes"),
+        "sockel-time-ago-hours" => id!("sockel-time-ago-hours"),
+        "sockel-time-ago-days" => id!("sockel-time-ago-days"),
+        "sockel-time-span-seconds" => id!("sockel-time-span-seconds"),
+        "sockel-time-span-minutes" => id!("sockel-time-span-minutes"),
+        "sockel-time-span-hours" => id!("sockel-time-span-hours"),
+        "sockel-time-span-days" => id!("sockel-time-span-days"),
+        "sockel-time-just-now" => id!("sockel-time-just-now"),
+        "sockel-time-due" => id!("sockel-time-due"),
+        "sockel-time-left" => id!("sockel-time-left"),
+        _ => return None,
+    })
 }
 
 /// The local date and time of `at` (seconds since the epoch) as

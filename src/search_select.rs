@@ -1,6 +1,7 @@
 //! SearchSelect: a text field filtering a [`Listbox`] of options under it
 //! (`style/_search-select.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use crate::use_field;
@@ -508,11 +509,11 @@ where
             Listed::Loading => html! {
                 <div class={class::SEARCH_SELECT_NOTE} role="status">
                     <Icon glyph={Glyph::Spinner} />
-                    { label(&phrases, &props.loading_label, "sockel-search-select-loading") }
+                    { label(&phrases, &props.loading_label, id!("sockel-search-select-loading")) }
                 </div>
             },
             Listed::Options(rows) if rows.is_empty() => html! {
-                <div class={class::SEARCH_SELECT_NOTE} role="status">{ label(&phrases, &props.empty_label, "sockel-search-select-empty") }</div>
+                <div class={class::SEARCH_SELECT_NOTE} role="status">{ label(&phrases, &props.empty_label, id!("sockel-search-select-empty")) }</div>
             },
             Listed::Options(rows) => html! {
                 { for groups(options, rows).into_iter().enumerate().map(|(g, (label, members))| {
@@ -551,7 +552,7 @@ where
         let create = creating.then(|| {
             let words = html! {
                 <>
-                    { label(&phrases, &props.create_label, "sockel-search-select-new") }
+                    { label(&phrases, &props.create_label, id!("sockel-search-select-new")) }
                     { " " }
                     <q class={class::SEARCH_SELECT_TYPED}>{ typed.trim().to_owned() }</q>
                 </>
@@ -560,7 +561,7 @@ where
         });
         let more = more.then(|| {
             let glyph = if props.busy { Glyph::Spinner } else { Glyph::ChevronDown };
-            let words = html! { label(&phrases, &props.more_label, "sockel-search-select-more-results") };
+            let words = html! { label(&phrases, &props.more_label, id!("sockel-search-select-more-results")) };
             extra(more_row, glyph, words, props.busy)
         });
         let body = match (&shown, &create) {

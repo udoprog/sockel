@@ -4,6 +4,7 @@ use crate::testid::with_testid;
 use std::cell::Cell;
 
 use crate::l10n::L10N;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::timer::use_timeout;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class, use_overlays};
@@ -290,7 +291,7 @@ pub fn Toast(props: &ToastProps) -> Html {
                 <span class={class::TOAST_CLOSE}>
                     <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
                         icon={html! { <Icon glyph={Glyph::Close} /> }}
-                        label={crate::l10n::label(&phrases, &props.close_label, "sockel-toast-dismiss")}
+                        label={crate::l10n::label(&phrases, &props.close_label, id!("sockel-toast-dismiss"))}
                         onclick={dismiss.reform(|_: MouseEvent| ())} />
                 </span>
             </div>

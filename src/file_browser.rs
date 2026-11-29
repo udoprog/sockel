@@ -6,7 +6,9 @@
 
 use std::rc::Rc;
 
+use crate::l10n::Say;
 use crate::l10n::args;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
@@ -685,7 +687,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         .unwrap_or_default();
 
     let note = if listing.is_none() && state.loading {
-        Some(phrases.text("sockel-file-browser-loading"))
+        Some(phrases.say(id!("sockel-file-browser-loading")))
     } else if let Some(notice) = listing.as_ref().and_then(|l| l.notice.clone()) {
         Some(notice.into())
     } else if listing
@@ -693,16 +695,16 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         .is_some_and(|l| !l.entries.iter().any(|e| shown(mode, l, e, *show_hidden)))
     {
         Some(if mode == FileBrowserMode::Folder {
-            phrases.text("sockel-file-browser-no-folders")
+            phrases.say(id!("sockel-file-browser-no-folders"))
         } else {
-            phrases.text("sockel-file-browser-empty")
+            phrases.say(id!("sockel-file-browser-empty"))
         })
     } else if listing.as_ref().is_some_and(|l| {
         !l.entries
             .iter()
             .any(|e| shown(mode, l, e, *show_hidden) && matches(&needle, &e.name))
     }) {
-        Some(phrases.text("sockel-file-browser-no-matches"))
+        Some(phrases.say(id!("sockel-file-browser-no-matches")))
     } else {
         None
     };
@@ -717,17 +719,17 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 .map(|place| {
                     let label = match (&place.label, place.kind) {
                         (Some(label), _) => label.as_str().into(),
-                        (None, PlaceKind::Home) => phrases.text("sockel-file-browser-home"),
-                        (None, PlaceKind::Desktop) => phrases.text("sockel-file-browser-desktop"),
+                        (None, PlaceKind::Home) => phrases.say(id!("sockel-file-browser-home")),
+                        (None, PlaceKind::Desktop) => phrases.say(id!("sockel-file-browser-desktop")),
                         (None, PlaceKind::Documents) => {
-                            phrases.text("sockel-file-browser-documents")
+                            phrases.say(id!("sockel-file-browser-documents"))
                         }
                         (None, PlaceKind::Downloads) => {
-                            phrases.text("sockel-file-browser-downloads")
+                            phrases.say(id!("sockel-file-browser-downloads"))
                         }
-                        (None, PlaceKind::Music) => phrases.text("sockel-file-browser-music"),
-                        (None, PlaceKind::Pictures) => phrases.text("sockel-file-browser-pictures"),
-                        (None, PlaceKind::Videos) => phrases.text("sockel-file-browser-videos"),
+                        (None, PlaceKind::Music) => phrases.say(id!("sockel-file-browser-music")),
+                        (None, PlaceKind::Pictures) => phrases.say(id!("sockel-file-browser-pictures")),
+                        (None, PlaceKind::Videos) => phrases.say(id!("sockel-file-browser-videos")),
                         (None, PlaceKind::Root | PlaceKind::Other) => place.path.as_str().into(),
                     };
 
@@ -753,7 +755,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 .then(|| AttrValue::from(listing.path.clone()));
 
             let on_select = navigate.reform(|path: AttrValue| (path.to_string(), false));
-            let label = phrases.text("sockel-file-browser-places-title");
+            let label = phrases.say(id!("sockel-file-browser-places-title"));
 
             html! {
                 <Stack gap={Gap::Snug} class={class::FILE_BROWSER_PLACES}>
@@ -772,7 +774,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 navigate.emit((parent.clone(), false));
             }
         });
-        let label = phrases.text("sockel-file-browser-up");
+        let label = phrases.say(id!("sockel-file-browser-up"));
 
         html! {
             <Button size={ButtonSize::Small} variant={ButtonVariant::Quiet}
@@ -789,9 +791,9 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
             Glyph::EyeOff
         };
         let label = if mode == FileBrowserMode::Folder {
-            phrases.text("sockel-file-browser-hidden-folders")
+            phrases.say(id!("sockel-file-browser-hidden-folders"))
         } else {
-            phrases.text("sockel-file-browser-hidden")
+            phrases.say(id!("sockel-file-browser-hidden"))
         };
 
         html! {
@@ -875,7 +877,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
             <TextInput value={state.location.clone()} on_input={on_location}
                 on_keydown={on_location_key}
                 on_blur={stop_editing}
-                label={phrases.text("sockel-file-browser-location")}
+                label={phrases.say(id!("sockel-file-browser-location"))}
                 enterkeyhint="go" spellcheck={false} busy={state.loading}
                 class={classes!(class::GROW, class::BASIS_LG)} node_ref={location_ref.clone()} />
         }
@@ -904,12 +906,12 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
             })
             .collect::<Html>();
 
-        let label = phrases.text("sockel-file-browser-edit");
+        let label = phrases.say(id!("sockel-file-browser-edit"));
 
         html! {
             <div class={classes!(class::GROW, class::BASIS_LG, class::FILE_BROWSER_PATH)} aria-busy={state.loading.then_some("true")}>
                 <nav class={class::FILE_BROWSER_SEGMENTS} ref={segments_ref.clone()}
-                    aria-label={phrases.text("sockel-file-browser-path")}>
+                    aria-label={phrases.say(id!("sockel-file-browser-path"))}>
                     <ol class={classes!(class::PLAIN_LIST, class::FILE_BROWSER_SEGMENT_LIST)}>
                         { segments }
                     </ol>
@@ -918,7 +920,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                     aria-hidden="true" />
                 <Button size={ButtonSize::Small} variant={ButtonVariant::Quiet}
                     icon={html!(<Icon glyph={Glyph::Pencil} />)} label={label.clone()}
-                    tip={phrases.text("sockel-file-browser-edit-tip")} node_ref={edit_ref.clone()}
+                    tip={phrases.say(id!("sockel-file-browser-edit-tip"))} node_ref={edit_ref.clone()}
                     onclick={edit.reform(|_: MouseEvent| ())} />
             </div>
         }
@@ -928,9 +930,9 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         let dispatcher = state.dispatcher();
         let empty = state.find.is_empty();
         let label = if mode == FileBrowserMode::Folder {
-            phrases.text("sockel-file-browser-find-folders")
+            phrases.say(id!("sockel-file-browser-find-folders"))
         } else {
-            phrases.text("sockel-file-browser-find")
+            phrases.say(id!("sockel-file-browser-find"))
         };
 
         // Escape clears the text, never the dialog too.
@@ -1037,11 +1039,11 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
 
     let name_field = (mode == FileBrowserMode::Save).then(|| {
         const ID: &str = "sockel-file-browser-name";
-        let hint = replaces.then(|| html!({ phrases.text("sockel-file-browser-replaces") }));
+        let hint = replaces.then(|| html!({ phrases.say(id!("sockel-file-browser-replaces")) }));
         let describedby = field_describedby(ID, hint.is_some(), false);
 
         html! {
-            <Field id={ID} label={html!({ phrases.text("sockel-file-browser-name") })} {hint}>
+            <Field id={ID} label={html!({ phrases.say(id!("sockel-file-browser-name")) })} {hint}>
                 <TextInput id={ID} value={state.name.clone()} on_input={set_name.clone()}
                     {describedby} />
             </Field>
@@ -1064,14 +1066,14 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         let name = name.unwrap_or_default();
         let folder = listing.as_ref().map(|l| l.path.clone()).unwrap_or_default();
         let title: AttrValue = phrases
-            .msg(
-                "sockel-file-browser-replace-title",
+            .say_with(
+                id!("sockel-file-browser-replace-title"),
                 &args([("name", name.as_str())]),
             )
             .into();
         let explanation: AttrValue = phrases
-            .msg(
-                "sockel-file-browser-replace-text",
+            .say_with(
+                id!("sockel-file-browser-replace-text"),
                 &args([("name", name.as_str()), ("folder", folder.as_str())]),
             )
             .into();
@@ -1096,21 +1098,21 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
 
         html! {
             <Confirm open={props.open && replacing.is_some()} {title} {explanation}
-                accept={phrases.text("sockel-file-browser-replace")} {on_accept} {on_cancel} />
+                accept={phrases.say(id!("sockel-file-browser-replace"))} {on_accept} {on_cancel} />
         }
     };
 
     let choose_label = match mode {
-        FileBrowserMode::Open => phrases.text("sockel-file-browser-open"),
-        FileBrowserMode::Save => phrases.text("sockel-file-browser-save"),
+        FileBrowserMode::Open => phrases.say(id!("sockel-file-browser-open")),
+        FileBrowserMode::Save => phrases.say(id!("sockel-file-browser-save")),
         FileBrowserMode::Folder => match &listing {
             Some(listing) => phrases
-                .msg(
-                    "sockel-file-browser-choose",
+                .say_with(
+                    id!("sockel-file-browser-choose"),
                     &args([("name", listing.leaf())]),
                 )
                 .into(),
-            None => phrases.text("sockel-file-browser-choose-none"),
+            None => phrases.say(id!("sockel-file-browser-choose-none")),
         },
     };
 
@@ -1118,7 +1120,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         <>
             <Button onclick={props.on_dismiss.reform(|_| ())}
                 testid={part_testid(props.testid.as_ref(), "cancel")}>
-                { phrases.text("sockel-file-browser-cancel") }
+                { phrases.say(id!("sockel-file-browser-cancel")) }
             </Button>
             <Button variant={ButtonVariant::Primary} disabled={chosen.is_none()}
                 title={chosen.clone()} onclick={choose}

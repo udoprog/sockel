@@ -1,5 +1,6 @@
 //! Notice (`style/_notices.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use yew::prelude::*;
@@ -81,7 +82,7 @@ pub fn Notice(props: &NoticeProps) -> Html {
         _ if props.alert => "alert",
         _ => "status",
     };
-    let close_label = label(&phrases, &props.close_label, "sockel-notice-dismiss");
+    let close_label = label(&phrases, &props.close_label, id!("sockel-notice-dismiss"));
 
     with_testid(
         html! {

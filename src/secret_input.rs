@@ -4,6 +4,7 @@ use crate::testid::with_testid;
 use std::rc::Rc;
 
 use crate::input::{InputSize, input_box};
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
 use crate::timer::use_timeout;
@@ -160,10 +161,14 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
             .unwrap_or_default()
             .control(&props.id, &None, props.invalid);
     let phrases = use_phrases_with(&L10N);
-    let show_label = label(&phrases, &props.show_label, "sockel-secret-input-show");
-    let hide_label = label(&phrases, &props.hide_label, "sockel-secret-input-hide");
-    let copy_label = label(&phrases, &props.copy_label, "sockel-secret-input-copy");
-    let clear_label = label(&phrases, &props.clear_label, "sockel-secret-input-clear");
+    let show_label = label(&phrases, &props.show_label, id!("sockel-secret-input-show"));
+    let hide_label = label(&phrases, &props.hide_label, id!("sockel-secret-input-hide"));
+    let copy_label = label(&phrases, &props.copy_label, id!("sockel-secret-input-copy"));
+    let clear_label = label(
+        &phrases,
+        &props.clear_label,
+        id!("sockel-secret-input-clear"),
+    );
     let state = use_reducer(RevealState::default);
     let reveal = state.0;
     // With `commit`, what is typed and not yet committed: the field shows

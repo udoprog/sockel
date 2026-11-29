@@ -4,6 +4,7 @@
 use crate::testid::with_testid;
 use std::rc::Rc;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
@@ -1113,7 +1114,7 @@ pub struct RowActionsProps {
 #[function_component]
 pub fn RowActions(props: &RowActionsProps) -> Html {
     let phrases = use_phrases_with(&L10N);
-    let more_label = label(&phrases, &props.more_label, "sockel-row-actions-more");
+    let more_label = label(&phrases, &props.more_label, id!("sockel-row-actions-more"));
     let tips = props.tips;
     let button = |action: &RowAction| {
         let (title, tip) = if tips {
@@ -1216,7 +1217,7 @@ pub fn SplitButton(props: &SplitButtonProps) -> Html {
             <Menu variant={props.variant} size={props.size}
                 opener_class={class::SPLIT_BUTTON_TOGGLE}
                 icon={html! { <Icon glyph={Glyph::ChevronDown} /> }}
-                label={label(&phrases, &props.menu_label, "sockel-split-button-menu")} width={props.width}
+                label={label(&phrases, &props.menu_label, id!("sockel-split-button-menu"))} width={props.width}
                 disabled={props.disabled || props.busy}
                 testid={props.testid.as_ref().map(|t| AttrValue::from(format!("{t}-menu")))}>
                 { props.children.clone() }

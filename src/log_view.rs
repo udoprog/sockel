@@ -7,6 +7,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::l10n::Args;
+use crate::l10n::Say;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -159,9 +161,13 @@ pub fn LogView(props: &LogViewProps) -> Html {
     let words = if *unseen > 0 {
         let mut args = Args::new();
         args.set("count", *unseen);
-        AttrValue::from(phrases.msg("sockel-log-view-new", &args))
+        AttrValue::from(phrases.say_with(id!("sockel-log-view-new"), &args))
     } else {
-        label(&phrases, &props.jump_label, "sockel-log-view-to-latest")
+        label(
+            &phrases,
+            &props.jump_label,
+            id!("sockel-log-view-to-latest"),
+        )
     };
 
     with_testid(

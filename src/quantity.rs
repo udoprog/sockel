@@ -1,6 +1,7 @@
 //! QuantityField (`style/_quantity.scss`).
 
 use crate::field_context::NoField;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
 use crate::stepper::number_width;
@@ -143,7 +144,7 @@ pub struct QuantityFieldProps {
 #[function_component]
 pub fn QuantityField(props: &QuantityFieldProps) -> Html {
     let phrases = use_phrases_with(&L10N);
-    let unit_label = label(&phrases, &props.unit_label, "sockel-quantity-unit");
+    let unit_label = label(&phrases, &props.unit_label, id!("sockel-quantity-unit"));
     let units = &props.units;
     let last = units.len().saturating_sub(1);
     let (min, max) = (props.min, props.max.max(props.min));

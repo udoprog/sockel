@@ -2,6 +2,7 @@
 //! in a list with a search field over it, opened from a field, a button or
 //! a dialog (`style/_picker.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use crate::use_field;
@@ -298,7 +299,7 @@ where
     T: PartialEq + Clone + 'static,
 {
     let phrases = use_phrases_with(&L10N);
-    let search_label = label(&phrases, &props.search_label, "sockel-picker-search");
+    let search_label = label(&phrases, &props.search_label, id!("sockel-picker-search"));
     let id = use_state(|| crate::tooltip::next_id("choice-list"));
     let query = use_state_eq(String::new);
     let state = use_mut_ref(Listbox::default);
@@ -580,9 +581,9 @@ where
                     data-autofocus={(props.autofocus && !searchable).then_some("")}
                     onkeydown={(!searchable).then_some(onkeydown)} onmousedown={onmousedown.clone()}>
                     if shown.is_empty() && props.busy {
-                        <div class={class::CHOICE_LIST_NOTE} role="status">{ label(&phrases, &props.busy_label, "sockel-picker-searching") }</div>
+                        <div class={class::CHOICE_LIST_NOTE} role="status">{ label(&phrases, &props.busy_label, id!("sockel-picker-searching")) }</div>
                     } else if shown.is_empty() {
-                        <div class={class::CHOICE_LIST_NOTE} role="status">{ label(&phrases, &props.empty_label, "sockel-picker-empty") }</div>
+                        <div class={class::CHOICE_LIST_NOTE} role="status">{ label(&phrases, &props.empty_label, id!("sockel-picker-empty")) }</div>
                     } else {
                         { for shown.iter().copied().map(option) }
                     }
@@ -717,7 +718,7 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
                 <span class={class::PICKER_POPUP_TITLE}>{ props.title.clone() }</span>
                 <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
                     icon={html! { <Icon glyph={Glyph::Close} /> }}
-                    label={label(&phrases, &props.close_label, "sockel-picker-close")} onclick={close} />
+                    label={label(&phrases, &props.close_label, id!("sockel-picker-close"))} onclick={close} />
             </div>
         }
     });

@@ -3,6 +3,7 @@
 use crate::testid::with_testid;
 use std::cell::Cell;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -323,20 +324,20 @@ pub fn SaveBar(props: &SaveBarProps) -> Html {
     with_testid(
         html! {
             <div ref={bar} class={classes!(save_bar(!props.dirty, props.sticky), props.class.clone())}>
-                <span class={class::SAVE_BAR_NOTE} role="status">{ label(&phrases, &props.label, "sockel-save-bar-unsaved") }</span>
+                <span class={class::SAVE_BAR_NOTE} role="status">{ label(&phrases, &props.label, id!("sockel-save-bar-unsaved")) }</span>
                 <span class={class::SAVE_BAR_STATUS} role="status">{ props.status.clone() }</span>
                 <span class={class::SAVE_BAR_ACTIONS}>
                     { props.children.clone() }
                     if let Some(ondiscard) = &props.ondiscard {
                         <Button variant={ButtonVariant::Ghost} disabled={props.busy}
                             onclick={ondiscard.clone()}>
-                            { label(&phrases, &props.discard_label, "sockel-save-bar-discard") }
+                            { label(&phrases, &props.discard_label, id!("sockel-save-bar-discard")) }
                         </Button>
                     }
                     <Button variant={ButtonVariant::Primary} submit={props.submit}
                         busy={props.busy} disabled={props.disabled}
                         onclick={props.onsave.clone()}>
-                        { label(&phrases, &props.save_label, "sockel-save-bar-save") }
+                        { label(&phrases, &props.save_label, id!("sockel-save-bar-save")) }
                     </Button>
                 </span>
             </div>

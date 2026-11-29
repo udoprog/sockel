@@ -189,22 +189,15 @@ mod tests {
             let source = std::fs::read_to_string(&path).unwrap();
             // Tests ask for ids that are not there on purpose.
             let source = source.split("#[cfg(test)]").next().unwrap_or_default();
-            for (start, _) in source.match_indices("\"sockel-") {
+            // Every message the components say is named with `id!`, which
+            // fails to compile on an id the catalog lacks.
+            for (start, _) in source.match_indices("id!(\"") {
                 let line = source[..start].rsplit('\n').next().unwrap().trim_start();
-                if line.starts_with("//") || line.contains("assert") {
+                if line.starts_with("//") {
                     continue;
                 }
-                // Class names share the prefix: a message id is the argument
-                // of a lookup, `text("sockel-..")` or `label(.., "sockel-..")`,
-                // or a match arm's `=> ("sockel-..", ..)`.
-                let before = source[..start].trim_end();
-                if ["text(", "msg(", ",", "=> ("]
-                    .iter()
-                    .any(|end| before.ends_with(end))
-                {
-                    let rest = &source[start + 1..];
-                    asked.push(rest[..rest.find('"').unwrap()].to_owned());
-                }
+                let rest = &source[start + "id!(\"".len()..];
+                asked.push(rest[..rest.find('"').unwrap()].to_owned());
             }
         }
 

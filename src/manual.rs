@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use crate::l10n::Say;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{Args, Phrases};
 use trug_manual::Item;
@@ -151,15 +153,15 @@ pub fn manual_title(
     args.set("site", site);
 
     let Some(manual) = manual else {
-        return phrases.msg("sockel-manual-title-loading", &args);
+        return phrases.say_with(id!("sockel-manual-title-loading"), &args);
     };
 
     match manual.page(route) {
         Some(page) => {
             args.set("page", page.title.as_str());
-            phrases.msg("sockel-manual-title", &args)
+            phrases.say_with(id!("sockel-manual-title"), &args)
         }
-        None => phrases.msg("sockel-manual-title-not-found", &args),
+        None => phrases.say_with(id!("sockel-manual-title-not-found"), &args),
     }
 }
 
@@ -184,7 +186,7 @@ pub fn Manual(props: &ManualProps) -> Html {
     });
     #[cfg(feature = "manual-loading")]
     let manual = manual.filter(|_| state == LoadState::Ready);
-    let nav_label = label(&phrases, &props.nav_label, "sockel-manual-navigation");
+    let nav_label = label(&phrases, &props.nav_label, id!("sockel-manual-navigation"));
 
     let (nav, article) = match manual {
         Some(manual) => (
@@ -199,7 +201,7 @@ pub fn Manual(props: &ManualProps) -> Html {
     let page = html! {
         <Loadable {state} rows={12} error_cause={props.error_cause.clone()}
             onretry={props.onretry.clone()}
-            error={AttrValue::from(phrases.text("sockel-manual-error"))}>
+            error={AttrValue::from(phrases.say(id!("sockel-manual-error")))}>
             { page }
         </Loadable>
     };
@@ -226,11 +228,11 @@ fn article(
     let Some(page) = manual.page(route) else {
         return html! {
             <>
-                <PageHead title={html! { phrases.text("sockel-manual-not-found").to_string() }} />
+                <PageHead title={html! { phrases.say(id!("sockel-manual-not-found")).to_string() }} />
                 <p>
-                    { phrases.text("sockel-manual-not-found-before").to_string() }
-                    <a href={manual.href("")}>{ phrases.text("sockel-manual-not-found-link").to_string() }</a>
-                    { phrases.text("sockel-manual-not-found-after").to_string() }
+                    { phrases.say(id!("sockel-manual-not-found-before")).to_string() }
+                    <a href={manual.href("")}>{ phrases.say(id!("sockel-manual-not-found-link")).to_string() }</a>
+                    { phrases.say(id!("sockel-manual-not-found-after")).to_string() }
                 </p>
             </>
         };
@@ -246,7 +248,7 @@ fn article(
             </div>
             if let Some(blob) = &page.blob {
                 <a href={blob.clone()} class={class::MANUAL_SOURCE}>
-                    { label(phrases, source_label, "sockel-manual-source-link") }
+                    { label(phrases, source_label, id!("sockel-manual-source-link")) }
                 </a>
             }
         </>
@@ -259,7 +261,7 @@ fn navigation(
     label: &AttrValue,
     phrases: &Phrases,
 ) -> Html {
-    let contents = phrases.text("sockel-manual-contents").to_string();
+    let contents = phrases.say(id!("sockel-manual-contents")).to_string();
 
     html! {
         <Stack gap={Gap::Loose}>

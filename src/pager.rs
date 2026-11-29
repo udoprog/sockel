@@ -1,6 +1,8 @@
 //! Pager (`style/_pager.scss`).
 
+use crate::l10n::Say;
 use crate::l10n::args;
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
@@ -222,14 +224,18 @@ pub fn pager_button(edge: bool) -> Classes {
 #[function_component]
 pub fn Pager(props: &PagerProps) -> Html {
     let phrases = use_phrases_with(&L10N);
-    let nav_label = label(&phrases, &props.label, "sockel-pager-pages");
-    let first_label = label(&phrases, &props.first_label, "sockel-pager-first");
-    let previous_label = label(&phrases, &props.previous_label, "sockel-pager-previous");
-    let next_label = label(&phrases, &props.next_label, "sockel-pager-next");
-    let last_label = label(&phrases, &props.last_label, "sockel-pager-last");
+    let nav_label = label(&phrases, &props.label, id!("sockel-pager-pages"));
+    let first_label = label(&phrases, &props.first_label, id!("sockel-pager-first"));
+    let previous_label = label(
+        &phrases,
+        &props.previous_label,
+        id!("sockel-pager-previous"),
+    );
+    let next_label = label(&phrases, &props.next_label, id!("sockel-pager-next"));
+    let last_label = label(&phrases, &props.last_label, id!("sockel-pager-last"));
     let page_label = |n: usize| match &props.page_label {
         Some(given) => format!("{given} {n}"),
-        None => phrases.msg("sockel-pager-page", &args([("page", n)])),
+        None => phrases.say_with(id!("sockel-pager-page"), &args([("page", n)])),
     };
     if let Some(summary) = &props.summary {
         return summary_pager(props, summary, &nav_label, &previous_label, &next_label);
@@ -240,12 +246,12 @@ pub fn Pager(props: &PagerProps) -> Html {
         let start = (props.page * size + 1).min(total);
         let end = ((props.page + 1) * size).min(total);
         let summary = PagerSummary::new(
-            phrases.msg(
-                "sockel-pager-counts-shown",
+            phrases.say_with(
+                id!("sockel-pager-counts-shown"),
                 &args([("start", start), ("end", end), ("total", total)]),
             ),
-            phrases.msg(
-                "sockel-pager-counts-position",
+            phrases.say_with(
+                id!("sockel-pager-counts-position"),
                 &args([("page", props.page + 1), ("pages", props.pages.max(1))]),
             ),
         );

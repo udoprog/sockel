@@ -1,5 +1,6 @@
 //! Seam: two panes and the divider dragged between them (`style/_seam.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use web_sys::{Element, HtmlElement};
@@ -277,7 +278,7 @@ pub fn Seam(props: &SeamProps) -> Html {
                 style={format!("--sockel-seam-at: {at}")}>
                 <div ref={start} class={class::SEAM_PANE}>{ props.start.clone() }</div>
                 <div ref={grip} class={class::SEAM_GRIP} role="separator" tabindex="0"
-                    aria-orientation={orientation} aria-label={label(&phrases, &props.label, "sockel-seam-resize")}
+                    aria-orientation={orientation} aria-label={label(&phrases, &props.label, id!("sockel-seam-resize"))}
                     aria-valuemin="0" aria-valuemax="100"
                     aria-valuenow={format!("{:.0}", at * 100.0)}
                     {onpointerdown} {onpointermove}

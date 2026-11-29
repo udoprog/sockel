@@ -19,6 +19,7 @@ use crate::use_field;
 use std::ops::Range;
 use std::rc::Rc;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlDocument, HtmlTextAreaElement};
@@ -456,7 +457,7 @@ pub fn CodeEditor(props: &CodeEditorProps) -> Html {
 
         overlays.portal(html! {
             <div ref={list.clone()} id={list_id.clone()} role="listbox"
-                aria-label={label(&phrases, &props.completions_label, "sockel-code-editor-completions")}
+                aria-label={label(&phrases, &props.completions_label, id!("sockel-code-editor-completions"))}
                 class={listbox(placed.is_some())} {style} {onmousedown}>
                 { for rows }
             </div>

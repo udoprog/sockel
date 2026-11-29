@@ -1,6 +1,7 @@
 //! Select: a field's box showing what is chosen, opening a [`Listbox`] of
 //! its options (`style/_select.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use crate::use_field;
@@ -305,7 +306,11 @@ where
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
     let phrases = use_phrases_with(&L10N);
-    let filter_label = label(&phrases, &props.filter_label, "sockel-select-filter-label");
+    let filter_label = label(
+        &phrases,
+        &props.filter_label,
+        id!("sockel-select-filter-label"),
+    );
     let overlays = use_overlays();
     let id = use_state(|| crate::tooltip::next_id("select"));
     let face = use_node_ref();
@@ -726,7 +731,7 @@ where
                 </div>
         });
         let empty = empty.then(|| html! {
-            <p class={class::SELECT_EMPTY}>{ label(&phrases, &props.no_match, "sockel-select-no-match") }</p>
+            <p class={class::SELECT_EMPTY}>{ label(&phrases, &props.no_match, id!("sockel-select-no-match")) }</p>
         });
         if !props.sheet {
             return overlays.portal(with_testid(html! {
@@ -761,7 +766,7 @@ where
                         <span class={class::SELECT_TITLE}>{ props.label.clone() }</span>
                         <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
                             icon={html! { <Icon glyph={Glyph::Close} /> }}
-                            label={label(&phrases, &props.close_label, "sockel-select-close")} onclick={close} />
+                            label={label(&phrases, &props.close_label, id!("sockel-select-close"))} onclick={close} />
                     </div>
                     <div class={class::SELECT_BODY}>
                         { for filter_field }

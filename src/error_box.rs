@@ -1,5 +1,6 @@
 //! ErrorBox (`style/_notices.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use yew::prelude::*;
@@ -80,7 +81,7 @@ pub fn ErrorBox(props: &ErrorBoxProps) -> Html {
                 <div class={class::ERROR_BOX_ACTIONS}>
                     <Button size={ButtonSize::Small} busy={props.retrying}
                         onclick={onretry.clone()}>
-                        { label(&phrases, &props.retry_label, "sockel-error-box-retry") }
+                        { label(&phrases, &props.retry_label, id!("sockel-error-box-retry")) }
                     </Button>
                 </div>
             }
@@ -101,8 +102,8 @@ pub fn ErrorBox(props: &ErrorBoxProps) -> Html {
                         <span class={class::ERROR_BOX_CLOSE}>
                             <Button variant={ButtonVariant::Quiet}
                                 icon={html! { <Icon glyph={Glyph::Close} /> }}
-                                label={label(&phrases, &props.dismiss_label, "sockel-error-box-dismiss")}
-                                title={label(&phrases, &props.dismiss_label, "sockel-error-box-dismiss")}
+                                label={label(&phrases, &props.dismiss_label, id!("sockel-error-box-dismiss"))}
+                                title={label(&phrases, &props.dismiss_label, id!("sockel-error-box-dismiss"))}
                                 onclick={ondismiss.clone()} />
                         </span>
                     }

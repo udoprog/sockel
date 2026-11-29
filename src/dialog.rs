@@ -3,6 +3,7 @@
 use crate::testid::with_testid;
 use std::rc::Rc;
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
@@ -450,7 +451,7 @@ pub fn Dialog(props: &DialogProps) -> Html {
         html! {
             <Button variant={props.close_variant} size={props.close_size}
                 icon={html! { <Icon glyph={Glyph::Close} /> }}
-                label={label(&phrases, &props.close_label, "sockel-dialog-close")} testid={props.close_testid.clone()} {onclick} />
+                label={label(&phrases, &props.close_label, id!("sockel-dialog-close"))} testid={props.close_testid.clone()} {onclick} />
         }
     });
     let foot =

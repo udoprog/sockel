@@ -1,6 +1,7 @@
 //! FilterPicker: a list's filter button of one width, opening a listbox of
 //! choices to check (`style/_filter-picker.scss`).
 
+use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use web_sys::HtmlElement;
@@ -104,7 +105,7 @@ where
     T: PartialEq + Clone + 'static,
 {
     let phrases = use_phrases_with(&L10N);
-    let all = label(&phrases, &props.all, "sockel-filter-picker-all");
+    let all = label(&phrases, &props.all, id!("sockel-filter-picker-all"));
     let id = use_state(|| crate::tooltip::next_id("filter-picker"));
     let overlays = use_overlays();
     let face = use_node_ref();
