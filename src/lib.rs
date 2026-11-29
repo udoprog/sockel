@@ -39,14 +39,14 @@
 //! <!-- check: Cargo.toml -->
 //! ```toml
 //! [dependencies]
-//! sockel = { version = "0.4", default-features = false, features = ["button", "layout", "overlay"] }
+//! sockel = { version = "0.6", default-features = false, features = ["button", "layout", "overlay"] }
 //! yew = { version = "0.23", features = ["csr"] }
 //!
 //! [build-dependencies]
-//! sockel-build = "0.4"
+//! sockel-build = "0.6"
 //!
 //! [dev-dependencies]
-//! sockel-build = "0.4"
+//! sockel-build = "0.6"
 //! ```
 //!
 //! The app's Sass lives in `style/`, with an `_index.scss` that loads sockel's
