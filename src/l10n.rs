@@ -4,8 +4,7 @@
 //! [`phrasebookcatalog01`](crate::phrasebookcatalog01)) and [`Phrases`] is
 //! phrasebook 0.2's. Without it they are sockel's English messages, compiled
 //! in, and neither phrasebook nor fluent is built; [`Phrases`] is then a
-//! stand-in holding nothing, for the functions that take one, such as
-//! [`manual_title`](crate::manual_title):
+//! stand-in holding nothing, for the functions that take one:
 //!
 //! ```
 //! # #[cfg(not(feature = "l10n"))]
