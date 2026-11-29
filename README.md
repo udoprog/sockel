@@ -220,7 +220,8 @@ details.
 ## Pay for what you render
 
 Every component, or family of components that only work together, is a Cargo
-feature. `full`, the default, enables them all. A feature gates a component's
+feature. `full`, the default, enables them all but `manual`, which adds the
+`trug-manual` dependency. A feature gates a component's
 Rust and its CSS together, so a component whose feature is off does not
 compile, rather than rendering unstyled. Each feature brings in the features
 it needs; the [features reference](https://udoprog.github.io/sockel/#features)

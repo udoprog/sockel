@@ -1,0 +1,144 @@
+//! The Manual page: a small trug-manual manual, its pages routed by the
+//! address (`#Manual/<route>`), so its links work here.
+
+use std::rc::Rc;
+
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
+use yew::prelude::*;
+
+use phrasebook02::yew023::use_phrases_with;
+use sockel::phrasebookcatalog01::L10N;
+use sockel::{LoadState, Manual, manual, manual_title};
+
+use crate::class;
+use crate::code::{El, snippet};
+use crate::controls::{Demo, Select, bind};
+
+const PREFIX: &str = "#Manual/";
+
+const JSON: &str = r##"{
+    "prefix": "#Manual/",
+    "pages": [
+        {"route": "", "path": "README.md", "title": "Contents", "heading": true,
+         "html": "<h1 id=\"the-manual\">The manual</h1>\n<p>Start with <a href=\"#Manual/installing\">Installing</a>, then read the <a href=\"#Manual/reference/\">reference</a>.</p>\n<h2 id=\"learning\">Learning</h2>\n<ul><li><a href=\"#Manual/installing\">Installing</a></li></ul>\n<h2 id=\"reference\">Reference</h2>\n<ul><li><a href=\"#Manual/reference/\">Reference</a></li></ul>",
+         "blob": "https://github.com/udoprog/sockel/blob/main/README.md"},
+        {"route": "installing", "path": "installing.md", "title": "Installing", "heading": false,
+         "html": "<p>Add it with cargo:</p>\n<pre><code>cargo add sockel --features manual\n</code></pre>\n<p>The <code>manual</code> feature brings in <code>trug-manual</code>'s types.</p>\n<blockquote><p>It is not in <code>full</code>.</p></blockquote>",
+         "blob": "https://github.com/udoprog/sockel/blob/main/Cargo.toml"},
+        {"route": "reference/", "path": "reference/README.md", "title": "Reference", "heading": true,
+         "html": "<h1 id=\"reference\">Reference</h1>\n<table><thead><tr><th>prop</th><th>what</th></tr></thead><tbody><tr><td><code>manual</code></td><td>the manual, once the app has it</td></tr><tr><td><code>route</code></td><td>the current page</td></tr></tbody></table>\n<h2 id=\"props\">Props</h2>\n<p>See <a href=\"#Manual/reference/props\">Props</a>.</p>",
+         "blob": null},
+        {"route": "reference/props", "path": "reference/props.md", "title": "Props", "heading": true,
+         "html": "<h1 id=\"props\">Props</h1>\n<p><code>state</code> overrides what <code>manual</code> implies.</p>",
+         "blob": null}
+    ],
+    "navigation": [
+        {"title": "Learning", "items": [
+            {"route": "installing", "label": "Installing", "children": []}
+        ]},
+        {"title": "Reference", "items": [
+            {"route": "reference/", "label": "Reference", "children": [
+                {"route": "reference/props", "label": "Props", "children": []}
+            ]}
+        ]}
+    ]
+}"##;
+
+const ROUTES: &[(&str, &str)] = &[
+    ("Contents", ""),
+    ("Installing", "installing"),
+    ("Reference", "reference/"),
+    ("Props (nested)", "reference/props"),
+    ("Missing", "missing"),
+];
+
+const STATES: &[(&str, LoadState)] = &[
+    ("Ready", LoadState::Ready),
+    ("Loading", LoadState::Loading),
+    ("Error", LoadState::Error),
+];
+
+fn sample() -> Option<Rc<trug_manual::Manual>> {
+    trug_manual::Manual::from_json(JSON).ok().map(Rc::new)
+}
+
+/// The manual's route in the address, `""` when it names none.
+fn hash_route() -> String {
+    if cfg!(not(target_arch = "wasm32")) {
+        return String::new();
+    }
+    web_sys::window()
+        .and_then(|w| w.location().hash().ok())
+        .and_then(|hash| hash.strip_prefix(PREFIX).map(str::to_owned))
+        .unwrap_or_default()
+}
+
+#[function_component]
+pub fn ManualPage() -> Html {
+    let state = use_state(|| LoadState::Ready);
+    let loaded = use_memo((), |()| sample());
+    let phrases = use_phrases_with(&L10N);
+    let route = use_state(hash_route);
+    {
+        let route = route.clone();
+        use_effect_with((), move |()| {
+            let listener = Closure::<dyn Fn()>::new(move || route.set(hash_route()));
+            let window = web_sys::window();
+            if let Some(window) = &window {
+                let _ = window.add_event_listener_with_callback(
+                    "hashchange",
+                    listener.as_ref().unchecked_ref(),
+                );
+            }
+            move || {
+                if let Some(window) = window {
+                    let _ = window.remove_event_listener_with_callback(
+                        "hashchange",
+                        listener.as_ref().unchecked_ref(),
+                    );
+                }
+            }
+        });
+    }
+    let route = (*route).clone();
+
+    let on_route = Callback::from(|route: &'static str| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.location().set_hash(&format!("{PREFIX}{route}"));
+        }
+    });
+    let route_value = ROUTES
+        .iter()
+        .find(|(_, r)| *r == route)
+        .map_or("missing", |(_, r)| *r);
+
+    let controls = html! {
+        <>
+            <Select<&'static str> label="Page" options={ROUTES} value={route_value} on_change={on_route} />
+            <Select<LoadState> label="state" options={STATES} value={*state} on_change={bind(&state)} />
+        </>
+    };
+
+    let ready = *state == LoadState::Ready;
+    let shown = ready.then(|| (*loaded).clone()).flatten();
+    let title = manual_title(&phrases, shown.as_deref(), &route, "sockel");
+    let code = snippet(
+        &[],
+        El::new("Manual")
+            .expr("manual", "Some(manual.clone())")
+            .text("route", &route)
+            .expr_if(!ready, "state", format!("Some(LoadState::{:?})", *state)),
+    );
+
+    html! {
+        <Demo {controls} {code}>
+            <code class={class::CLASS_CALL}>
+                { format!("manual() → \"{}\"; manual_title(…) → \"{title}\"", manual().to_string()) }
+            </code>
+            <Manual manual={shown} route={route.clone()}
+                state={(!ready).then_some(*state)}
+                error_cause={(*state == LoadState::Error).then_some(AttrValue::Static("offline"))} />
+        </Demo>
+    }
+}

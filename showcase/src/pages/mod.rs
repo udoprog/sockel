@@ -21,6 +21,7 @@ mod lanes;
 mod layout;
 mod library;
 mod loading;
+mod manual;
 mod media;
 mod menus;
 mod mixins;
@@ -1139,6 +1140,15 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <conversation::LightboxPage /> },
         holds: &[hold(sockel::class::IMAGE, Size::Box, Across::All)],
+    },
+    Page {
+        id: "manual",
+        title: "Manual",
+        group: Group::Navigation,
+        about: "A manual rendered by trug-manual: the contents and a group per heading of its contents page, the pages a page links to nested under it, the current one marked; beside them the page, with a link to its source, or a not-found page. The window title helper names the page and the site. Behind the opt-in `manual` feature; routing and scrolling to a heading stay the app's. The pages here are routed by the address.",
+        covers: &["Manual", "ManualProps", "manual", "manual_title"],
+        render: || html! { <manual::ManualPage /> },
+        holds: &[hold(sockel::class::MANUAL_NAV, Size::Width, Across::All)],
     },
     Page {
         id: "log-view",

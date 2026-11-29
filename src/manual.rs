@@ -1,0 +1,341 @@
+//! Manual: a trug-manual manual's navigation and pages (`style/_manual.scss`).
+
+use std::rc::Rc;
+
+use phrasebook02::yew023::use_phrases_with;
+use phrasebook02::{Args, Phrases};
+use trug_manual::Item;
+use yew::prelude::*;
+
+use crate::phrasebookcatalog01::{L10N, label};
+use crate::testid::with_testid;
+use crate::{Gap, LoadState, Loadable, NavItem, NavList, PageHead, SectionHead, Stack, class};
+
+#[derive(Properties, PartialEq)]
+pub struct ManualProps {
+    #[prop_or_default]
+    pub class: Classes,
+    /// The manual, once the app has it.
+    #[prop_or_default]
+    pub manual: Option<Rc<trug_manual::Manual>>,
+    /// The current page's route, without the manual's prefix: `""` is the
+    /// contents.
+    pub route: AttrValue,
+    /// Overrides what `manual` implies: [`LoadState::Ready`] with one,
+    /// else [`LoadState::Loading`].
+    #[prop_or_default]
+    pub state: Option<LoadState>,
+    /// Why the manual could not be loaded, under the error.
+    #[prop_or_default]
+    pub error_cause: Option<AttrValue>,
+    /// Shows the error's retry button.
+    #[prop_or_default]
+    pub onretry: Option<Callback<MouseEvent>>,
+    /// The navigation's accessible name, else the catalog's.
+    #[prop_or_default]
+    pub nav_label: Option<AttrValue>,
+    /// The link to a page's source (its `blob`), else the catalog's.
+    #[prop_or_default]
+    pub source_label: Option<AttrValue>,
+    #[prop_or_default]
+    pub testid: Option<AttrValue>,
+}
+
+/// A manual's classes.
+pub fn manual() -> Classes {
+    classes!(class::MANUAL)
+}
+
+/// The window title of `route`: `<page> · <site> manual`, `Not found ·
+/// <site> manual` for a route the manual lacks, and `<site> manual` while
+/// there is no manual yet.
+pub fn manual_title(
+    phrases: &Phrases,
+    manual: Option<&trug_manual::Manual>,
+    route: &str,
+    site: &str,
+) -> String {
+    let mut args = Args::new();
+    args.set("site", site);
+
+    let Some(manual) = manual else {
+        return phrases.msg("sockel-manual-title-loading", &args);
+    };
+
+    match manual.page(route) {
+        Some(page) => {
+            args.set("page", page.title.as_str());
+            phrases.msg("sockel-manual-title", &args)
+        }
+        None => phrases.msg("sockel-manual-title-not-found", &args),
+    }
+}
+
+/// A manual rendered by trug-manual: its navigation (the contents, then a
+/// group per heading of the contents page, the pages under a page indented
+/// below it, the current page marked by `aria-current`) beside the current
+/// page, with a link to its source, or a not-found page linking to the
+/// contents. While the manual loads the page is a placeholder and the
+/// navigation empty. Routing and scrolling to a heading are the app's.
+#[function_component]
+pub fn Manual(props: &ManualProps) -> Html {
+    let phrases = use_phrases_with(&L10N);
+    let manual = props.manual.as_deref();
+    let state = props.state.unwrap_or(match manual {
+        Some(..) => LoadState::Ready,
+        None => LoadState::Loading,
+    });
+    let nav_label = label(&phrases, &props.nav_label, "sockel-manual-navigation");
+
+    let (nav, article) = match manual {
+        Some(manual) if state == LoadState::Ready => (
+            navigation(manual, &props.route, &nav_label, &phrases),
+            article(manual, &props.route, &props.source_label, &phrases),
+        ),
+        _ => (Html::default(), Html::default()),
+    };
+
+    with_testid(
+        html! {
+            <div class={classes!(self::manual(), props.class.clone())}>
+                <div class={class::MANUAL_COLUMNS}>
+                    <aside class={class::MANUAL_NAV}>{ nav }</aside>
+                    <main class={class::MANUAL_PAGE}>
+                        <Loadable {state} rows={12} error_cause={props.error_cause.clone()}
+                            onretry={props.onretry.clone()}
+                            error={AttrValue::from(phrases.text("sockel-manual-error"))}>
+                            <Stack gap={Gap::Loose}>{ article }</Stack>
+                        </Loadable>
+                    </main>
+                </div>
+            </div>
+        },
+        props.testid.clone(),
+    )
+}
+
+fn article(
+    manual: &trug_manual::Manual,
+    route: &str,
+    source_label: &Option<AttrValue>,
+    phrases: &Phrases,
+) -> Html {
+    let Some(page) = manual.page(route) else {
+        return html! {
+            <>
+                <PageHead title={html! { phrases.text("sockel-manual-not-found").to_string() }} />
+                <p>
+                    { phrases.text("sockel-manual-not-found-before").to_string() }
+                    <a href={manual.href("")}>{ phrases.text("sockel-manual-not-found-link").to_string() }</a>
+                    { phrases.text("sockel-manual-not-found-after").to_string() }
+                </p>
+            </>
+        };
+    };
+
+    html! {
+        <>
+            if !page.heading {
+                <PageHead title={html! { page.title.clone() }} />
+            }
+            <div class={class::MARKDOWN}>
+                { Html::from_html_unchecked(AttrValue::from(page.html.clone())) }
+            </div>
+            if let Some(blob) = &page.blob {
+                <a href={blob.clone()} class={class::MANUAL_SOURCE}>
+                    { label(phrases, source_label, "sockel-manual-source-link") }
+                </a>
+            }
+        </>
+    }
+}
+
+fn navigation(
+    manual: &trug_manual::Manual,
+    route: &AttrValue,
+    label: &AttrValue,
+    phrases: &Phrases,
+) -> Html {
+    let contents = phrases.text("sockel-manual-contents").to_string();
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <NavList label={label.clone()} value={route.clone()}
+                items={vec![NavItem::new("", contents).href(manual.href(""))]} />
+            { for manual.navigation.iter().map(|group| html! {
+                <Stack gap={Gap::Snug}>
+                    <SectionHead title={html! { group.title.clone() }} class={class::LABEL} />
+                    { nav_tree(manual, &group.title, &group.items, route) }
+                </Stack>
+            }) }
+        </Stack>
+    }
+}
+
+/// `items` as navigation lists, the pages under an item in an indented
+/// branch after it.
+fn nav_tree(
+    manual: &trug_manual::Manual,
+    label: &str,
+    items: &[Item],
+    current: &AttrValue,
+) -> Html {
+    let mut parts = Vec::new();
+    let mut run = Vec::new();
+
+    let list = |run: &mut Vec<NavItem>| {
+        html! {
+            <NavList label={label.to_owned()} value={current.clone()} items={std::mem::take(run)} />
+        }
+    };
+
+    for item in items {
+        run.push(
+            NavItem::new(item.route.clone(), item.label.clone()).href(manual.href(&item.route)),
+        );
+
+        if !item.children.is_empty() {
+            parts.push(list(&mut run));
+            parts.push(html! {
+                <Stack gap={Gap::Snug} class={class::MANUAL_BRANCH}>
+                    { nav_tree(manual, &item.label, &item.children, current) }
+                </Stack>
+            });
+        }
+    }
+
+    if !run.is_empty() {
+        parts.push(list(&mut run));
+    }
+
+    html! { <Stack gap={Gap::Snug}>{ for parts }</Stack> }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use yew::LocalServerRenderer;
+
+    const JSON: &str = r##"{
+        "prefix": "#/manual/",
+        "pages": [
+            {"route": "", "path": "README.md", "title": "Contents", "heading": true,
+             "html": "<h1 id=\"contents\">Contents</h1>", "blob": "https://example.com/blob/main/manual/README.md"},
+            {"route": "guide", "path": "guide.md", "title": "Guide", "heading": false,
+             "html": "<p>Read <code>this</code>.</p>", "blob": "https://example.com/blob/main/manual/guide.md"},
+            {"route": "guide/deep", "path": "guide/deep.md", "title": "Deep", "heading": true,
+             "html": "<h1 id=\"deep\">Deep</h1>", "blob": null}
+        ],
+        "navigation": [
+            {"title": "Learning", "items": [
+                {"route": "guide", "label": "Guide", "children": [
+                    {"route": "guide/deep", "label": "Deep", "children": []}
+                ]}
+            ]}
+        ]
+    }"##;
+
+    fn sample() -> Rc<trug_manual::Manual> {
+        Rc::new(trug_manual::Manual::from_json(JSON).unwrap())
+    }
+
+    fn render(props: ManualProps) -> String {
+        futures::executor::block_on(
+            LocalServerRenderer::<Manual>::with_props(props)
+                .hydratable(false)
+                .render(),
+        )
+    }
+
+    fn at(route: &'static str) -> String {
+        render(yew::props!(ManualProps {
+            manual: Some(sample()),
+            route: route
+        }))
+    }
+
+    #[test]
+    fn the_manual_is_its_class() {
+        let names: Vec<String> = manual().into_iter().map(|c| c.to_string()).collect();
+        assert_eq!(names, [class::MANUAL]);
+    }
+
+    #[test]
+    fn a_page_without_its_own_heading_gets_a_page_head_and_its_source_link() {
+        let html = at("guide");
+        assert!(html.contains(class::PAGE_HEAD), "{html}");
+        assert!(html.contains(">Guide</h1>"), "{html}");
+        assert!(
+            html.contains(&format!(
+                "class=\"{}\"><p>Read <code>this</code>.</p>",
+                class::MARKDOWN
+            )),
+            "{html}"
+        );
+        assert!(
+            html.contains("href=\"https://example.com/blob/main/manual/guide.md\""),
+            "{html}"
+        );
+        assert!(html.contains("View this page on GitHub"), "{html}");
+    }
+
+    #[test]
+    fn a_page_with_its_own_heading_and_no_source_has_neither() {
+        let html = at("guide/deep");
+        assert!(!html.contains(class::PAGE_HEAD), "{html}");
+        assert!(!html.contains("View this page"), "{html}");
+    }
+
+    #[test]
+    fn the_current_page_alone_is_current_and_children_nest_in_a_branch() {
+        let html = at("guide/deep");
+        assert_eq!(html.matches("aria-current=\"page\"").count(), 1, "{html}");
+        let current = html.find("aria-current").unwrap();
+        let branch = html.find(class::MANUAL_BRANCH).unwrap();
+        assert!(branch < current, "{html}");
+        assert!(html.contains("href=\"#/manual/guide/deep\""), "{html}");
+        assert!(html.contains(">Learning<"), "{html}");
+        assert!(html.contains(">Contents<"), "{html}");
+        assert!(html.contains("href=\"#/manual/\""), "{html}");
+    }
+
+    #[test]
+    fn an_unknown_page_is_not_found_with_a_link_to_the_contents() {
+        let html = at("nope");
+        assert!(html.contains(">Page not found</h1>"), "{html}");
+        assert!(
+            html.contains("<a href=\"#/manual/\">its contents</a>"),
+            "{html}"
+        );
+        assert_eq!(html.matches("aria-current").count(), 0, "{html}");
+    }
+
+    #[test]
+    fn without_a_manual_it_loads_and_an_error_is_an_alert() {
+        let html = render(yew::props!(ManualProps { route: "guide" }));
+        assert!(html.contains("aria-busy=\"true\""), "{html}");
+        assert!(!html.contains(class::NAV_LIST), "{html}");
+        let html = render(yew::props!(ManualProps {
+            route: "guide",
+            state: Some(LoadState::Error),
+            error_cause: Some(AttrValue::from("offline"))
+        }));
+        assert!(html.contains("role=\"alert\""), "{html}");
+        assert!(html.contains("The manual could not be loaded."), "{html}");
+        assert!(html.contains("offline"), "{html}");
+    }
+
+    #[test]
+    fn the_title_names_the_page_the_site_and_a_missing_page() {
+        let phrases = phrasebook02::Phrasebook::builder()
+            .language(phrasebook02::Lang::EN_US, "English")
+            .catalog(&L10N)
+            .build()
+            .phrases(phrasebook02::Lang::EN_US);
+        let manual = sample();
+        let title = |route| manual_title(&phrases, Some(&manual), route, "kick");
+        assert_eq!(title("guide"), "Guide · kick manual");
+        assert_eq!(title("nope"), "Not found · kick manual");
+        assert_eq!(manual_title(&phrases, None, "guide", "kick"), "kick manual");
+    }
+}

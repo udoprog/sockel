@@ -38,7 +38,8 @@ fn closure(features: &BTreeMap<String, Vec<String>>, name: &str) -> BTreeSet<Str
     let mut todo = vec![name.to_owned()];
     while let Some(name) = todo.pop() {
         if found.insert(name.clone()) {
-            todo.extend(features[&name].iter().cloned());
+            let deps = features[&name].iter();
+            todo.extend(deps.filter(|dep| !dep.starts_with("dep:")).cloned());
         }
     }
     found
@@ -71,6 +72,9 @@ fn own_classes(partial: &str) -> BTreeSet<String> {
     classes
 }
 
+/// Features `full` leaves out, because they add a dependency.
+const OPT_IN: &[&str] = &["manual"];
+
 #[test]
 fn every_feature_is_cargo_s_and_full_has_them_all() {
     let cargo = cargo_features();
@@ -85,6 +89,10 @@ fn every_feature_is_cargo_s_and_full_has_them_all() {
     assert_eq!(
         cargo["full"].iter().cloned().collect::<BTreeSet<_>>(),
         mapped
+            .iter()
+            .filter(|name| !OPT_IN.contains(&name.as_str()))
+            .cloned()
+            .collect()
     );
 }
 
@@ -292,8 +300,10 @@ fn feature_sizes() {
 /// CodeSnippet's 1 KB, which builds without the `code-editor` and
 /// `code-snippet` features leave out, and by the phone rules of a compact or
 /// one-row head without crumbs (0.6 KB), and by a table head painted only
-/// when sticky or framed, a pill's icon and an inline time (0.1 KB).
-const BUDGET: usize = 127_000;
+/// when sticky or framed, a pill's icon and an inline time (0.1 KB), and by
+/// Manual's 1.9 KB, which builds without the opt-in `manual` feature leave
+/// out.
+const BUDGET: usize = 129_000;
 
 /// The stylesheet `@use "sockel/index"` gives, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

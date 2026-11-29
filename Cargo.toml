@@ -14,6 +14,9 @@ categories = ["gui", "wasm", "web-programming"]
 include = ["/build.rs", "/locales", "/src", "/style", "/tests", "/README.md"]
 links = "sockel"
 
+[package.metadata.docs.rs]
+features = ["manual"]
+
 [package.metadata.trug]
 dir = "style"
 entry = "_index.scss"
@@ -45,6 +48,7 @@ layout = "layout"
 lightbox = "lightbox"
 listbox = "select"
 log-view = "log-view"
+manual = "manual"
 media = "media"
 menu = "menu"
 notices = "notice"
@@ -75,7 +79,7 @@ toggles = "toggles"
 tooltip = "tooltip"
 
 [package.metadata.sockel.features]
-full = "Every feature below; the default."
+full = "Every feature below but `manual`; the default."
 action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
@@ -102,6 +106,7 @@ library-toolbar = "`LibraryToolbar`: a list's search, filters and actions in one
 lightbox = "`Lightbox`: a full-screen viewer of a set of images."
 loadable = "`Loadable`: a skeleton while loading, an error or the content."
 log-view = "`LogView` and `LogGroup`: an append-only scroll that follows its end."
+manual = "`Manual`: a trug-manual manual's navigation and pages. Not in `full`: it adds the `trug-manual` dependency."
 media = "`Image` and `Avatar`, in a box sized before they load."
 menu = "`Menu`, its items, `RowActions`, `SplitButton` and `ContextMenu`."
 notice = "`Notice`, `EmptyState` and `ErrorBox`."
@@ -160,6 +165,7 @@ library-toolbar = ["input", "layout"]
 lightbox = ["overlay"]
 loadable = ["notice", "skeleton"]
 log-view = ["button"]
+manual = ["dep:trug-manual", "head", "layout", "loadable", "tabs"]
 media = ["icons"]
 menu = ["button", "icons", "overlay"]
 notice = ["badge", "button"]
@@ -193,6 +199,7 @@ tooltip = ["overlay"]
 js-sys = "0.3.77"
 phrasebook02 = { package = "phrasebook", version = "0.2.0", features = ["yew023"] }
 phrasebookcatalog01 = { package = "phrasebook-catalog", version = "0.1.0" }
+trug-manual = { version = "0.1.1", default-features = false, optional = true }
 wasm-bindgen = "0.2.100"
 web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "console", "Clipboard", "ClipboardEvent", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Navigator", "Node", "NodeList", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollIntoViewOptions", "ScrollLogicalPosition", "Window"] }
 yew = "0.23.0"

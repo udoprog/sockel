@@ -893,6 +893,18 @@ $seam-grip: var(--space-3) !default;
 /// Each side's least size.
 $seam-min: 8rem !default;
 
+//// Manual
+/// The room a heading keeps above it when scrolled to, and the navigation's offset while it sticks: an app with a fixed bar sets its height.
+$manual-anchor-room: 0px !default;
+/// The navigation column's width.
+$manual-nav-width: 17rem !default;
+/// The page column's greatest width.
+$manual-page-width: 48rem !default;
+/// A code block's fill.
+$markdown-pre-bg: color-mix(in srgb, var(--text) 6%, var(--surface)) !default;
+/// A code block's ink.
+$markdown-pre-text: var(--text) !default;
+
 //// Skeleton
 /// The time a skeleton's shimmer takes to cross.
 $skeleton-duration: 1.4s !default;
@@ -1009,7 +1021,7 @@ $-parts: (
     "table.sort-header",
     "tabs.fill", "tabs.nav", "tabs.segmented", "tabs.stacked",
     "tokens.actions", "tokens.card-grid", "tokens.code-editor", "tokens.color-select", "tokens.drop", "tokens.fields",
-    "tokens.filter-picker", "tokens.media", "tokens.panel", "tokens.picker", "tokens.seam",
+    "tokens.filter-picker", "tokens.manual", "tokens.media", "tokens.panel", "tokens.picker", "tokens.seam",
     "tokens.table", "tokens.toast", "tokens.toggles", "tokens.tooltip",
     "utilities.clamp", "utilities.desktop-only", "utilities.focus-ring", "utilities.mono",
     "utilities.numeric", "utilities.phone-only", "utilities.reserve-ch", "utilities.scroll-area",
@@ -1035,6 +1047,7 @@ $-feature-parts: (
     "tokens.drop": ("drop-zone",),
     "tokens.fields": ("field",),
     "tokens.filter-picker": ("picker",),
+    "tokens.manual": ("manual",),
     "tokens.media": ("media",),
     "tokens.panel": ("panel",),
     "tokens.picker": ("picker", "search-select"),
@@ -1239,6 +1252,14 @@ $-feature-parts: (
     @if emits("tokens.seam") {
         --seam-grip: #{$seam-grip};
         --seam-min: #{$seam-min};
+    }
+    // A manual's columns, its headings' room and its code blocks.
+    @if emits("tokens.manual") {
+        --manual-anchor-room: #{$manual-anchor-room};
+        --manual-nav-width: #{$manual-nav-width};
+        --manual-page-width: #{$manual-page-width};
+        --markdown-pre-bg: #{$markdown-pre-bg};
+        --markdown-pre-text: #{$markdown-pre-text};
     }
     // The code face, in every build (`.sockel-mono` reads it).
     --code-font: #{$code-font};

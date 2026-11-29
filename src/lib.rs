@@ -217,7 +217,8 @@
 //! ## Pay for what you render
 //!
 //! Every component, or family of components that only work together, is a Cargo
-//! feature. `full`, the default, enables them all. A feature gates a component's
+//! feature. `full`, the default, enables them all but `manual`, which adds the
+//! `trug-manual` dependency. A feature gates a component's
 //! Rust and its CSS together, so a component whose feature is off does not
 //! compile, rather than rendering unstyled. Each feature brings in the features
 //! it needs; the [features reference](https://udoprog.github.io/sockel/#features)
@@ -433,6 +434,8 @@ mod listbox;
 mod loadable;
 #[cfg(feature = "log-view")]
 mod log_view;
+#[cfg(feature = "manual")]
+mod manual;
 #[cfg(feature = "menu")]
 mod menu;
 #[cfg(feature = "tabs")]
@@ -616,6 +619,8 @@ pub use loadable::{LoadState, Loadable, LoadableProps};
 pub use log_view::{
     LOG_END_SLOP, LogGroup, LogGroupProps, LogView, LogViewProps, at_end, log_group, log_view,
 };
+#[cfg(feature = "manual")]
+pub use manual::{Manual, ManualProps, manual, manual_title};
 #[cfg(feature = "menu")]
 pub use menu::{
     ContextMenu, ContextMenuProps, Menu, MenuCheck, MenuCheckProps, MenuHeading, MenuItem,

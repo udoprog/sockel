@@ -1,0 +1,131 @@
+// Manual (src/manual.rs): a trug-manual manual, its navigation beside the
+// page.
+//
+// - `.sockel-manual`: a container holding the two columns (`-columns`:
+//   `-nav`, `--manual-nav-width` wide, sticking under
+//   `--manual-anchor-room`; `-page`, at most `--manual-page-width`), one
+//   column while the manual itself is narrower than the medium breakpoint,
+//   wherever it is placed.
+// - `-source`: the link to a page's source, after it, muted.
+// - `-branch`: the pages listed under a navigation entry, indented below it.
+// - `.sockel-markdown`: a page's rendered HTML. Its elements come from the
+//   markdown and carry no classes, so this one component styles its own
+//   parts by element; nothing outside it is reached into.
+
+@use "tokens" as base;
+
+.sockel-manual {
+    container: sockel-manual / inline-size;
+}
+
+.sockel-manual-columns {
+    display: grid;
+    grid-template-columns: var(--manual-nav-width) minmax(0, 1fr);
+    gap: var(--space-7);
+
+    @container sockel-manual (width < #{base.breakpoint("medium")}) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.sockel-manual-nav {
+    position: sticky;
+    top: var(--manual-anchor-room);
+    align-self: start;
+    max-height: calc(100vh - var(--manual-anchor-room));
+    overflow-y: auto;
+
+    @container sockel-manual (width < #{base.breakpoint("medium")}) {
+        position: static;
+        max-height: none;
+    }
+}
+
+.sockel-manual-branch {
+    margin-inline-start: var(--space-3);
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--space-px) solid var(--border);
+}
+
+.sockel-manual-page {
+    min-width: 0;
+    max-width: var(--manual-page-width);
+}
+
+.sockel-manual-source {
+    color: var(--muted);
+}
+
+.sockel-markdown {
+    h1,
+    h2,
+    h3,
+    h4 {
+        line-height: 1.25;
+        margin: var(--space-7) 0 var(--space-3);
+        scroll-margin-top: var(--manual-anchor-room);
+    }
+
+    h1 {
+        margin-top: 0;
+        font-size: var(--text-2xl);
+    }
+
+    h2 {
+        font-size: var(--text-xl);
+        padding-bottom: var(--space-1);
+        border-bottom: var(--space-px) solid var(--border);
+    }
+
+    h3 {
+        font-size: var(--text-lg);
+    }
+
+    code {
+        padding: 0.1em 0.3em;
+        border-radius: var(--radius-xs);
+        background: color-mix(in srgb, var(--text) 8%, transparent);
+        font-size: 0.9em;
+    }
+
+    pre {
+        padding: var(--space-3) var(--space-4);
+        overflow-x: auto;
+        background: var(--markdown-pre-bg);
+        color: var(--markdown-pre-text);
+        border-radius: var(--radius-sm);
+        font-size: var(--text-sm);
+        line-height: 1.5;
+    }
+
+    pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    table {
+        border-collapse: collapse;
+        display: block;
+        overflow-x: auto;
+    }
+
+    th,
+    td {
+        padding: var(--space-1) var(--space-3);
+        border: var(--space-px) solid var(--border);
+        text-align: left;
+    }
+
+    blockquote {
+        margin: 0;
+        padding-left: var(--space-4);
+        border-left: 3px solid var(--border);
+        color: var(--muted);
+    }
+}
