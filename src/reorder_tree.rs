@@ -5,12 +5,12 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::L10N;
+use crate::l10n::L10N;
 use crate::reorder::{
     CONTROLS, ReorderItem, ReorderText, SURFACE, beside, phrase, phrase_in, place, scrolled,
     scroller_of, with_data,

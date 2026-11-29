@@ -4,14 +4,14 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use phrasebook02::yew023::use_phrases_with;
-use phrasebook02::{Args, Phrases};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{Args, Phrases};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{DomRect, Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::L10N;
+use crate::l10n::L10N;
 use crate::timer::Ticker;
 use crate::tooltip::next_id;
 use crate::{Glyph, Icon, RowListItem, class, row_list};
@@ -2087,17 +2087,20 @@ mod tests {
         assert_eq!(beside(&[false, true], usize::MAX, 2), Some(1));
     }
 
+    #[cfg(feature = "l10n")]
     #[derive(Properties, PartialEq)]
     struct Said {
         phrases: Option<Phrases>,
     }
 
+    #[cfg(feature = "l10n")]
     #[function_component]
     fn Say(_: &Said) -> Html {
         let say = use_reorder_text();
         html! { <p>{ say.emit(ReorderText::Cancelled { name: "Alfa".into(), position: 2, count: 5 }) }</p> }
     }
 
+    #[cfg(feature = "l10n")]
     #[function_component]
     fn Provided(props: &Said) -> Html {
         match &props.phrases {
@@ -2108,6 +2111,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "l10n")]
     fn said(phrases: Option<Phrases>) -> String {
         futures::executor::block_on(
             yew::LocalServerRenderer::<Provided>::with_props(Said { phrases })
@@ -2116,6 +2120,7 @@ mod tests {
         )
     }
 
+    #[cfg(feature = "l10n")]
     #[test]
     fn the_fallback_hook_reads_the_provided_language_else_english() {
         use phrasebook02::{Lang, Phrasebook};
@@ -2139,6 +2144,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "l10n")]
     #[test]
     fn the_announcements_are_in_the_provided_language() {
         use phrasebook02::{Lang, Phrasebook};

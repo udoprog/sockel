@@ -3,13 +3,13 @@
 use crate::testid::with_testid;
 use std::rc::Rc;
 
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::l10n::{L10N, label};
 use crate::layer::Layer;
-use crate::phrasebookcatalog01::{L10N, label};
 use crate::popover::{Listener, focus_lost};
 use crate::timer::Timer;
 use crate::{

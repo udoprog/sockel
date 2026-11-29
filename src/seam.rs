@@ -1,12 +1,12 @@
 //! Seam: two panes and the divider dragged between them (`style/_seam.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
-use phrasebook02::yew023::use_phrases_with;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::class;
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::size::Framed;
 
 /// Which way a seam divides its box.

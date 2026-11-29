@@ -1,13 +1,13 @@
 //! FilterPicker: a list's filter button of one width, opening a listbox of
 //! choices to check (`style/_filter-picker.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
-use phrasebook02::yew023::use_phrases_with;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
+use crate::l10n::{L10N, label};
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
-use crate::phrasebookcatalog01::{L10N, label};
 use crate::picker::{ChoiceList, ChoicePopup, PickerOption, SEARCH_FROM};
 use crate::roving::printable;
 use crate::select::scroll_to;

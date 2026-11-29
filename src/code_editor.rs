@@ -19,14 +19,14 @@ use crate::use_field;
 use std::ops::Range;
 use std::rc::Rc;
 
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlDocument, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::code::{CodeSpan, Diagnostic, Piece, Severity, floor, pieces};
 use crate::input::size_class;
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::tooltip::next_id;
 use crate::{
     Dismiss, InputSize, PopoverAlign, Side, class, listbox, listbox_option, option_id,

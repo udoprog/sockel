@@ -11,14 +11,14 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use phrasebook02::yew023::use_phrases_with;
-use phrasebook02::{Args, Phrases};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{Args, Phrases};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
 use crate::class;
-use crate::phrasebookcatalog01::L10N;
+use crate::l10n::L10N;
 
 /// How a [`Time`] says its moment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

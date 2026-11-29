@@ -187,6 +187,8 @@ mod tests {
                 continue;
             }
             let source = std::fs::read_to_string(&path).unwrap();
+            // Tests ask for ids that are not there on purpose.
+            let source = source.split("#[cfg(test)]").next().unwrap_or_default();
             for (start, _) in source.match_indices("\"sockel-") {
                 let line = source[..start].rsplit('\n').next().unwrap().trim_start();
                 if line.starts_with("//") || line.contains("assert") {

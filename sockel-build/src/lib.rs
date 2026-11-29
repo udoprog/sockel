@@ -186,6 +186,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("head", &["heads"]),
     ("icons", &["icons"]),
     ("input", &["inputs"]),
+    ("l10n", &[]),
     ("lanes", &["lanes"]),
     ("layout", &["layout"]),
     ("library-toolbar", &[]),

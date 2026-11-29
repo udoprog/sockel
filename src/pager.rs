@@ -1,10 +1,10 @@
 //! Pager (`style/_pager.scss`).
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::args;
+use crate::l10n::use_phrases_with;
+use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
-use phrasebook02::args;
-use phrasebook02::yew023::use_phrases_with;
 use yew::prelude::*;
 
 /// The fewest slots a pager can lay out: first, a gap, the current page, a

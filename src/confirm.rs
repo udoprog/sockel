@@ -8,11 +8,11 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::use_phrases_with;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::popover::focus_lost;
 use crate::{
     ActionGroup, Button, ButtonSize, ButtonVariant, Dialog, DialogDismiss, Dismiss, Glyph, Icon,

@@ -6,12 +6,12 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{File, HtmlTextAreaElement};
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::{
     Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, InputSize, Refusal, class, textarea,
 };

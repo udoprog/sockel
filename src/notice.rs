@@ -1,10 +1,10 @@
 //! Notice (`style/_notices.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
-use phrasebook02::yew023::use_phrases_with;
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class};
 
 #[derive(Properties, PartialEq)]

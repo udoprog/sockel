@@ -4,10 +4,10 @@ use crate::testid::with_testid;
 use std::rc::Rc;
 
 use crate::input::{InputSize, input_box};
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{L10N, label};
 use crate::timer::use_timeout;
 use crate::{Glyph, Icon, class, use_field};
-use phrasebook02::yew023::use_phrases_with;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 

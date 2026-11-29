@@ -1,14 +1,14 @@
 //! SearchSelect: a text field filtering a [`Listbox`] of options under it
 //! (`style/_search-select.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use crate::use_field;
-use phrasebook02::yew023::use_phrases_with;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
+use crate::l10n::{L10N, label};
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
-use crate::phrasebookcatalog01::{L10N, label};
 use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, InputSize, PopoverAlign, Side, class, input_box, use_overlays};
 

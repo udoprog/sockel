@@ -225,7 +225,9 @@ feature. `full`, the default, enables them all but `manual`, which adds the
 Rust and its CSS together, so a component whose feature is off does not
 compile, rather than rendering unstyled. Each feature brings in the features
 it needs; the [features reference](https://udoprog.github.io/sockel/#features)
-lists them all.
+lists them all. `l10n`, in `full`, reads the components' words from the app's
+phrasebook (see [Translations](#translations)); without it they are English,
+and neither phrasebook nor fluent is built.
 
 `sockel-build` knows which features sockel was built with, and builds only
 their CSS. It can also prune rules for components the app never reaches, and
@@ -276,7 +278,7 @@ generated from sockel's Sass.
 
 ## Translations
 
-sockel has no English in its code. Every word a component shows or announces
+With the `l10n` feature (in `full`), every word a component shows or announces
 is a message in a [phrasebook-catalog] catalog,
 `sockel::phrasebookcatalog01::L10N`, in English and Swedish. The app adds it
 after its own catalog, and can reword any of sockel's messages by defining the
@@ -295,6 +297,10 @@ Components read the `Phrases` provided with `ContextProvider<Phrases>`. Label
 props (`close_label` and the like) override a single use. A library built on
 sockel ships its own catalog the same way; see
 [`phrasebookcatalog01`].
+
+Without `l10n`, the components say the same English messages, compiled in from
+the catalog's `en-US.ftl`, and a `ContextProvider<Phrases>` changes nothing.
+Label props still override them.
 
 <br>
 

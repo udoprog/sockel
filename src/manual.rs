@@ -2,13 +2,13 @@
 
 use std::rc::Rc;
 
-use phrasebook02::yew023::use_phrases_with;
-use phrasebook02::{Args, Phrases};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{Args, Phrases};
 use trug_manual::Item;
 use yew::html::{ImplicitClone, IntoPropValue};
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
 use crate::{Gap, LoadState, Loadable, NavItem, NavList, PageHead, SectionHead, Stack, class};
 
@@ -432,11 +432,7 @@ mod tests {
 
     #[test]
     fn the_title_names_the_page_the_site_and_a_missing_page() {
-        let phrases = phrasebook02::Phrasebook::builder()
-            .language(phrasebook02::Lang::EN_US, "English")
-            .catalog(&L10N)
-            .build()
-            .phrases(phrasebook02::Lang::EN_US);
+        let phrases = crate::l10n::Phrases::from_catalog(&L10N);
         let manual = sample();
         let title = |route| manual_title(&phrases, Some(&manual), route, "kick");
         assert_eq!(title("guide"), "Guide · kick manual");

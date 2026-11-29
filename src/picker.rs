@@ -2,14 +2,14 @@
 //! in a list with a search field over it, opened from a field, a button or
 //! a dialog (`style/_picker.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use crate::use_field;
-use phrasebook02::yew023::use_phrases_with;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::l10n::{L10N, label};
 use crate::listbox::{ListKey, Listbox, listbox_option, option_id};
-use crate::phrasebookcatalog01::{L10N, label};
 use crate::roving::{menu_step, printable};
 use crate::select::scroll_to;
 use crate::{

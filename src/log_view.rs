@@ -6,14 +6,14 @@ use crate::testid::with_testid;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use phrasebook02::Args;
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::Args;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{Element, ResizeObserver};
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 
 /// How near its end, in pixels, a log still counts as at it: a row's

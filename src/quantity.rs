@@ -1,10 +1,10 @@
 //! QuantityField (`style/_quantity.scss`).
 
 use crate::field_context::NoField;
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{L10N, label};
 use crate::stepper::number_width;
 use crate::{InputSize, Select, SelectOption, Stepper, class};
-use phrasebook02::yew023::use_phrases_with;
 use yew::prelude::*;
 
 /// A unit of a [`QuantityField`]: its label and how many base units it is.

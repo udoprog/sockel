@@ -1,9 +1,9 @@
 //! Chip, ChipToggle and ChipList (`style/_chip.scss`).
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
-use phrasebook02::yew023::use_phrases_with;
 use yew::prelude::*;
 
 /// A [`Chip`]'s classes: `chip`, `static` for one that is neither a link

@@ -6,13 +6,13 @@
 
 use std::rc::Rc;
 
-use phrasebook02::args;
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::args;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::L10N;
+use crate::l10n::L10N;
 use crate::{
     Button, ButtonSize, ButtonVariant, Cluster, Confirm, Dialog, DialogSize, Field, Gap, Glyph,
     Icon, NavItem, NavList, Notice, PickRow, RowList, SearchField, Stack, TextInput, Tone, class,

@@ -11,14 +11,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-use phrasebook02::Phrases;
-use phrasebook02::yew023::use_phrases_with;
+use crate::l10n::Phrases;
+use crate::l10n::use_phrases_with;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::timer::Timer;
 use crate::{Dialog, Dismiss, Overlays, class, use_overlays};
 

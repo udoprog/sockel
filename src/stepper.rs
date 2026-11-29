@@ -1,11 +1,11 @@
 //! Stepper (`style/_stepper.scss`).
 
 use crate::input::{InputSize, input_box};
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::use_phrases_with;
+use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
 use crate::timer::Timer;
 use crate::{Glyph, Icon, class, use_field};
-use phrasebook02::yew023::use_phrases_with;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;

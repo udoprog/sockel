@@ -100,6 +100,7 @@ file-browser = "`FileBrowser`: a dialog choosing a path the app lists."
 head = "`PageHead` and `SectionHead`."
 icons = "The icons of sockel's own chrome, and the `IconSet` an app replaces them with."
 input = "`TextInput`, `Textarea`, `SearchField`, `SecretInput` and `InputGroup`."
+l10n = "The components' words from the app's phrasebook, in its language, with `phrasebookcatalog01::L10N`. Without it they are English, and neither phrasebook nor fluent is built."
 lanes = "`Lanes`: lists side by side whose rows move within and between them."
 layout = "`Stack`, `Cluster`, `Toolbar` and `Card`: the layout primitives."
 library-toolbar = "`LibraryToolbar`: a list's search, filters and actions in one bar."
@@ -138,7 +139,7 @@ tooltip = "`Tooltip`, `HoverCard` and `ReasonButton`."
 
 [features]
 default = ["full"]
-full = ["action-group", "badge", "button", "card-grid", "checkbox", "chip", "chip-select", "choice", "code-editor", "code-snippet", "color-select", "composer", "confirm", "disclosure", "drop-zone", "field", "file-browser", "head", "icons", "input", "lanes", "layout", "library-toolbar", "lightbox", "loadable", "log-view", "media", "menu", "notice", "overlay", "pager", "panel", "picker", "property-list", "quantity", "reorder", "rows", "save-bar", "seam", "search-select", "select", "shell", "shortcuts", "skeleton", "split-view", "stepper", "switch", "table", "tabs", "time", "toast", "toasts", "toggles", "tooltip"]
+full = ["action-group", "badge", "button", "card-grid", "checkbox", "chip", "chip-select", "choice", "code-editor", "code-snippet", "color-select", "composer", "confirm", "disclosure", "drop-zone", "field", "file-browser", "head", "icons", "input", "l10n", "lanes", "layout", "library-toolbar", "lightbox", "loadable", "log-view", "media", "menu", "notice", "overlay", "pager", "panel", "picker", "property-list", "quantity", "reorder", "rows", "save-bar", "seam", "search-select", "select", "shell", "shortcuts", "skeleton", "split-view", "stepper", "switch", "table", "tabs", "time", "toast", "toasts", "toggles", "tooltip"]
 action-group = []
 badge = ["icons"]
 button = ["icons", "skeleton"]
@@ -159,6 +160,7 @@ file-browser = ["badge", "button", "confirm", "field", "icons", "input", "layout
 head = ["layout"]
 icons = []
 input = ["icons"]
+l10n = ["dep:phrasebook02", "dep:phrasebookcatalog01"]
 lanes = ["badge", "reorder"]
 layout = []
 library-toolbar = ["input", "layout"]
@@ -197,8 +199,8 @@ tooltip = ["overlay"]
 
 [dependencies]
 js-sys = "0.3.77"
-phrasebook02 = { package = "phrasebook", version = "0.2.0", features = ["yew023"] }
-phrasebookcatalog01 = { package = "phrasebook-catalog", version = "0.1.0" }
+phrasebook02 = { package = "phrasebook", version = "0.2.0", features = ["yew023"], optional = true }
+phrasebookcatalog01 = { package = "phrasebook-catalog", version = "0.1.0", optional = true }
 trug-manual = { version = "0.2", default-features = false, optional = true }
 wasm-bindgen = "0.2.100"
 web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "console", "Clipboard", "ClipboardEvent", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Navigator", "Node", "NodeList", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollIntoViewOptions", "ScrollLogicalPosition", "Window"] }

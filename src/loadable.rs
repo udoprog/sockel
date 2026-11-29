@@ -1,11 +1,11 @@
 //! Loadable (`style/_skeleton.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
-use phrasebook02::yew023::use_phrases_with;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::phrasebookcatalog01::{L10N, label};
+use crate::l10n::{L10N, label};
 use crate::timer::Timer;
 use crate::{EmptyState, ErrorBox, Skeleton, SkeletonShape, class};
 

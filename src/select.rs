@@ -1,15 +1,15 @@
 //! Select: a field's box showing what is chosen, opening a [`Listbox`] of
 //! its options (`style/_select.scss`).
 
+use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use crate::use_field;
-use phrasebook02::yew023::use_phrases_with;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
+use crate::l10n::{L10N, label};
 use crate::listbox::{ListKey, Listbox, face_label, listbox, listbox_option, option_id};
-use crate::phrasebookcatalog01::{L10N, label};
 use crate::roving::printable;
 use crate::{
     Button, ButtonSize, ButtonVariant, Dismiss, Glyph, Icon, InputSize, PopoverAlign, Side, class,
