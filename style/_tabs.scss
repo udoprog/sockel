@@ -30,8 +30,9 @@
 //   same inset shadow, so no tab changes size when selected.
 // - `.sockel-nav-list`: a `nav` of a column of `.sockel-nav-item`s (links
 //   or buttons, in `.sockel-nav-list-items`); the current one
-//   (`aria-current`) takes the accent colour on `--selection` (a tint of
-//   the accent when the app sets none). Parts: `-icon`,
+//   (`aria-current`) takes `$nav-current-ink` (the accent drawn toward
+//   `--text`, legible on the tint) on `--selection` (a tint of the accent
+//   when the app sets none). Parts: `-icon`,
 //   `-label`. `.sockel-fold`: below the phone breakpoint the column folds
 //   into one row of items at their own width, scrolling sideways.
 
@@ -258,6 +259,7 @@
 
         &[aria-current]:not([aria-current="false"]) {
             background: var(--selection, color-mix(in srgb, var(--accent) 16%, transparent));
+            color: base.$nav-current-ink;
         }
 
         &:disabled {

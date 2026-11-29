@@ -966,6 +966,10 @@ $tab-phone-icons: false !default;
 $tab-bar-icon-size: var(--text-xl) !default;
 /// A stacked tab's icon-to-label gap.
 $tab-bar-gap: var(--space-1) !default;
+/// A current NavList entry's text: the accent drawn toward `--text`, so it
+/// keeps 4.5:1 on its default tint wherever the accent is 4.5:1 on `--bg`
+/// (and `--text` 7:1). `var(--accent)` is the plain accent.
+$nav-current-ink: color-mix(in oklab, var(--accent) 65%, var(--text)) !default;
 
 //// Toasts and tooltips
 /// A toast's widest.
