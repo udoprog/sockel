@@ -220,14 +220,16 @@ details.
 ## Pay for what you render
 
 Every component, or family of components that only work together, is a Cargo
-feature. `full`, the default, enables them all but `manual`, which adds the
-`trug-manual` dependency. A feature gates a component's
-Rust and its CSS together, so a component whose feature is off does not
-compile, rather than rendering unstyled. Each feature brings in the features
-it needs; the [features reference](https://udoprog.github.io/sockel/#features)
+feature. `full`, the default, enables them all but `manual` and
+`manual-loading`, which add the `trug-manual` dependency. A feature gates a
+component's Rust and its CSS together, so a component whose feature is off does
+not compile, rather than rendering unstyled. Each feature brings in the
+features it needs; the [features reference](https://udoprog.github.io/sockel/#features)
 lists them all. `l10n`, in `full`, reads the components' words from the app's
 phrasebook (see [Translations](#translations)); without it they are English,
-and neither phrasebook nor fluent is built.
+and neither phrasebook nor fluent is built. `manual` renders a manual the app
+already has, as `trug_manual::include!()` gives it; `manual-loading` adds its
+loading, error and retry views, for one fetched at run time.
 
 `sockel-build` knows which features sockel was built with, and builds only
 their CSS. It can also prune rules for components the app never reaches, and

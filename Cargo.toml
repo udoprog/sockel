@@ -15,7 +15,7 @@ include = ["/build.rs", "/locales", "/src", "/style", "/tests", "/README.md"]
 links = "sockel"
 
 [package.metadata.docs.rs]
-features = ["manual"]
+features = ["manual-loading"]
 
 [package.metadata.trug]
 dir = "style"
@@ -79,7 +79,7 @@ toggles = "toggles"
 tooltip = "tooltip"
 
 [package.metadata.sockel.features]
-full = "Every feature below but `manual`; the default."
+full = "Every feature below but `manual` and `manual-loading`; the default."
 action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
@@ -108,6 +108,7 @@ lightbox = "`Lightbox`: a full-screen viewer of a set of images."
 loadable = "`Loadable`: a skeleton while loading, an error or the content."
 log-view = "`LogView` and `LogGroup`: an append-only scroll that follows its end."
 manual = "`Manual`: a trug-manual manual's navigation and pages. Not in `full`: it adds the `trug-manual` dependency."
+manual-loading = "`Manual`'s `state`, `error_cause` and `onretry`: a skeleton while the manual loads, an error and its retry. For a manual fetched at run time; one from `trug_manual::include!()` never loads."
 media = "`Image` and `Avatar`, in a box sized before they load."
 menu = "`Menu`, its items, `RowActions`, `SplitButton` and `ContextMenu`."
 notice = "`Notice`, `EmptyState` and `ErrorBox`."
@@ -167,7 +168,8 @@ library-toolbar = ["input", "layout"]
 lightbox = ["overlay"]
 loadable = ["notice", "skeleton"]
 log-view = ["button"]
-manual = ["dep:trug-manual", "head", "layout", "loadable", "tabs"]
+manual = ["dep:trug-manual", "head", "layout", "tabs"]
+manual-loading = ["loadable", "manual"]
 media = ["icons"]
 menu = ["button", "icons", "overlay"]
 notice = ["badge", "button"]

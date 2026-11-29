@@ -10,26 +10,32 @@ use yew::prelude::*;
 
 use crate::l10n::{L10N, label};
 use crate::testid::with_testid;
-use crate::{Gap, LoadState, Loadable, NavItem, NavList, PageHead, SectionHead, Stack, class};
+use crate::{Gap, NavItem, NavList, PageHead, SectionHead, Stack, class};
+#[cfg(feature = "manual-loading")]
+use crate::{LoadState, Loadable};
 
 #[derive(Properties, PartialEq)]
 pub struct ManualProps {
     #[prop_or_default]
     pub class: Classes,
     /// The manual, once the app has it: what `trug_manual::include!()`
-    /// returns, an `Rc` of one or an `Option` of either.
+    /// returns, an `Rc` of one or an `Option` of either. Without one the
+    /// navigation and page are empty, a skeleton with `manual-loading`.
     #[prop_or_default]
     pub manual: ManualRef,
     /// The current page's route, without the manual's prefix: `""` is the
     /// contents.
     pub route: AttrValue,
+    #[cfg(feature = "manual-loading")]
     /// Overrides what `manual` implies: [`LoadState::Ready`] with one,
     /// else [`LoadState::Loading`].
     #[prop_or_default]
     pub state: Option<LoadState>,
+    #[cfg(feature = "manual-loading")]
     /// Why the manual could not be loaded, under the error.
     #[prop_or_default]
     pub error_cause: Option<AttrValue>,
+    #[cfg(feature = "manual-loading")]
     /// Shows the error's retry button.
     #[prop_or_default]
     pub onretry: Option<Callback<MouseEvent>>,
@@ -161,8 +167,9 @@ pub fn manual_title(
 /// group per heading of the contents page, the pages under a page indented
 /// below it, the current page marked by `aria-current`) beside the current
 /// page, with a link to its source, or a not-found page linking to the
-/// contents. While the manual loads the page is a placeholder and the
-/// navigation empty. Routing and scrolling to a heading are the app's.
+/// contents. Without a manual the navigation is empty and so is the page,
+/// which with the `manual-loading` feature shows a skeleton, or an error by
+/// `state`. Routing and scrolling to a heading are the app's.
 ///
 /// It renders an `<aside>` and an `<article>`, no landmark of its own: put it
 /// in the site's `<main>`, such as an [`AppShell`](crate::AppShell)'s.
@@ -170,18 +177,31 @@ pub fn manual_title(
 pub fn Manual(props: &ManualProps) -> Html {
     let phrases = use_phrases_with(&L10N);
     let manual = props.manual.get();
+    #[cfg(feature = "manual-loading")]
     let state = props.state.unwrap_or(match manual {
         Some(..) => LoadState::Ready,
         None => LoadState::Loading,
     });
+    #[cfg(feature = "manual-loading")]
+    let manual = manual.filter(|_| state == LoadState::Ready);
     let nav_label = label(&phrases, &props.nav_label, "sockel-manual-navigation");
 
     let (nav, article) = match manual {
-        Some(manual) if state == LoadState::Ready => (
+        Some(manual) => (
             navigation(manual, &props.route, &nav_label, &phrases),
             article(manual, &props.route, &props.source_label, &phrases),
         ),
-        _ => (Html::default(), Html::default()),
+        None => (Html::default(), Html::default()),
+    };
+
+    let page = html! { <Stack gap={Gap::Loose}>{ article }</Stack> };
+    #[cfg(feature = "manual-loading")]
+    let page = html! {
+        <Loadable {state} rows={12} error_cause={props.error_cause.clone()}
+            onretry={props.onretry.clone()}
+            error={AttrValue::from(phrases.text("sockel-manual-error"))}>
+            { page }
+        </Loadable>
     };
 
     with_testid(
@@ -189,13 +209,7 @@ pub fn Manual(props: &ManualProps) -> Html {
             <div class={classes!(self::manual(), props.class.clone())}>
                 <div class={class::MANUAL_COLUMNS}>
                     <aside class={class::MANUAL_NAV}>{ nav }</aside>
-                    <article class={class::MANUAL_PAGE}>
-                        <Loadable {state} rows={12} error_cause={props.error_cause.clone()}
-                            onretry={props.onretry.clone()}
-                            error={AttrValue::from(phrases.text("sockel-manual-error"))}>
-                            <Stack gap={Gap::Loose}>{ article }</Stack>
-                        </Loadable>
-                    </article>
+                    <article class={class::MANUAL_PAGE}>{ page }</article>
                 </div>
             </div>
         },
@@ -416,6 +430,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "manual-loading"))]
+    fn without_a_manual_the_page_and_navigation_are_empty() {
+        let html = render(yew::props!(ManualProps { route: "guide" }));
+        assert!(!html.contains("aria-busy"), "{html}");
+        assert!(!html.contains(class::NAV_LIST), "{html}");
+        assert!(!html.contains("Page not found"), "{html}");
+        assert!(
+            html.contains(&format!("<article class=\"{}\"><div", class::MANUAL_PAGE)),
+            "{html}"
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "manual-loading")]
     fn without_a_manual_it_loads_and_an_error_is_an_alert() {
         let html = render(yew::props!(ManualProps { route: "guide" }));
         assert!(html.contains("aria-busy=\"true\""), "{html}");

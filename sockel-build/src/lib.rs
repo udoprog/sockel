@@ -194,6 +194,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("loadable", &[]),
     ("log-view", &["log-view"]),
     ("manual", &["manual"]),
+    ("manual-loading", &[]),
     ("media", &["media"]),
     ("menu", &["menu"]),
     ("notice", &["notices"]),

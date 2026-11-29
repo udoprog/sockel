@@ -73,7 +73,7 @@ fn own_classes(partial: &str) -> BTreeSet<String> {
 }
 
 /// Features `full` leaves out, because they add a dependency.
-const OPT_IN: &[&str] = &["manual"];
+const OPT_IN: &[&str] = &["manual", "manual-loading"];
 
 #[test]
 fn every_feature_is_cargo_s_and_full_has_them_all() {
