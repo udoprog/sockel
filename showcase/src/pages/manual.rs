@@ -9,8 +9,9 @@ use yew::prelude::*;
 
 use phrasebook02::yew023::use_phrases_with;
 use sockel::phrasebookcatalog01::L10N;
-use sockel::{LoadState, Manual, manual, manual_title};
+use sockel::{Gap, LoadState, Manual, Stack, manual, manual_title};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, bind};
@@ -135,13 +136,25 @@ pub fn ManualPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("manual() → \"{}\"; manual_title(…) → \"{title}\"", manual().to_string()) }
-            </code>
-            <Manual manual={shown} route={route.clone()}
-                state={(!ready).then_some(*state)}
-                error_cause={(*state == LoadState::Error).then_some(AttrValue::Static("offline"))} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Enable the opt-in `manual` Cargo feature (not included in `full`) to render \
+                   a documentation bundle produced by `trug-manual`. Pass the decoded manual in \
+                   `manual` (for example from `trug_manual::include!()`) and the active page path \
+                   in `route`; your app remains in charge of URL routing and heading scroll \
+                   behaviour. With the `manual-loading` feature enabled, you can also pass `state`, \
+                   `error_cause`, and `onretry` for asynchronously fetched manuals, and use \
+                   `manual_title` to format the browser tab title. Switch pages or states with the \
+                   controls below, and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("manual() → \"{}\"; manual_title(…) → \"{title}\"", manual().to_string()) }
+                </code>
+                <Manual manual={shown} route={route.clone()}
+                    state={(!ready).then_some(*state)}
+                    error_cause={(*state == LoadState::Error).then_some(AttrValue::Static("offline"))} />
+            </Demo>
+        </Stack>
     }
 }

@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, Dismiss, Fit, Popover, PopoverAlign, Side, Stack,
-    button,
+    Button, ButtonSize, ButtonVariant, Cluster, Dismiss, Fit, Gap, Popover, PopoverAlign, Side,
+    Stack, button,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -83,7 +84,7 @@ fn PopoverDemo(props: &PopoverDemoProps) -> Html {
                     <span class={sockel::class::BUTTON_LABEL}>{ "Open the popover" }</span>
                 </button>
             </Cluster>
-            <p class={class::SAMPLE}>{ "The page under the popover: it does not move as it opens, flips or closes." }</p>
+            <p class={class::SAMPLE}>{ "Content beneath the popover stays in place as it opens, flips, or closes." }</p>
             <span class={class::CONTROL_LABEL}>
                 { match *closed {
                     Some(why) => format!("Dismissed: {why:?}"),
@@ -174,9 +175,23 @@ pub fn PopoverPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <PopoverDemo side={*side} align={*align} fit={*fit} tall={*tall} text={*text} sheet={*sheet} titled={*titled} within={*within} flush={*flush}
-                focus_first={*focus_first} match_anchor={*match_anchor} keep_focus={*keep_focus} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Popover` to display a floating panel beside an anchor element, such \
+                   as a filter form or detail card, without disturbing surrounding layout. Pass \
+                   `anchor` (a `NodeRef` on the trigger), `open`, and `on_dismiss` (which reports \
+                   a `Dismiss` reason when the user clicks outside or presses Escape, then returns \
+                   focus to the anchor). Configure placement with `side`, `align`, and `fit` \
+                   (`Fit::Scroll` or `Fit::Slide`), constrain bounds with `within`, match the \
+                   trigger's width with `match_anchor`, or disable the mobile bottom sheet with \
+                   `sheet=false`. Use `focus_first`, `focus`, or `keep_focus` to control focus on \
+                   open, and `flush` to remove default padding. Try the controls below and copy \
+                   the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <PopoverDemo side={*side} align={*align} fit={*fit} tall={*tall} text={*text} sheet={*sheet} titled={*titled} within={*within} flush={*flush}
+                    focus_first={*focus_first} match_anchor={*match_anchor} keep_focus={*keep_focus} />
+            </Demo>
+        </Stack>
     }
 }

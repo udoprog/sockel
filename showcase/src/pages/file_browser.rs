@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, Cluster, EntryKind, FileBrowser, FileBrowserMode, ListRequest, Listing, ListingEntry,
-    Place, PlaceKind, Stack,
+    Button, Cluster, EntryKind, FileBrowser, FileBrowserMode, Gap, ListRequest, Listing,
+    ListingEntry, Place, PlaceKind, Stack,
 };
 
 use crate::code::{El, snippet};
@@ -273,9 +274,26 @@ pub fn FileBrowserPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <FileBrowserDemo mode={*mode} gz={*gz} start={*start} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `FileBrowser` when your web app lets users pick a file or directory \
+                   on a server or remote machine that the browser cannot access directly. Pass \
+                   `open`, `title`, `mode` (`FileBrowserMode::Open`, `Save`, or `Folder`), \
+                   `on_choose`, `on_dismiss`, and a `list` callback (`Callback<ListRequest>`) \
+                   that fetches each directory and emits a `Result<Listing, String>` on \
+                   `request.reply`. Populate `Listing` with `ListingEntry` items, optional \
+                   `Place` shortcuts (`PlaceKind` or custom app places with `.label(...)` and \
+                   `.icon(...)`), and an optional `notice`. You can also set an initial `path`, \
+                   filter or append suffixes via `extensions` (in Save mode the first extension \
+                   is added automatically and overwriting asks first), and override `folder_icon` \
+                   or `file_icon`. Open the simulated filesystem below to browse, filter `.gz` \
+                   files, or test Save and Folder modes, then copy the generated Yew markup from \
+                   the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <FileBrowserDemo mode={*mode} gz={*gz} start={*start} />
+            </Demo>
+        </Stack>
     }
 }
 

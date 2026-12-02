@@ -1,7 +1,10 @@
 use yew::prelude::*;
 
-use sockel::{Pager, PagerCounts, PagerSummary, page_count, pager, pager_button, pager_slots};
+use sockel::{
+    Gap, Pager, PagerCounts, PagerSummary, Stack, page_count, pager, pager_button, pager_slots,
+};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -89,14 +92,27 @@ pub fn PagerPage() -> Html {
         .join(" ");
 
     html! {
-        <Demo {controls} {code}>
-            <Pager page={current} pages={*pages} slots={*slots} edges={*edges} phone_steps={*phone_steps} titles={*titles}
-                disabled={*disabled} busy={*busy} summary={counts} counts={tally} on_page={bind(&page)} />
-            <span class={class::CONTROL_LABEL}>{ format!("Page {} of {}", current + 1, *pages) }</span>
-            <span class={class::CONTROL_LABEL}>{ format!("Items 1 to 50 of {} fill {} pages", 50 * *pages, page_count(50 * *pages, 50)) }</span>
-            <code class={class::CLASS_CALL}>{ format!("pager_slots({}, {current}, {}) → {layout}", *pages, *slots) }</code>
-            { shown("pager(disabled, busy)", &pager(*disabled, *busy)) }
-            { shown("pager_button(edge)", &pager_button(true)) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Pager` to navigate multi-page lists or tables without the button bar \
+                   shifting width as the current page changes. Pass the zero-based `page`, the \
+                   total number of `pages` (which you can compute with `page_count`), and an \
+                   `on_page` callback. Tune the number of visible page `slots` (default `7`, \
+                   minimum `MIN_SLOTS`), toggle `edges` for First/Last buttons or `phone_steps` on \
+                   narrow screens, and pass `summary` (`PagerSummary`) or `counts` (`PagerCounts`) \
+                   for an item-range readout. Set `busy` or `disabled` while fetching the next \
+                   page. Experiment with the controls below and copy the generated Yew markup from \
+                   the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Pager page={current} pages={*pages} slots={*slots} edges={*edges} phone_steps={*phone_steps} titles={*titles}
+                    disabled={*disabled} busy={*busy} summary={counts} counts={tally} on_page={bind(&page)} />
+                <span class={class::CONTROL_LABEL}>{ format!("Page {} of {}", current + 1, *pages) }</span>
+                <span class={class::CONTROL_LABEL}>{ format!("Showing items 1–50 of {} ({} pages total)", 50 * *pages, page_count(50 * *pages, 50)) }</span>
+                <code class={class::CLASS_CALL}>{ format!("pager_slots({}, {current}, {}) → {layout}", *pages, *slots) }</code>
+                { shown("pager(disabled, busy)", &pager(*disabled, *busy)) }
+                { shown("pager_button(edge)", &pager_button(true)) }
+            </Demo>
+        </Stack>
     }
 }

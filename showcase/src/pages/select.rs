@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, Field, Glyph, Icon, InputGroup, InputSize, Select, SelectOption, SelectWidth, Stack,
-    field_describedby, group_classes,
+    Button, Field, Gap, Glyph, Icon, InputGroup, InputSize, Select, SelectOption, SelectWidth,
+    Stack, field_describedby, group_classes,
 };
 
 use super::fields::use_control_id;
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
@@ -109,7 +110,7 @@ fn Sample(props: &SampleProps) -> Html {
                     on_change_values={props.on_change_values.clone()} sheet={s.sheet} />
                 <Button class={joined[1].clone()}>{ "Apply" }</Button>
             </InputGroup>
-            <p class={class::SAMPLE}>{ "Pick any option or none: the face keeps its width. Arrows, Home, End, PageUp, PageDown and typing move; Enter or Space picks; Escape closes. With the filter, typing narrows the list (by label or group) and Home, End and Space stay the field's. Sheet: on a phone the list is a sheet from the bottom, headed by the label. Multiple: a pick checks or unchecks and the list stays open; the face names the first and how many more." }</p>
+            <p class={class::SAMPLE}>{ "Changing the selection never resizes the trigger. Use the arrow keys, Home, End, PageUp, PageDown, or type-ahead to navigate, Enter or Space to pick, and Escape to close. Enable filter to search by label or group, multiple to check several options while keeping the list open, or sheet to present the list as a bottom sheet on phones." }</p>
         </Stack>
     }
 }
@@ -219,9 +220,24 @@ pub fn SelectPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Sample settings={s} value={*value} on_change={pick}
-                values={(*values).clone()} on_change_values={pick_many} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Select<T>` for form dropdowns with typed option values, optional \
+                   icons, descriptions, and groups (`SelectOption::new(value, label)`). For \
+                   single-select fields, pass `options`, `value`, and `on_change`; for \
+                   multi-select, set `multiple=true` with `values` and `on_change_values`. Set \
+                   `width` to `SelectWidth::Widest` (default, matching the widest option or \
+                   `placeholder`) or `SelectWidth::Fill` so changing the selection never shifts \
+                   surrounding controls, and pair with `InputGroup` or `Field` cleanly. Add \
+                   `filter_from` to show a search box once a list exceeds a threshold, or \
+                   `sheet=true` for a mobile bottom sheet; Sockel also exports `Listbox` for \
+                   custom list keyboard state. Try the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Sample settings={s} value={*value} on_change={pick}
+                    values={(*values).clone()} on_change_values={pick_many} />
+            </Demo>
+        </Stack>
     }
 }

@@ -255,26 +255,40 @@ pub fn MenuPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <Cluster>
-                    <Menu text={if *icon_only { Html::default() } else { html! { "Actions" } }}
-                        label="Actions" variant={*variant} size={*size} width={*width}
-                        tight={*tight} sheet={*sheet} keep_mounted={*keep_mounted} disabled={*disabled}>
-                        <SampleItems items={*items} text={*text} disabled={*item_disabled} />
-                    </Menu>
-                    <button type="button" class={classes!(class::BUTTON)}>{ "Beside it" }</button>
-                </Cluster>
-                <p class={class::SAMPLE}>{ "Open the menu: nothing here moves. Arrows, Home, End and typing move between items; Escape closes it and focus returns to its opener." }</p>
-                <Cluster>
-                    <ToolMenu />
-                    <FieldMenu />
-                    <DialogMenu />
-                </Cluster>
-                <DataTips />
-                <p class={class::SAMPLE}>{ "The pen is a tool: a click toggles it, a right-click opens its sizes with the checked one focused. Rename holds a field: Tab moves between the field and Save, and closes past either end. Tab from any other open menu closes it and moves on past its opener. File's item opens a dialog, which gives focus back to File when it closes." }</p>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Menu` to group secondary actions, view options, or navigation links \
+                   behind a button. Compose its contents from `MenuItem` (with optional `icon`, \
+                   `detail`, `hint`, `keys`, `href`, `danger`, and `disabled` props), `MenuCheck`, \
+                   `MenuRadio`, `MenuHeading`, `MenuSeparator`, and `MenuNote`. Configure the \
+                   trigger with `text`, `icon`, `label`, `variant`, and `size`, and size the popup \
+                   with `width` (`MenuWidth::Regular`, `Wide`, `Wider`, or `Panel`), `tight`, \
+                   `sheet`, or `keep_mounted`. Arrow keys, Home, End, and type-ahead navigate the \
+                   list, and Escape closes it while returning focus to the opener. Try the \
+                   controls and examples below, then copy the generated Yew markup from the Code \
+                   panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <Cluster>
+                        <Menu text={if *icon_only { Html::default() } else { html! { "Actions" } }}
+                            label="Actions" variant={*variant} size={*size} width={*width}
+                            tight={*tight} sheet={*sheet} keep_mounted={*keep_mounted} disabled={*disabled}>
+                            <SampleItems items={*items} text={*text} disabled={*item_disabled} />
+                        </Menu>
+                        <button type="button" class={classes!(class::BUTTON)}>{ "Beside it" }</button>
+                    </Cluster>
+                    <p class={class::SAMPLE}>{ "Opening the menu leaves surrounding controls in place. Use the arrow keys, Home, End, or type-ahead to move between items, and press Escape to close and return focus to the button." }</p>
+                    <Cluster>
+                        <ToolMenu />
+                        <FieldMenu />
+                        <DialogMenu />
+                    </Cluster>
+                    <DataTips />
+                    <p class={class::SAMPLE}>{ "Additional patterns: click the Pen button to toggle it or right-click to choose a size; open Rename to tab between an input and Save inside a Panel menu; or choose File → Properties to open a dialog that returns focus to File when closed." }</p>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -336,19 +350,32 @@ pub fn RowActionsPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Cluster justify={sockel::Justify::Between}>
-                <span class={class::SAMPLE}>{ text.of("A row") }</span>
-                <DataTips />
-                <RowActions {actions} disabled={*disabled} more_disabled={*more_disabled} tips={*tips}
-                    more={more.then(|| html! {
-                        <>
-                            <MenuItem>{ "Rename" }</MenuItem>
-                            <MenuItem>{ "Duplicate" }</MenuItem>
-                        </>
-                    })} />
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `RowActions` at the trailing edge of a list or table row for quick \
+                   icon actions paired with an optional overflow menu. Pass inline buttons as \
+                   `Vec<RowAction>` built with `RowAction::new(icon, label, onclick)` (plus \
+                   `.danger()` or `.pressed(...)`), and pass extra `MenuItem` elements in `more` \
+                   to render an ellipsis menu button at the end. Destructive actions are sorted \
+                   last and stay visually muted until hovered, while `tips=true` adds `data-tip` \
+                   tooltips (requiring `DataTips` on the page) and `disabled` or `more_disabled` \
+                   locks controls without changing row width. Configure the controls below and \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Cluster justify={sockel::Justify::Between}>
+                    <span class={class::SAMPLE}>{ text.of("A row") }</span>
+                    <DataTips />
+                    <RowActions {actions} disabled={*disabled} more_disabled={*more_disabled} tips={*tips}
+                        more={more.then(|| html! {
+                            <>
+                                <MenuItem>{ "Rename" }</MenuItem>
+                                <MenuItem>{ "Duplicate" }</MenuItem>
+                            </>
+                        })} />
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -425,7 +452,7 @@ pub fn ContextMenuPage() -> Html {
             <Select<MenuWidth> label="width" options={WIDTHS} value={*width} on_change={bind(&width)} />
             <Select<Items> label="Items" options={ITEMS} value={*items} on_change={bind(&items)} />
             <Select<Text> label="Item text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
-            <Toggle label="disabled (the browser's menu)" value={*disabled} on_change={bind(&disabled)} />
+            <Toggle label="disabled (browser menu)" value={*disabled} on_change={bind(&disabled)} />
         </>
     };
     let code = snippet(
@@ -441,12 +468,24 @@ pub fn ContextMenuPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <ContextMenu width={*width} disabled={*disabled} label="Row"
-                items={html! { <SampleItems items={*items} text={*text} disabled=true /> }}>
-                <p class={class::SAMPLE}>{ "Right-click here, or press and hold on a touch screen: the menu opens at the pointer." }</p>
-            </ContextMenu>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Wrap any row, card, or canvas in `ContextMenu` to open a Sockel menu at \
+                   the pointer on right-click or touch long-press. Pass the menu entries in \
+                   `items` using `MenuItem`, `MenuCheck`, `MenuRadio`, and `MenuSeparator`, and \
+                   place the target markup as children; the wrapper uses `display: contents` so \
+                   it never disrupts flex or grid layout. Configure `width`, `tight`, `within`, \
+                   an accessible `label`, and `on_toggle`, or set `disabled=true` to restore the \
+                   browser's native context menu. Try right-clicking the sample box below and \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <ContextMenu width={*width} disabled={*disabled} label="Row"
+                    items={html! { <SampleItems items={*items} text={*text} disabled=true /> }}>
+                    <p class={class::SAMPLE}>{ "Right-click here, or press and hold on a touch screen, to open the menu at the pointer." }</p>
+                </ContextMenu>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -462,7 +501,7 @@ pub fn MenuPopupPage() -> Html {
         <>
             <Select<MenuWidth> label="width" options={WIDTHS} value={*width} on_change={bind(&width)} />
             <Select<Items> label="Items" options={ITEMS} value={*items} on_change={bind(&items)} />
-            <Toggle label="at (the press's point)" value={*at_pointer} on_change={bind(&at_pointer)} />
+            <Toggle label="at (pointer position)" value={*at_pointer} on_change={bind(&at_pointer)} />
         </>
     };
     let code = snippet(
@@ -491,15 +530,27 @@ pub fn MenuPopupPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            <Button node_ref={anchor.clone()} expanded={Some(open.is_some())} {onclick}
-                testid="menu-popup-opener">
-                { "The app's own opener" }
-            </Button>
-            <MenuPopup {anchor} at={open.flatten()} open={open.is_some()} {on_dismiss}
-                width={*width} label="Popup" testid="menu-popup">
-                <SampleItems items={*items} text={Text::Short} disabled=true />
-            </MenuPopup>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `MenuPopup` when you render your own trigger control—or want to open \
+                   a menu programmatically at viewport coordinates—while keeping the same keyboard \
+                   navigation and `MenuItem` children as `Menu`. Control visibility with `open` \
+                   and `on_dismiss`, anchor it to an element via `anchor` (`NodeRef`) or place it \
+                   at specific pixel coordinates via `at` (`Option<(i32, i32)>`), and configure \
+                   `side`, `align`, `width`, `tight`, `sheet`, and `keep_mounted`. Try opening \
+                   the popup anchored to the button or at the click position below, then copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Button node_ref={anchor.clone()} expanded={Some(open.is_some())} {onclick}
+                    testid="menu-popup-opener">
+                    { "Custom opener button" }
+                </Button>
+                <MenuPopup {anchor} at={open.flatten()} open={open.is_some()} {on_dismiss}
+                    width={*width} label="Popup" testid="menu-popup">
+                    <SampleItems items={*items} text={Text::Short} disabled=true />
+                </MenuPopup>
+            </Demo>
+        </Stack>
     }
 }

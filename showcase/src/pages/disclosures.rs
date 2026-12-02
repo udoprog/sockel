@@ -1,7 +1,8 @@
 use yew::prelude::*;
 
-use sockel::{Button, ButtonSize, Disclosure, HeadLevel, disclosure};
+use sockel::{Button, ButtonSize, Disclosure, Gap, HeadLevel, Stack, disclosure};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -60,20 +61,32 @@ pub fn DisclosurePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Disclosure title={html! { { title_text } }}
-                summary={(!summary_text.is_empty()).then(|| html! { { summary_text } })}
-                actions={if *actions {
-                    html! { <Button size={ButtonSize::Small}>{ "Edit" }</Button> }
-                } else {
-                    html! {}
-                }}
-                open={*open} on_toggle={bind(&open)} id="disclosure-body" disabled={*disabled}
-                level={heading.then_some(HeadLevel::H3)}
-                class={classes!(wrap.then_some(sockel::class::WRAP))}>
-                { for (1..=*body).map(|n| html! { <p>{ format!("Line {n} of the section") }</p> }) }
-            </Disclosure>
-            { shown("disclosure(open)", &disclosure(*open)) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Disclosure` when you want a collapsible detail section whose header \
+                   keeps a steady height whether open or closed. Pass the header in `title`, \
+                   control expansion with `open` and `on_toggle`, and place the revealed content as \
+                   children. You can add an optional one-line `summary` beside the title, trailing \
+                   `actions` buttons that do not trigger the toggle, a heading `level` \
+                   (`HeadLevel`) for document outlines, and an `id` to wire up `aria-controls`. \
+                   Try toggling the options below and copy the generated Yew markup from the Code \
+                   panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Disclosure title={html! { { title_text } }}
+                    summary={(!summary_text.is_empty()).then(|| html! { { summary_text } })}
+                    actions={if *actions {
+                        html! { <Button size={ButtonSize::Small}>{ "Edit" }</Button> }
+                    } else {
+                        html! {}
+                    }}
+                    open={*open} on_toggle={bind(&open)} id="disclosure-body" disabled={*disabled}
+                    level={heading.then_some(HeadLevel::H3)}
+                    class={classes!(wrap.then_some(sockel::class::WRAP))}>
+                    { for (1..=*body).map(|n| html! { <p>{ format!("Line {n} of the section") }</p> }) }
+                </Disclosure>
+                { shown("disclosure(open)", &disclosure(*open)) }
+            </Demo>
+        </Stack>
     }
 }

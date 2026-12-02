@@ -90,19 +90,33 @@ pub fn AppShellPage() -> Html {
         .map_or("", |(_, label, _)| *label);
 
     html! {
-        <Demo {controls} {code}>
-            <AppShell class={class::SHELL_BOX}
-                start={html! { <strong class={sockel::class::TRUNCATE}>{ text.of(title) }</strong> }}
-                end={html! { <button type="button" class={class::BUTTON}>{ "⋯" }</button> }}
-                nav={html! {
-                    <BottomNav label="Sections" items={items(*text, *icons, *waiting)}
-                        value={AttrValue::from(*current)} {on_select} />
-                }}>
-                <div class={class::SAMPLE}>{ text.of(&format!("{title} page")) }</div>
-                <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("It scrolls under the bar") }</div>
-                <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("and over the bottom nav") }</div>
-            </AppShell>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Wrap your application in `AppShell` to get a fixed header bar (`start`, \
+                   `nav`, and `end` slots) above an independently scrolling content area. Pair it \
+                   with `BottomNav` in the `nav` slot: on desktop widths the links sit inside the \
+                   top bar, and below the phone container breakpoint they move automatically to an \
+                   evenly spaced bottom bar. Build navigation entries with `BottomNavItem::new`, \
+                   optionally adding an `.icon(...)` or a badge `.count(...)` (capped at `max`, \
+                   default `99`, and keeping its space even at zero). Because the active section is \
+                   highlighted with colour rather than bold weight, switching sections never shifts \
+                   layout. Test the controls and narrow frame below, then copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <AppShell class={class::SHELL_BOX}
+                    start={html! { <strong class={sockel::class::TRUNCATE}>{ text.of(title) }</strong> }}
+                    end={html! { <button type="button" class={class::BUTTON}>{ "⋯" }</button> }}
+                    nav={html! {
+                        <BottomNav label="Sections" items={items(*text, *icons, *waiting)}
+                            value={AttrValue::from(*current)} {on_select} />
+                    }}>
+                    <div class={class::SAMPLE}>{ text.of(&format!("{title} page")) }</div>
+                    <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("Content scrolls beneath the top bar") }</div>
+                    <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("and above the bottom navigation bar.") }</div>
+                </AppShell>
+            </Demo>
+        </Stack>
     }
 }
 

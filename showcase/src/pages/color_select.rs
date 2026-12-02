@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, ColorOption, ColorSelect, ColorSelectWidth, Field, InputGroup, InputSize, Stack,
+    Button, ColorOption, ColorSelect, ColorSelectWidth, Field, Gap, InputGroup, InputSize, Stack,
     field_describedby, group_classes,
 };
 
 use super::fields::use_control_id;
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select as Control, Text, Toggle};
@@ -110,7 +111,7 @@ fn Sample(props: &SampleProps) -> Html {
                     busy={s.busy} />
                 <Button class={joined[1].clone()}>{ "Apply" }</Button>
             </InputGroup>
-            <p class={class::SAMPLE}>{ "Pick any colour: the face keeps its width. The arrows move over the grid; Enter or Space picks; Escape closes. With a custom row, Tab moves to the colour input." }</p>
+            <p class={class::SAMPLE}>{ "Pick any colour: the trigger keeps its width across selections. Use the arrow keys to move around the swatch grid, Enter or Space to select, Escape to close, and Tab to reach the custom colour input." }</p>
         </Stack>
     }
 }
@@ -208,8 +209,22 @@ pub fn ColorSelectPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Sample settings={s} value={(*value).clone()} on_change={pick} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ColorSelect` when users choose from your app's colour palette, with \
+                   an optional custom colour input. Pass `options` as `Vec<ColorOption>` (built \
+                   with `ColorOption::new(value, label)`), the current `value`, and `on_change`; \
+                   an empty string value represents \"no colour\". Configure the popup grid with \
+                   `columns` (default `6`) and `custom` (a label for the custom colour row), \
+                   choose `width` (`ColorSelectWidth::Fixed`, `Fill`, or `Swatch` for an \
+                   icon-like swatch button), and match form controls with `size`, `placeholder`, \
+                   `invalid`, `disabled`, and `busy`. The trigger holds a fixed width even while \
+                   the palette is loading. Try the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Sample settings={s} value={(*value).clone()} on_change={pick} />
+            </Demo>
+        </Stack>
     }
 }

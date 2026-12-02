@@ -656,7 +656,7 @@ pub const PAGES: &[Page] = &[
         id: "color-select",
         title: "ColorSelect",
         group: Group::Pickers,
-        about: "A colour picker on the select pattern: a face of one width showing the chosen swatch and name, opening a grid of the app's palette (passed as data) and an optional custom colour. A pick, or a palette still loading, never changes the face's box.",
+        about: "A colour picker dropdown displaying the selected swatch and name, opening a grid of your app's palette alongside an optional custom colour input. Its trigger keeps a fixed width across selections and while the palette loads.",
         covers: &[
             "ColorSelect",
             "ColorSelectProps",
@@ -713,7 +713,7 @@ pub const PAGES: &[Page] = &[
         id: "select",
         title: "Select",
         group: Group::Pickers,
-        about: "A field's box showing what is chosen, opening a listbox in the overlay layer while focus stays on it: a placeholder, disabled options, joined inside an InputGroup. Its face is as wide as its widest option or the placeholder (or its container's, Fill), so a pick never changes its width. Listbox is the list's keyboard state: the active option, PageUp and PageDown, type-ahead.",
+        about: "A dropdown control for picking one or more options from a list, with support for option groups, descriptions, filtering, and mobile sheets. Its trigger sizes itself to the widest option or fills its container, so changing the selection never shifts surrounding controls.",
         covers: &[
             "Select",
             "SelectProps",
@@ -766,7 +766,7 @@ pub const PAGES: &[Page] = &[
         id: "search-select",
         title: "SearchSelect",
         group: Group::Pickers,
-        about: "A text field filtering a listbox of options under it, in groups, with details: filtered here, or loaded elsewhere with results for an older query ignored (a loading row stands in). The list is one width and --picker-rows rows high, loading, loaded or empty. Off by default: a more-results row for paged results, a new-value row and free text.",
+        about: "A searchable combobox that filters options locally or loads them asynchronously while ignoring stale responses. Its dropdown keeps a fixed width and height across loading, loaded, and empty states, with optional paging, item creation, and free-text entry.",
         covers: &[
             "SearchSelect",
             "SearchSelectProps",
@@ -803,7 +803,7 @@ pub const PAGES: &[Page] = &[
         id: "chip-select",
         title: "ChipSelect",
         group: Group::Pickers,
-        about: "Removable chips of what is picked over a SearchSelect of what is not. The chip row keeps its height and the search its place as picks come and go; at the minimum no chip can be removed, and Backspace in the empty search removes the last chip.",
+        about: "A multi-value picker combining removable chips for selected items with a SearchSelect below to add more. The chip row keeps its height and the search input stays in place as items are added or removed.",
         covers: &["ChipSelect", "ChipSelectProps", "chip_select"],
         render: || html! { <pickers::ChipSelectPage /> },
         holds: &[
@@ -815,7 +815,7 @@ pub const PAGES: &[Page] = &[
         id: "filter-picker",
         title: "FilterPicker",
         group: Group::Pickers,
-        about: "A list's filter button, --filter-width wide: all, or the first choice and a count of the rest in a slot kept with none. It opens a multi-select listbox, an option for all first; a pick leaves it open.",
+        about: "A fixed-width filter button that opens a multi-select list with an All option at the top, ideal for toolbars and list headers. It reserves space for the active selection count so choosing filters never shifts adjacent controls.",
         covers: &[
             "FilterPicker",
             "FilterPickerProps",
@@ -834,7 +834,7 @@ pub const PAGES: &[Page] = &[
         id: "picker",
         title: "Picker",
         group: Group::Pickers,
-        about: "A field of one width showing the current option, its icon and label, opening a ChoiceList below it: options with icon, mark, detail and badge slots, a search field over them past eight (ranked: labels starting with the text first), --picker-rows rows high however many match.",
+        about: "A field-styled selector for larger option sets that opens a searchable ChoiceList with icons, details, badges, and ranked search past eight items. Both the trigger width and the popup list height stay fixed regardless of what is selected or how many items match.",
         covers: &[
             "Picker",
             "PickerProps",
@@ -876,7 +876,7 @@ pub const PAGES: &[Page] = &[
         id: "picker-menu",
         title: "PickerMenu",
         group: Group::Pickers,
-        about: "A button for an action that takes an option, such as adding one, opening the same searchable ChoiceList as a Picker; a pick closes it.",
+        about: "An action button that opens a searchable ChoiceList when choosing an option triggers an action, such as adding an item or toggling several values.",
         covers: &["PickerMenu", "PickerMenuProps"],
         render: || html! { <picker::PickerMenuPage /> },
         holds: &[
@@ -901,7 +901,7 @@ pub const PAGES: &[Page] = &[
         id: "choice-popup",
         title: "ChoicePopup",
         group: Group::Pickers,
-        about: "A ChoiceList's popup below an opener the app renders itself (here a toggle showing how many are chosen), with a note and a Done button beside the list; Escape, Tab or a press outside closes it.",
+        about: "A positioned popup container for hosting a ChoiceList and custom footer controls beneath your own trigger button.",
         covers: &["ChoicePopup", "ChoicePopupProps"],
         render: || html! { <picker::ChoicePopupPage /> },
         holds: &[hold(sockel::class::BUTTON, Size::Height, Across::All)],
@@ -910,7 +910,7 @@ pub const PAGES: &[Page] = &[
         id: "picker-dialog",
         title: "PickerDialog",
         group: Group::Pickers,
-        about: "The searchable picker shell for a large set (languages, countries): a dialog holding a ChoiceList, single or multi-select, its search field focused. Shown inline too: filtering, no matches and multi never change its box.",
+        about: "A modal dialog wrapping ChoiceList for choosing one or more items from a large set such as languages or countries, with search focused on open. The list keeps its size as you filter or find no matches.",
         covers: &[
             "PickerDialog",
             "PickerDialogProps",
@@ -931,7 +931,7 @@ pub const PAGES: &[Page] = &[
         id: "file-browser",
         title: "FileBrowser",
         group: Group::Pickers,
-        about: "A dialog choosing a path on a machine the browser cannot see, to open, to save to or a folder: a rail of places (a row on a phone; none when the app sends none), an editable location (Enter goes there), the directory's entries with hidden ones on request, and, saving, a name that warns when it replaces a file. Saving adds the first extension to a name with none. Double-click or Enter on a file chooses it; saving over an existing file asks first. An app adds places of its own with their label and mark. Choosing a folder lists only directories and chooses the one on screen. The app answers each ListRequest; here a made-up machine does. Open it, browse, pick a .gz with the filter on.",
+        about: "A modal file and folder chooser for remote or server-side filesystems that your app populates via a listing callback. It supports Open, Save, and Folder modes with quick-access places, extension filtering, and overwrite warnings.",
         covers: &[
             "FileBrowser",
             "FileBrowserProps",
@@ -1145,7 +1145,7 @@ pub const PAGES: &[Page] = &[
         id: "manual",
         title: "Manual",
         group: Group::Navigation,
-        about: "A manual rendered by trug-manual: the contents and a group per heading of its contents page, the pages a page links to nested under it, the current one marked; beside them the page, with a link to its source, or a not-found page. The window title helper names the page and the site. Behind the opt-in `manual` feature; routing and scrolling to a heading stay the app's. The pages here are routed by the address.",
+        about: "A documentation reader for manuals built with trug-manual, pairing a grouped sidebar navigation with the active page and an optional source link. Available behind the opt-in manual Cargo feature while leaving routing to your app.",
         covers: &[
             "Manual",
             "ManualProps",
@@ -1672,7 +1672,7 @@ pub const PAGES: &[Page] = &[
         id: "pager",
         title: "Pager",
         group: Group::Navigation,
-        about: "Page buttons in a fixed number of slots: first, previous, numbers with gaps, next and last. The slot count and each button's width never change with the page, and the current page is marked without bold. A summary pager says which items the page shows and where it stands, then previous and next.",
+        about: "Pagination controls with a fixed number of page-button slots and an optional item-range summary. Every button keeps a consistent width and the active page is highlighted without bold text, so stepping through pages never shifts the bar.",
         covers: &[
             "Pager",
             "PagerProps",
@@ -1699,7 +1699,7 @@ pub const PAGES: &[Page] = &[
         id: "disclosure",
         title: "Disclosure",
         group: Group::Navigation,
-        about: "A summary row that toggles its body (aria-expanded). The row is one height shut or open: the mark turns inside its box and the summary is cut to one line.",
+        about: "An expandable section with a single-line header, rotating chevron, optional summary text, and trailing actions. The header keeps the same height whether open or closed.",
         covers: &[
             "Disclosure",
             "DisclosureProps",
@@ -1850,7 +1850,7 @@ pub const PAGES: &[Page] = &[
         id: "app-shell",
         title: "AppShell and BottomNav",
         group: Group::Navigation,
-        about: "An app's frame: a top bar of start, nav and end over a page that scrolls on its own. Below the phone breakpoint of the shell's own width (a container query) the navigation leaves the bar for a bar at the bottom, the sections sharing it evenly, icon over label, the count on the icon's corner. The current section is marked by colour, never weight; a count of none keeps its box.",
+        about: "A responsive application frame with a top bar and an independently scrolling content area, paired with BottomNav for primary section links. On narrow screens, navigation moves to a bottom bar automatically while badge counts and active states keep fixed sizes.",
         covers: &[
             "AppShell",
             "AppShellProps",
@@ -1963,7 +1963,7 @@ pub const PAGES: &[Page] = &[
         id: "popover",
         title: "Popover",
         group: Group::Overlays,
-        about: "A surface beside its anchor in the overlay layer: placed before it shows, flipped and kept inside the window, following its anchor as the page scrolls; a press outside or Escape closes it, and focus goes back to the anchor. A sheet from the bottom on a phone.",
+        about: "A floating panel anchored to a trigger element in the overlay layer that flips automatically to stay in view, tracks scrolling, and turns into a bottom sheet on phones. Opening or closing it never shifts the page beneath.",
         covers: &[
             "Popover",
             "PopoverProps",
@@ -2002,7 +2002,7 @@ pub const PAGES: &[Page] = &[
         id: "dialog",
         title: "Dialog",
         group: Group::Overlays,
-        about: "A modal box over a scrim: its head, a body that scrolls (or a flush one that lays itself out) and actions pinned below it, in four sizes, a sheet from the bottom on a phone. The page behind does not move or lose its scrollbar's room; Tab stays inside; Escape closes the innermost overlay first (open the popover or the second dialog from it), and focus goes back where it was.",
+        about: "A modal dialog with a header, scrollable body, and pinned footer actions in four sizes, adapting into a bottom sheet on phones. It traps keyboard focus, layers nested overlays cleanly, and locks background scrolling without shifting the page or its scrollbar.",
         covers: &[
             "Dialog",
             "DialogProps",
@@ -2020,7 +2020,7 @@ pub const PAGES: &[Page] = &[
         id: "overlays",
         title: "Overlays",
         group: Group::Overlays,
-        about: "Overlays nested in one another, with and without an OverlayHost. Open a dialog, then a menu or a toast from it (the toast's Undo still works), a panel of the app's own (use_overlay) with a menu in it, or a popover with a tooltip on its button: Escape and a press outside close the innermost first and focus goes back. Turn the host off to see the fallback at the end of <body>; set the frame's colours to see a host inside it take them and the fallback not.",
+        about: "Demonstrates how nested dialogs, popovers, menus, tooltips, toasts, and custom panels coordinate stacking, Escape dismissal, and theme scoping through OverlayHost and use_overlay.",
         covers: &["OverlayHost", "use_overlays", "use_overlay"],
         render: || html! { <overlays::OverlaysPage /> },
         holds: &[
@@ -2032,7 +2032,7 @@ pub const PAGES: &[Page] = &[
         id: "confirm",
         title: "Confirm",
         group: Group::Overlays,
-        about: "A dialog asking before an action: the explanation, then Cancel and the accepting button pinned below, the focus on Cancel when accepting destroys. Escape and the scrim cancel. ConfirmHost and ask put the same question from any code and resolve with the answer: press ask(..).await.",
+        about: "A confirmation dialog for destructive or important actions, available both as a declarative Confirm component and as an async ask() helper via ConfirmHost.",
         covers: &[
             "Confirm",
             "ConfirmProps",
@@ -2051,7 +2051,7 @@ pub const PAGES: &[Page] = &[
         id: "confirm-popover",
         title: "ConfirmPopover",
         group: Group::Overlays,
-        about: "A confirm beside the button that asked, in a popover of a fixed width: the focus on Cancel when accepting destroys, Escape and a press outside cancel and focus returns to the button. Compact asks on one line with two named icons, as wide as it says. ConfirmButton is a Button that opens it. A sheet on a phone.",
+        about: "A lightweight confirmation popover anchored to the button that triggered it, alongside ConfirmButton as a ready-made trigger wrapper. It adapts to a bottom sheet on phones and never shifts surrounding controls.",
         covers: &[
             "ConfirmPopover",
             "ConfirmPopoverProps",
@@ -2082,7 +2082,7 @@ pub const PAGES: &[Page] = &[
         id: "tooltip",
         title: "Tooltip",
         group: Group::Overlays,
-        about: "A short tip in the overlay layer, shown after the pointer rests on its anchor or at once on keyboard focus, and from a data-tip attribute with DataTips. It never moves the page. Hover it; tab to it; press Escape.",
+        about: "A floating text label shown on hover or keyboard focus, available as a Tooltip component or globally for data-tip attributes through DataTips. Because it renders in the overlay layer, showing it never moves surrounding elements.",
         covers: &[
             "Tooltip",
             "TooltipProps",
@@ -2100,7 +2100,7 @@ pub const PAGES: &[Page] = &[
         id: "hover-card",
         title: "HoverCard",
         group: Group::Overlays,
-        about: "A richer card beside its anchor, opened by hover or keyboard focus and kept open while the pointer is over it, so a link in it can be reached.",
+        about: "A rich preview card anchored to a trigger that opens on hover or keyboard focus and stays open while your pointer moves inside it, so interactive content such as links remains reachable.",
         covers: &[
             "HoverCard",
             "HoverCardProps",
@@ -2142,7 +2142,7 @@ pub const PAGES: &[Page] = &[
         id: "menu",
         title: "Menu",
         group: Group::Overlays,
-        about: "A button opening a list of actions in the overlay layer: items with an icon, a detail and a hint, checks and radios, headings, separators and notes. Arrows, Home, End and type-ahead move between items; a pick, Tab, Escape or a press outside closes it, and Escape returns focus to the opener. Its width is set once on open.",
+        about: "A dropdown menu button supporting action items, links, checkboxes, radio items, headings, separators, and notes with full keyboard navigation. Its width is locked on open so hovering or toggling items never shifts the menu.",
         covers: &[
             "Menu",
             "MenuProps",
@@ -2181,7 +2181,7 @@ pub const PAGES: &[Page] = &[
         id: "row-actions",
         title: "RowActions",
         group: Group::Overlays,
-        about: "A row's actions: small icon buttons of one size, always shown, the danger ones last and muted until pointed at, then the overflow menu behind its ellipsis.",
+        about: "A compact row of small icon buttons paired with an optional overflow menu for list or table rows. Destructive actions are automatically placed last and muted until hovered, while every button keeps a fixed size.",
         covers: &["RowActions", "RowActionsProps", "RowAction"],
         render: || html! { <menus::RowActionsPage /> },
         holds: &[
@@ -2217,7 +2217,7 @@ pub const PAGES: &[Page] = &[
         id: "context-menu",
         title: "ContextMenu",
         group: Group::Overlays,
-        about: "A menu opened at the pointer by a right-click, or a long press on a touch screen. What it wraps is laid out as if it were not there.",
+        about: "A wrapper that opens a menu at the pointer position on right-click or touch long-press without affecting the layout of its children.",
         covers: &["ContextMenu", "ContextMenuProps"],
         render: || html! { <menus::ContextMenuPage /> },
         holds: &[hold(class::SAMPLE, Size::Box, Across::All)],
@@ -2226,7 +2226,7 @@ pub const PAGES: &[Page] = &[
         id: "menu-popup",
         title: "MenuPopup",
         group: Group::Overlays,
-        about: "A menu's list for an opener the app renders itself: open while the owner says, beside its anchor or at a point, with the same items, headings, separators and notes as a Menu.",
+        about: "A standalone menu panel for when your app renders its own trigger button or opens a menu at specific screen coordinates, using the same MenuItem children as Menu.",
         covers: &["MenuPopup", "MenuPopupProps"],
         render: || html! { <menus::MenuPopupPage /> },
         holds: &[hold(sockel::class::BUTTON, Size::Box, Across::All)],
@@ -2276,7 +2276,7 @@ pub const PAGES: &[Page] = &[
         id: "tabs",
         title: "Tabs",
         group: Group::Navigation,
-        about: "A tab list: the selected tab is marked by its colour and an underline inside its box, and tabs past the width scroll sideways. Tab to it, then use the arrow keys.",
+        about: "Horizontal navigation tabs for switching views or sections, with compact SubTabs and route-friendly LinkTabs variants. Active tabs are highlighted with colour and an inset underline rather than bold weight, so switching tabs never shifts their width.",
         covers: &[
             "Tabs",
             "SubTabs",
@@ -2304,7 +2304,7 @@ pub const PAGES: &[Page] = &[
         id: "nav-list",
         title: "NavList",
         group: Group::Navigation,
-        about: "A side or settings navigation: the current entry is marked by aria-current, its colour and a tint, never its weight.",
+        about: "A vertical navigation list for sidebars and settings pages, supporting buttons, links, icons, and disabled items. The current item is marked with colour and a tinted background rather than bold text, so navigating never shifts labels.",
         covers: &["NavList", "NavListProps", "NavItem", "nav_list"],
         render: || html! { <tabs::NavListPage /> },
         holds: &[hold(

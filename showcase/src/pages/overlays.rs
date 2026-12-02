@@ -1,9 +1,10 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonVariant, Card, Cluster, Dialog, Dismiss, Glyph, Icon, Menu, MenuItem,
+    Button, ButtonVariant, Card, Cluster, Dialog, Dismiss, Gap, Glyph, Icon, Menu, MenuItem,
     OverlayHost, Overlays, Popover, Stack, Toast, ToastHost, Tooltip, use_overlay,
 };
 
@@ -89,13 +90,13 @@ fn Scene() -> Html {
                     <MenuItem>{ "Rename" }</MenuItem>
                     <MenuItem>{ "Copy link" }</MenuItem>
                 </Menu>
-                <Button pressed={Some(*panel)} onclick={toggle_panel.clone()}>{ "A panel of the app's own" }</Button>
+                <Button pressed={Some(*panel)} onclick={toggle_panel.clone()}>{ "Custom app panel" }</Button>
             </Cluster>
-            <p class={class::SAMPLE}>{ "The page behind: it does not move as overlays open and close." }</p>
+            <p class={class::SAMPLE}>{ "Background content stays in place as overlays open and close." }</p>
             if *panel {
                 <Card>
                     <Stack>
-                        <p class={class::PROSE}>{ "On the stack with use_overlay: Escape closes the menu first, then this panel." }</p>
+                        <p class={class::PROSE}>{ "Registered with use_overlay: pressing Escape closes the menu first, then this panel." }</p>
                         <Cluster>
                             <Menu text={html! { "A menu" }} label="A menu in the panel">
                                 <MenuItem>{ "Rename" }</MenuItem>
@@ -107,7 +108,7 @@ fn Scene() -> Html {
             }
             <Popover anchor={pop_anchor} open={*popover} on_dismiss={close_popover} title="Popover">
                 <Stack>
-                    <p class={class::PROSE}>{ "A tooltip over this popover: hover or focus the button." }</p>
+                    <p class={class::PROSE}>{ "Hover or focus the button to see a tooltip layered above this popover." }</p>
                     <Cluster>
                         <Button node_ref={tip_anchor.clone()} size={sockel::ButtonSize::Small}>{ "Hover me" }</Button>
                         <Tooltip anchor={tip_anchor} text="Over the popover" />
@@ -118,7 +119,7 @@ fn Scene() -> Html {
                 actions={html! { <Button variant={ButtonVariant::Primary} onclick={done}>{ "Done" }</Button> }}>
                 <Stack>
                     <p class={class::PROSE}>
-                        { "Escape closes the innermost first. The toast's Undo works over the dialog." }
+                        { "Pressing Escape closes the innermost overlay first, and the toast's Undo button still works above the dialog." }
                     </p>
                     <Cluster>
                         <Menu text={html! { "A menu" }} label="A menu in the dialog">
@@ -202,15 +203,27 @@ pub fn OverlaysPage() -> Html {
     let code = snippet(&[], root);
 
     html! {
-        <Demo {controls} {code}>
-            <Scoped provider={*provider} frame={*frame} />
-            <span class={class::CONTROL_LABEL}>
-                { if *provider {
-                    "With OverlayHost: overlays render inside the frame and take its colours."
-                } else {
-                    "Without one: overlays render in #sockel-overlay at the end of <body> and take the page's colours."
-                } }
-            </span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Wrap your app—or a themed subtree—in `OverlayHost` so dialogs, popovers, \
+                   menus, tooltips, and toasts portal into a host inside that subtree and inherit \
+                   its CSS colour tokens. Without an `OverlayHost`, overlays fall back to a \
+                   shared `#sockel-overlay` container at the end of `<body>` and inherit the \
+                   page's colours instead. When you build your own dismissible drawer or panel, \
+                   call `use_overlay` to join the same Escape stack so nested menus close before \
+                   your panel does. Toggle the host and frame colours below, open nested overlays \
+                   to test dismissal order, and copy the setup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Scoped provider={*provider} frame={*frame} />
+                <span class={class::CONTROL_LABEL}>
+                    { if *provider {
+                        "With OverlayHost: overlays portal inside the frame and inherit its theme colours."
+                    } else {
+                        "Without OverlayHost: overlays fall back to #sockel-overlay at the end of <body> and inherit the page's colours."
+                    } }
+                </span>
+            </Demo>
+        </Stack>
     }
 }

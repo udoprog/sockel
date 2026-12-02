@@ -1,7 +1,10 @@
 use yew::prelude::*;
 
-use sockel::{Glyph, Icon, LinkTabs, NavItem, NavList, SubTabs, TabItem, Tabs, nav_list, tabs};
+use sockel::{
+    Gap, Glyph, Icon, LinkTabs, NavItem, NavList, Stack, SubTabs, TabItem, Tabs, nav_list, tabs,
+};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
@@ -131,22 +134,34 @@ pub fn TabsPage() -> Html {
 
     let value = (*count > 0).then(|| AttrValue::from(format!("tab-{current}")));
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("tabs(small) → \"{}\"", tabs(*small).to_string()) }
-            </code>
-            if *links {
-                <LinkTabs tabs={items} {value} label="Sections" small={*small}
-                    segmented={*segmented} fill={*fill} stacked={*stacked} />
-            } else if *small {
-                <SubTabs tabs={items} {value} label="Sections" {on_change}
-                    segmented={*segmented} fill={*fill} stacked={*stacked} />
-            } else {
-                <Tabs tabs={items} {value} label="Sections" {on_change}
-                    segmented={*segmented} fill={*fill} stacked={*stacked} />
-            }
-            <span class={class::CONTROL_LABEL}>{ "Tab to it, then the arrow keys, Home and End." }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Tabs` to switch between views in the same context, `SubTabs` for a \
+                   more compact secondary tab bar, or `LinkTabs` when each tab is a router anchor \
+                   link (using `TabItem::href`). Pass your items as `Vec<TabItem>`, the active key \
+                   in `value`, an accessible `label`, and `on_change` for button-based tabs. Set \
+                   `segmented`, `fill`, or `stacked` to adjust presentation; overflowing tabs \
+                   scroll horizontally, and keyboard users can move between tabs with the Left and \
+                   Right arrow keys, Home, and End. Configure the options below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("tabs(small) → \"{}\"", tabs(*small).to_string()) }
+                </code>
+                if *links {
+                    <LinkTabs tabs={items} {value} label="Sections" small={*small}
+                        segmented={*segmented} fill={*fill} stacked={*stacked} />
+                } else if *small {
+                    <SubTabs tabs={items} {value} label="Sections" {on_change}
+                        segmented={*segmented} fill={*fill} stacked={*stacked} />
+                } else {
+                    <Tabs tabs={items} {value} label="Sections" {on_change}
+                        segmented={*segmented} fill={*fill} stacked={*stacked} />
+                }
+                <span class={class::CONTROL_LABEL}>{ "Focus the tab bar with Tab, then move between tabs using the arrow keys, Home, and End." }</span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -237,11 +252,22 @@ pub fn NavListPage() -> Html {
     let value =
         (*count > 0).then(|| AttrValue::from(format!("entry-{}", (*selected).min(*count - 1))));
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("nav_list() → \"{}\"", nav_list().to_string()) }
-            </code>
-            <NavList {items} {value} label="Settings" {on_select} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `NavList` for sidebar or settings navigation where each entry selects \
+                   a view or links to a route. Build entries with `NavItem::new` and optional \
+                   `.icon(...)`, `.href(...)`, and `.disabled(...)` builders, then pass `items`, \
+                   the current `value`, an accessible `label`, and `on_select`. The active entry \
+                   receives `aria-current` and a tinted highlight without changing font weight, \
+                   and setting `fold` collapses it for narrow sidebars. Try the controls below and \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("nav_list() → \"{}\"", nav_list().to_string()) }
+                </code>
+                <NavList {items} {value} label="Settings" {on_select} />
+            </Demo>
+        </Stack>
     }
 }

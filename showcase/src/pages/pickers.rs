@@ -3,11 +3,12 @@ use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
 use sockel::{
-    ChipSelect, Field, FilterChoice, FilterField, FilterPicker, InputSize, LibraryToolbar,
+    ChipSelect, Field, FilterChoice, FilterField, FilterPicker, Gap, InputSize, LibraryToolbar,
     SearchOption, SearchSelect, Stack, field_describedby, search_matches,
 };
 
 use super::fields::use_control_id;
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
@@ -221,7 +222,7 @@ fn SearchSample(props: &SearchSampleProps) -> Html {
                     disabled={s.disabled} describedby={field_describedby(&id, false, s.invalid)}
                     testid="search-select" />
             </Field>
-            <p class={class::SAMPLE}>{ "Type to filter; the list keeps its width and height loading, loaded or empty. Arrows, PageUp and PageDown move; Enter picks; Escape closes. Paged lists four matches at a time; new value offers what is typed; free text keeps it." }</p>
+            <p class={class::SAMPLE}>{ "Type to filter options: the dropdown keeps a steady width and height across loading, loaded, and empty states. Navigate with the arrow keys, PageUp, and PageDown, press Enter to choose, and press Escape to close. Toggle paged, new value, or free text above to try incremental loading, creating new options, or accepting typed text." }</p>
         </Stack>
     }
 }
@@ -312,9 +313,24 @@ pub fn SearchSelectPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <SearchSample settings={s} value={*value} on_change={pick} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SearchSelect<T>` when users need to type to narrow down a list of \
+                   options, either filtered locally (`filter=true`, the default) or fetched from \
+                   a server. Pass `options` as `Vec<SearchOption<T>>` (supporting `.group(...)` \
+                   and `.detail(...)`), `value`, `on_change`, and an accessible `label`. For \
+                   asynchronous search, set `filter=false`, handle queries in `on_search`, pass \
+                   `busy`, and pass the query string your current results belong to in `answers` \
+                   so out-of-order responses for older queries are ignored. The popup stays \
+                   `--picker-rows` tall in every state; enable optional behaviours with `more` \
+                   and `on_more` for pagination, `on_create` to offer creating a new option, or \
+                   `free_text`, `text`, and `on_text` to accept arbitrary input. Try the controls \
+                   below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <SearchSample settings={s} value={*value} on_change={pick} />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -358,11 +374,26 @@ pub fn ChipSelectPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <ChipSelect<usize> {options} value={(*value).clone()} on_change={bind(&value)}
-                label="Fruit" ordered={*ordered} min={*min} empty_label="No other fruit"
-                invalid={*invalid} disabled={*disabled} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ChipSelect<T>` for choosing multiple values (such as tags or \
+                   categories) by searching and adding them one by one. Pass all available \
+                   `options` (`Vec<SearchOption<T>>`), the selected `value` (`Vec<T>`), \
+                   `on_change`, and an accessible `label`; already-picked items appear as \
+                   removable chips above the search box while remaining items stay searchable \
+                   below. Set `ordered=true` to show numbered positions, set `min` to prevent \
+                   removing the last required chips, and pass `empty_label` for when every option \
+                   has been picked. Pressing Backspace in an empty search box removes the last \
+                   chip, and the chip row holds its height so the search input never jumps. Try \
+                   adding and removing items below, then copy the generated Yew markup from the \
+                   Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <ChipSelect<usize> {options} value={(*value).clone()} on_change={bind(&value)}
+                    label="Fruit" ordered={*ordered} min={*min} empty_label="No other fruit"
+                    invalid={*invalid} disabled={*disabled} />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -432,17 +463,30 @@ pub fn FilterPickerPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <LibraryToolbar value={(*query).clone()} label="Search albums" testid="albums-search"
-                    on_input={bind(&query)} active={usize::from(!chosen.is_empty())}>
-                    <FilterField label="Genre">
-                        <FilterPicker<usize> choices={choices} chosen={(*chosen).clone()}
-                            {on_change} label="Genre" disabled={*disabled} testid="genre-filter" />
-                    </FilterField>
-                </LibraryToolbar>
-                <p class={class::SAMPLE}>{ "Check any number of genres: the button keeps its width, its count's room kept with none. A pick leaves the list open; past eight choices it has a search field and a fixed height." }</p>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `FilterPicker<T>` inside a `LibraryToolbar` or `FilterField` when \
+                   users can filter a list by zero, one, or many categories. Pass `choices` as \
+                   `Vec<FilterChoice<T>>`, the selected `chosen` values (`Vec<T>`, where empty \
+                   means \"All\"), `on_change`, an accessible `label`, and an optional custom \
+                   `all` label. The button stays `--filter-width` wide and reserves space for its \
+                   \"+N\" count even when nothing or only one item is selected, so neighbouring \
+                   filters never shift. Clicking an option toggles it while keeping the popup \
+                   open, and lists with more than eight choices gain a search box automatically. \
+                   Try the controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <LibraryToolbar value={(*query).clone()} label="Search albums" testid="albums-search"
+                        on_input={bind(&query)} active={usize::from(!chosen.is_empty())}>
+                        <FilterField label="Genre">
+                            <FilterPicker<usize> choices={choices} chosen={(*chosen).clone()}
+                                {on_change} label="Genre" disabled={*disabled} testid="genre-filter" />
+                        </FilterField>
+                    </LibraryToolbar>
+                    <p class={class::SAMPLE}>{ "Select any number of genres: the filter button keeps its fixed width and reserves room for the count badge. Picking leaves the popup open, and choosing 40 choices enables search automatically." }</p>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }

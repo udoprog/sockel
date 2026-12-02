@@ -54,7 +54,7 @@ fn TooltipDemo(props: &TooltipDemoProps) -> Html {
                     <Tooltip {anchor} text={text} side={props.side} delay={props.delay} />
                 }
             </Cluster>
-            <p class={class::SAMPLE}>{ "The page under the tip: it does not move as the tip shows." }</p>
+            <p class={class::SAMPLE}>{ "Elements below the button stay in place when the tooltip appears." }</p>
         </Stack>
     }
 }
@@ -98,12 +98,24 @@ pub fn TooltipPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            if *attribute {
-                <DataTips />
-            }
-            <TooltipDemo side={*side} delay={*delay} text={*text} attribute={*attribute} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Tooltip` to attach a brief text hint to an icon button or control \
+                   via its `anchor` (`NodeRef`) and `text` props. By default it opens above the \
+                   trigger (`side`, defaulting to `Side::Above`) after `TOOLTIP_DELAY` (250 ms) \
+                   on hover, immediately on keyboard focus, and closes on Escape; override the \
+                   hover delay with `delay`. For lightweight tips across many elements without \
+                   wiring up individual `NodeRef`s, mount `DataTips` once in your app and add a \
+                   `data-tip` attribute to any element. Test both modes below by hovering or \
+                   tabbing to the button, then copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                if *attribute {
+                    <DataTips />
+                }
+                <TooltipDemo side={*side} delay={*delay} text={*text} attribute={*attribute} />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -135,7 +147,7 @@ fn HoverCardDemo(props: &HoverCardDemoProps) -> Html {
                     </Stack>
                 </HoverCard>
             </Cluster>
-            <p class={class::SAMPLE}>{ "The page under the card: it does not move as the card opens." }</p>
+            <p class={class::SAMPLE}>{ "Elements below the trigger stay in place when the hover card opens." }</p>
         </Stack>
     }
 }
@@ -173,9 +185,21 @@ pub fn HoverCardPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <HoverCardDemo side={*side} align={*align} text={*text} delay={*delay} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `HoverCard` when a plain text tooltip is not enough and you want to \
+                   show structured details, metadata, or clickable links on hover or focus. Pass \
+                   the trigger's `NodeRef` in `anchor`, render the card's content as children, and \
+                   adjust placement with `side`, `align`, `title`, and `delay` (defaulting to \
+                   `HOVER_CARD_DELAY`, 400 ms). Unlike a tooltip, the card stays open while you \
+                   move the pointer onto it so interactive elements inside remain usable. Hover or \
+                   focus the button below, adjust the options, and copy the generated Yew markup \
+                   from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <HoverCardDemo side={*side} align={*align} text={*text} delay={*delay} />
+            </Demo>
+        </Stack>
     }
 }
 

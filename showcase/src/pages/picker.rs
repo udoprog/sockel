@@ -2,11 +2,12 @@ use yew::prelude::*;
 
 use sockel::{
     Badge, Button, ButtonSize, ButtonVariant, ChoiceList, ChoicePopup, Cluster, Dismiss, Field,
-    Glyph, Icon, PickerDialog, PickerMenu, PickerOption, PickerVariant, Stack, field_describedby,
-    toggled,
+    Gap, Glyph, Icon, PickerDialog, PickerMenu, PickerOption, PickerVariant, Stack,
+    field_describedby, toggled,
 };
 
 use super::fields::use_control_id;
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
@@ -165,7 +166,7 @@ fn PickerSample(props: &SampleProps) -> Html {
                     always_search={s.always_search} detail_below={s.detail_below}
                     describedby={field_describedby(&id, false, s.invalid)} testid="picker" />
             </Field>
-            <p class={class::SAMPLE}>{ "The field keeps its width whatever is chosen. Past eight options the list has a search field; the list is --picker-rows rows high however many match." }</p>
+            <p class={class::SAMPLE}>{ "The trigger holds its width regardless of what is selected. Once there are more than eight options, a ranked search field appears automatically and the popup keeps a fixed height." }</p>
         </Stack>
     }
 }
@@ -270,9 +271,24 @@ pub fn PickerPage() -> Html {
         Callback::from(move |v: usize| value.set(Some(v)))
     };
     html! {
-        <Demo controls={settings_controls(&settings)} {code}>
-            <PickerSample settings={s} value={*value} {on_change} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Picker<T>` when users choose from rich or lengthy option sets that \
+                   benefit from icons, secondary details, badges, and ranked search. Build items \
+                   with `PickerOption::new(value, label)` (plus `.detail(...)`, `.keywords(...)`, \
+                   `.icon(...)`, `.badge(...)`, `.trailing(...)`, `.marked(...)`, and \
+                   `.disabled(...)`), then pass `options`, `value`, `on_change`, `label`, and \
+                   `placeholder`. Past `SEARCH_FROM` (8) options—or when `always_search` is \
+                   set—a search field appears with prefix matches ranked first, while the popup \
+                   holds a fixed `--picker-rows` height. Use `variant` (`PickerVariant::Field` or \
+                   `Small`), `detail_below`, `page_size`, `filter`, `busy`, `fit`, or `sheet` to \
+                   tailor the popup. Try the controls below and copy the generated Yew markup \
+                   from the Code panel.") }
+            </p>
+            <Demo controls={settings_controls(&settings)} {code}>
+                <PickerSample settings={s} value={*value} {on_change} />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -339,25 +355,38 @@ pub fn PickerMenuPage() -> Html {
         </>
     };
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <Cluster>
-                    <PickerMenu<usize> {options} {on_pick} text={html! { "Add a language" }}
-                        label="Add a language" always_search={s.always_search} page_size={s.page_size()}
-                        icon={s.chevron.then(|| html! { <Icon glyph={Glyph::Plus} /> })} chevron={s.chevron}
-                        detail_below={s.detail_below} multi={*multi} chosen={(*added).clone()}
-                        open={multi.then_some(*open)} {on_toggle} field={*field}
-                        fit={s.fit} disabled={s.disabled} testid="picker-menu">
-                        if *multi {
-                            <Button variant={ButtonVariant::Primary} size={ButtonSize::Small} onclick={done}>
-                                { "Done" }
-                            </Button>
-                        }
-                    </PickerMenu<usize>>
-                </Cluster>
-                <p class={class::SAMPLE}>{ format!("Added: {}", if names.is_empty() { "none".to_owned() } else { names.join(", ") }) }</p>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `PickerMenu<T>` when an action button—such as \"Add a language\"—opens \
+                   a searchable `ChoiceList` to pick an item rather than displaying the current \
+                   value like a form field. Pass `options`, `on_pick`, button `text` or `icon`, \
+                   and an accessible `label`; picking an option invokes `on_pick` and closes the \
+                   popup by default. Set `multi=true` with `chosen`, controlled `open` and \
+                   `on_toggle`, and footer children (such as a Done button) when users should \
+                   toggle several items before closing, or set `field=true` and `chevron=true` to \
+                   style the trigger like a field. Try the controls below and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <Cluster>
+                        <PickerMenu<usize> {options} {on_pick} text={html! { "Add a language" }}
+                            label="Add a language" always_search={s.always_search} page_size={s.page_size()}
+                            icon={s.chevron.then(|| html! { <Icon glyph={Glyph::Plus} /> })} chevron={s.chevron}
+                            detail_below={s.detail_below} multi={*multi} chosen={(*added).clone()}
+                            open={multi.then_some(*open)} {on_toggle} field={*field}
+                            fit={s.fit} disabled={s.disabled} testid="picker-menu">
+                            if *multi {
+                                <Button variant={ButtonVariant::Primary} size={ButtonSize::Small} onclick={done}>
+                                    { "Done" }
+                                </Button>
+                            }
+                        </PickerMenu<usize>>
+                    </Cluster>
+                    <p class={class::SAMPLE}>{ format!("Added: {}", if names.is_empty() { "none".to_owned() } else { names.join(", ") }) }</p>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -415,21 +444,34 @@ pub fn PickerDialogPage() -> Html {
         html! { <Button variant={ButtonVariant::Primary} onclick={close.reform(|_: MouseEvent| ())}>{ "Done" }</Button> }
     });
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <Cluster>
-                    <Button onclick={{ let open = open.clone(); Callback::from(move |_| open.set(true)) }}
-                        disabled={s.disabled} testid="picker-dialog-open">{ "Choose languages" }</Button>
-                </Cluster>
-                <ChoiceList<usize> options={options.clone()} value={*value} multi={*multi}
-                    chosen={(*chosen).clone()} on_pick={on_pick.clone()} label="Languages"
-                    always_search={s.always_search} page_size={s.page_size()} testid="choice-list" />
-                <p class={class::SAMPLE}>{ "The same ChoiceList inline: filtering keeps its height. The dialog holds it, its search field focused." }</p>
-                <PickerDialog<usize> open={*open} on_dismiss={close.reform(|_: sockel::Dismiss| ())} title="Languages"
-                    {options} value={*value} multi={*multi} chosen={(*chosen).clone()} {on_pick}
-                    actions={actions.unwrap_or_default()} testid="picker-dialog" />
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `PickerDialog<T>` when choosing from a large option set (such as \
+                   languages, countries, or team members) works best in a dedicated modal with \
+                   its search box focused on open. Pass `open`, `on_dismiss`, `title`, `options`, \
+                   and `on_pick`, choosing single-select (`value`) or multi-select (`multi=true`, \
+                   `chosen`, and footer `actions` such as a Done button). You can also embed the \
+                   underlying `ChoiceList<T>` directly inline on a page, as shown below; in both \
+                   places its height stays steady as you filter or see an empty result. Try the \
+                   inline list and dialog below, then copy the generated Yew markup from the Code \
+                   panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <Cluster>
+                        <Button onclick={{ let open = open.clone(); Callback::from(move |_| open.set(true)) }}
+                            disabled={s.disabled} testid="picker-dialog-open">{ "Choose languages" }</Button>
+                    </Cluster>
+                    <ChoiceList<usize> options={options.clone()} value={*value} multi={*multi}
+                        chosen={(*chosen).clone()} on_pick={on_pick.clone()} label="Languages"
+                        always_search={s.always_search} page_size={s.page_size()} testid="choice-list" />
+                    <p class={class::SAMPLE}>{ "The same ChoiceList rendered inline: filtering keeps its height steady, and the dialog opens it with the search field already focused." }</p>
+                    <PickerDialog<usize> open={*open} on_dismiss={close.reform(|_: sockel::Dismiss| ())} title="Languages"
+                        {options} value={*value} multi={*multi} chosen={(*chosen).clone()} {on_pick}
+                        actions={actions.unwrap_or_default()} testid="picker-dialog" />
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -464,25 +506,37 @@ pub fn ChoicePopupPage() -> Html {
             ),
     );
     html! {
-        <Demo controls={Html::default()} {code}>
-            <Cluster>
-                <Button node_ref={opener.clone()} variant={ButtonVariant::Ghost}
-                    icon={html! { <Icon glyph={Glyph::Plus} /> }} chevron=true
-                    expanded={Some(*open)} haspopup={AttrValue::Static("listbox")} {onclick}
-                    testid="choice-popup-opener">
-                    { format!("Readers: {}", chosen.len()) }
-                </Button>
-                <ChoicePopup anchor={opener} open={*open} on_dismiss={close} testid="choice-popup">
-                    <Stack>
-                        <p class={class::SAMPLE}>{ "Who reads it" }</p>
-                        <ChoiceList<usize> {options} multi=true chosen={(*chosen).clone()} {on_pick}
-                            label="Readers" autofocus=true />
-                        <Cluster>
-                            <Button variant={ButtonVariant::Primary} onclick={done}>{ "Done" }</Button>
-                        </Cluster>
-                    </Stack>
-                </ChoicePopup>
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ChoicePopup` when you want to render your own trigger control and \
+                   compose a `ChoiceList` alongside custom headers, explanatory notes, or footer \
+                   buttons inside a positioned overlay. Pass your trigger's `NodeRef` in \
+                   `anchor`, control visibility with `open` and `on_dismiss`, and optionally set \
+                   `align`, `width`, `fit`, or `sheet` (with `title` on phones). Pressing Escape, \
+                   tabbing away, or clicking outside dismisses the popup and returns focus to the \
+                   trigger. Click the button below to try it out and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo controls={Html::default()} {code}>
+                <Cluster>
+                    <Button node_ref={opener.clone()} variant={ButtonVariant::Ghost}
+                        icon={html! { <Icon glyph={Glyph::Plus} /> }} chevron=true
+                        expanded={Some(*open)} haspopup={AttrValue::Static("listbox")} {onclick}
+                        testid="choice-popup-opener">
+                        { format!("Readers: {}", chosen.len()) }
+                    </Button>
+                    <ChoicePopup anchor={opener} open={*open} on_dismiss={close} testid="choice-popup">
+                        <Stack>
+                            <p class={class::SAMPLE}>{ "Choose who can read this item" }</p>
+                            <ChoiceList<usize> {options} multi=true chosen={(*chosen).clone()} {on_pick}
+                                label="Readers" autofocus=true />
+                            <Cluster>
+                                <Button variant={ButtonVariant::Primary} onclick={done}>{ "Done" }</Button>
+                            </Cluster>
+                        </Stack>
+                    </ChoicePopup>
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }

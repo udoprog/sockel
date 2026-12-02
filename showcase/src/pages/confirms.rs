@@ -212,7 +212,7 @@ fn ConfirmDemo(props: &FrameProps) -> Html {
                 <Button onclick={show}>{ "Open the confirm" }</Button>
                 <Button variant={ButtonVariant::Ghost} onclick={put}>{ "ask(..).await" }</Button>
             </Cluster>
-            <p class={class::SAMPLE}>{ format!("The host's answer: {}", *answer) }</p>
+            <p class={class::SAMPLE}>{ format!("Host answer: {}", *answer) }</p>
             <ConfirmOf setup={props.setup.clone()} open={*open} on_open={bind(&open)} />
         </Stack>
     }
@@ -240,13 +240,24 @@ pub fn ConfirmPage() -> Html {
     );
 
     html! {
-        <>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Confirm` when an action warrants a modal confirmation step before \
+                   proceeding. Pass `open`, `title`, `explanation`, the confirmation button text \
+                   in `accept`, and `on_accept`/`on_cancel` callbacks; optional props include \
+                   `details`, `icon`, `error`, `busy`, `cancel_label`, and `danger` (enabled by \
+                   default, which focuses Cancel first so pressing Enter cannot trigger a \
+                   destructive action by accident). To ask from async event handlers without \
+                   managing open state yourself, mount `ConfirmHost` once near your app root and \
+                   await `ask(ConfirmRequest::new(title, explanation))`. Try both approaches below \
+                   and copy the generated Yew markup from the Code panel.") }
+            </p>
             <ConfirmHost />
             <Demo {controls} {code}>
                 <ConfirmDemo setup={setup.clone()} />
             </Demo>
             <ConfirmOf {setup} open={*open} on_open={bind(&open)} />
-        </>
+        </Stack>
     }
 }
 
@@ -319,7 +330,7 @@ fn PopoverDemo(props: &PopoverDemoProps) -> Html {
                         on_accept={close.clone()} on_cancel={close} />
                 }
             </Cluster>
-            <p class={class::SAMPLE}>{ "Nothing around the button moves as the confirm opens beside it." }</p>
+            <p class={class::SAMPLE}>{ "Surrounding controls stay in place when the confirmation popover opens." }</p>
         </Stack>
     }
 }
@@ -391,10 +402,23 @@ pub fn ConfirmPopoverPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            <PopoverDemo {setup} side={*side} align={*align} open={*open}
-                on_open={bind(&open)} button={*button} compact={*compact} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ConfirmPopover` when you want a confirmation prompt right beside \
+                   the button that triggered it rather than a full-screen modal. Pass `anchor`, \
+                   `open`, `title`, `explanation`, `accept`, and `on_accept`/`on_cancel`, plus \
+                   optional `side`, `align`, `details`, `error`, `busy`, and `danger` (which \
+                   focuses Cancel first by default). Set `compact=true` for a single-line prompt \
+                   with an optional `explanation_icon`, or use `ConfirmButton` to bundle the \
+                   trigger button and popover into one component. On phones it adapts into a \
+                   bottom sheet, and closing it returns focus to the trigger. Try the modes below \
+                   and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <PopoverDemo {setup} side={*side} align={*align} open={*open}
+                    on_open={bind(&open)} button={*button} compact={*compact} />
+            </Demo>
+        </Stack>
     }
 }
 

@@ -2,11 +2,12 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, Dialog, DialogDismiss, DialogSize, Dismiss, Glyph,
-    Icon, Popover, Stack, button,
+    Button, ButtonSize, ButtonVariant, Cluster, Dialog, DialogDismiss, DialogSize, Dismiss, Gap,
+    Glyph, Icon, Popover, Stack, button,
 };
 
 use crate::code::{El, snippet};
@@ -197,7 +198,7 @@ fn DialogDemo(props: &FrameProps) -> Html {
             <Cluster>
                 <Button onclick={toggle}>{ "Open the dialog" }</Button>
             </Cluster>
-            <p class={class::SAMPLE}>{ "The page behind: it does not move, and its scrollbar keeps its room, as the dialog opens and closes." }</p>
+            <p class={class::SAMPLE}>{ "Background content stays still and keeps its scrollbar space while the dialog opens and closes." }</p>
             <DialogOf setup={props.setup.clone()} open={*open} on_open={bind(&open)} />
         </Stack>
     }
@@ -286,11 +287,23 @@ pub fn DialogPage() -> Html {
     );
 
     html! {
-        <>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Dialog` for modal forms, details, or decisions that require focus \
+                   before returning to the page. Pass `open`, `on_dismiss`, and `title`, place \
+                   body content as children, and supply footer buttons in `actions` (with optional \
+                   leading buttons in `actions_start` and header buttons in `head_actions`). Pick \
+                   a `size` (`DialogSize::Default`, `Wide`, `Tall`, or `WideTall`) and a `dismiss` \
+                   policy (`Any`, `NoOutside`, or `Actions`); set `flush` when the body handles \
+                   its own layout and scrolling, or `sheet=false` to keep a centred modal on \
+                   phones. Tab stays trapped inside, Escape closes nested overlays from innermost \
+                   to outermost, and focus returns to the trigger when closed. Use the controls \
+                   below and copy the generated Yew markup from the Code panel.") }
+            </p>
             <Demo {controls} {code}>
                 <DialogDemo setup={setup.clone()} />
             </Demo>
             <DialogOf {setup} open={*open} on_open={bind(&open)} />
-        </>
+        </Stack>
     }
 }
