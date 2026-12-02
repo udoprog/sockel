@@ -3,7 +3,6 @@
 use crate::testid::with_testid;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use wasm_bindgen::JsCast;
 use web_sys::Element;
@@ -23,14 +22,7 @@ pub const TOOLTIP_DELAY: u32 = 250;
 /// the anchor and the card.
 pub const HOVER_CARD_DELAY: u32 = 400;
 
-static IDS: AtomicUsize = AtomicUsize::new(0);
-
-pub(crate) fn next_id(kind: &str) -> AttrValue {
-    AttrValue::from(format!(
-        "sockel-{kind}-{}",
-        IDS.fetch_add(1, Ordering::Relaxed)
-    ))
-}
+pub(crate) use crate::ids::next_id;
 
 /// How long to wait before the shown state flips: to open when the
 /// pointer enters a closed anchor, to close when it leaves an open one;

@@ -46,6 +46,7 @@ sockel-secret-input-clear = Rensa
 sockel-search-field-clear = Rensa
 sockel-chip-remove-label = Ta bort
 sockel-filter-picker-all = Alla
+sockel-library-toolbar-filters = Filter
 sockel-file-browser-loading = Laddar
 sockel-file-browser-empty = Här finns inget
 sockel-file-browser-no-folders = Här finns inga mappar

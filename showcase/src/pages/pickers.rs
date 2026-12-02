@@ -3,8 +3,8 @@ use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
 use sockel::{
-    ChipSelect, Field, FilterChoice, FilterPicker, InputSize, LibraryToolbar, SearchOption,
-    SearchSelect, Stack, field_describedby, search_matches,
+    ChipSelect, Field, FilterChoice, FilterField, FilterPicker, InputSize, LibraryToolbar,
+    SearchOption, SearchSelect, Stack, field_describedby, search_matches,
 };
 
 use super::fields::use_control_id;
@@ -435,9 +435,11 @@ pub fn FilterPickerPage() -> Html {
         <Demo {controls} {code}>
             <Stack>
                 <LibraryToolbar value={(*query).clone()} label="Search albums" testid="albums-search"
-                    on_input={bind(&query)}>
-                    <FilterPicker<usize> choices={choices} chosen={(*chosen).clone()}
-                        {on_change} label="Genre" disabled={*disabled} testid="genre-filter" />
+                    on_input={bind(&query)} active={usize::from(!chosen.is_empty())}>
+                    <FilterField label="Genre">
+                        <FilterPicker<usize> choices={choices} chosen={(*chosen).clone()}
+                            {on_change} label="Genre" disabled={*disabled} testid="genre-filter" />
+                    </FilterField>
                 </LibraryToolbar>
                 <p class={class::SAMPLE}>{ "Check any number of genres: the button keeps its width, its count's room kept with none. A pick leaves the list open; past eight choices it has a search field and a fixed height." }</p>
             </Stack>

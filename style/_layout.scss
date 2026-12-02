@@ -28,8 +28,11 @@
 //   inside, unless the part alone is wider than the band; `.sockel-ruled` rules a part off from the one before it, from the
 //   phone breakpoint up.
 // - `.sockel-library-toolbar`: a library page's search (`.sockel-library-search`, which
-//   grows from `14rem`) and its filters (`.picker.filter`, one width each),
-//   a row that wraps: on a phone the search has a row to itself.
+//   grows from `14rem`), alone or with a Filters toggle
+//   (`.sockel-library-filters-toggle`) on one row (`-head`), and the filters
+//   on rows of their own below (`.sockel-library-filters`, gone while
+//   `hidden`), each `--filter-width` wide: two to a row on a phone.
+//   `.sockel-filter-field` is a filter with its label (`-label`) above it.
 // - `.sockel-card`: a surface lifted off the page, `--space-4` in.
 //   `.sockel-compact` (`--space-3`), `.sockel-dense` (a row's), `.sockel-flush` (none, its
 //   content to its rounded edges); `.sockel-inset` a bordered row or panel, the
@@ -310,12 +313,56 @@ $-gaps: (
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--space-3) var(--space-2);
     }
 
     .sockel-library-search.sockel-input-box {
         flex: 1 1 14rem;
         width: auto;
+        min-width: 0;
+    }
+
+    .sockel-library-toolbar-head {
+        display: flex;
+        flex: 1 1 100%;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .sockel-library-filters-toggle {
+        flex: none;
+    }
+
+    .sockel-library-filters {
+        display: flex;
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-3) var(--space-2);
+
+        &[hidden] {
+            display: none;
+        }
+
+        // Two filters to a row on a phone, as wide as half of it.
+        @include base.below("phone") {
+            container-type: inline-size;
+            --filter-width: calc((100cqi - var(--space-2)) / 2);
+        }
+    }
+
+    .sockel-filter-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        width: var(--filter-width);
+    }
+
+    .sockel-filter-field-label {
+        @include base.field-label;
+        @include base.truncate;
+        color: var(--muted);
     }
 
     .sockel-toolbar-spacer {

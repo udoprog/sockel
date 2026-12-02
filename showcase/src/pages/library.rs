@@ -2,25 +2,74 @@ use yew::prelude::*;
 
 use crate::class;
 
-use sockel::LibraryToolbar;
+use sockel::{FilterField, LibraryToolbar};
 
 use crate::code::{El, each, snippet};
-use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
+use crate::controls::{Demo, Select, Text, Toggle, bind};
 
 const PICKS: &[&str] = &["All", "Mine", "A much longer choice than the others"];
+const FILTERS: &[(&str, usize)] = &[("4", 4), ("0 (search only)", 0), ("1", 1), ("5", 5)];
+
+/// A sliders glyph, as an app would supply one.
+fn sliders() -> Html {
+    html! {
+        <svg class={class::SVG_ICON} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+            fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M2 4h7M13 4h1M2 8h2M8 8h6M2 12h8M14 12h0" />
+            <circle cx="11" cy="4" r="1.75" />
+            <circle cx="6" cy="8" r="1.75" />
+            <circle cx="12" cy="12" r="1.75" />
+        </svg>
+    }
+}
 
 #[function_component]
 pub fn LibraryToolbarPage() -> Html {
     let value = use_state(String::new);
     let label = use_state(|| Text::Short);
     let autofocus = use_state(|| false);
-    let filters = use_state(|| 3);
+    let filters = use_state(|| 4);
+    let labelled = use_state(|| true);
+    let preset = use_state(|| false);
+    let filtered = use_state(|| false);
     let picked = use_state(|| vec![0; 20]);
+
+    // The first filter's default is "Mine" with a preset: holding it, the
+    // filter does not count as narrowing the list.
+    let default = |n: usize| usize::from(*preset && n == 0);
+    let active = (0..*filters).filter(|&n| picked[n] != default(n)).count();
+
+    // Start over with every filter at its default, or the first one picked,
+    // so the toolbar is mounted again and opens on its own when filtered.
+    let reset = {
+        let picked = picked.clone();
+        let filtered = filtered.clone();
+        let preset = preset.clone();
+        move |is_preset: bool, is_filtered: bool| {
+            let mut next = vec![0; 20];
+            next[0] = usize::from(is_preset) + usize::from(is_filtered);
+            picked.set(next);
+            preset.set(is_preset);
+            filtered.set(is_filtered);
+        }
+    };
+    let on_preset = {
+        let reset = reset.clone();
+        let filtered = *filtered;
+        Callback::from(move |on: bool| reset(on, filtered))
+    };
+    let on_filtered = {
+        let preset = *preset;
+        Callback::from(move |on: bool| reset(preset, on))
+    };
 
     let controls = html! {
         <>
             <Select<Text> label="label" options={Text::OPTIONS} value={*label} on_change={bind(&label)} />
-            <Select<usize> label="Filters" options={COUNTS} value={*filters} on_change={bind(&filters)} />
+            <Select<usize> label="Filters" options={FILTERS} value={*filters} on_change={bind(&filters)} />
+            <Toggle label="FilterField labels" value={*labelled} on_change={bind(&labelled)} />
+            <Toggle label="First filter preset to Mine" value={*preset} on_change={on_preset} />
+            <Toggle label="Page opened filtered" value={*filtered} on_change={on_filtered} />
             <Toggle label="autofocus" value={*autofocus} on_change={bind(&autofocus)} />
         </>
     };
@@ -34,15 +83,32 @@ pub fn LibraryToolbarPage() -> Html {
                 picked.set(next);
             })
         };
-
-        html! {
+        let name = format!("Filter {}", n + 1);
+        let text = if *labelled {
+            PICKS[picked[n]].to_owned()
+        } else {
+            format!("{name}: {}", PICKS[picked[n]])
+        };
+        let button = html! {
             <button type="button" class={classes!(class::BUTTON, class::FILTER)} onclick={on_click}
-                title="Click to pick another: the field keeps its width">
-                <span class={class::FILTER_TEXT}>{ format!("Filter {}: {}", n + 1, PICKS[picked[n]]) }</span>
+                aria-label={format!("{name}: {}", PICKS[picked[n]])}
+                title="Click to pick another: nothing else moves">
+                <span class={class::FILTER_TEXT}>{ text }</span>
             </button>
+        };
+
+        if *labelled {
+            html! { <FilterField label={name}>{ button }</FilterField> }
+        } else {
+            button
         }
     };
 
+    let item = if *labelled {
+        "FilterField"
+    } else {
+        "filter button"
+    };
     let code = snippet(
         &[],
         El::new("LibraryToolbar")
@@ -50,20 +116,21 @@ pub fn LibraryToolbarPage() -> Html {
             .text("label", &label.of("Search the library"))
             .text("testid", "showcase-search")
             .expr("on_input", "on_input")
+            .expr_if(*filters > 0, "active", "active")
+            .expr_if(*filters > 0, "filters_icon", "html! { <SlidersIcon /> }")
             .flag("autofocus", *autofocus)
-            .line_if(
-                *filters > 0,
-                each("filters", "filter_button", *filters, "button"),
-            ),
+            .line_if(*filters > 0, each("filters", "filter", *filters, item)),
     );
 
     html! {
         <Demo {controls} {code}>
-            <LibraryToolbar value={(*value).clone()} label={label.of("Search the library")}
-                testid="showcase-search" on_input={bind(&value)} autofocus={*autofocus}>
+            <LibraryToolbar key={format!("{}-{}", *preset, *filtered)}
+                value={(*value).clone()} label={label.of("Search the library")}
+                testid="showcase-search" on_input={bind(&value)} autofocus={*autofocus}
+                {active} filters_icon={sliders()}>
                 { for (0..*filters).map(filter) }
             </LibraryToolbar>
-            <p class={class::CONTROL_LABEL}>{ format!("Searching for {:?}", *value) }</p>
+            <p class={class::CONTROL_LABEL}>{ format!("Searching for {:?}, {active} filter(s) in use", *value) }</p>
         </Demo>
     }
 }

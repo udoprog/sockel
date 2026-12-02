@@ -1942,8 +1942,13 @@ pub const PAGES: &[Page] = &[
         id: "library-toolbar",
         title: "LibraryToolbar",
         group: Group::Lists,
-        about: "A list's search field and its filters: click a filter to change its text, and the field keeps its width.",
-        covers: &["LibraryToolbar", "LibraryToolbarProps"],
+        about: "A list's search field and a Filters toggle that shows its filters on a row of their own, counting those in use: click a filter to change its text, and nothing else moves.",
+        covers: &[
+            "LibraryToolbar",
+            "LibraryToolbarProps",
+            "FilterField",
+            "FilterFieldProps",
+        ],
         render: || html! { <library::LibraryToolbarPage /> },
         holds: &[
             hold(sockel::class::LIBRARY_TOOLBAR, Size::Width, Across::All),

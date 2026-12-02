@@ -46,6 +46,7 @@ sockel-secret-input-clear = Clear
 sockel-search-field-clear = Clear
 sockel-chip-remove-label = Remove
 sockel-filter-picker-all = All
+sockel-library-toolbar-filters = Filters
 sockel-file-browser-loading = Loading
 sockel-file-browser-empty = Nothing here
 sockel-file-browser-no-folders = No folders here

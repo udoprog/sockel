@@ -370,6 +370,7 @@ pub mod phrasebookcatalog01;
 pub mod l10n;
 
 mod field_context;
+mod ids;
 #[allow(dead_code)]
 mod testid;
 
@@ -616,7 +617,7 @@ pub use layout::{
     cluster_with, stack, stack_with, tool_band, toolbar, toolbar_part,
 };
 #[cfg(feature = "library-toolbar")]
-pub use library_toolbar::{LibraryToolbar, LibraryToolbarProps};
+pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, LibraryToolbarProps};
 #[cfg(feature = "lightbox")]
 pub use lightbox::{
     LIGHTBOX_ZOOMS, Lightbox, LightboxItem, LightboxKey, LightboxProps, lightbox, lightbox_key,
