@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, Chord, Kbd, Menu, MenuItem, Shortcut, ShortcutHelp, Stack, TextInput, is_apple, kbd,
-    shortcut_applies, use_shortcut, use_shortcut_layer, use_shortcut_list,
+    Button, Chord, Gap, Kbd, Menu, MenuItem, Shortcut, ShortcutHelp, Stack, TextInput, is_apple,
+    kbd, shortcut_applies, use_shortcut, use_shortcut_layer, use_shortcut_list,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -139,37 +140,51 @@ pub fn ShortcutsPage() -> Html {
 
     html! {
         <>
-            <Demo {controls} {code}>
-                <Stack>
-                    <span class={class::CONTROL_LABEL}>
-                        <Kbd keys={*chord} decorative={*decorative} />
-                        { format!(" {} · aria {} · {}", kbd().to_string(), parsed.aria(is_apple()), parsed.text()) }
-                    </span>
-                    <ul class={class::SAMPLE}>
-                        { for ROWS.iter().enumerate().map(|(n, name)| html! {
-                            <li aria-current={(n == *row).then_some("true")}>
-                                { if n == *row { format!("▸ {name}") } else { format!("  {name}") } }
-                                if n == *row && *editing { { " (editing)" } }
-                            </li>
-                        }) }
-                    </ul>
-                    <TextInput value={(*typed).clone()} on_input={bind(&typed)}
-                        label="Typing" placeholder="Typing here skips j and k" />
-                    <Menu text={html! { "Row actions" }} label="Row actions">
-                        <MenuItem keys="e">{ "Edit" }</MenuItem>
-                        <MenuItem keys="Mod+Enter" hint="saves">{ "Save" }</MenuItem>
-                        <MenuItem keys="S" danger=true>{ "Shut down" }</MenuItem>
-                    </Menu>
-                    <Button onclick={open}>{ "Keyboard shortcuts" }</Button>
-                    <span class={class::CONTROL_LABEL}>
-                        { format!(
-                            "Last: {} · base keys {} · {listed} listed. Press ? for the help, j/k to move, e to edit (Ctrl/Cmd+Enter or Esc leaves).",
-                            if last.is_empty() { "none" } else { last.as_str() },
-                            if applies { "apply" } else { "held by the edit layer" },
-                        ) }
-                    </span>
-                </Stack>
-            </Demo>
+            <Stack gap={Gap::Loose}>
+                <p class={class::PROSE}>
+                    { prose("Register keyboard shortcuts with `use_shortcut` and a `Shortcut` \
+                       definition—bindings are automatically ignored while typing in an input \
+                       field unless marked with `.in_fields()`. Use `use_shortcut_layer` to \
+                       scope shortcuts to an active mode or view (the most recently activated \
+                       layer takes priority), and render `ShortcutHelp` to list active bindings \
+                       from the same registry so your help dialog never goes out of date. \
+                       Display key combinations with `Kbd` (which renders Apple symbols on \
+                       macOS and iOS and key names elsewhere) or with the `keys` prop on \
+                       `MenuItem`. Try pressing `?`, `j`, `k`, or `e` below, adjust the \
+                       controls, and copy the generated Yew markup from the Code panel.") }
+                </p>
+                <Demo {controls} {code}>
+                    <Stack>
+                        <span class={class::CONTROL_LABEL}>
+                            <Kbd keys={*chord} decorative={*decorative} />
+                            { format!(" · class: {} · aria-keyshortcuts: {} · normalized: {}", kbd().to_string(), parsed.aria(is_apple()), parsed.text()) }
+                        </span>
+                        <ul class={class::SAMPLE}>
+                            { for ROWS.iter().enumerate().map(|(n, name)| html! {
+                                <li aria-current={(n == *row).then_some("true")}>
+                                    { if n == *row { format!("▸ {name}") } else { format!("  {name}") } }
+                                    if n == *row && *editing { { " (editing)" } }
+                                </li>
+                            }) }
+                        </ul>
+                        <TextInput value={(*typed).clone()} on_input={bind(&typed)}
+                            label="Typing" placeholder="Typing here ignores j and k shortcuts" />
+                        <Menu text={html! { "Row actions" }} label="Row actions">
+                            <MenuItem keys="e">{ "Edit" }</MenuItem>
+                            <MenuItem keys="Mod+Enter" hint="saves">{ "Save" }</MenuItem>
+                            <MenuItem keys="S" danger=true>{ "Shut down" }</MenuItem>
+                        </Menu>
+                        <Button onclick={open}>{ "Keyboard shortcuts" }</Button>
+                        <span class={class::CONTROL_LABEL}>
+                            { format!(
+                                "Last triggered: {} · Base shortcuts are {} · {listed} active in help. Press ? to open help, j or k to move, and e to edit (press Ctrl/Cmd+Enter or Escape to leave edit mode).",
+                                if last.is_empty() { "none" } else { last.as_str() },
+                                if applies { "active" } else { "paused by the edit layer" },
+                            ) }
+                        </span>
+                    </Stack>
+                </Demo>
+            </Stack>
             <ShortcutHelp open={*help} on_dismiss={close} />
         </>
     }

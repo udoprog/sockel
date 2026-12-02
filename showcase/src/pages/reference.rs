@@ -99,7 +99,7 @@ fn section(section: &Section) -> Html {
     html! {
         <Stack gap={Gap::Snug}>
             { section_head(ID, section.title) }
-            <Table head={head(&["Variable", "What it sets"])}
+            <Table head={head(&["Variable", "Description"])}
                 columns={2} top=true cards=true framed=true label={section.title}>
                 { rows }
             </Table>
@@ -126,7 +126,7 @@ pub fn ReferencePage() -> Html {
         .iter()
         .map(|(part, features)| {
             let owner = if features.is_empty() {
-                html! { <span class={class::MUTED}>{ "with its component" }</span> }
+                html! { <span class={class::MUTED}>{ "Included with its component" }</span> }
             } else {
                 features
                     .iter()
@@ -145,32 +145,37 @@ pub fn ReferencePage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "Every value sockel's styles read is a !default variable of style/_tokens.scss. \
-                   Set one in build.rs with sockel_build::Config::with(\"text-md\", \"1.0625rem\") \
-                   (the $ is optional, the value any Sass expression), or with @use \"pkg:sockel/tokens\" \
-                   with (...) under trug. Values change, never classes. A variable emitted as a custom \
-                   property can also be overridden at runtime; a null default sets nothing, and its line says what applies \
-                   instead. This page is generated from the comments beside each variable." }
+                { prose("Every token in Sockel's stylesheet is defined as a Sass `!default` \
+                   variable in `style/_tokens.scss`. Override any variable in `build.rs` with \
+                   `sockel_build::Config::with(\"text-md\", \"1.0625rem\")` (the leading `$` is \
+                   optional and the value can be any Sass expression), or pass it through \
+                   `@use \"pkg:sockel/tokens\" with (...)` when building with `trug`. Variables \
+                   that also emit a CSS custom property can be overridden at runtime, while a \
+                   `null` default keeps the fallback noted in its description. Copy the starter \
+                   configuration from the Code panel below.") }
             </p>
             <CodeCard code={SETUP} />
             { for SECTIONS.iter().map(section) }
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "Breakpoint widths") }
                 <p class={class::PROSE}>
-                    { "$breakpoints is merged over these, so an app moves or adds one without \
-                       restating the rest: $breakpoints: (\"phone\": 42rem)." }
+                    { prose("Your `$breakpoints` map is merged on top of these defaults, so you \
+                       can adjust or add a single breakpoint without repeating the rest, for \
+                       example `$breakpoints: (\"phone\": 42rem)`.") }
                 </p>
                 <Table head={head(&["Name", "Width"])} columns={2} framed=true label="Breakpoint widths">
                     { breakpoints }
                 </Table>
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Parts $omit can name") }
+                { section_head(ID, "Stylesheet parts for $omit") }
                 <p class={class::PROSE}>
-                    { "A part owned by features is left out on its own while none of them is on; \
-                       naming it in $omit then is an error." }
+                    { prose("List any part below in `$omit` to exclude its rules from your \
+                       compiled stylesheet. Parts owned by a Cargo feature are already omitted \
+                       when that feature is disabled, so naming them in `$omit` produces a Sass \
+                       error.") }
                 </p>
-                <Table head={head(&["Part", "Built with the feature"])} columns={2} cards=true framed=true label="Parts">
+                <Table head={head(&["Part", "Enabled by feature"])} columns={2} cards=true framed=true label="Parts">
                     { parts }
                 </Table>
             </Stack>

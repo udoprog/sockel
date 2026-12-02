@@ -7,7 +7,7 @@ use crate::class;
 use crate::code::CodeCard;
 
 const MANIFEST: &str = r#"[dependencies]
-sockel = { version = "0.3", default-features = false, features = ["button", "layout", "overlay"] }"#;
+sockel = { version = "0.10", default-features = false, features = ["button", "layout", "overlay"] }"#;
 
 pub struct Feature {
     pub name: &'static str,
@@ -49,14 +49,17 @@ pub fn FeaturesPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "Each component, or family of components that only work together, is a Cargo feature \
-                   gating its Rust and its CSS. full, the default, enables them all; an app that renders \
-                   a few lists those, and each brings in the features it needs. This page is generated \
-                   from sockel's Cargo.toml. The CSS each feature adds is not listed here: \
-                   scripts/feature-sizes.sh in the repository measures it." }
+                { prose("Each component—or closely related group of components—is gated behind \
+                   a Cargo feature that controls both its Rust code and its Sass styles. The \
+                   `full` feature is enabled by default and includes everything except the \
+                   optional manual viewer. To shrink your bundle, disable default features and \
+                   list only the components you render; each feature automatically enables its \
+                   dependencies. Copy the `Cargo.toml` example from the Code panel below, or run \
+                   `scripts/feature-sizes.sh` in the repository to measure each feature's CSS \
+                   footprint.") }
             </p>
             <CodeCard code={MANIFEST} />
-            <Table head={head(&["Feature", "What it brings in"])}
+            <Table head={head(&["Feature", "Description"])}
                 columns={2} top=true cards=true framed=true label="Features">
                 { rows }
             </Table>

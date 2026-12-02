@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
@@ -47,24 +48,27 @@ pub fn TranslationsPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "sockel's words (Close, Cancel, the pager's and the stepper's names, the reorder \
-                   announcements) are messages in sockel::phrasebookcatalog01::L10N, a \
-                   phrasebook-catalog 0.1 catalog with en-US and sv-SE, every id under sockel-. \
-                   Each component looks them up in the Phrases the app provides with \
-                   ContextProvider<Phrases>; with none, or one without sockel's catalog, it shows \
-                   the catalog's English and phrasebook warns once." }
+                { prose("Built-in component labels—such as Close, Cancel, pager buttons, \
+                   stepper controls, and screen-reader announcements—live in \
+                   `sockel::phrasebookcatalog01::L10N`. This `phrasebook-catalog` 0.1 catalog \
+                   ships with `en-US` and `sv-SE` translations, with every message ID prefixed \
+                   by `sockel-`. Components read strings from the `phrasebook` 0.2 `Phrases` \
+                   context supplied via `ContextProvider<Phrases>`; if no provider or catalog \
+                   is present, Sockel falls back to English and logs a single warning.") }
             </p>
             <p class={class::PROSE}>
-                { "An app adds L10N after its own catalog, so a sockel- id in its own .ftl wins: \
-                   that is how it translates sockel into a language sockel lacks, or rewords one \
-                   of its messages, and phrasebook::check::parity_with checks it has them all. \
-                   A label prop on one use (less_label, close_label, ...) wins over both. The \
-                   provider must be phrasebook 0.2's Phrases, the version sockel reads." }
+                { prose("Register `L10N` after your app's own catalog so any `sockel-` message \
+                   ID defined in your `.ftl` files takes precedence. This lets you translate \
+                   Sockel into additional languages or customise individual strings, and you \
+                   can verify full coverage with `phrasebook::check::parity_with`. Explicit \
+                   label props on a component (such as `close_label` or `less_label`) always \
+                   override the catalog.") }
             </p>
             <p class={class::PROSE}>
-                { "The showcase does this with no messages of its own: pick Svenska under \
-                   Language in the navigation and every component's words change; the page \
-                   texts are the showcase's and stay English." }
+                { "Switch the Language selector in the sidebar to Svenska to see the Stepper \
+                   and Pager below update immediately (the surrounding page copy belongs to \
+                   the showcase and stays in English). Copy the provider setup from the Code \
+                   panel below." }
             </p>
             <Card inset={Inset::Compact}>
                 <Cluster gap={Gap::Loose}>

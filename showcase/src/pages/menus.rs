@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, ContextMenu, DataTips, Dialog, Glyph, Icon, Menu,
-    MenuCheck, MenuHeading, MenuItem, MenuNote, MenuPopup, MenuRadio, MenuSeparator, MenuWidth,
-    RowAction, RowActions, SplitButton, Stack, TextInput,
+    Button, ButtonSize, ButtonVariant, Cluster, ContextMenu, DataTips, Dialog, Gap, Glyph, Icon,
+    Menu, MenuCheck, MenuHeading, MenuItem, MenuNote, MenuPopup, MenuRadio, MenuSeparator,
+    MenuWidth, RowAction, RowActions, SplitButton, Stack, TextInput,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -387,16 +388,28 @@ pub fn SplitButtonPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Cluster>
-                <SplitButton text={html! { { label } }} onclick={Callback::noop()}
-                    variant={*variant} size={*size} busy={*busy} disabled={*disabled}>
-                    <MenuItem>{ "Save as copy" }</MenuItem>
-                    <MenuItem>{ "Save and close" }</MenuItem>
-                </SplitButton>
-                <button type="button" class={classes!(class::BUTTON)}>{ "Beside it" }</button>
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SplitButton` when one action is the clear default and a few \
+                   variations belong a single click away. Pass the main button's label in \
+                   `text` and handler in `onclick`, and provide `MenuItem` children for the \
+                   attached dropdown menu. Both halves share the same `variant` (defaulting to \
+                   `ButtonVariant::Primary`) and `size`, and setting `busy` shows a spinner on \
+                   the main button without shifting neighbouring controls while disabling the \
+                   menu. Use the controls below to configure the button and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Cluster>
+                    <SplitButton text={html! { { label } }} onclick={Callback::noop()}
+                        variant={*variant} size={*size} busy={*busy} disabled={*disabled}>
+                        <MenuItem>{ "Save as copy" }</MenuItem>
+                        <MenuItem>{ "Save and close" }</MenuItem>
+                    </SplitButton>
+                    <button type="button" class={classes!(class::BUTTON)}>{ "Cancel" }</button>
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }
 

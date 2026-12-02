@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
@@ -333,28 +334,41 @@ pub fn ClassesPage() -> Html {
             .line("<nav class={toolbar}>{ for actions.iter().map(button) }</nav>")
             .line(format!(
                 "<a href=\"#classes\" class={{card}}>{}</a>",
-                text_node("A card that is a link: hover or focus it")
+                text_node(
+                    "A card styled as a link. Hover or focus it to see the interactive state."
+                )
             )),
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack gap={Gap::Loose}>
-                { shown(if *flush { "stack_with(gap, flush)" } else { "stack(gap)" }, &stack) }
-                <ul class={classes!(stack, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, false, false) }</ul>
-                { shown(if *flush { "cluster_with(gap, justify, align, wrap, inline, lines, flush)" } else { "cluster(gap, justify, align, wrap, inline)" }, &cluster) }
-                <ul class={classes!(cluster, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, true, false) }</ul>
-                { shown("toolbar(boxed)", &toolbar) }
-                <nav class={toolbar} aria-label="Toolbar classes">
-                    { button("One".into(), false, false) }
-                    { button("Two".into(), false, false) }
-                </nav>
-                { shown("card(inset, link)", &card) }
-                <a href="#classes" class={card} onclick={Callback::from(|e: MouseEvent| e.prevent_default())}>
-                    { "A card that is a link: hover or focus it" }
-                </a>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `stack`, `stack_with`, `cluster`, `cluster_with`, `toolbar`, and \
+                   `card` when you want Sockel's layout styling on an existing HTML element—such \
+                   as a `<ul>`, `<nav>`, or `<a>`—without adding an extra wrapper node. Each \
+                   function accepts the same `Gap`, `Justify`, `Align`, or `Inset` options as \
+                   its matching component and returns a Yew `Classes` value. Adjust the controls \
+                   below to inspect the generated class lists and copy the Yew markup from the \
+                   Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack gap={Gap::Loose}>
+                    { shown(if *flush { "stack_with(gap, flush)" } else { "stack(gap)" }, &stack) }
+                    <ul class={classes!(stack, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, false, false) }</ul>
+                    { shown(if *flush { "cluster_with(gap, justify, align, wrap, inline, lines, flush)" } else { "cluster(gap, justify, align, wrap, inline)" }, &cluster) }
+                    <ul class={classes!(cluster, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, true, false) }</ul>
+                    { shown("toolbar(boxed)", &toolbar) }
+                    <nav class={toolbar} aria-label="Toolbar classes">
+                        { button("One".into(), false, false) }
+                        { button("Two".into(), false, false) }
+                    </nav>
+                    { shown("card(inset, link)", &card) }
+                    <a href="#classes" class={card} onclick={Callback::from(|e: MouseEvent| e.prevent_default())}>
+                        { "A card styled as a link. Hover or focus it to see the interactive state." }
+                    </a>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 

@@ -1,8 +1,9 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
-use sockel::{ActionGroup, Cluster, IconButton, action_group, icon_button};
+use sockel::{ActionGroup, Cluster, Gap, IconButton, Stack, action_group, icon_button};
 
 use crate::code::{El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
@@ -85,17 +86,28 @@ pub fn ActionGroupPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("action_group(end, quiet, wrap)", &action_group(*end, *quiet, !*nowrap)) }
-            if *in_row {
-                <Cluster class={class::OUTLINED}>
-                    <span>{ "Saved two minutes ago" }</span>
-                    { group }
-                </Cluster>
-            } else {
-                <div class={class::OUTLINED}>{ group }</div>
-            }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Reach for `ActionGroup` when you need a consistent row of buttons at \
+                   the end of a form, panel, or section. Set `end` to align the group to the \
+                   trailing edge of its row, `quiet` to tighten spacing for low-emphasis icon \
+                   buttons, or `nowrap` to keep buttons on a single line. If you want the same \
+                   classes on your own container element, call the `action_group` helper \
+                   function directly. Use the controls below to preview each option and copy \
+                   the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("action_group(end, quiet, wrap)", &action_group(*end, *quiet, !*nowrap)) }
+                if *in_row {
+                    <Cluster class={class::OUTLINED}>
+                        <span>{ "Saved two minutes ago" }</span>
+                        { group }
+                    </Cluster>
+                } else {
+                    <div class={class::OUTLINED}>{ group }</div>
+                }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -189,18 +201,31 @@ pub fn IconButtonPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("icon_button(class, trailing)", &classes) }
-            <Cluster>
-                <IconButton {class} trailing={*trailing} disabled={*disabled}
-                    dialog={dialog.then_some(*open)} title="Add an item"
-                    label={named.then(|| AttrValue::from("Add an item to the list"))} {onclick}>
-                    if *trailing { { for label.clone() } { icon() } } else { { icon() } { for label } }
-                </IconButton>
-                <span class={class::CONTROL_LABEL}>
-                    { format!("Clicked {} times{}", *clicks, if *dialog { format!(", dialog {}", if *open { "open" } else { "closed" }) } else { String::new() }) }
-                </span>
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `IconButton` when you want Sockel's icon-alignment styling and \
+                   ARIA helpers on a button styled with your own CSS classes; if you want \
+                   Sockel's built-in variants and busy spinner, reach for `Button` instead. \
+                   Pass your icon and optional label as children, set `trailing` to place the \
+                   icon after the label, and provide `label` (`aria-label`) whenever the \
+                   button shows an icon without visible text. Use `dialog`, `pressed`, or \
+                   `expanded` to keep ARIA state attributes in sync, or call `icon_button` to \
+                   build the classes yourself. Try the controls below and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("icon_button(class, trailing)", &classes) }
+                <Cluster>
+                    <IconButton {class} trailing={*trailing} disabled={*disabled}
+                        dialog={dialog.then_some(*open)} title="Add an item"
+                        label={named.then(|| AttrValue::from("Add an item to the list"))} {onclick}>
+                        if *trailing { { for label.clone() } { icon() } } else { { icon() } { for label } }
+                    </IconButton>
+                    <span class={class::CONTROL_LABEL}>
+                        { format!("Clicked {} times{}", *clicks, if *dialog { format!(", dialog {}", if *open { "open" } else { "closed" }) } else { String::new() }) }
+                    </span>
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }

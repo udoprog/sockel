@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{Card, Cluster, Gap, Inset, Stack};
@@ -155,23 +156,31 @@ pub fn FoundationsPage() -> Html {
             .line(format!(
                 "<a href=\"#foundations\" class={{{}}}>{}</a>",
                 constant(sockel::class::FOCUS_RING),
-                text_node("A link with the focus ring: tab to it")
+                text_node("Focus ring example: press Tab to focus this link.")
             )),
     );
 
     html! {
         <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Sockel ships low-level CSS utilities under `sockel::class` and matching \
+                   Sass mixins for text truncation, tabular numbers, reserved widths, stable \
+                   scrollbars, responsive visibility, and focus rings. Apply them directly to \
+                   your own HTML elements when you want the same jitter-free behaviour outside \
+                   of a component. Use the controls below to preview each utility and copy the \
+                   generated markup from the Code panel.") }
+            </p>
             <Demo {controls} {code}>
                 <Stack gap={Gap::Medium}>
                     <h2 class={sockel::class::VISUALLY_HIDDEN}>{ "Foundations" }</h2>
                     <Stack gap={Gap::Snug}>
-                        <span class={class::FRAME_LABEL}>{ "Text fitting" }</span>
+                        <span class={class::FRAME_LABEL}>{ "Text truncation and line clamping" }</span>
                         <p class={classes!(class::SAMPLE, class::PROSE, *lines)}>
                             { text.of("A title") }
                         </p>
                     </Stack>
                     <Stack gap={Gap::Snug}>
-                        <span class={class::FRAME_LABEL}>{ "Figures" }</span>
+                        <span class={class::FRAME_LABEL}>{ "Tabular numerals" }</span>
                         <span class={classes!(class::READOUT, numeric.then_some(sockel::class::NUMERIC))}>
                             { *figure }
                         </span>
@@ -183,37 +192,37 @@ pub fn FoundationsPage() -> Html {
                                 style="--reserve-ch: 6; display: inline-block; outline: 1px dashed currentColor;">
                                 { *figure }
                             </span>
-                            { " follows" }
+                            { " adjacent text" }
                         </span>
                     </Stack>
                     <Stack gap={Gap::Snug}>
-                        <span class={class::FRAME_LABEL}>{ "Code face" }</span>
+                        <span class={class::FRAME_LABEL}>{ "Monospace font" }</span>
                         <span class={classes!(mono.then_some(sockel::class::MONO))}>{ "List<Int> = [4, 2, 6]" }</span>
                     </Stack>
                     <Stack gap={Gap::Snug}>
-                        <span class={class::FRAME_LABEL}>{ "Scroll area" }</span>
+                        <span class={class::FRAME_LABEL}>{ "Scroll area (stable scrollbar gutter)" }</span>
                         <div class={classes!(class::SCROLL_BOX, scroll_area.then_some(sockel::class::SCROLL_AREA))}>
                             <Stack gap={Gap::Snug}>{ samples("div", *count, Text::Short, false, false) }</Stack>
                         </div>
                     </Stack>
                     <Stack gap={Gap::Snug}>
-                        <span class={class::FRAME_LABEL}>{ "Current item (click one)" }</span>
+                        <span class={class::FRAME_LABEL}>{ "Active tab indicator (click a tab)" }</span>
                         <div role="tablist" class={class::TABS}>{ for tabs }</div>
                     </Stack>
                     <Stack gap={Gap::Snug}>
-                        <span class={class::FRAME_LABEL}>{ "By width" }</span>
+                        <span class={class::FRAME_LABEL}>{ "Responsive visibility" }</span>
                         <span class={classes!(class::SAMPLE, sockel::class::PHONE_ONLY)}>{ "phone-only" }</span>
                         <span class={classes!(class::SAMPLE, sockel::class::DESKTOP_ONLY)}>{ "desktop-only" }</span>
                     </Stack>
                     <a href="#foundations" class={classes!(sockel::class::FOCUS_RING, class::PROSE)}>
-                        { "A link with the focus ring: tab to it" }
+                        { "Focus ring example: press Tab to focus this link." }
                     </a>
                 </Stack>
             </Demo>
             <Card inset={Inset::Compact}>
                 <Stack gap={Gap::Snug}>
                     <span class={class::CONTROL_LABEL}>
-                        { "The colours sockel derives from the app's seven; the app sets any of them by name." }
+                        { "Derived colour tokens: Sockel calculates these from your app's core colour variables, and you can override any of them individually." }
                     </span>
                     <Cluster gap={Gap::Tight}>
                         { for COLOURS.iter().map(|name| html! {

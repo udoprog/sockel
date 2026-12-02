@@ -1,8 +1,9 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
-use sockel::{Badge, Button, ButtonSize, ButtonVariant, Cluster, Glyph, Icon, button};
+use sockel::{Badge, Button, ButtonSize, ButtonVariant, Cluster, Gap, Glyph, Icon, Stack, button};
 
 use crate::code::{El, snippet, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -67,15 +68,15 @@ pub fn ButtonPage() -> Html {
             <Select<Text> label="Label" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Select<Placement> label="icon" options={ICONS} value={*placement} on_change={bind(&placement)} />
             <Select<Option<bool>> label="pressed" options={PRESSED} value={*pressed} on_change={bind(&pressed)} />
-            <Toggle label="fold (on a phone)" value={*fold} on_change={bind(&fold)} />
-            <Toggle label="fold_wide (above a phone)" value={*fold_wide} on_change={bind(&fold_wide)} />
-            <Toggle label="justify (icon and label at the two ends)" value={*justify} on_change={bind(&justify)} />
-            <Toggle label="labelled (never icon-only)" value={*labelled} on_change={bind(&labelled)} />
+            <Toggle label="fold (icon-only on phones)" value={*fold} on_change={bind(&fold)} />
+            <Toggle label="fold_wide (icon-only on desktop)" value={*fold_wide} on_change={bind(&fold_wide)} />
+            <Toggle label="justify (space icon and label apart)" value={*justify} on_change={bind(&justify)} />
+            <Toggle label="labelled (keep label slot when empty)" value={*labelled} on_change={bind(&labelled)} />
             <Toggle label="busy" value={*busy} on_change={bind(&busy)} />
-            <Toggle label="after (a badge)" value={*badge} on_change={bind(&badge)} />
+            <Toggle label="after (trailing badge)" value={*badge} on_change={bind(&badge)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
             <Toggle label="selected" value={*selected} on_change={bind(&selected)} />
-            <Toggle label="link (a text link look)" value={*link_look} on_change={bind(&link_look)} />
+            <Toggle label="link (style as text link)" value={*link_look} on_change={bind(&link_look)} />
             <Toggle label="href (a link)" value={*link} on_change={bind(&link)} />
         </>
     };
@@ -130,23 +131,35 @@ pub fn ButtonPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("button(variant, size, icon_only, fold) → \"{}\"", classes.to_string()) }
-            </code>
-            <Cluster>
-                <Button variant={*variant} size={*size}
-                    icon={(*placement != Placement::None).then(|| html! { <Icon glyph={Glyph::Check} /> })}
-                    trailing={*placement == Placement::Trailing}
-                    fold={*fold} fold_wide={*fold_wide} justify={*justify} labelled={*labelled} pressed={*pressed} selected={*selected} link={*link_look} busy={*busy} disabled={*disabled}
-                    after={(*badge).then(|| html! { <Badge>{ "3" }</Badge> })}
-                    href={link.then(|| AttrValue::from("#button"))}
-                    title="Save the draft" label={label.is_empty().then(|| AttrValue::from("Save the draft"))}
-                    {onclick}>
-                    { label }
-                </Button>
-                <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Button` for most clickable actions across your app. Choose a \
+                   `variant` (`ButtonVariant::Primary`, `Secondary`, `Ghost`, `Quiet`, `Danger`, \
+                   `Success`, or `Bare`) and a `size` (`Regular`, `Small`, or `Touch`) to match \
+                   the action's emphasis. Pass `icon` for a leading or `trailing` icon, `busy` \
+                   to show a spinner without changing the button's size, `pressed` for a toggle \
+                   button, `disabled` or `unavailable` when it cannot act, or `href` to render \
+                   an anchor link. Use the controls below to combine these props and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("button(variant, size, icon_only, fold) → \"{}\"", classes.to_string()) }
+                </code>
+                <Cluster>
+                    <Button variant={*variant} size={*size}
+                        icon={(*placement != Placement::None).then(|| html! { <Icon glyph={Glyph::Check} /> })}
+                        trailing={*placement == Placement::Trailing}
+                        fold={*fold} fold_wide={*fold_wide} justify={*justify} labelled={*labelled} pressed={*pressed} selected={*selected} link={*link_look} busy={*busy} disabled={*disabled}
+                        after={(*badge).then(|| html! { <Badge>{ "3" }</Badge> })}
+                        href={link.then(|| AttrValue::from("#button"))}
+                        title="Save the draft" label={label.is_empty().then(|| AttrValue::from("Save the draft"))}
+                        {onclick}>
+                        { label }
+                    </Button>
+                    <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }

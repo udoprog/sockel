@@ -1,12 +1,13 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
     Align, Button, ButtonSize, ButtonVariant, Cluster, Confirm, ConfirmButton, ConfirmHost,
-    ConfirmInline, ConfirmPopover, ConfirmRequest, Glyph, Icon, Justify, PopoverAlign, Side, Stack,
-    ask,
+    ConfirmInline, ConfirmPopover, ConfirmRequest, Gap, Glyph, Icon, Justify, PopoverAlign, Side,
+    Stack, ask,
 };
 
 use crate::code::{El, snippet};
@@ -442,21 +443,34 @@ pub fn ConfirmInlinePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <div class={class::SAMPLE}>
-                    <Cluster justify={Justify::Between} align={Align::Center}>
-                        <span>{ "Quarterly report" }</span>
-                        <ConfirmInline variant={*variant} size={*size} danger={*danger}
-                            disabled={*disabled} busy={*busy} asking={Some(*asking)}
-                            icon={(*icon).then(trash)} on_ask={bind(&asking)}
-                            on_accept={accept}>
-                            { name }
-                        </ConfirmInline>
-                    </Cluster>
-                </div>
-                <p class={class::SAMPLE}>{ format!("Accepted {} times; the row above keeps its size asking or not.", *accepted) }</p>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Clicking `ConfirmInline` swaps the trigger button for No and Yes \
+                   buttons inside the same space, so the surrounding row never shifts size. \
+                   When confirmation opens, focus moves to No by default, and pressing Escape \
+                   cancels and returns focus to the trigger. Pass `on_accept` for the confirmed \
+                   action, set `danger` (enabled by default) for destructive styling, and use \
+                   `busy` while the action runs; pass `asking` and `on_ask` to control the \
+                   confirmation state from the parent, or `no_label` and `yes_label` to \
+                   customise the button text. Try the controls below and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <div class={class::SAMPLE}>
+                        <Cluster justify={Justify::Between} align={Align::Center}>
+                            <span>{ "Quarterly report" }</span>
+                            <ConfirmInline variant={*variant} size={*size} danger={*danger}
+                                disabled={*disabled} busy={*busy} asking={Some(*asking)}
+                                icon={(*icon).then(trash)} on_ask={bind(&asking)}
+                                on_accept={accept}>
+                                { name }
+                            </ConfirmInline>
+                        </Cluster>
+                    </div>
+                    <p class={class::SAMPLE}>{ format!("Confirmed {} times. Notice that the row above keeps its size while asking.", *accepted) }</p>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }

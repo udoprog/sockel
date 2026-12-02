@@ -6,6 +6,7 @@ use sockel::{
 };
 
 use super::fields::use_control_id;
+use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 use crate::controls::{Toggle, section_head};
@@ -13,35 +14,38 @@ use crate::controls::{Toggle, section_head};
 const DOCS: &str = "https://docs.rs/sockel";
 const REPOSITORY: &str = "https://github.com/udoprog/sockel";
 
-/// What sockel is for, in a few cards.
+/// Key reasons to use Sockel, shown as summary cards on the intro page.
 const STRENGTHS: &[(&str, &str)] = &[
     (
-        "Nothing jitters",
-        "A button going busy, a count gaining digits, an error arriving: each \
-         component keeps its box, so the page around it stays where it was.",
+        "No layout jitter",
+        "Every component reserves room for its active and busy states, so showing a \
+         spinner, growing a counter, or revealing a validation error does not shift \
+         the rest of the page.",
     ),
     (
         "Your colours",
-        "sockel reads the app's colours as custom properties (background, surface, \
-         text, accent and a few more) and brings the spacing, type and size scales.",
+        "Sockel does not impose a colour palette. It reads your app's CSS custom \
+         properties for background, surface, text, border, and accent colours, while \
+         providing consistent spacing, type, and size scales.",
     ),
     (
-        "Only what you use",
-        "Each component is a cargo feature gating its Rust and its CSS together; \
-         sockel-build compiles those and the app's own Sass into one stylesheet.",
+        "Pay for what you use",
+        "Each component lives behind a Cargo feature that gates both its Rust code \
+         and its Sass. The companion sockel-build crate compiles only the enabled \
+         components alongside your own stylesheets into a single CSS bundle.",
     ),
 ];
 
-/// The files of a small app, as the crate docs give them.
+/// Starter setup for a small Yew app using Sockel.
 const GETTING_STARTED: &str = r#"# Cargo.toml
 [dependencies]
-sockel = { version = "0.2", default-features = false, features = ["button", "layout"] }
+sockel = { version = "0.10", default-features = false, features = ["button", "layout"] }
 yew = { version = "0.23", features = ["csr"] }
 
 [build-dependencies]
-sockel-build = "0.2"
+sockel-build = "0.10"
 
-// build.rs: sockel's CSS and the app's style/, as one stylesheet.
+// build.rs: compile Sockel's CSS and your style/ directory into one stylesheet.
 fn main() {
     sockel_build::Config::new().local("style/").prefix("app-").compile();
 }
@@ -73,10 +77,10 @@ pub fn IntroPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "sockel is a set of Yew components that keep their size as their content \
-                   and state change. A label swapping for a spinner, a figure growing, an \
-                   error showing up: none of it moves what sits beside or below, so a page \
-                   never jitters under the reader's pointer." }
+                { "Sockel is a library of Yew components designed to stay visually steady as \
+                   content and state change. When a button starts loading, a badge count \
+                   grows, or a form field shows an error, neighbouring elements stay in place \
+                   instead of jumping around under the user's pointer." }
             </p>
             <Cluster>
                 <Button variant={ButtonVariant::Primary} href={DOCS}>{ "Read the docs" }</Button>
@@ -96,9 +100,11 @@ pub fn IntroPage() -> Html {
             <Playground />
             { section_head("intro", "Getting started") }
             <p class={class::PROSE}>
-                { "Add sockel with the features you render, build the stylesheet in build.rs \
-                   and mount it once. Every component has a page here, in the navigation; the \
-                   docs on docs.rs cover features, theming and configuration." }
+                { prose("Add `sockel` with the component features you need, compile the combined \
+                   stylesheet in `build.rs`, and mount `<Styles />` once at the root of your \
+                   app. Copy the starter template from the Code panel below, then browse the \
+                   sidebar for each component's props or visit docs.rs for full API and \
+                   theming guides.") }
             </p>
             <CodeCard code={GETTING_STARTED} />
         </Stack>
@@ -137,28 +143,28 @@ fn Compare() -> Html {
 
     html! {
         <Stack gap={Gap::Loose}>
-            { section_head("intro", "Without and with sockel") }
+            { section_head("intro", "Without and with Sockel") }
             <p class={class::PROSE}>
-                { "Flip the states and watch the outlined neighbours. On the left, plain \
-                   markup: the button's label grows, the count gains digits and the error \
-                   line pushes the next field down. On the right, the same with sockel: \
-                   nothing else moves." }
+                { "Toggle the states below and watch the outlined neighbouring labels. On the \
+                   left, plain HTML shifts whenever the button text grows, the unread count \
+                   gets wider, or the error message appears. On the right, the Sockel \
+                   components keep their dimensions so nothing else moves." }
             </p>
             <Card inset={Inset::Compact}>
                 <Cluster gap={Gap::Loose}>
                     <Toggle label="Saving" value={*busy} on_change={flip(&busy)} />
                     <Toggle label="1,024 unread" value={*many} on_change={flip(&many)} />
                     <Toggle label="Email error" value={*error} on_change={flip(&error)} />
-                    <Button variant={ButtonVariant::Primary} onclick={all}>{ "Flip them all" }</Button>
+                    <Button variant={ButtonVariant::Primary} onclick={all}>{ "Toggle all" }</Button>
                 </Cluster>
             </Card>
             <div class={class::FRAMES}>
-                <section class={classes!(class::FRAME, class::WIDE)} aria-label="Without sockel">
-                    <span class={class::FRAME_LABEL}>{ "Without sockel" }</span>
+                <section class={classes!(class::FRAME, class::WIDE)} aria-label="Without Sockel">
+                    <span class={class::FRAME_LABEL}>{ "Without Sockel" }</span>
                     <Naive {state} />
                 </section>
-                <section class={classes!(class::FRAME, class::WIDE)} aria-label="With sockel">
-                    <span class={class::FRAME_LABEL}>{ "With sockel" }</span>
+                <section class={classes!(class::FRAME, class::WIDE)} aria-label="With Sockel">
+                    <span class={class::FRAME_LABEL}>{ "With Sockel" }</span>
                     <Held {state} />
                 </section>
             </div>
@@ -211,10 +217,10 @@ fn Naive(props: &StateProps) -> Html {
                 <label for={id.clone()} class={class::CONTROL_LABEL}>{ "Email" }</label>
                 <TextInput id={id} value={(*email).clone()} {on_input} />
                 if s.error {
-                    <span class={class::CONTROL_LABEL}>{ "Enter a whole address." }</span>
+                    <span class={class::CONTROL_LABEL}>{ "Please enter a valid email address." }</span>
                 }
             </Stack>
-            { neighbour("The next field") }
+            { neighbour("Next field") }
         </Stack>
     }
 }
@@ -229,7 +235,9 @@ fn Held(props: &StateProps) -> Html {
         let email = email.clone();
         Callback::from(move |v: String| email.set(v.into()))
     };
-    let error = s.error.then(|| html! { "Enter a whole address." });
+    let error = s
+        .error
+        .then(|| html! { "Please enter a valid email address." });
 
     html! {
         <Stack>
@@ -245,7 +253,7 @@ fn Held(props: &StateProps) -> Html {
             <Field id={id.clone()} label={html! { "Email" }} {error} reserve_error=true>
                 <TextInput id={id} value={(*email).clone()} {on_input} />
             </Field>
-            { neighbour("The next field") }
+            { neighbour("Next field") }
         </Stack>
     }
 }
@@ -398,16 +406,20 @@ fn Playground() -> Html {
         let name = name.clone();
         Callback::from(move |v: String| name.set(v.into()))
     };
-    let name_error = name.trim().is_empty().then(|| html! { "Give it a name." });
+    let name_error = name
+        .trim()
+        .is_empty()
+        .then(|| html! { "Please enter a name." });
 
     html! {
         <Stack gap={Gap::Loose}>
             { section_head("intro", "Bring your own colours") }
             <p class={class::PROSE}>
-                { "sockel supplies no colours: it reads the app's. Pick a theme and an accent \
-                   and the components below take them at once, set as custom properties on the \
-                   frame. The Theme menu in the navigation does the same for the whole showcase, \
-                   light or dark." }
+                { "Sockel inherits its colours from your app rather than shipping a fixed \
+                   palette. Pick a preset theme or accent colour below to see the components \
+                   update immediately through CSS custom properties. You can also switch the \
+                   entire documentation site between light and dark mode using the Theme \
+                   selector in the sidebar." }
             </p>
             <Card inset={Inset::Compact}>
                 <Cluster gap={Gap::Loose}>

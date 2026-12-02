@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{CodeCard, El, snippet};
 
@@ -14,18 +15,19 @@ pub fn StylesPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "STYLESHEET is sockel's style/ compiled with its defaults at build time; \
-                   mounting <Styles /> adds it to <head> as <style id=\"sockel-styles\">, once. \
-                   An app with styles of its own builds them with sockel-build after sockel's, \
-                   into one stylesheet, and mounts <Styles css={STYLESHEET} /> with it instead, \
-                   as the showcase does: its colours and controls are its own style/, \
-                   classes prefixed showcase-." }
+                { prose("Sockel compiles its default Sass into the `STYLESHEET` constant at \
+                   build time. Mount `<Styles />` once near the root of your Yew app to insert \
+                   it into `<head>` as a single `<style id=\"sockel-styles\">` element \
+                   (`STYLE_ID`). If your app builds custom Sass alongside Sockel with \
+                   `sockel-build`, pass your combined CSS string to `<Styles css={STYLESHEET} />` \
+                   instead—that is how this showcase loads its own `showcase-` styles. Copy the \
+                   minimal snippet from the Code panel below.") }
             </p>
             <Card inset={Inset::Compact}>
                 <Stack gap={Gap::Snug}>
-                    <span class={class::CONTROL_LABEL}>{ format!("STYLESHEET: {} bytes, about {rules} blocks", css.len()) }</span>
+                    <span class={class::CONTROL_LABEL}>{ format!("Compiled STYLESHEET: {} bytes (about {rules} rule blocks)", css.len()) }</span>
                     <details>
-                        <summary>{ "Show the stylesheet" }</summary>
+                        <summary>{ "View compiled stylesheet" }</summary>
                         <pre class={class::STYLESHEET}>{ css }</pre>
                     </details>
                 </Stack>

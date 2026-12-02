@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, DataTips, HoverCard, PopoverAlign, ReasonButton,
-    Side, Stack, Tooltip, button,
+    Button, ButtonSize, ButtonVariant, Cluster, DataTips, Gap, HoverCard, PopoverAlign,
+    ReasonButton, Side, Stack, Tooltip, button,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -242,18 +243,30 @@ pub fn ReasonButtonPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Cluster>
-                <ReasonButton size={*size} variant={ButtonVariant::Primary}
-                    reason={unavailable.then(|| AttrValue::from(words))}
-                    busy={*situation == Situation::Working}
-                    working="Saving the draft" label={name.is_empty().then(|| AttrValue::from("Save the draft"))}
-                    {onclick}>
-                    { name }
-                </ReasonButton>
-                <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
-            </Cluster>
-            <p class={class::SAMPLE}>{ "The page under the button: it does not move across the states." }</p>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Reach for `ReasonButton` whenever a plain disabled button would leave \
+                   users wondering why an action is unavailable. Pass `reason` to mark the \
+                   button unavailable with `aria-disabled` and display the explanation in a \
+                   tooltip on hover or keyboard focus, or set `busy` alongside `working` to \
+                   show a loading spinner and status tooltip while work runs. Because it \
+                   remains the same button across available, unavailable, and busy states, its \
+                   size and focus stay put. Use the controls below to switch states and copy \
+                   the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Cluster>
+                    <ReasonButton size={*size} variant={ButtonVariant::Primary}
+                        reason={unavailable.then(|| AttrValue::from(words))}
+                        busy={*situation == Situation::Working}
+                        working="Saving the draft" label={name.is_empty().then(|| AttrValue::from("Save the draft"))}
+                        {onclick}>
+                        { name }
+                    </ReasonButton>
+                    <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
+                </Cluster>
+                <p class={class::SAMPLE}>{ "Elements below the button stay in place as its state changes." }</p>
+            </Demo>
+        </Stack>
     }
 }

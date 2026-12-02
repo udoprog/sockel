@@ -30,7 +30,7 @@ fn section(section: &MixinSection) -> Html {
                 format!("{}({})", mixin.name, mixin.args)
             };
             let block = mixin.content.then(|| {
-                html! { <span class={class::CONTROL_LABEL}>{ "Takes a block" }</span> }
+                html! { <span class={class::CONTROL_LABEL}>{ "Accepts @content block" }</span> }
             });
             html! {
                 <TableRow>
@@ -49,7 +49,7 @@ fn section(section: &MixinSection) -> Html {
     html! {
         <Stack gap={Gap::Snug}>
             { section_head(ID, section.title) }
-            <Table head={head(&["Mixin", "What it does"])}
+            <Table head={head(&["Mixin", "Description"])}
                 columns={2} top=true cards=true framed=true label={section.title}>
                 { rows }
             </Table>
@@ -63,10 +63,12 @@ pub fn MixinsPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "sockel's Sass module, @use \"sockel\" in an app's partials, has the mixins its own \
-                   components are built from. The rules against jitter keep an element's size as its \
-                   content and state change; the recipes are the exact rules of sockel's classes, for \
-                   markup sockel does not render. This page is generated from the comments beside each mixin." }
+                { prose("Import Sockel's Sass module with `@use \"sockel\" as p;` in your own \
+                   partials to reuse the mixins that power Sockel's components. The stability \
+                   mixins keep custom elements from shifting size across state changes, while \
+                   the recipe mixins apply Sockel's exact component styles to your own HTML \
+                   markup. Copy the starter snippet from the Code panel below, and browse the \
+                   full list of mixins extracted from `style/_tokens.scss`.") }
             </p>
             <CodeCard code={USE} />
             { for MIXINS.iter().map(section) }
