@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
     ActionRow, Button, ButtonSize, ButtonVariant, Card, CardGrid, Checkbox, EmptyState, ErrorBox,
-    Glyph, GridSize, Icon, PickRow, RowList, RowListItem, SelectionBar, action_row, card_grid,
-    pick_row, row_list, row_list_item, selection_bar,
+    Gap, Glyph, GridSize, Icon, PickRow, RowList, RowListItem, SelectionBar, Stack, action_row,
+    card_grid, pick_row, row_list, row_list_item, selection_bar,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -119,12 +120,25 @@ pub fn RowListPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("row_list(divided, boxed)", &row_list(*divided, *boxed)) }
-            { shown("row_list_item(top)", &row_list_item(*top)) }
-            <RowList divided={*divided} boxed={*boxed}>{ body }</RowList>
-            <span class={class::CONTROL_LABEL}>{ "Hover or tab to a row to reveal its overlay actions." }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `RowList` (`ul` by default, or change `tag`) with `RowListItem` \
+                   children to display entities with a name, secondary metadata, and actions. Set \
+                   `divided=true` for dividers between rows and `boxed=true` for a bordered card \
+                   surface. On each `RowListItem`, pass `name`, optional `detail`, optional \
+                   `start` (for a leading icon or drag handle), `top=true` for taller wrapped \
+                   rows, and trailing controls such as `ActionRow` or a `Checkbox` as children. \
+                   Use `row_list(divided, boxed)` and `row_list_item(top)` when applying classes \
+                   to your own elements. Try the controls below and copy the generated Yew markup \
+                   from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("row_list(divided, boxed)", &row_list(*divided, *boxed)) }
+                { shown("row_list_item(top)", &row_list_item(*top)) }
+                <RowList divided={*divided} boxed={*boxed}>{ body }</RowList>
+                <span class={class::CONTROL_LABEL}>{ "Hover or tab to a row to reveal its overlay actions." }</span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -185,11 +199,23 @@ pub fn PickRowPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("pick_row()", &pick_row()) }
-            <Card inset={sockel::Inset::Flush}>{ rows }</Card>
-            <span class={class::CONTROL_LABEL}>{ "Press a row to choose it; the chosen row is marked by its background." }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `PickRow` when clicking anywhere on a row should select or open an \
+                   item. Pass `name`, optional `detail`, an optional leading `mark` (such as an \
+                   `Icon` or `Avatar`), `current=true` to mark the active item with \
+                   `aria-current=\"true\"`, `disabled=true` when it cannot be chosen, and \
+                   `onclick` (plus optional `ondblclick` and `onkeydown`). Trailing content such \
+                   as a chevron or badge goes in `children`, and `pick_row()` returns the base \
+                   class if you style your own button. Click a row below or adjust the controls, \
+                   then copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("pick_row()", &pick_row()) }
+                <Card inset={sockel::Inset::Flush}>{ rows }</Card>
+                <span class={class::CONTROL_LABEL}>{ "Click a row to select it. The active row is highlighted by its background without shifting layout." }</span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -255,15 +281,28 @@ pub fn SelectionBarPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <RowList divided=true boxed=true>{ rows }</RowList>
-            <SelectionBar count={*picked} label={label.of(&text)} inset={*inset} sticky={*sticky}
-                idle={shown_idle.then_some(false)}>
-                <Button size={ButtonSize::Small} busy={*busy} disabled={*disabled}>{ "Move" }</Button>
-                <Button size={ButtonSize::Small} variant={ButtonVariant::Danger} disabled={*disabled}>{ "Delete" }</Button>
-            </SelectionBar>
-            { shown("selection_bar(idle, inset, sticky)", &selection_bar(*picked == 0 && !*shown_idle, *inset, *sticky)) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SelectionBar` beneath a `RowList` or collection to surface bulk \
+                   actions when one or more rows are selected. Pass `count` (the bar \
+                   automatically hides itself while `count == 0`, unless you override visibility \
+                   with `idle`), a formatted `label` such as `\"3 selected\"` announced via \
+                   `role=\"status\"`, `inset=true` to align with list row padding, and \
+                   `sticky=true` to pin it to the bottom of a scroll container. Place bulk action \
+                   buttons in `children`, or use `selection_bar(idle, inset, sticky)` directly. \
+                   Toggle row checkboxes or controls below and copy the generated Yew markup from \
+                   the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <RowList divided=true boxed=true>{ rows }</RowList>
+                <SelectionBar count={*picked} label={label.of(&text)} inset={*inset} sticky={*sticky}
+                    idle={shown_idle.then_some(false)}>
+                    <Button size={ButtonSize::Small} busy={*busy} disabled={*disabled}>{ "Move" }</Button>
+                    <Button size={ButtonSize::Small} variant={ButtonVariant::Danger} disabled={*disabled}>{ "Delete" }</Button>
+                </SelectionBar>
+                { shown("selection_bar(idle, inset, sticky)", &selection_bar(*picked == 0 && !*shown_idle, *inset, *sticky)) }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -300,24 +339,36 @@ pub fn ActionRowPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("action_row(overlay, nowrap)", &action_row(*overlay, *nowrap)) }
-            <RowList divided=true boxed=true>
-                <RowListItem name={html! { { "A row with actions" } }}>
-                    <ActionRow overlay={*overlay} nowrap={*nowrap}>{ buttons }</ActionRow>
-                </RowListItem>
-                <RowListItem name={html! { { "Another row" } }} />
-            </RowList>
-            <span class={class::CONTROL_LABEL}>{ "An overlay is invisible and inert until its row is hovered or has focus; tab to it." }</span>
-            <div class={classes!(sockel::class::REVEAL_HOST)} data-testid="reveal-host">
-                <span>{ "A host: hover it to reveal the part that keeps its room" }</span>
-                <Button class={classes!(sockel::class::REVEAL)} size={ButtonSize::Small}>{ "Revealed" }</Button>
-            </div>
-            <div data-testid="menu-rows">
-                <Button class={classes!(sockel::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Rename" }</Button>
-                <Button class={classes!(sockel::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Delete" }</Button>
-            </div>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ActionRow` to group buttons that act on a single list item or card. \
+                   Set `overlay=true` inside a `RowListItem` to float the actions over the row's \
+                   trailing edge—hidden and non-interactive until the row is hovered or focused—\
+                   without shifting row dimensions. Pass `nowrap=true` to keep actions on one \
+                   line, or use `action_row(overlay, nowrap)` directly. This page also \
+                   demonstrates the companion `REVEAL_HOST`/`REVEAL` hover-reveal classes and \
+                   `MENU_ROW` button style. Try hovering or tabbing into the rows below, then \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("action_row(overlay, nowrap)", &action_row(*overlay, *nowrap)) }
+                <RowList divided=true boxed=true>
+                    <RowListItem name={html! { { "A row with actions" } }}>
+                        <ActionRow overlay={*overlay} nowrap={*nowrap}>{ buttons }</ActionRow>
+                    </RowListItem>
+                    <RowListItem name={html! { { "Another row" } }} />
+                </RowList>
+                <span class={class::CONTROL_LABEL}>{ "When overlay is enabled, the action row stays hidden and non-interactive until you hover or focus its row. Try hovering or tabbing into the row above." }</span>
+                <div class={classes!(sockel::class::REVEAL_HOST)} data-testid="reveal-host">
+                    <span>{ "Hover this row to reveal the button without shifting the layout" }</span>
+                    <Button class={classes!(sockel::class::REVEAL)} size={ButtonSize::Small}>{ "Revealed" }</Button>
+                </div>
+                <div data-testid="menu-rows">
+                    <Button class={classes!(sockel::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Rename" }</Button>
+                    <Button class={classes!(sockel::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Delete" }</Button>
+                </div>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -365,12 +416,24 @@ pub fn CardGridPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("card_grid(size)", &card_grid(*size)) }
-            <CardGrid size={*size}>{ cards }</CardGrid>
-            if *count == 0 {
-                <EmptyState title="No cards yet" />
-            }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `CardGrid` to lay out a collection of cards without manually \
+                   defining column counts per breakpoint. Pick a `size` (`GridSize::Normal` for \
+                   `--card-grid-min`, `Wide` for text-heavy cards, or `Narrow` for compact cards \
+                   that fit two abreast on phones) and optionally change the wrapper element with \
+                   `tag` (`ul` by default, so children should be `li` elements such as `<Card \
+                   tag=\"li\">`). Use the `card_grid(size)` class helper when styling an existing \
+                   container directly. Adjust the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("card_grid(size)", &card_grid(*size)) }
+                <CardGrid size={*size}>{ cards }</CardGrid>
+                if *count == 0 {
+                    <EmptyState title="No cards yet" />
+                }
+            </Demo>
+        </Stack>
     }
 }

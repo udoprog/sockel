@@ -169,7 +169,7 @@ pub const PAGES: &[Page] = &[
         id: "stack",
         title: "Stack",
         group: Group::Layout,
-        about: "A column, its blocks a gap apart.",
+        about: "A vertical layout container that stacks child elements with consistent spacing from Sockel's gap scale. Use it for forms, page sections, and lists instead of adding manual margins between items.",
         covers: &["Stack", "StackProps", "Gap"],
         render: || html! { <layout::StackPage /> },
         holds: &[
@@ -182,7 +182,7 @@ pub const PAGES: &[Page] = &[
         id: "cluster",
         title: "Cluster",
         group: Group::Layout,
-        about: "A row that wraps, its items centred.",
+        about: "A horizontal flex row that wraps onto new lines when space runs out and aligns its items consistently. Use it for tag groups, metadata rows, and inline controls.",
         covers: &["Cluster", "ClusterProps", "Justify", "Align"],
         render: || html! { <layout::ClusterPage /> },
         holds: &[
@@ -972,7 +972,7 @@ pub const PAGES: &[Page] = &[
         id: "icon",
         title: "Icon",
         group: Group::Media,
-        about: "sockel's glyphs and the app's own icons by name, from the app's IconSet or the built-in one, always in the same box. A missing icon is the empty box; swap the set and the sizes do not move.",
+        about: "Renders Sockel's built-in glyphs or your app's own named icons inside a fixed 1em box. Swapping the active IconSet or rendering a missing icon never changes surrounding layout.",
         covers: &[
             "Icon",
             "IconProps",
@@ -1001,7 +1001,7 @@ pub const PAGES: &[Page] = &[
         id: "image",
         title: "Image",
         group: Group::Media,
-        about: "A picture in a box of a fixed ratio: its placeholder while it loads, when it fails and when there is none is drawn in the same box. Switch the source and the ratio.",
+        about: "An image frame with a required aspect ratio that reserves its exact dimensions before loading. Loading, failed, and empty states render placeholders inside the same box so the page never jumps.",
         covers: &["Image", "ImageProps", "Ratio", "Status", "image"],
         render: || html! { <media::ImagePage /> },
         holds: &[
@@ -1021,7 +1021,7 @@ pub const PAGES: &[Page] = &[
         id: "avatar",
         title: "Avatar",
         group: Group::Media,
-        about: "A round portrait of a fixed size, its initials behind the picture: loading, loaded, failed or missing, it is the same box.",
+        about: "A circular fixed-size portrait that falls back to the person's initials while loading, when empty, or if the image fails. All states share the same dimensions so rows and headers never shift.",
         covers: &["Avatar", "AvatarProps", "AvatarSize", "avatar", "initials"],
         render: || html! { <media::AvatarPage /> },
         holds: &[
@@ -1127,7 +1127,7 @@ pub const PAGES: &[Page] = &[
         id: "lightbox",
         title: "Lightbox",
         group: Group::Media,
-        about: "A full-screen viewer of a set of images: previous and next (the arrows, a swipe), zoom (+, -, 0, a double-click) with a pan by scrolling, the place in the set and a caption, each band keeping its height. Escape closes it, and the page behind holds still.",
+        about: "A full-screen image viewer with keyboard and swipe navigation, multi-step zoom with scroll-to-pan, and captions. Header and caption bands keep fixed heights and the underlying page stays locked in place.",
         covers: &[
             "Lightbox",
             "LightboxProps",
@@ -1160,7 +1160,7 @@ pub const PAGES: &[Page] = &[
         id: "log-view",
         title: "LogView and LogGroup",
         group: Group::Lists,
-        about: "An append-only scroll that keeps to its end as rows come and grow, until the reader scrolls away; then it holds still and a Jump to latest button, counting the rows since, floats over its foot. LogGroup folds a run of rows to one. The app renders the rows.",
+        about: "An auto-following scroll container for streaming logs or transcripts, paired with collapsible LogGroup sections. When you scroll up to read older lines, it pauses following and floats a Jump to latest button with an unread count without shifting content.",
         covers: &[
             "LogView",
             "LogViewProps",
@@ -1387,7 +1387,7 @@ pub const PAGES: &[Page] = &[
         id: "row-list",
         title: "RowList",
         group: Group::Lists,
-        about: "Rows of a name, a detail and what ends them, divided by lines that add no height. Hover or tab to a row.",
+        about: "A structured vertical list of rows, each with a primary name, optional detail line, and trailing controls. Divider borders are always reserved so toggling dividers or hovering never shifts row height.",
         covers: &[
             "RowList",
             "RowListProps",
@@ -1415,7 +1415,7 @@ pub const PAGES: &[Page] = &[
         id: "pick-row",
         title: "PickRow",
         group: Group::Lists,
-        about: "A row that is one press, choosing the thing it names: the chosen row is marked by its background alone.",
+        about: "A full-width clickable list row for selecting one item from a list, such as in a master-detail view or chooser. Hover, focus, and selection highlight the background without changing the row's size.",
         covers: &["PickRow", "PickRowProps", "pick_row"],
         render: || html! { <rows::PickRowPage /> },
         holds: &[
@@ -1436,7 +1436,7 @@ pub const PAGES: &[Page] = &[
         id: "selection-bar",
         title: "SelectionBar",
         group: Group::Lists,
-        about: "The picked count and its actions under a list. It keeps its room at one height, hidden while nothing is picked, so picking moves nothing.",
+        about: "A bulk-action bar placed below a list to show how many items are selected and offer batch actions. It reserves its height in the flow even when nothing is selected, so checking the first row never shifts the page.",
         covers: &["SelectionBar", "SelectionBarProps", "selection_bar"],
         render: || html! { <rows::SelectionBarPage /> },
         holds: &[
@@ -1457,7 +1457,7 @@ pub const PAGES: &[Page] = &[
         id: "action-row",
         title: "ActionRow",
         group: Group::Lists,
-        about: "Actions acting on what stands around them; as an overlay it lies over its row's end, invisible and inert until the row is hovered or focused.",
+        about: "A compact group of action buttons for a row or item, optionally overlaying the end of its row on hover or focus so long titles keep their full width.",
         covers: &["ActionRow", "ActionRowProps", "action_row"],
         render: || html! { <rows::ActionRowPage /> },
         holds: &[
@@ -1473,7 +1473,7 @@ pub const PAGES: &[Page] = &[
         id: "card-grid",
         title: "CardGrid",
         group: Group::Layout,
-        about: "Cards in as many columns as fit, each at least a size's width, sharing the room.",
+        about: "A responsive CSS grid that arranges cards into as many equal-width columns as fit, stretching cards in each row to match heights.",
         covers: &["CardGrid", "CardGridProps", "GridSize", "card_grid"],
         render: || html! { <rows::CardGridPage /> },
         holds: &[
@@ -1489,7 +1489,7 @@ pub const PAGES: &[Page] = &[
         id: "reorder-tree",
         title: "ReorderTree",
         group: Group::Lists,
-        about: "Rows moved within and between nested lists: a drag aims at the innermost list under the pointer that takes the row; the arrows step through every place in reading order, into a nested list and back out. accepts keeps groups among groups and entries in groups.",
+        about: "Drag-and-drop and keyboard reordering across nested lists, letting users move items within a group or between groups. Nothing reflows during a drag until the item is dropped.",
         covers: &[
             "ReorderTree",
             "ReorderTreeProps",
@@ -1513,7 +1513,7 @@ pub const PAGES: &[Page] = &[
         id: "lanes",
         title: "Lanes",
         group: Group::Lists,
-        about: "Lists side by side, a board's columns, on ReorderTree: drag a card from anywhere on it with a mouse (body_drag), or by its handle with a finger. On a focused handle Space lifts, Up and Down move within the lane, Left and Right to the lane beside at the same place, Space drops, Escape cancels; Alt and an arrow moves at once. Each step is announced with the lane's name. The lanes scroll together, their heads held at the top; in a narrow frame each lane is nearly its width and snaps.",
+        about: "Side-by-side kanban-style columns built on ReorderTree where cards can be dragged or moved by keyboard within and between columns. Column headers stay pinned while scrolling, and narrow viewports snap one column at a time.",
         covers: &["Lanes", "LanesProps", "Lane", "LaneProps", "lanes"],
         render: || html! { <lanes::LanesPage /> },
         holds: &[
@@ -1529,7 +1529,7 @@ pub const PAGES: &[Page] = &[
         id: "reorder",
         title: "Reorder",
         group: Group::Lists,
-        about: "Rows moved by a drag on their handle or by keyboard (Space lifts, the arrows aim, Space drops, Escape cancels; Alt and an arrow moves at once). Nothing reflows until the drop. In children mode the rows are the app's own ReorderItems, a ReorderHandle in each.",
+        about: "A reorderable list or grid supporting both pointer drag-and-drop and full keyboard reordering with screen-reader announcements. Rows keep their positions without reflowing until dropped.",
         covers: &[
             "Reorder",
             "ReorderProps",
@@ -1609,7 +1609,7 @@ pub const PAGES: &[Page] = &[
         id: "table",
         title: "Table",
         group: Group::Lists,
-        about: "A table in a scroll area with a sticky head, hover rows and numeric columns; the bulk actions' room is reserved above it. Press a heading to sort.",
+        about: "A scrollable data table with optional sticky headers, fixed column widths, reserved bulk-action space, and responsive mobile cards. Borders and row heights are reserved so hover, sorting, and bulk selection never shift layout.",
         covers: &[
             "Table",
             "TableProps",
@@ -1649,7 +1649,7 @@ pub const PAGES: &[Page] = &[
         id: "sort-header",
         title: "SortHeader",
         group: Group::Lists,
-        about: "A column heading that sorts: unsorted, first way, the other way, unsorted. The mark has its box in every state, so sorting never changes the heading's width.",
+        about: "A sortable table column header that cycles through unsorted, a preferred first direction, and the reverse direction with aria-sort support. The sort chevron always reserves its space so sorting never changes column width.",
         covers: &[
             "SortHeader",
             "SortHeaderProps",
@@ -1753,7 +1753,7 @@ pub const PAGES: &[Page] = &[
         id: "toolbar",
         title: "Toolbar",
         group: Group::Layout,
-        about: "One line of controls; a ToolbarSpacer pushes the rest to its end. Tab through its buttons.",
+        about: "A single-row bar for grouping related controls with an accessible toolbar role, optionally pushing secondary controls to the far end with a spacer.",
         covers: &[
             "Toolbar",
             "ToolbarProps",
@@ -1774,7 +1774,7 @@ pub const PAGES: &[Page] = &[
         id: "tool-band",
         title: "ToolBand",
         group: Group::Layout,
-        about: "A Toolbar with band: its controls wrap onto further lines instead of scrolling, in ToolbarParts that each keep to one line, ruled off from the part before from the phone breakpoint up; chrome sets it on --band-chrome-ground with a rule under it, --band-chrome-gap apart; search sets it in --band-search-text. tool_band(chrome, search) gives these classes to markup that is not the component. Its buttons keep one width when disabled, so the band never rewraps. Tab through it.",
+        about: "A wrapping toolbar built from Toolbar and ToolbarPart for dense views whose controls need to reflow cleanly onto extra lines instead of scrolling. Disabled buttons keep their width so the band never rewraps unexpectedly.",
         covers: &[
             "ToolbarPart",
             "ToolbarPartProps",
@@ -1800,7 +1800,7 @@ pub const PAGES: &[Page] = &[
         id: "panel",
         title: "Panel",
         group: Group::Layout,
-        about: "A ringed ground over a list or a view holding its filters or a short form: a column, or a line that wraps; tinted or bare; small sets it in --text-sm. Its ring, type and tint text come from --panel-border, --panel-text and --panel-tint-text, the room under it from --panel-space-after. As wide as what it holds, never wider than its column; its ring is always there, so the ground changes nothing of its box.",
+        about: "A compact bordered container placed above a list or view to hold filters or a short inline form. Its border is always reserved so switching backgrounds never shifts its size.",
         covers: &["Panel", "PanelProps", "PanelGround", "panel"],
         render: || html! { <structures::PanelPage /> },
         holds: &[hold(
@@ -1813,7 +1813,7 @@ pub const PAGES: &[Page] = &[
         id: "seam",
         title: "Seam",
         group: Group::Layout,
-        about: "Two panes and the divider between them: drag it (one change a frame), focus it and use the arrow keys, Home and End, or double-click it to even the panes. Each pane keeps --seam-min, so neither collapses, and the divider keeps its box.",
+        about: "A two-pane split container with a draggable divider that resizes columns or rows without collapsing either pane. Drag it, use the arrow keys, Home, or End, or double-click to reset.",
         covers: &["Seam", "SeamProps", "SeamAxis", "seam"],
         render: || html! { <structures::SeamPage /> },
         holds: &[
@@ -1834,7 +1834,7 @@ pub const PAGES: &[Page] = &[
         id: "split-view",
         title: "SplitView",
         group: Group::Layout,
-        about: "A list and the detail opened from it: side by side on a Seam from the tablet breakpoint of its own width (a container query), one pane at a time below it, the detail while one is open. Both panes stay mounted, so the list keeps its scroll; a control wearing SPLIT_VIEW_BACK shows only while the panes are one at a time. Widen the narrow frame past 64rem, or view the page on a wide window, to see both panes.",
+        about: "A responsive list-and-detail layout that shows both panes side by side on a resizable Seam in wide containers, and switches to one pane at a time when narrow while keeping the list's scroll position.",
         covers: &["SplitView", "SplitViewProps", "split_view"],
         render: || html! { <shell::SplitViewPage /> },
         holds: &[
@@ -1875,7 +1875,7 @@ pub const PAGES: &[Page] = &[
         id: "use-width",
         title: "use_width",
         group: Group::Layout,
-        about: "An element's width as a hook, from a ResizeObserver: at most one new value a frame, and only when it changed. Drag the narrow frame's corner.",
+        about: "A Yew hook backed by ResizeObserver that tracks an element's border-box width in CSS pixels, updating at most once per animation frame when the width changes.",
         covers: &["use_width"],
         render: || html! { <structures::WidthPage /> },
         holds: &[hold(class::READOUT, Size::Height, Across::All)],
@@ -1884,7 +1884,7 @@ pub const PAGES: &[Page] = &[
         id: "card",
         title: "Card",
         group: Group::Layout,
-        about: "A surface lifted off the page.",
+        about: "A raised, bordered surface for grouping related content off the page background. Use it for summary blocks, settings panels, or grid items.",
         covers: &["Card", "CardProps", "Inset"],
         render: || html! { <layout::CardPage /> },
         holds: &[
@@ -1896,7 +1896,7 @@ pub const PAGES: &[Page] = &[
         id: "page-head",
         title: "PageHead",
         group: Group::Layout,
-        about: "A page's title with its help, and its actions.",
+        about: "A top-of-page header that arranges a heading, optional breadcrumb trail or back link, icon, help button, suffix, metadata, subtitle, and trailing action buttons.",
         covers: &["PageHead", "HeadProps", "Head", "HeadLevel"],
         render: || html! { <heads::HeadPage kind={Head::Page} /> },
         holds: &[
@@ -1919,7 +1919,7 @@ pub const PAGES: &[Page] = &[
         id: "section-head",
         title: "SectionHead",
         group: Group::Layout,
-        about: "A section's title with its help, and its actions.",
+        about: "A header for an individual section within a page, sharing the same slots and layout props as PageHead with an h2 heading by default.",
         covers: &["SectionHead", "HeadProps", "Head", "HeadLevel"],
         render: || html! { <heads::HeadPage kind={Head::Section} /> },
         holds: &[
@@ -1942,7 +1942,7 @@ pub const PAGES: &[Page] = &[
         id: "library-toolbar",
         title: "LibraryToolbar",
         group: Group::Lists,
-        about: "A list's search field and a Filters toggle that shows its filters on a row of their own, counting those in use: click a filter to change its text, and nothing else moves.",
+        about: "A list header combining a growing SearchField with a Filters toggle that reveals a dedicated row of fixed-width filters and counts how many are active. Changing a filter value never shifts neighbouring controls.",
         covers: &[
             "LibraryToolbar",
             "LibraryToolbarProps",

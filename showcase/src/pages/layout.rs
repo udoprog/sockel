@@ -80,11 +80,23 @@ pub fn StackPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack gap={*gap} tag={*tag} flush={*flush} class={class::OUTLINED}>
-                { samples(*tag, *count, *text, false, *paragraphs) }
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Stack` to arrange blocks vertically with a uniform `gap` \
+                   (`Gap::Normal` defaults to `--space-3`; other steps run from `Gap::None` and \
+                   `Gap::Hair` up to `Gap::Wide`). Set `tag` to render a semantic element such as \
+                   `section`, `ul`, or `ol`—list tags automatically strip default browser bullets \
+                   and padding. Pass `flush=true` to remove top and bottom margins on direct \
+                   children such as paragraphs so the gap stays even. Adjust the controls below \
+                   to preview spacing and elements, then copy the generated Yew markup from the \
+                   Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack gap={*gap} tag={*tag} flush={*flush} class={class::OUTLINED}>
+                    { samples(*tag, *count, *text, false, *paragraphs) }
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -135,12 +147,25 @@ pub fn ClusterPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Cluster gap={*gap} justify={*justify} align={*align} nowrap={*nowrap} inline={*inline}
-                lines={*lines} flush={*flush} tag={*tag} class={class::OUTLINED}>
-                { samples(*tag, *count, *text, *mixed, *paragraphs) }
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Cluster` to lay items out side by side with a shared `gap` \
+                   (`Gap::Normal` defaults to `--space-2`). Control horizontal distribution with \
+                   `justify` (`Justify::Start`, `Center`, `Between`, or `End`) and vertical \
+                   alignment with `align` (`Align::Center`, `Top`, `Baseline`, `Bottom`, or \
+                   `Stretch`). Pass `nowrap=true` to stay on one line, `inline=true` to sit \
+                   inside surrounding text, `lines=true` to pull wrapped lines closer together \
+                   (`--space-1`), `flush=true` to zero direct children's vertical margins, or \
+                   `tag` for a semantic wrapper such as `ul`. Try the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Cluster gap={*gap} justify={*justify} align={*align} nowrap={*nowrap} inline={*inline}
+                    lines={*lines} flush={*flush} tag={*tag} class={class::OUTLINED}>
+                    { samples(*tag, *count, *text, *mixed, *paragraphs) }
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -192,13 +217,25 @@ pub fn ToolbarPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Toolbar label="Showcase toolbar" boxed={*boxed} gap={*gap}>
-                { buttons(1..=half) }
-                if *spacer { <ToolbarSpacer /> }
-                { buttons(half + 1..=*count) }
-            </Toolbar>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Toolbar` (`role=\"toolbar\"`) to group action buttons or controls \
+                   on one line, and always pass a descriptive `label` for assistive technology. \
+                   Set `boxed=true` to frame the bar on a bordered surface, pick a `gap` \
+                   (`Gap::Normal` defaults to `--space-1`), and drop a `ToolbarSpacer` between \
+                   children to push trailing controls to the far end. For toolbars whose groups \
+                   should wrap cleanly onto multiple lines instead of scrolling, see `ToolBand`. \
+                   Use the controls below to experiment with spacing and layout, then copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Toolbar label="Showcase toolbar" boxed={*boxed} gap={*gap}>
+                    { buttons(1..=half) }
+                    if *spacer { <ToolbarSpacer /> }
+                    { buttons(half + 1..=*count) }
+                </Toolbar>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -249,18 +286,31 @@ pub fn CardPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Card inset={*inset} tag={*tag} class={classes!(sockel::class::SHRINK)} gap={(*stacked).then_some(Gap::Normal)}>
-                { content }
-                if *stacked {
-                    <Cluster>
-                        <TextInput value="" on_input={Callback::noop()} label="Name"
-                            class={classes!(sockel::class::IN_ROW, sockel::class::LEAST)} />
-                        { button("Save".to_owned(), false, false) }
-                    </Cluster>
-                }
-            </Card>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Card` to place content on an elevated surface with consistent \
+                   padding. Choose an `inset` (`Inset::Normal`, `Compact` for dense layouts, or \
+                   `Flush` when inner content such as a list or image should run edge to edge). \
+                   Pass `gap` (such as `Some(Gap::Normal)`) to lay the card's children out \
+                   vertically like a `Stack` without nesting an extra wrapper, and `tag` to pick \
+                   the HTML element (`div`, `section`, `li`, and so on). For a card that acts as \
+                   a link or button itself, apply the `card(inset, true)` class helper directly \
+                   to your element. Try the controls below and copy the generated Yew markup from \
+                   the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Card inset={*inset} tag={*tag} class={classes!(sockel::class::SHRINK)} gap={(*stacked).then_some(Gap::Normal)}>
+                    { content }
+                    if *stacked {
+                        <Cluster>
+                            <TextInput value="" on_input={Callback::noop()} label="Name"
+                                class={classes!(sockel::class::IN_ROW, sockel::class::LEAST)} />
+                            { button("Save".to_owned(), false, false) }
+                        </Cluster>
+                    }
+                </Card>
+            </Demo>
+        </Stack>
     }
 }
 

@@ -99,7 +99,19 @@ pub fn LightboxPage() -> Html {
     );
 
     html! {
-        <>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Lightbox` to inspect a gallery of images full-screen over a scrim. \
+                   Pass `items` (`Vec<LightboxItem>`, built with `LightboxItem::new(src, alt)` \
+                   and optional `.caption(...)` and `.href(...)` for opening the original in a \
+                   new tab), `index` (`Option<usize>`—`None` keeps the lightbox closed), \
+                   `on_index` to change the active image, and `on_close` to dismiss it. Users \
+                   can step with Left/Right arrows or horizontal swipes (`swipe_step`), zoom \
+                   through `LIGHTBOX_ZOOMS` with `+`, `-`, or double-click, reset with `0`, pan \
+                   zoomed images by scrolling, and press Escape or click the backdrop to close \
+                   while focus returns to the trigger. Click any thumbnail below to try it, and \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
             <Demo {controls} {code}>
                 <div class={class::THUMBS}>
                     { for items.iter().enumerate().map(|(i, item)| {
@@ -114,11 +126,11 @@ pub fn LightboxPage() -> Html {
                 </div>
                 <code class={class::CLASS_CALL}>{ keys }</code>
                 <span class={class::CONTROL_LABEL}>
-                    { "Open one: arrows or a swipe step, + and - zoom (or double-click), 0 fits, a zoomed image pans by scrolling, Escape closes." }
+                    { "Click any thumbnail to open the lightbox. Use the arrow keys or swipe to move between images, press + or - (or double-click) to zoom, press 0 to fit the image to the screen, scroll to pan while zoomed, and press Escape to close." }
                 </span>
             </Demo>
             <Lightbox {items} index={*index} {on_index} {on_close} />
-        </>
+        </Stack>
     }
 }
 
@@ -167,33 +179,52 @@ pub fn LogViewPage() -> Html {
     let row = |n: usize| html! { <p class={class::LOG_ROW}>{ format!("{n}. A message in the log, as the app renders it.") }</p> };
 
     html! {
-        <Demo {controls} {code}>
-            <div class={class::LOG_BOX}>
-                <LogView count={*rows} label="Transcript" {on_follow}>
-                    { for (1..=*rows).map(|n| {
-                        if *grouped && n % 5 == 0 {
-                            html! {
-                                <LogGroup key={n} summary={html! { format!("{} tool calls", TOOLS.len()) }} count={Some(TOOLS.len())}>
-                                    { for TOOLS.iter().map(|t| html! { <p class={class::LOG_ROW}>{ *t }</p> }) }
-                                </LogGroup>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `LogView` (`role=\"log\"`) to render append-only streams, chat \
+                   transcripts, or build logs inside a fixed-height container. Pass the current \
+                   row `count` so rows arriving while the user has scrolled away are counted on \
+                   the floating Jump to latest button, `label` for the accessible name, optional \
+                   `on_follow` to observe follow state, `jump_label` to customise the button \
+                   text, and `live=true` only if screen readers should announce every new row \
+                   (`aria-live=\"polite\"`). Wrap noisy runs of rows in `LogGroup` with a \
+                   `summary`, optional `count`, and either uncontrolled (`default_open`) or \
+                   controlled (`open` and `on_toggle`) expansion. Try adding rows and scrolling \
+                   up below, then copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <div class={class::LOG_BOX}>
+                    <LogView count={*rows} label="Transcript" {on_follow}>
+                        { for (1..=*rows).map(|n| {
+                            if *grouped && n % 5 == 0 {
+                                html! {
+                                    <LogGroup key={n} summary={html! { format!("{} tool calls", TOOLS.len()) }} count={Some(TOOLS.len())}>
+                                        { for TOOLS.iter().map(|t| html! { <p class={class::LOG_ROW}>{ *t }</p> }) }
+                                    </LogGroup>
+                                }
+                            } else {
+                                row(n)
                             }
-                        } else {
-                            row(n)
-                        }
-                    }) }
-                </LogView>
-            </div>
-            <span class={class::CONTROL_LABEL}>
-                { format!(
-                    "{} rows, {}. Scroll up and add rows: it holds still and counts them; Jump to latest returns. log_view(true) → \"{}\", log_group(true) → \"{}\", within {LOG_END_SLOP} px of the end is at it ({}).",
-                    *rows,
-                    if *following { "following" } else { "held" },
-                    log_view(true).to_string(),
-                    log_group(true).to_string(),
-                    at_end(980.0, 1000.0, 0.0),
-                ) }
-            </span>
-        </Demo>
+                        }) }
+                    </LogView>
+                </div>
+                <span class={class::CONTROL_LABEL}>
+                    { format!(
+                        "{} rows ({}). Scroll up and add rows to pause auto-follow and see the unread counter, then click Jump to latest to return.",
+                        *rows,
+                        if *following { "following" } else { "paused" },
+                    ) }
+                </span>
+                <code class={class::CLASS_CALL}>
+                    { format!(
+                        "log_view(true) → \"{}\" · log_group(true) → \"{}\" · at_end within {LOG_END_SLOP} px → {}",
+                        log_view(true).to_string(),
+                        log_group(true).to_string(),
+                        at_end(980.0, 1000.0, 0.0),
+                    ) }
+                </code>
+            </Demo>
+        </Stack>
     }
 }
 

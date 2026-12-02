@@ -1,14 +1,15 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
-use sockel::{Head, HeadLevel, HeadProps, PageHead, SectionHead};
+use sockel::{Gap, Head, HeadLevel, HeadProps, PageHead, SectionHead, Stack};
 
 use crate::code::{El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind, button};
 
 const LEVELS: &[(&str, Option<HeadLevel>)] = &[
-    ("The head's own", None),
+    ("Default", None),
     ("h1", Some(HeadLevel::H1)),
     ("h2", Some(HeadLevel::H2)),
     ("h3", Some(HeadLevel::H3)),
@@ -87,7 +88,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
             }
         },
         icon: icon.then(|| html! { { "\u{2605}" } }),
-        subtitle: subtitle.then(|| html! { { "One muted line of facts under the row" } }),
+        subtitle: subtitle.then(|| html! { { "A muted subtitle under the heading" } }),
         crumbs: ["Home", "Section", "Parent"]
             .into_iter()
             .take(*crumbs)
@@ -164,7 +165,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         .expr_if(
             *subtitle,
             "subtitle",
-            "html! { \"One muted line of facts under the row\" }",
+            "html! { \"A muted subtitle under the heading\" }",
         )
         .expr_if(
             *crumbs > 0,
@@ -210,5 +211,32 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         Head::Section => html! { <SectionHead ..head /> },
     };
 
-    html! { <Demo {controls} {code}>{ shown }</Demo> }
+    let intro = match props.kind {
+        Head::Page => prose(
+            "Use `PageHead` at the top of a view to present its primary heading (`h1` by \
+             default, or override with `level`) alongside navigation and actions. Pass `title` \
+             as `Html`, optional `icon`, `subtitle`, `help` (rendered as a sibling so it stays \
+             out of the heading's accessible text), `suffix`, `meta`, and either a `crumbs` \
+             trail or a `back` link. Place action buttons as children to align them at the end, \
+             and apply modifier classes such as `sockel::class::COMPACT` or \
+             `sockel::class::ONE_ROW` via `class`. Toggle the controls below to combine slots \
+             and copy the generated Yew markup from the Code panel.",
+        ),
+        Head::Section => prose(
+            "Use `SectionHead` to introduce a subsection inside a page or card; it accepts the \
+             same `HeadProps` as `PageHead` and renders an `h2` by default (override with \
+             `level`). Pass `title`, optional `icon`, `subtitle`, `help`, `suffix`, `crumbs`, \
+             `back`, or `meta`, and place section actions as children. You can also pass section \
+             modifier classes such as `sockel::class::LABEL`, `sockel::class::LIST`, \
+             `sockel::class::NESTED`, `COMPACT`, or `ONE_ROW` via `class`. Toggle the controls \
+             below and copy the generated Yew markup from the Code panel.",
+        ),
+    };
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>{ intro }</p>
+            <Demo {controls} {code}>{ shown }</Demo>
+        </Stack>
+    }
 }

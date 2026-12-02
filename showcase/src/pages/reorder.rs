@@ -4,11 +4,12 @@ use web_sys::{Element, KeyboardEvent, KeyboardEventInit};
 use yew::prelude::*;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Reorder, ReorderHandle, ReorderItem,
-    ReorderRow, ReorderText, drag_handle, drag_target, edge_step, grid_target, key_target, landing,
-    move_item, move_items, reorder_row, slot_at, use_reorder_text,
+    Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Gap, Reorder, ReorderHandle,
+    ReorderItem, ReorderRow, ReorderText, Stack, drag_handle, drag_target, edge_step, grid_target,
+    key_target, landing, move_item, move_items, reorder_row, slot_at, use_reorder_text,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, each, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -316,50 +317,71 @@ pub fn ReorderPage() -> Html {
     }
 
     html! {
-        <Demo {controls} {code}>
-            if rows.iter().all(|row| row.key == "Later") {
-                <EmptyState compact={true} title="Nothing to order" />
-            } else if as_items {
-                // The app's own rows, its handle placed in them.
-                <div class={scroll_box}>
-                <Reorder {on_move} {on_move_picked} text={text_cb} disabled={*disabled} quick_keys={*quick_keys}
-                    titles={*titles} body_drag={*body_drag} auto_scroll={*auto_scroll} grid={*grid}
-                    class={items_class}>
-                    { for items }
-                </Reorder>
-                </div>
-            } else {
-                <div class={scroll_box}>
-                <Reorder {rows} {on_move} text={text_cb} divided={*divided} boxed={*boxed}
-                    disabled={*disabled} quick_keys={*quick_keys} titles={*titles}
-                    body_drag={*body_drag} auto_scroll={*auto_scroll} />
-                </div>
-            }
-            <p class={class::CONTROL_LABEL}>{ format!("Said: {}", *said) }</p>
-            { shown("reorder_row(3, Some((1, 3)))", &reorder_row(3, Some(lifted))) }
-            { shown("drag_handle(true)", &drag_handle(true)) }
-            <p class={class::CONTROL_LABEL}>
-                { format!(
-                    "landing(1, slot_at(middles, y)) = {}; key_target(\"End\", 1, 5) = {:?}",
-                    landing(1, slot_at(&[10.0, 30.0, 50.0], 45.0)),
-                    key_target("End", 1, 5),
-                ) }
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Reorder` to let users reorder a single list or wrapping grid. In \
+                   rows mode, pass `rows` (`Vec<ReorderRow>`) with `divided` and `boxed` to \
+                   render `RowListItem` rows automatically; in children mode, pass `ReorderItem` \
+                   children containing a `ReorderHandle` (supporting custom layouts, `grid=true`, \
+                   `fixed` markers, `lifted_only` drop targets, and multi-item `picked` drags via \
+                   `on_move_picked`). Apply moves in `on_move` with `move_item` (or `move_items` \
+                   for picked rows), and customise `body_drag`, `auto_scroll`, `quick_keys`, \
+                   `titles`, or `text` (falling back to `use_reorder_text()`). Press Space on a \
+                   handle to lift, arrow keys to aim, Space to drop, Escape to cancel, or \
+                   Alt+Arrow to move in one step. Experiment with the modes below and copy the \
+                   generated Yew markup from the Code panel.") }
             </p>
-            <p class={class::CONTROL_LABEL}>
-                { format!(
-                    "drag_target(middles, 0, top, bottom) = {}",
-                    drag_target(&[10.0, 30.0, 50.0], 0, 34.0, 52.0),
-                ) }
-            </p>
-            <p class={class::CONTROL_LABEL}>
-                { format!(
-                    "grid_target(centers, 0, x, y) = {}; edge_step(y, top, bottom) = {}",
-                    grid_target(&[(10.0, 10.0), (30.0, 10.0), (10.0, 30.0)], 0, 12.0, 28.0),
-                    edge_step(105.0, 100.0, 500.0),
-                ) }
-            </p>
-            <DragHandle label="Move (a handle alone)" />
-        </Demo>
+            <Demo {controls} {code}>
+                if rows.iter().all(|row| row.key == "Later") {
+                    <EmptyState compact={true} title="Nothing to order" />
+                } else if as_items {
+                    // The app's own rows, its handle placed in them.
+                    <div class={scroll_box}>
+                    <Reorder {on_move} {on_move_picked} text={text_cb} disabled={*disabled} quick_keys={*quick_keys}
+                        titles={*titles} body_drag={*body_drag} auto_scroll={*auto_scroll} grid={*grid}
+                        class={items_class}>
+                        { for items }
+                    </Reorder>
+                    </div>
+                } else {
+                    <div class={scroll_box}>
+                    <Reorder {rows} {on_move} text={text_cb} divided={*divided} boxed={*boxed}
+                        disabled={*disabled} quick_keys={*quick_keys} titles={*titles}
+                        body_drag={*body_drag} auto_scroll={*auto_scroll} />
+                    </div>
+                }
+                <p class={class::CONTROL_LABEL}>
+                    { if said.is_empty() {
+                        "Screen-reader announcement: lift or move a row to see it.".to_owned()
+                    } else {
+                        format!("Screen-reader announcement: {}", *said)
+                    } }
+                </p>
+                { shown("reorder_row(3, Some((1, 3)))", &reorder_row(3, Some(lifted))) }
+                { shown("drag_handle(true)", &drag_handle(true)) }
+                <code class={class::CLASS_CALL}>
+                    { format!(
+                        "landing(1, slot_at(middles, y)) = {}; key_target(\"End\", 1, 5) = {:?}",
+                        landing(1, slot_at(&[10.0, 30.0, 50.0], 45.0)),
+                        key_target("End", 1, 5),
+                    ) }
+                </code>
+                <code class={class::CLASS_CALL}>
+                    { format!(
+                        "drag_target(middles, 0, top, bottom) = {}",
+                        drag_target(&[10.0, 30.0, 50.0], 0, 34.0, 52.0),
+                    ) }
+                </code>
+                <code class={class::CLASS_CALL}>
+                    { format!(
+                        "grid_target(centers, 0, x, y) = {}; edge_step(y, top, bottom) = {}",
+                        grid_target(&[(10.0, 10.0), (30.0, 10.0), (10.0, 30.0)], 0, 12.0, 28.0),
+                        edge_step(105.0, 100.0, 500.0),
+                    ) }
+                </code>
+                <DragHandle label="Standalone drag handle" />
+            </Demo>
+        </Stack>
     }
 }
 

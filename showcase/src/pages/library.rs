@@ -1,8 +1,9 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
-use sockel::{FilterField, LibraryToolbar};
+use sockel::{FilterField, Gap, LibraryToolbar, Stack};
 
 use crate::code::{El, each, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -92,7 +93,7 @@ pub fn LibraryToolbarPage() -> Html {
         let button = html! {
             <button type="button" class={classes!(class::BUTTON, class::FILTER)} onclick={on_click}
                 aria-label={format!("{name}: {}", PICKS[picked[n]])}
-                title="Click to pick another: nothing else moves">
+                title="Click to cycle options without shifting neighbouring filters">
                 <span class={class::FILTER_TEXT}>{ text }</span>
             </button>
         };
@@ -123,14 +124,29 @@ pub fn LibraryToolbarPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <LibraryToolbar key={format!("{}-{}", *preset, *filtered)}
-                value={(*value).clone()} label={label.of("Search the library")}
-                testid="showcase-search" on_input={bind(&value)} autofocus={*autofocus}
-                {active} filters_icon={sliders()}>
-                { for (0..*filters).map(filter) }
-            </LibraryToolbar>
-            <p class={class::CONTROL_LABEL}>{ format!("Searching for {:?}, {active} filter(s) in use", *value) }</p>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `LibraryToolbar` above searchable, filterable lists or tables. Pass \
+                   the search `value`, accessible `label`, `testid` (which also derives \
+                   `<testid>-filters` and `<testid>-filter-row`), and `on_input`, plus `active` \
+                   for the count of non-default filters currently narrowing the list. Provide \
+                   filter controls—wrapped in `FilterField` when you want a short label above \
+                   each filter—as children, along with an optional `filters_icon` and \
+                   `filters_label`; with no children, only the search field renders. By default \
+                   the toolbar manages its own open state (opening automatically when `active > \
+                   0`), or you can control it with `open` and `on_toggle`. Try searching and \
+                   toggling filters below, then copy the generated Yew markup from the Code \
+                   panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <LibraryToolbar key={format!("{}-{}", *preset, *filtered)}
+                    value={(*value).clone()} label={label.of("Search the library")}
+                    testid="showcase-search" on_input={bind(&value)} autofocus={*autofocus}
+                    {active} filters_icon={sliders()}>
+                    { for (0..*filters).map(filter) }
+                </LibraryToolbar>
+                <p class={class::CONTROL_LABEL}>{ format!("Current search: {:?} · {active} active filter(s)", *value) }</p>
+            </Demo>
+        </Stack>
     }
 }

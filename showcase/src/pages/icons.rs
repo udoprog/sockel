@@ -1,8 +1,9 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
-use sockel::{Cluster, Glyph, Icon, IconButton, IconSet, Stack, icon};
+use sockel::{Cluster, Gap, Glyph, Icon, IconButton, IconSet, Stack, icon};
 
 use crate::code::{El, snippet, text_node};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -212,12 +213,26 @@ pub fn IconPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            if let Some(set) = set {
-                <ContextProvider<IconSet> context={set}>{ body }</ContextProvider<IconSet>>
-            } else {
-                { body }
-            }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Icon` to display either one of Sockel's built-in `Glyph` variants \
+                   via `glyph` (such as `Glyph::Close` or `Glyph::Search`) or a custom app icon \
+                   via `name`. Wrap your app root in `ContextProvider<IconSet>` to replace \
+                   built-in glyphs with `.with(glyph, html)` or register named icons with \
+                   `.with_named(\"trash\", html)`; without a provider, Sockel falls back to its \
+                   built-in SVG set. Every icon fills `--glyph-size` (`1em` by default) and \
+                   inherits `currentColor`, while hooks (`use_icons`, `use_icon`, \
+                   `use_icon_named`) and `icon(classes, glyph)` let you read icons directly. Try \
+                   swapping the icon set and sizes below, then copy the generated Yew markup from \
+                   the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                if let Some(set) = set {
+                    <ContextProvider<IconSet> context={set}>{ body }</ContextProvider<IconSet>>
+                } else {
+                    { body }
+                }
+            </Demo>
+        </Stack>
     }
 }

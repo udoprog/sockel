@@ -1,7 +1,8 @@
 use yew::prelude::*;
 
-use sockel::{Lane, Lanes, ReorderItem, ReorderTreeHandle, ReorderTreeMove};
+use sockel::{Gap, Lane, Lanes, ReorderItem, ReorderTreeHandle, ReorderTreeMove, Stack};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -38,7 +39,7 @@ fn apply(board: &mut Board, m: &ReorderTreeMove) {
     into.insert(m.to.index.min(into.len()), row);
 }
 
-const ACCEPTS: &[(&str, bool)] = &[("every lane", false), ("not into Done", true)];
+const ACCEPTS: &[(&str, bool)] = &[("Every lane", false), ("Block Done", true)];
 
 #[function_component]
 pub fn LanesPage() -> Html {
@@ -66,7 +67,7 @@ pub fn LanesPage() -> Html {
             let mut next = (*board).clone();
             apply(&mut next, &m);
             moved.set(format!(
-                "moved {}:{} to {}:{}",
+                "Moved {}:{} to {}:{}",
                 m.from.list, m.from.index, m.to.list, m.to.index
             ));
             board.set(next);
@@ -98,23 +99,38 @@ pub fn LanesPage() -> Html {
 
     let text = *text;
     html! {
-        <Demo {controls} {code}>
-            <div class={class::LANES_BOX}>
-                <Lanes {on_move} {accepts} body_drag={*body_drag} disabled={*disabled}>
-                    { for board.iter().map(|(id, rows)| html_nested! {
-                        <Lane id={id.clone()} name={id.clone()}
-                            empty={html! { { text.of("Nothing here") } }}
-                            end={html! { <button type="button" class={class::BUTTON}>{ "+" }</button> }}>
-                            { for rows.iter().map(|row| html_nested! {
-                                <ReorderItem id={row.clone()} name={row.clone()} class={class::LANE_CARD}>
-                                    <ReorderTreeHandle />
-                                    <span>{ text.of(row) }</span>
-                                </ReorderItem>
-                            }) }
-                        </Lane>
-                    }) }
-                </Lanes>
-            </div>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Lanes` with `Lane` children to build board layouts whose items \
+                   move within and across columns. Pass `on_move` to update your state from each \
+                   `ReorderTreeMove`, optional `accepts` to forbid specific destination lanes, \
+                   and `body_drag` (enabled by default so mouse users can drag anywhere on a card \
+                   off its controls, while touch users drag by the `ReorderTreeHandle`). Each \
+                   `Lane` takes a unique `id`, `name`, optional `count` (defaults to the number \
+                   of child `ReorderItem`s), `end` header controls, `empty` placeholder, and \
+                   `foot` content. With a focused handle, press Space to lift, Up/Down to move \
+                   within a lane, Left/Right to move across lanes, Space to drop, Escape to \
+                   cancel, or Alt+Arrow to move immediately. Try dragging or using the controls \
+                   below, then copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <div class={class::LANES_BOX}>
+                    <Lanes {on_move} {accepts} body_drag={*body_drag} disabled={*disabled}>
+                        { for board.iter().map(|(id, rows)| html_nested! {
+                            <Lane id={id.clone()} name={id.clone()}
+                                empty={html! { { text.of("Nothing here") } }}
+                                end={html! { <button type="button" class={class::BUTTON}>{ "+" }</button> }}>
+                                { for rows.iter().map(|row| html_nested! {
+                                    <ReorderItem id={row.clone()} name={row.clone()} class={class::LANE_CARD}>
+                                        <ReorderTreeHandle />
+                                        <span>{ text.of(row) }</span>
+                                    </ReorderItem>
+                                }) }
+                            </Lane>
+                        }) }
+                    </Lanes>
+                </div>
+            </Demo>
+        </Stack>
     }
 }

@@ -1,7 +1,8 @@
 use yew::prelude::*;
 
-use sockel::{AppShell, BottomNav, BottomNavItem, Glyph, Icon, PickRow, SplitView};
+use sockel::{AppShell, BottomNav, BottomNavItem, Gap, Glyph, Icon, PickRow, SplitView, Stack};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -125,7 +126,7 @@ pub fn SplitViewPage() -> Html {
             <Toggle label="back button" value={*back} on_change={bind(&back)} />
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <span class={classes!(class::CONTROL_LABEL, sockel::class::NUMERIC)}>
-                { settled.map_or("not moved".to_owned(), |s| format!("settled at {s:.2}")) }
+                { settled.map_or("Not moved".to_owned(), |s| format!("Settled at {s:.2}")) }
             </span>
         </>
     };
@@ -170,12 +171,27 @@ pub fn SplitViewPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <div class={class::SPLIT_BOX}>
-                <SplitView {list} {detail} at={*at}
-                    on_settle={Callback::from({ let settled = settled.clone(); move |s| settled.set(Some(s)) })}
-                    empty={html! { <div class={class::SAMPLE}>{ text.of("Nothing open") }</div> }} />
-            </div>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SplitView` for master-detail views driven by your app's route or \
+                   selection state. Pass the list pane in `list`, the selected item in `detail` \
+                   (`Option<Html>`), and a placeholder in `empty` (shown beside the list on wide \
+                   screens when `detail` is `None`). Above the tablet container breakpoint \
+                   (`64rem`), both panes sit side by side on a `Seam` starting at `at` (default \
+                   `0.4`, clamped by `min` and `max`, with `on_settle` to save user adjustments); \
+                   below it, only the active pane is shown while both stay mounted so the list \
+                   keeps its scroll offset. Give a back button `sockel::class::SPLIT_VIEW_BACK` \
+                   so it appears only in single-pane mode, and give `SplitView` an explicit \
+                   height. Try the controls and narrow frame below, then copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <div class={class::SPLIT_BOX}>
+                    <SplitView {list} {detail} at={*at}
+                        on_settle={Callback::from({ let settled = settled.clone(); move |s| settled.set(Some(s)) })}
+                        empty={html! { <div class={class::SAMPLE}>{ text.of("Nothing open") }</div> }} />
+                </div>
+            </Demo>
+        </Stack>
     }
 }

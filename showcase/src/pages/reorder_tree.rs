@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
 use sockel::{
-    ReorderItem, ReorderList, ReorderSpot, ReorderTree, ReorderTreeHandle, ReorderTreeMove,
-    TreeList, tree_slots,
+    Gap, ReorderItem, ReorderList, ReorderSpot, ReorderTree, ReorderTreeHandle, ReorderTreeMove,
+    Stack, TreeList, tree_slots,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Toggle, bind};
@@ -99,31 +100,53 @@ pub fn ReorderTreePage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            <ReorderTree {on_move} accepts={Some(accepts)} disabled={*disabled} titles={*titles}>
-                <ReorderList id="groups" class={class::REORDER_ITEMS}>
-                    { for groups.iter().map(|(name, entries)| html_nested! {
-                        <ReorderItem id={name.clone()} name={name.clone()} class={class::REORDER_GROUP}>
-                            <div class={class::REORDER_ITEM}>
-                                <ReorderTreeHandle />
-                                <strong>{ name.clone() }</strong>
-                            </div>
-                            <ReorderList id={name.clone()} class={class::REORDER_ENTRIES}>
-                                { for entries.iter().map(|entry| html_nested! {
-                                    <ReorderItem id={entry.clone()} name={entry.clone()} class={class::REORDER_ITEM}>
-                                        <ReorderTreeHandle />
-                                        <span>{ entry.clone() }</span>
-                                    </ReorderItem>
-                                }) }
-                            </ReorderList>
-                        </ReorderItem>
-                    }) }
-                </ReorderList>
-            </ReorderTree>
-            <p class={class::CONTROL_LABEL}>{ format!("Moved: {}", *moved) }</p>
-            <p class={class::CONTROL_LABEL}>
-                { format!("tree_slots([2 rows, 1 inside row 0]) = {:?}; {spot:?}", tree_slots(&shape)) }
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ReorderTree` when items can move both within a list and across \
+                   nested `ReorderList` containers, such as groups containing child entries. Give \
+                   each `ReorderList` a unique `id` (and optional `name` for screen-reader \
+                   announcements), render each draggable row as a `ReorderItem` containing a \
+                   `ReorderTreeHandle`, and handle moves in `on_move` (`ReorderTreeMove` gives \
+                   `from` and `to` `ReorderSpot`s). Pass `accepts` to restrict which lists may \
+                   receive a row (for example, keeping groups at the top level and entries inside \
+                   groups), `body_drag=true` to drag rows from anywhere off their controls with a \
+                   mouse, and `disabled` or `titles` as needed. Keyboard users press Space to \
+                   lift a handle, arrow keys to step into and out of nested lists, Space to drop, \
+                   and Escape to cancel. Try reordering below and copy the generated Yew markup \
+                   from the Code panel.") }
             </p>
-        </Demo>
+            <Demo {controls} {code}>
+                <ReorderTree {on_move} accepts={Some(accepts)} disabled={*disabled} titles={*titles}>
+                    <ReorderList id="groups" class={class::REORDER_ITEMS}>
+                        { for groups.iter().map(|(name, entries)| html_nested! {
+                            <ReorderItem id={name.clone()} name={name.clone()} class={class::REORDER_GROUP}>
+                                <div class={class::REORDER_ITEM}>
+                                    <ReorderTreeHandle />
+                                    <strong>{ name.clone() }</strong>
+                                </div>
+                                <ReorderList id={name.clone()} class={class::REORDER_ENTRIES}>
+                                    { for entries.iter().map(|entry| html_nested! {
+                                        <ReorderItem id={entry.clone()} name={entry.clone()} class={class::REORDER_ITEM}>
+                                            <ReorderTreeHandle />
+                                            <span>{ entry.clone() }</span>
+                                        </ReorderItem>
+                                    }) }
+                                </ReorderList>
+                            </ReorderItem>
+                        }) }
+                    </ReorderList>
+                </ReorderTree>
+                <p class={class::CONTROL_LABEL}>
+                    { if moved.is_empty() {
+                        "No moves yet. Drag a handle or press Space on one to reorder.".to_owned()
+                    } else {
+                        format!("Last move: {}", *moved)
+                    } }
+                </p>
+                <code class={class::CLASS_CALL}>
+                    { format!("tree_slots([2 rows, 1 inside row 0]) = {:?}; {spot:?}", tree_slots(&shape)) }
+                </code>
+            </Demo>
+        </Stack>
     }
 }

@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, EmptyState, ErrorBox, Glyph, Icon, SortDirection,
-    SortHeader, Table, TableCell, TableRow, next_sort, sort_header, sort_mark, table, table_bulk,
-    table_cell, table_cell_part, table_frame, table_mode, table_wrap,
+    Button, ButtonSize, ButtonVariant, EmptyState, ErrorBox, Gap, Glyph, Icon, SortDirection,
+    SortHeader, Stack, Table, TableCell, TableRow, next_sort, sort_header, sort_mark, table,
+    table_bulk, table_cell, table_cell_part, table_frame, table_mode, table_wrap,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -250,21 +251,36 @@ pub fn TablePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Table head={head} columns={if *charted { 5 } else { 4 }} fixed={*fixed} sticky={*sticky}
-                cards={*cards} foot={*foot} stacked={*stacked} top={*top} framed={*framed}
-                bulk={bulk_bar} bulk_active={*bulk && *picked} {empty} label="Items">
-                { rows }
-            </Table>
-            <span class={class::CONTROL_LABEL}>{ "Press a heading to sort: ascending, descending, then back." }</span>
-            { shown("table(fixed)", &table(*fixed)) }
-            { shown("table_frame(framed)", &table_frame(*framed)) }
-            { shown("table_wrap(sticky)", &table_wrap(*sticky)) }
-            { shown("table_bulk(idle)", &table_bulk(!*picked)) }
-            { shown("table_cell(head, numeric, cut)", &table_cell(false, true, true)) }
-            { shown("table_mode(cards, foot, top)", &table_mode(*cards, *foot, *top)) }
-            { shown("table_cell_part(wrap, title, actions, full, hidden)", &table_cell_part(false, true, false, *charted, false)) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Table` with `TableRow`, `TableCell`, and `SortHeader` for \
+                   structured tabular data. Pass header cells in `head`, set `columns` so `empty` \
+                   or error placeholders span the full width, and enable `fixed=true` to lock \
+                   column widths from the first row so `cut=true` cells truncate cleanly instead \
+                   of resizing columns on sort. Enable `sticky=true` for scrollable tables with \
+                   pinned headers, `framed=true` for a card border, `bulk` and `bulk_active` for \
+                   a reserved bulk-actions bar above the table, and `cards=true` (with optional \
+                   `foot` and `stacked`) to turn rows into mobile cards below the phone \
+                   breakpoint. Mark cells with `numeric`, `title`, `actions`, `full`, `wrap`, or \
+                   `hidden` as needed. Try the controls below and copy the generated Yew markup \
+                   from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Table head={head} columns={if *charted { 5 } else { 4 }} fixed={*fixed} sticky={*sticky}
+                    cards={*cards} foot={*foot} stacked={*stacked} top={*top} framed={*framed}
+                    bulk={bulk_bar} bulk_active={*bulk && *picked} {empty} label="Items">
+                    { rows }
+                </Table>
+                <span class={class::CONTROL_LABEL}>{ "Click a sortable column heading to cycle through ascending, descending, and unsorted." }</span>
+                { shown("table(fixed)", &table(*fixed)) }
+                { shown("table_frame(framed)", &table_frame(*framed)) }
+                { shown("table_wrap(sticky)", &table_wrap(*sticky)) }
+                { shown("table_bulk(idle)", &table_bulk(!*picked)) }
+                { shown("table_cell(head, numeric, cut)", &table_cell(false, true, true)) }
+                { shown("table_mode(cards, foot, top)", &table_mode(*cards, *foot, *top)) }
+                { shown("table_cell_part(wrap, title, actions, full, hidden)", &table_cell_part(false, true, false, *charted, false)) }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -312,28 +328,41 @@ pub fn SortHeaderPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Table head={html! {
-                <>
-                    <SortHeader label={label_or("Name")} numeric={*numeric} {first} disabled={*disabled}
-                        direction={direction_of(*sort, Column::Name)}
-                        onsort={press(&sort, Column::Name)} />
-                    <SortHeader label="Size" numeric=true disabled={*disabled}
-                        direction={direction_of(*sort, Column::Size)}
-                        onsort={press(&sort, Column::Size)} />
-                </>
-            }} columns={2} fixed=true label="Sort headings">
-                <TableRow>
-                    <TableCell cut=true>{ "Item 1" }</TableCell>
-                    <TableCell numeric=true>{ "1024" }</TableCell>
-                </TableRow>
-            </Table>
-            <span class={class::CONTROL_LABEL}>{ format!("Next press on Name: {}", match next_sort(direction_of(*sort, Column::Name), first) {
-                Some(d) => d.aria(),
-                None => "none",
-            }) }</span>
-            { shown("sort_header(numeric)", &sort_header(*numeric)) }
-            { shown("sort_mark(idle)", &sort_mark(direction_of(*sort, Column::Name).is_none())) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SortHeader` inside a `Table`'s `head` prop for columns the user \
+                   can sort. Pass the column `label`, the current `direction` \
+                   (`Option<SortDirection>`), `first` (`SortDirection::Ascending` by default, or \
+                   `Descending` for metrics like size and date), `numeric=true` to right-align \
+                   numeric headings, and `onsort` to receive the next `Option<SortDirection>` \
+                   computed by `next_sort`. Clicking a header cycles from unsorted to `first`, \
+                   then to the reverse direction, and back to unsorted while updating \
+                   `aria-sort`. Use the controls below and copy the generated Yew markup from the \
+                   Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Table head={html! {
+                    <>
+                        <SortHeader label={label_or("Name")} numeric={*numeric} {first} disabled={*disabled}
+                            direction={direction_of(*sort, Column::Name)}
+                            onsort={press(&sort, Column::Name)} />
+                        <SortHeader label="Size" numeric=true disabled={*disabled}
+                            direction={direction_of(*sort, Column::Size)}
+                            onsort={press(&sort, Column::Size)} />
+                    </>
+                }} columns={2} fixed=true label="Sort headings">
+                    <TableRow>
+                        <TableCell cut=true>{ "Item 1" }</TableCell>
+                        <TableCell numeric=true>{ "1024" }</TableCell>
+                    </TableRow>
+                </Table>
+                <span class={class::CONTROL_LABEL}>{ format!("Next click on Name: {}", match next_sort(direction_of(*sort, Column::Name), first) {
+                    Some(d) => d.aria(),
+                    None => "none",
+                }) }</span>
+                { shown("sort_header(numeric)", &sort_header(*numeric)) }
+                { shown("sort_mark(idle)", &sort_mark(direction_of(*sort, Column::Name).is_none())) }
+            </Demo>
+        </Stack>
     }
 }

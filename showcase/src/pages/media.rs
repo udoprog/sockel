@@ -1,8 +1,9 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
-use sockel::{Avatar, AvatarSize, Cluster, Image, Ratio};
+use sockel::{Avatar, AvatarSize, Cluster, Gap, Image, Ratio, Stack};
 
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -78,15 +79,28 @@ pub fn ImagePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Image
-                ratio={*ratio}
-                src={source.map(AttrValue::from)}
-                alt={alt.of("A picture")}
-                lazy={*lazy}
-                class={classes!((!width.is_empty()).then_some(*width))}
-            />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Image` whenever you display user-supplied or remote pictures and \
+                   want to prevent layout shift as they load. Always pass a `ratio` \
+                   (`Ratio::Poster`, `Screenshot`, `Banner`, `Square`, or `Ratio::Explicit(w, h)`\
+                   —there is no default so an image can never collapse to zero height). Pass \
+                   `src` (`Option<AttrValue>`), descriptive `alt` text, `lazy` (enabled by \
+                   default for `loading=\"lazy\"`), and optional `onload` or `onerror` callbacks; \
+                   while loading, broken, or `None`, Sockel displays a status placeholder inside \
+                   the same box. Switch the source and ratio below, then copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Image
+                    ratio={*ratio}
+                    src={source.map(AttrValue::from)}
+                    alt={alt.of("A picture")}
+                    lazy={*lazy}
+                    class={classes!((!width.is_empty()).then_some(*width))}
+                />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -125,11 +139,23 @@ pub fn AvatarPage() -> Html {
     let code = snippet(&[], avatar);
 
     html! {
-        <Demo {controls} {code}>
-            <Cluster>
-                <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
-                <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Avatar` to display a user or entity portrait alongside names, \
+                   comments, or list rows. Pass `name` (used both as the `aria-label` and to \
+                   compute up to two fallback letters via `initials(name)`), an optional image \
+                   URL in `src`, `size` (`AvatarSize::Small`, `Medium` by default, `Large`, or \
+                   `Huge`, driven by `--avatar-*` tokens), and `lazy` (enabled by default). The \
+                   initials sit behind the image so loading, missing, or failed URLs never change \
+                   the avatar's box. Try changing the source, name, and size below, then copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Cluster>
+                    <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
+                    <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }

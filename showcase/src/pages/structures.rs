@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
@@ -20,8 +21,8 @@ const AXES: &[(&str, SeamAxis)] = &[("Columns", SeamAxis::Columns), ("Rows", Sea
 const SHARES: &[(&str, f64)] = &[
     ("0.35", 0.35),
     ("0.5", 0.5),
-    ("0 (the least)", 0.0),
-    ("1 (the most)", 1.0),
+    ("0 (minimum)", 0.0),
+    ("1 (maximum)", 1.0),
 ];
 
 /// A button of the showcase's own, of one width whatever its state.
@@ -89,14 +90,27 @@ pub fn ToolBandPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Toolbar label="Showcase band" band={*band} chrome={*chrome} search={*search}>
-                { part("View", false) }
-                { part("Edit", *ruled) }
-                <ToolbarSpacer />
-                { part("End", *ruled) }
-            </Toolbar>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Set `band=true` on `Toolbar` to allow controls to wrap cleanly across \
+                   multiple lines, and group related controls inside `ToolbarPart` so wrapping \
+                   happens between groups first. Pass `ruled=true` on a `ToolbarPart` to draw a \
+                   divider before it on screens wider than a phone, and insert `ToolbarSpacer` to \
+                   push trailing parts to the far end. Set `chrome=true` for a surface background \
+                   with a bottom rule (`--band-chrome-ground`), `search=true` for smaller filter \
+                   typography (`--band-search-text`), or use the `tool_band(chrome, search)` and \
+                   `toolbar_part(ruled)` class helpers on custom markup. Try the controls below \
+                   and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Toolbar label="Showcase band" band={*band} chrome={*chrome} search={*search}>
+                    { part("View", false) }
+                    { part("Edit", *ruled) }
+                    <ToolbarSpacer />
+                    { part("End", *ruled) }
+                </Toolbar>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -134,16 +148,29 @@ pub fn PanelPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Panel label="Filters" ground={*ground} line={*line} centered={*centered} small={*small}>
-                { for (1..=*count).map(|n| html! {
-                    <label class={class::CONTROL_LABEL}>
-                        <input type="checkbox" disabled={*disabled} />
-                        { " " }{ text.of(&format!("Filter {n}")) }
-                    </label>
-                }) }
-            </Panel>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Panel` to group filter controls or a compact form in a container \
+                   that hugs its contents without exceeding the column width. Choose a `ground` \
+                   (`PanelGround::Sunk` for a recessed surface, `Tint` for an accent-tinted \
+                   pill, or `Bare` for spacing without background or border), set `line=true` to \
+                   arrange items in a wrapping row instead of a column, `centered=true` to centre \
+                   the panel horizontally, and `small=true` for `--text-sm` typography. Pass \
+                   `label` to expose an accessible `group` name, or use the `panel(ground, line, \
+                   centered)` class helper directly. Use the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Panel label="Filters" ground={*ground} line={*line} centered={*centered} small={*small}>
+                    { for (1..=*count).map(|n| html! {
+                        <label class={class::CONTROL_LABEL}>
+                            <input type="checkbox" disabled={*disabled} />
+                            { " " }{ text.of(&format!("Filter {n}")) }
+                        </label>
+                    }) }
+                </Panel>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -162,7 +189,7 @@ pub fn SeamPage() -> Html {
             <Toggle label="min 0.25, max 0.75" value={*narrowed} on_change={bind(&narrowed)} />
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <span class={classes!(class::CONTROL_LABEL, sockel::class::NUMERIC)}>
-                { format!("settled at {:.2}", *settled) }
+                { format!("Settled at {:.2}", *settled) }
             </span>
         </>
     };
@@ -187,12 +214,25 @@ pub fn SeamPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Seam class={class::SEAM_BOX} at={*at} on_change={bind(&at)}
-                on_settle={bind(&settled)} axis={*axis} {min} {max}
-                start={html! { <div class={class::SAMPLE}>{ text.of("Start pane") }</div> }}
-                end={html! { <div class={class::SAMPLE}>{ text.of("End pane") }</div> }} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Seam` to let users resize two neighbouring panes passed via `start` \
+                   and `end`. Control the split with `at` (the first pane's share from `0.0` to \
+                   `1.0`) and `on_change` (throttled to at most once per animation frame during \
+                   drags), and use `on_settle` to persist the ratio once a drag or key press \
+                   finishes. Choose `axis` (`SeamAxis::Columns` or `SeamAxis::Rows`), clamp the \
+                   range with `min` and `max` (each pane also honours `--seam-min` so neither \
+                   collapses), set `reset` for the double-click target (default `0.5`), and pass \
+                   `label` for the divider's accessible name. Try dragging or using the controls \
+                   below, then copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Seam class={class::SEAM_BOX} at={*at} on_change={bind(&at)}
+                    on_settle={bind(&settled)} axis={*axis} {min} {max}
+                    start={html! { <div class={class::SAMPLE}>{ text.of("Start pane") }</div> }}
+                    end={html! { <div class={class::SAMPLE}>{ text.of("End pane") }</div> }} />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -236,8 +276,20 @@ pub fn WidthPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Measured text={*text} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Call `use_width(&node)` with a `NodeRef` attached to any element to \
+                   read its current border-box width in CSS pixels. It returns `0.0` until the \
+                   first measurement, then emits a new value at most once per animation frame \
+                   and only when the width actually changes, avoiding redundant re-renders during \
+                   drags or window resizes. If the element mounts later (such as inside a portal) \
+                   or is replaced, the observer automatically reattaches. Drag the resize corner \
+                   of the narrow frame below to watch the width update, and copy the snippet from \
+                   the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Measured text={*text} />
+            </Demo>
+        </Stack>
     }
 }
