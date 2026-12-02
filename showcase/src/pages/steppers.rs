@@ -1,9 +1,11 @@
 use yew::prelude::*;
 
 use sockel::{
-    InputSize, SecretInput, Stepper, format_number, key_step, parse_decimal, step_by, stepper,
+    Gap, InputSize, SecretInput, Stack, Stepper, format_number, key_step, parse_decimal, step_by,
+    stepper,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -98,23 +100,39 @@ pub fn StepperPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stepper value={clamped} on_change={bind(&value)} on_commit={Some(on_commit)} min={0} max={*max} step={*step}
-                snap={snap_to} decimals={*decimals} label="Copies" size={*size} invalid={*invalid}
-                disabled={*disabled} busy={*busy} live={*live} strict={*strict}
-                unit={unit.then_some(AttrValue::from("cm"))} fill={*fill} faint={*faint} text={shown_text}
-                chars={text.then_some(chars)} />
-            { shown("stepper(size, invalid, disabled, busy)", &stepper(*size, *invalid, *disabled, *busy)) }
-            <code class={class::CLASS_CALL}>
-                { format!("format_number(1250, 2, 3) → \"{}\"; parse_decimal(\"12,5\", 2) → {:?}",
-                    format_number(1250, 2, 3), parse_decimal("12,5", 2)) }
-            </code>
-            <code class={class::CLASS_CALL}>
-                { format!("step_by(value, step, step, 0, max) → {}; key_step(\"PageUp\", step, step, None) → {:?}",
-                    step_by(clamped, *step, *step, 0, *max), key_step("PageUp", *step, *step, None)) }
-            </code>
-            <p class={class::CONTROL_LABEL}>{ format!("Value {clamped}, committed {} times", *commits) }</p>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Stepper` for bounded numeric inputs that users can either type \
+                   directly or adjust with minus and plus buttons. It sizes the input to the \
+                   widest value allowed by `min`, `max`, and `decimals` so the control never \
+                   resizes as digits change, and supports Up/Down arrows, PageUp/PageDown (ten \
+                   steps), and Home/End (bounds). Pass `value`, `on_change`, `min`, `max`, and \
+                   `label`; add `on_commit` to fire once after a burst of steps settles (default \
+                   `500` ms `commit_delay`), `step` and `snap` for increments, `decimals` for \
+                   fixed-point numbers, `live` to emit valid typed values immediately, or \
+                   `strict` to mark out-of-range input instead of clamping. You can also attach a \
+                   `unit`, stretch it with `fill`, mute default values with `faint`, or pass \
+                   formatted `text` and `chars` for non-editable step readouts. Try the controls \
+                   below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stepper value={clamped} on_change={bind(&value)} on_commit={Some(on_commit)} min={0} max={*max} step={*step}
+                    snap={snap_to} decimals={*decimals} label="Copies" size={*size} invalid={*invalid}
+                    disabled={*disabled} busy={*busy} live={*live} strict={*strict}
+                    unit={unit.then_some(AttrValue::from("cm"))} fill={*fill} faint={*faint} text={shown_text}
+                    chars={text.then_some(chars)} />
+                { shown("stepper(size, invalid, disabled, busy)", &stepper(*size, *invalid, *disabled, *busy)) }
+                <code class={class::CLASS_CALL}>
+                    { format!("format_number(1250, 2, 3) → \"{}\"; parse_decimal(\"12,5\", 2) → {:?}",
+                        format_number(1250, 2, 3), parse_decimal("12,5", 2)) }
+                </code>
+                <code class={class::CLASS_CALL}>
+                    { format!("step_by(value, step, step, 0, max) → {}; key_step(\"PageUp\", step, step, None) → {:?}",
+                        step_by(clamped, *step, *step, 0, *max), key_step("PageUp", *step, *step, None)) }
+                </code>
+                <p class={class::CONTROL_LABEL}>{ format!("Current value: {clamped} (committed {} times)", *commits) }</p>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -177,11 +195,25 @@ pub fn SecretInputPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            <SecretInput value={AttrValue::from((*value).clone())} {on_input}
-                {on_copy} label="API key" placeholder="Paste a key" size={*size}
-                invalid={*invalid} disabled={*disabled} busy={*busy} commit={*commit} titles={*titles} />
-            <p class={class::CONTROL_LABEL}>{ format!("Copied {} times, {} edits", *copied, *edits) }</p>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SecretInput` for passwords, API keys, and tokens that users may \
+                   need to reveal briefly, copy, or clear. The show/hide, copy, and clear action \
+                   slots always keep their space—even when the field is empty or toggled between \
+                   dots and plain text—so nothing shifts while typing or inspecting a value. A \
+                   revealed secret automatically masks itself again after `reveal_ms` (default \
+                   `REVEAL_MS`, `3000` ms) or when cleared. Pass `value`, `on_input`, `label`, \
+                   and optional `on_copy`; enable `commit` to emit `on_input` only on blur or \
+                   Enter (while still emitting immediately on clear), and `titles` to repeat \
+                   button names as native tooltips. Try the controls below and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <SecretInput value={AttrValue::from((*value).clone())} {on_input}
+                    {on_copy} label="API key" placeholder="Paste a key" size={*size}
+                    invalid={*invalid} disabled={*disabled} busy={*busy} commit={*commit} titles={*titles} />
+                <p class={class::CONTROL_LABEL}>{ format!("Copied {} times, {} edits", *copied, *edits) }</p>
+            </Demo>
+        </Stack>
     }
 }

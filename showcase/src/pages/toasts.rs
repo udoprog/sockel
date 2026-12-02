@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, Field, Glyph, Icon, SaveBar, TextInput, Toast, ToastHost, Tone, field_describedby,
-    save_bar, toast, toast_host,
+    Button, Field, Gap, Glyph, Icon, SaveBar, Stack, TextInput, Toast, ToastHost, Tone,
+    field_describedby, save_bar, toast, toast_host,
 };
 
 use super::fields::use_control_id;
@@ -82,28 +83,42 @@ pub fn ToastPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("toast(tone)", &toast(*tone)) }
-            { shown("toast_host(raised)", &toast_host(*raised)) }
-            <Toast tone={*tone} icon={glyph()} duration=0
-                action={action.then_some(AttrValue::Static("Undo"))}>
-                { words.clone() }
-            </Toast>
-            <div class={class::SAMPLE}>{ "Page content under the toast host" }</div>
-            if *live {
-                <ToastHost raised={*raised}>
-                    <Toast key={*shows} tone={*tone} icon={glyph()} duration={*duration}
-                        shortcut={*shortcut}
-                        action={action.then_some(AttrValue::Static("Undo"))}
-                        onaction={onaction.clone()} ondismiss={ondismiss.clone()}>
-                        { words.clone() }
-                    </Toast>
-                </ToastHost>
-            }
-            <span class={class::CONTROL_LABEL}>
-                { format!("Undone {} times. A live toast is fixed over the window's bottom: tick Live toast, hover it to hold its clock, press Ctrl+Z with the shortcut.", *undone) }
-            </span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Toast` inside a `ToastHost` to show brief feedback after an action, \
+                   optionally with an undo button. `ToastHost` portals toasts to the bottom of the \
+                   window in a polite live region so they never shift page layout (set `raised` to \
+                   lift them above a bottom bar). On `Toast`, pass a unique `key` per message, \
+                   choose a `tone` (default `Tone::Accent`), set `duration` in milliseconds \
+                   (default `TOAST_MS`, `8000` ms, or `0` until dismissed), and provide `action`, \
+                   `onaction`, and `ondismiss`. Hovering or focusing a toast pauses its timer, and \
+                   enabling `shortcut` wires Ctrl+Z or Cmd+Z outside text inputs to trigger the \
+                   action. Use the controls below—including Live toast—and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("toast(tone)", &toast(*tone)) }
+                { shown("toast_host(raised)", &toast_host(*raised)) }
+                <Toast tone={*tone} icon={glyph()} duration=0
+                    action={action.then_some(AttrValue::Static("Undo"))}>
+                    { words.clone() }
+                </Toast>
+                <div class={class::SAMPLE}>{ "Page content beneath the toast host" }</div>
+                if *live {
+                    <ToastHost raised={*raised}>
+                        <Toast key={*shows} tone={*tone} icon={glyph()} duration={*duration}
+                            shortcut={*shortcut}
+                            action={action.then_some(AttrValue::Static("Undo"))}
+                            onaction={onaction.clone()} ondismiss={ondismiss.clone()}>
+                            { words.clone() }
+                        </Toast>
+                    </ToastHost>
+                }
+                <span class={class::CONTROL_LABEL}>
+                    { format!("Undone {} times. Toggle Live toast to show it fixed at the bottom of the window, hover it to pause its timer, or press Ctrl+Z when shortcut is enabled.", *undone) }
+                </span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -165,24 +180,38 @@ pub fn SaveBarPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("save_bar(idle, sticky)", &save_bar(!*dirty, *sticky)) }
-            <Field id={name_id.clone()} label={html! { "Name" }}
-                hint={html! { "Sticky, in a short window: focused, it scrolls clear of the bar." }}>
-                <TextInput id={name_id.clone()} value={(*name).clone()} on_input={on_name}
-                    describedby={field_describedby(&name_id, true, false)} />
-            </Field>
-            <SaveBar dirty={*dirty} busy={*busy} disabled={*disabled} sticky={*sticky}
-                label={(*text != Text::Short).then_some(label)}
-                status={html! { { status_text } }}
-                onsave={onsave.clone()}
-                ondiscard={discard.then_some(ondiscard)}>
-                <Button>{ "Preview" }</Button>
-            </SaveBar>
-            <div class={class::SAMPLE}>{ "Content after the form" }</div>
-            <span class={class::CONTROL_LABEL}>
-                { format!("Saved {} times. The bar keeps its room when clean; the browser's own prompt guards the tab only while dirty.", *saves) }
-            </span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SaveBar` at the bottom of a form to surface unsaved changes with \
+                   Save and Discard buttons. It always reserves its height in the layout and hides \
+                   visually when `dirty` is false, so editing the first field never shifts content \
+                   below the form. Pass `onsave`, optional `ondiscard`, `busy` while saving, \
+                   `status` for save errors, and any extra buttons as children; set `sticky` to \
+                   pin it to the bottom of a scrolling container while automatically scrolling \
+                   focused fields clear of it. By default `guard` is enabled and holds an \
+                   `UnloadGuard` (also available via `use_unload_guard`) while `dirty` is true so \
+                   the browser warns before closing the tab. Try the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("save_bar(idle, sticky)", &save_bar(!*dirty, *sticky)) }
+                <Field id={name_id.clone()} label={html! { "Name" }}
+                    hint={html! { "When sticky is enabled in a short window, focusing this field scrolls it clear of the save bar." }}>
+                    <TextInput id={name_id.clone()} value={(*name).clone()} on_input={on_name}
+                        describedby={field_describedby(&name_id, true, false)} />
+                </Field>
+                <SaveBar dirty={*dirty} busy={*busy} disabled={*disabled} sticky={*sticky}
+                    label={(*text != Text::Short).then_some(label)}
+                    status={html! { { status_text } }}
+                    onsave={onsave.clone()}
+                    ondiscard={discard.then_some(ondiscard)}>
+                    <Button>{ "Preview" }</Button>
+                </SaveBar>
+                <div class={class::SAMPLE}>{ "Content after the form" }</div>
+                <span class={class::CONTROL_LABEL}>
+                    { format!("Saved {} times. The bar holds its height even when clean, and the browser unload warning stays active only while dirty.", *saves) }
+                </span>
+            </Demo>
+        </Stack>
     }
 }

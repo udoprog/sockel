@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, ButtonSize, Field, InputGroup, InputKind, InputSize, SearchField, TextInput, Textarea,
-    field_describedby, group_classes,
+    Button, ButtonSize, Field, Gap, InputGroup, InputKind, InputSize, SearchField, Stack,
+    TextInput, Textarea, field_describedby, group_classes,
 };
 
 use super::fields::use_control_id;
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -201,13 +202,27 @@ pub fn TextInputPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-            { shown("input(size, invalid, busy)", &sockel::input(s.size, s.invalid, s.busy)) }
-            { shown("input_box(size, invalid, disabled, busy)", &sockel::input_box(s.size, s.invalid, s.disabled, s.busy)) }
-            { shown("textarea(size, invalid, busy)", &sockel::textarea(s.size, s.invalid, s.busy)) }
-            { shown("native_select(size, invalid, fill)", &sockel::native_select(s.size, s.invalid, false)) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `TextInput` for single-line text entry, `Textarea` for multi-line \
+                   notes, and `native_select` when you want a native `<select>` that matches \
+                   Sockel's control height and borders. Pass `value` and `on_input` (plus optional \
+                   `on_change` on commit), choose a `size` (`InputSize::Regular`, `Small`, or \
+                   `Touch`) and `kind` (`InputKind::Text`, `Email`, `Url`, `Tel`, `Number`, or \
+                   `DateTime`), and optionally add an inline `unit` suffix such as `ms` without \
+                   shifting where the text begins. Inside a `Field`, both `TextInput` and \
+                   `Textarea` pick up `id`, `describedby`, and `invalid` automatically; pass \
+                   `autofocus`, `readonly`, `disabled`, or `busy` as needed. Use the controls \
+                   below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
+                { shown("input(size, invalid, busy)", &sockel::input(s.size, s.invalid, s.busy)) }
+                { shown("input_box(size, invalid, disabled, busy)", &sockel::input_box(s.size, s.invalid, s.disabled, s.busy)) }
+                { shown("textarea(size, invalid, busy)", &sockel::textarea(s.size, s.invalid, s.busy)) }
+                { shown("native_select(size, invalid, fill)", &sockel::native_select(s.size, s.invalid, false)) }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -308,11 +323,25 @@ pub fn SearchFieldPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-            { shown("input_box(size, invalid, disabled, busy)", &sockel::input_box(s.size, s.invalid, s.disabled, s.busy)) }
-            <p class={class::CONTROL_LABEL}>{ format!("Searching for {:?}", *value) }</p>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SearchField` for filtering lists, tables, or navigation menus. It \
+                   pairs a leading search icon (which turns into a spinner when `busy` is set) \
+                   with a trailing clear button whose space is always reserved, so typing and \
+                   clearing never shift the field or its neighbours. Pass `value`, `on_input`, \
+                   and `label` (used for both the accessible name and default placeholder, or set \
+                   `placeholder` separately). Pressing Escape clears the query by default; set \
+                   `escape_clears={false}` when embedding it in a combobox where Escape closes \
+                   the dropdown instead, and pass `controls`, `activedescendant`, and `expanded` \
+                   for ARIA combobox wiring. Try the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
+                { shown("input_box(size, invalid, disabled, busy)", &sockel::input_box(s.size, s.invalid, s.disabled, s.busy)) }
+                <p class={class::CONTROL_LABEL}>{ format!("Current query: {:?}", *value) }</p>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -411,11 +440,23 @@ pub fn InputGroupPage() -> Html {
     let code = snippet(&[], group);
 
     html! {
-        <Demo {controls} {code}>
-            <GroupCase size={*size} buttons={*buttons} detached={*detached} invalid={*invalid}
-                disabled={*disabled} label={*label} value={AttrValue::from((*value).clone())}
-                on_input={bind(&value)} />
-            <code class={class::CLASS_CALL}>{ format!("group_classes(detached) → [{}]", calls.join(", ")) }</code>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `InputGroup` to join related inputs, selects, and buttons into a \
+                   single horizontal row with shared borders and matched heights. Call \
+                   `group_classes(&detached)` with one boolean per child and pass each returned \
+                   `Classes` to the corresponding child's `class` prop: adjacent controls get \
+                   squared inner corners and a single border between them, while setting an \
+                   entry to `true` detaches that control after a small gap. Match each child's \
+                   size (`InputSize` and `ButtonSize`) so the joined row stays level. Experiment \
+                   with the controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <GroupCase size={*size} buttons={*buttons} detached={*detached} invalid={*invalid}
+                    disabled={*disabled} label={*label} value={AttrValue::from((*value).clone())}
+                    on_input={bind(&value)} />
+                <code class={class::CLASS_CALL}>{ format!("group_classes(detached) → [{}]", calls.join(", ")) }</code>
+            </Demo>
+        </Stack>
     }
 }

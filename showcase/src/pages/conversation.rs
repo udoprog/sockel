@@ -4,12 +4,13 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, ComposeKey, Composer, ComposerMessage, Glyph, Icon, Image, LIGHTBOX_ZOOMS,
+    Button, ComposeKey, Composer, ComposerMessage, Gap, Glyph, Icon, Image, LIGHTBOX_ZOOMS,
     LOG_END_SLOP, Lightbox, LightboxItem, LightboxKey, LogGroup, LogView, Ratio, Stack, at_end,
     compose_key, composed, composer, composer_draft, lightbox, lightbox_key, log_group, log_view,
     set_composer_draft, swipe_step,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -276,23 +277,40 @@ pub fn ComposerPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <ul class={class::SAMPLE}>
-                    { for sent.iter().map(|s| html! { <li>{ s.clone() }</li> }) }
-                </ul>
-                <Composer draft_key={AttrValue::from(*key)} placeholder="Message the lead"
-                    attachments={*attachments} enter_sends={*enter_sends} busy={*busy}
-                    send_icon={icon.then(|| html! { <Icon glyph={Glyph::ChevronUp} /> })}
-                    send_icon_only={*icon_only} send_attached={*attached}
-                    value={controlled.then(|| AttrValue::from((*value).clone()))} {on_input}
-                    send_tip="Send (Enter; Shift+Enter starts a new line)"
-                    field_testid="composer-field" send_testid="composer-send"
-                    {on_send} />
-                <span class={class::CONTROL_LABEL}>
-                    { format!("The other session's draft: {kept:?}. Drop or paste a file, or Attach. {rule}") }
-                </span>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Composer` at the bottom of a chat, comment thread, or prompt view \
+                   for an auto-growing message box with keyboard sending, file attachments, and \
+                   draft persistence. Pass `on_send` to receive a `ComposerMessage` containing \
+                   the trimmed text and attached files; by default `enter_sends` is true (Enter \
+                   sends, Shift+Enter or Alt+Enter inserts a newline), or set `enter_sends={false}` \
+                   to send with Ctrl+Enter or Cmd+Enter instead. Set `draft_key` to preserve \
+                   unsent drafts across unmounts (readable with `composer_draft` and \
+                   `set_composer_draft`), or pass `value` and `on_input` for controlled mode so \
+                   your app clears the text only after a send succeeds. Enable `attachments` \
+                   (with optional `accept`, `max_size`, and `on_refused`) to support attaching, \
+                   pasting, or dropping files, and customise the send button with `send_icon`, \
+                   `send_icon_only`, `send_attached`, `send_tip`, `actions`, and `busy`. Try the \
+                   controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <ul class={class::SAMPLE}>
+                        { for sent.iter().map(|s| html! { <li>{ s.clone() }</li> }) }
+                    </ul>
+                    <Composer draft_key={AttrValue::from(*key)} placeholder="Message the lead"
+                        attachments={*attachments} enter_sends={*enter_sends} busy={*busy}
+                        send_icon={icon.then(|| html! { <Icon glyph={Glyph::ChevronUp} /> })}
+                        send_icon_only={*icon_only} send_attached={*attached}
+                        value={controlled.then(|| AttrValue::from((*value).clone()))} {on_input}
+                        send_tip="Send (Enter; Shift+Enter starts a new line)"
+                        field_testid="composer-field" send_testid="composer-send"
+                        {on_send} />
+                    <span class={class::CONTROL_LABEL}>
+                        { format!("Saved draft for the other session: {kept:?}. Drop or paste a file, or click Attach. {rule}") }
+                    </span>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }

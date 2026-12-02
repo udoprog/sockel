@@ -1,11 +1,12 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
     Avatar, Checkbox, Chip, ChipList, ChipToggle, Choice, ChoiceFit, ChoiceOption, Cluster,
-    DataTips, Glyph, Icon, OptionCard, OptionCardKind, Stack, Switch, Table, TableCell, TableRow,
-    checkbox, chip, chip_count, choice, option_card, switch,
+    DataTips, Gap, Glyph, Icon, OptionCard, OptionCardKind, Stack, Switch, Table, TableCell,
+    TableRow, checkbox, chip, chip_count, choice, option_card, switch,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -65,18 +66,30 @@ pub fn CheckboxPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("checkbox(disabled) → \"{}\"", checkbox(*disabled).to_string()) }
-            </code>
-            <Checkbox checked={*mark == Mark::On} indeterminate={*mark == Mark::Mixed}
-                disabled={*disabled} invalid={*invalid} {on_change}
-                tip={tip.then_some(AttrValue::from(CHECKBOX_TIP))}
-                label={text.of("").is_empty().then(|| AttrValue::from("Subscribe"))}>
-                { text.of("Subscribe to the newsletter") }
-            </Checkbox>
-            if *tip { <DataTips /> }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Checkbox` for boolean options or multi-selection lists that also \
+                   need a mixed parent state. It wraps a native `<input type=\"checkbox\">` \
+                   inside a fixed-size box so checking, unchecking, focusing, or setting \
+                   `indeterminate` never shifts neighbouring elements. Pass `checked`, \
+                   `on_change`, and visible text as children—or pass `label` for an accessible \
+                   name when rendering a box with no visible label—plus optional `disabled`, \
+                   `invalid`, `tip` (for `DataTips`), or `title`. Try the controls below and \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("checkbox(disabled) → \"{}\"", checkbox(*disabled).to_string()) }
+                </code>
+                <Checkbox checked={*mark == Mark::On} indeterminate={*mark == Mark::Mixed}
+                    disabled={*disabled} invalid={*invalid} {on_change}
+                    tip={tip.then_some(AttrValue::from(CHECKBOX_TIP))}
+                    label={text.of("").is_empty().then(|| AttrValue::from("Subscribe"))}>
+                    { text.of("Subscribe to the newsletter") }
+                </Checkbox>
+                if *tip { <DataTips /> }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -116,17 +129,29 @@ pub fn SwitchPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("switch(on, invalid) → \"{}\"", switch(*on, *invalid).to_string()) }
-            </code>
-            <Switch on={*on} busy={*busy} disabled={*disabled} invalid={*invalid}
-                on_change={bind(&on)} tip={tip.then_some(AttrValue::from(SWITCH_TIP))}
-                label={text.of("").is_empty().then(|| AttrValue::from("Notifications"))}>
-                { text.of("Notifications") }
-            </Switch>
-            if *tip { <DataTips /> }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Switch` for settings that take effect immediately when toggled, \
+                   rather than waiting for a form submit button. It renders a `<button \
+                   role=\"switch\">` whose track and thumb keep the same size across every state, \
+                   including `busy` (which displays a spinner inside the thumb and ignores clicks \
+                   while a save is in flight). Pass `on`, `on_change`, and label text as children \
+                   (or `label` when unlabelled), along with optional `disabled`, `invalid`, `tip`, \
+                   or `title`. Experiment with the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("switch(on, invalid) → \"{}\"", switch(*on, *invalid).to_string()) }
+                </code>
+                <Switch on={*on} busy={*busy} disabled={*disabled} invalid={*invalid}
+                    on_change={bind(&on)} tip={tip.then_some(AttrValue::from(SWITCH_TIP))}
+                    label={text.of("").is_empty().then(|| AttrValue::from("Notifications"))}>
+                    { text.of("Notifications") }
+                </Switch>
+                if *tip { <DataTips /> }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -252,16 +277,31 @@ pub fn ChoicePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("choice(fit, small, invalid, disabled) → \"{}\"",
-                    choice(*fit, *small, *invalid, *disabled).to_string()) }
-            </code>
-            <Choice value={options.get(*selected).map(|o| o.value.clone())} {options}
-                label="Range" fit={*fit} small={*small} invalid={*invalid} disabled={*disabled}
-                {on_change} />
-            <span class={class::CONTROL_LABEL}>{ "Tab to it, then the arrow keys, Home and End." }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Choice` for a segmented control with a small, mutually exclusive \
+                   set of options—or set `multiple` with `values` when several options can be \
+                   active at once. Build each entry with `ChoiceOption::new(value, label)` \
+                   (optionally chaining `.icon(...)`, `.icon_only(...)`, `.disabled(true)`, or \
+                   `.tip(...)`), pass `value`, `on_change`, and an accessible `label` (or \
+                   `labelled_by`). Choose how options share width with `fit` (`ChoiceFit::Equal`, \
+                   `Stretch`, or `Fixed`), stack them on narrow screens with `stack` \
+                   (`ChoiceStack::Never`, `Narrow`, or `Always`), and use `small` for compact \
+                   toolbars. In single-select mode, Tab enters the group and the arrow keys, \
+                   Home, and End move between options without changing their width. Try the \
+                   controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("choice(fit, small, invalid, disabled) → \"{}\"",
+                        choice(*fit, *small, *invalid, *disabled).to_string()) }
+                </code>
+                <Choice value={options.get(*selected).map(|o| o.value.clone())} {options}
+                    label="Range" fit={*fit} small={*small} invalid={*invalid} disabled={*disabled}
+                    {on_change} />
+                <span class={class::CONTROL_LABEL}>{ "Tab to the group, then use the arrow keys, Home, and End to move between options." }</span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -330,21 +370,32 @@ pub fn ChipPage() -> Html {
     let code = snippet(&[], list);
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <code class={class::CLASS_CALL}>
-                    { format!("chip_count(count) → \"{}\"", chip_count(count.unwrap_or(0)).to_string()) }
-                </code>
-                <ChipList label="Filters">
-                    { for (0..*chips).map(chip) }
-                </ChipList>
-                <Cluster>
-                    <span class={class::CONTROL_LABEL}>
-                        { format!("{} on", on.iter().take(*chips).filter(|o| **o).count()) }
-                    </span>
-                </Cluster>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ChipToggle` inside a `ChipList` for toggleable filter chips that \
+                   optionally display a live item count. Pass `on`, `on_toggle`, and an optional \
+                   `count`; toggling a chip updates `aria-pressed` and changes its fill without \
+                   changing its width or height. Wrapping chips in `ChipList` (with an accessible \
+                   `label`) reserves at least one row of height even when zero chips are rendered, \
+                   so filters appearing or disappearing never shift the list below. Adjust the \
+                   controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <code class={class::CLASS_CALL}>
+                        { format!("chip_count(count) → \"{}\"", chip_count(count.unwrap_or(0)).to_string()) }
+                    </code>
+                    <ChipList label="Filters">
+                        { for (0..*chips).map(chip) }
+                    </ChipList>
+                    <Cluster>
+                        <span class={class::CONTROL_LABEL}>
+                            { format!("{} active", on.iter().take(*chips).filter(|o| **o).count()) }
+                        </span>
+                    </Cluster>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -433,38 +484,50 @@ pub fn ChipItemPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <code class={class::CLASS_CALL}>
-                    { format!(
-                        "chip({}, {}, {}) → \"{}\"",
-                        still, led, iconed,
-                        chip(still, led, iconed).to_string()
-                    ) }
-                </code>
-                { match *place {
-                    Place::List => html! {
-                        <ChipList label="People">{ chip_node }</ChipList>
-                    },
-                    Place::Table => html! {
-                        <Table columns=3 cards=true head={html! {
-                            <>
-                                <TableCell head=true>{ "Name" }</TableCell>
-                                <TableCell head=true>{ "Author" }</TableCell>
-                                <TableCell head=true>{ "Status" }</TableCell>
-                            </>
-                        }}>
-                            <TableRow>
-                                <TableCell title=true>{ "Notes on the engine" }</TableCell>
-                                <TableCell>{ chip_node }</TableCell>
-                                <TableCell>{ "Draft" }</TableCell>
-                            </TableRow>
-                        </Table>
-                    },
-                } }
-                <span class={class::CONTROL_LABEL}>{ format!("{} removed", *removed) }</span>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Chip` for a non-toggle tag, person pill, or removable item—either \
+                   static, a clickable button (`on_click`), or a link (`href`). Pass `media` for a \
+                   leading `Avatar` or `icon` for a leading glyph, `after` for a trailing badge \
+                   that stays visible when the label truncates, and `on_remove` (on static items) \
+                   to add a remove button with an optional `remove_label`. Set `trim` when placing \
+                   a chip inside a table cell or narrow card so long labels truncate cleanly \
+                   instead of stretching the column. Try the controls below and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <code class={class::CLASS_CALL}>
+                        { format!(
+                            "chip({}, {}, {}) → \"{}\"",
+                            still, led, iconed,
+                            chip(still, led, iconed).to_string()
+                        ) }
+                    </code>
+                    { match *place {
+                        Place::List => html! {
+                            <ChipList label="People">{ chip_node }</ChipList>
+                        },
+                        Place::Table => html! {
+                            <Table columns=3 cards=true head={html! {
+                                <>
+                                    <TableCell head=true>{ "Name" }</TableCell>
+                                    <TableCell head=true>{ "Author" }</TableCell>
+                                    <TableCell head=true>{ "Status" }</TableCell>
+                                </>
+                            }}>
+                                <TableRow>
+                                    <TableCell title=true>{ "Notes on the engine" }</TableCell>
+                                    <TableCell>{ chip_node }</TableCell>
+                                    <TableCell>{ "Draft" }</TableCell>
+                                </TableRow>
+                            </Table>
+                        },
+                    } }
+                    <span class={class::CONTROL_LABEL}>{ format!("Removed {} times", *removed) }</span>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -516,34 +579,47 @@ pub fn OptionCardPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("option_card(checked, disabled, invalid) → \"{}\"",
-                    option_card(checked(0), *disabled, *invalid).to_string()) }
-            </code>
-            <Stack>
-                { for CARDS.iter().enumerate().map(|(i, (label, description))| {
-                    let on_change = {
-                        let (selected, picked) = (selected.clone(), picked.clone());
-                        Callback::from(move |on: bool| {
-                            if radio {
-                                selected.set(i);
-                            } else {
-                                let mut next = (*picked).clone();
-                                next[i] = on;
-                                picked.set(next);
-                            }
-                        })
-                    };
-                    let description = text.of(description);
-                    html! {
-                        <OptionCard kind={*kind}
-                            value={*label} checked={checked(i)} label={*label}
-                            description={(!description.is_empty()).then(|| AttrValue::from(description))}
-                            disabled={*disabled} invalid={*invalid} {on_change} />
-                    }
-                }) }
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `OptionCard` when each choice in a radio or checkbox set needs a \
+                   clear label and a short explanatory description. Set `kind` to \
+                   `OptionCardKind::Radio` (the default; pass a shared `name` across cards in the \
+                   same radio group) or `OptionCardKind::Checkbox`, and pass `checked`, `label`, \
+                   optional `description`, `on_change`, `disabled`, and `invalid`. Selecting, \
+                   hovering, or focusing a card updates only its border and fill colours so the \
+                   stack of cards never shifts. Note that this showcase omits `name` because it \
+                   renders two preview frames side by side. Try the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("option_card(checked, disabled, invalid) → \"{}\"",
+                        option_card(checked(0), *disabled, *invalid).to_string()) }
+                </code>
+                <Stack>
+                    { for CARDS.iter().enumerate().map(|(i, (label, description))| {
+                        let on_change = {
+                            let (selected, picked) = (selected.clone(), picked.clone());
+                            Callback::from(move |on: bool| {
+                                if radio {
+                                    selected.set(i);
+                                } else {
+                                    let mut next = (*picked).clone();
+                                    next[i] = on;
+                                    picked.set(next);
+                                }
+                            })
+                        };
+                        let description = text.of(description);
+                        html! {
+                            <OptionCard kind={*kind}
+                                value={*label} checked={checked(i)} label={*label}
+                                description={(!description.is_empty()).then(|| AttrValue::from(description))}
+                                disabled={*disabled} invalid={*invalid} {on_change} />
+                        }
+                    }) }
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }

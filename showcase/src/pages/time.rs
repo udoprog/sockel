@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
 use sockel::{
-    JUST_NOW, Stack, Time, TimeStyle, TimeText, now_seconds, time, time_next, time_text,
+    Gap, JUST_NOW, Stack, Time, TimeStyle, TimeText, now_seconds, time, time_next, time_text,
     use_wake_at,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -79,26 +80,39 @@ pub fn TimePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <Stack>
-                <span class={class::CONTROL_LABEL}>
-                    { "Updated " }
-                    <Time {at} style={*style} {now} end={*end} inline={*inline} />
-                    { " · the words after it do not move" }
-                </span>
-                <ul class={class::SAMPLE}>
-                    { for MOMENTS.iter().map(|(name, offset)| html! {
-                        <li>
-                            <Time at={*opened + offset} style={*style} {now} end={*end} />
-                            { format!(" {name}") }
-                        </li>
-                    }) }
-                </ul>
-                <Ticks style={*style} {at} />
-                <code class={class::CLASS_CALL}>
-                    { format!("time(style, end) → \"{}\" · just now below {JUST_NOW} s", time(*style, *end).to_string()) }
-                </code>
-            </Stack>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Time` to render relative timestamps (such as \"3m ago\" or \
+                   \"43m left\") or formatted local dates from a Unix timestamp in seconds. Pass \
+                   `at` and choose a `style` (`TimeStyle::Ago`, `Since`, `Until`, `Left`, or \
+                   `At`); every `Time` on the page shares a single timer that wakes only when a \
+                   label's text actually changes. By default it uses tabular numerals in a fixed \
+                   width so surrounding columns never shift as time ticks; set `end` to \
+                   right-align within a column, `inline` to let it flow naturally in prose, or \
+                   `now` to freeze it against a fixed reference time. Try the controls below and \
+                   copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Stack>
+                    <span class={class::CONTROL_LABEL}>
+                        { "Updated " }
+                        <Time {at} style={*style} {now} end={*end} inline={*inline} />
+                        { " · the text after it stays in place as time ticks" }
+                    </span>
+                    <ul class={class::SAMPLE}>
+                        { for MOMENTS.iter().map(|(name, offset)| html! {
+                            <li>
+                                <Time at={*opened + offset} style={*style} {now} end={*end} />
+                                { format!(" {name}") }
+                            </li>
+                        }) }
+                    </ul>
+                    <Ticks style={*style} {at} />
+                    <code class={class::CLASS_CALL}>
+                        { format!("time(style, end) → \"{}\" · reads \"just now\" below {JUST_NOW} s", time(*style, *end).to_string()) }
+                    </code>
+                </Stack>
+            </Demo>
+        </Stack>
     }
 }

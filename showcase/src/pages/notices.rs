@@ -1,9 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, EmptyState, ErrorBox, Glyph, Icon, Notice, Tone, empty_state, notice,
+    Button, ButtonSize, EmptyState, ErrorBox, Gap, Glyph, Icon, Notice, Stack, Tone, empty_state,
+    notice,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -67,20 +69,31 @@ pub fn NoticePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("notice(tone)", &notice(*tone)) }
-            if *open {
-                <Notice tone={*tone}
-                    icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}
-                    action={action.then(|| html! { <Button size={ButtonSize::Small}>{ "Undo" }</Button> })}
-                    onclose={close.then_some(onclose)}>
-                    { text.of("Your changes were saved") }
-                </Notice>
-            }
-            <span class={class::CONTROL_LABEL}>
-                { format!("Closed {} times; closing collapses the notice's space, by design (tick Shown to bring it back).", *closes) }
-            </span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Notice` for inline banners, tips, warnings, or confirmation messages \
+                   inside a page or form. Set `tone` (default `Tone::Accent`) to style the banner \
+                   and pass optional `icon`, `action`, and `onclose` props; when `onclose` is set, \
+                   your app handles removing the notice from the page. Warnings and dangers are \
+                   announced as `role=\"alert\"` automatically, while other tones use \
+                   `role=\"status\"` (override with `alert` or `status` if needed). Try the \
+                   controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("notice(tone)", &notice(*tone)) }
+                if *open {
+                    <Notice tone={*tone}
+                        icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}
+                        action={action.then(|| html! { <Button size={ButtonSize::Small}>{ "Undo" }</Button> })}
+                        onclose={close.then_some(onclose)}>
+                        { text.of("Your changes were saved") }
+                    </Notice>
+                }
+                <span class={class::CONTROL_LABEL}>
+                    { format!("Closed {} times. Closing a notice collapses its space by design; toggle Shown to display it again.", *closes) }
+                </span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -169,15 +182,27 @@ pub fn ErrorBoxPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <ErrorBox title={titled.then_some(AttrValue::Static("Could not load the items"))}
-                cause={cause_text} causes={cause_list} onretry={retry.then_some(onretry)} retrying={*retrying}
-                icon={icon.then(|| html! { "!" })}
-                ondismiss={dismiss.then_some(ondismiss)}>
-                { text.of("The list is not available right now") }
-            </ErrorBox>
-            <span class={class::CONTROL_LABEL}>{ format!("Retried {} times, dismissed {} times", *retries, *dismissed) }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ErrorBox` when a request or action fails and you want to explain \
+                   what went wrong alongside an optional retry action. Pass the main explanation \
+                   as children, add an optional `title`, and include technical details through \
+                   `cause` (clamped to three lines) or `causes` for a full error chain. Pass \
+                   `onretry` to show a Retry button whose `retrying` flag displays a spinner \
+                   without resizing the button, and optionally add `icon` or `ondismiss` (with \
+                   custom `retry_label` or `dismiss_label` if needed). Use the controls below to \
+                   configure the error box and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <ErrorBox title={titled.then_some(AttrValue::Static("Could not load the items"))}
+                    cause={cause_text} causes={cause_list} onretry={retry.then_some(onretry)} retrying={*retrying}
+                    icon={icon.then(|| html! { "!" })}
+                    ondismiss={dismiss.then_some(ondismiss)}>
+                    { text.of("The list is not available right now") }
+                </ErrorBox>
+                <span class={class::CONTROL_LABEL}>{ format!("Retried {} times, dismissed {} times", *retries, *dismissed) }</span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -220,14 +245,25 @@ pub fn EmptyStatePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            { shown("empty_state(compact)", &empty_state(*compact)) }
-            <EmptyState title={title.of("No items yet")} compact={*compact} bare_icon={*bare_icon}
-                icon={icon.then(|| html! { <Icon glyph={Glyph::Search} /> })}
-                hint={(*hint != Text::Empty).then(|| html! { { hint.of("Add one to get started") } })}>
-                if *actions { <Button size={ButtonSize::Small}>{ "Add item" }</Button> }
-            </EmptyState>
-            <div class={class::SAMPLE}>{ "A list row, for comparison" }</div>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `EmptyState` when a list, table, or view has no items to show yet. \
+                   Provide a `title` (or leave it empty to show only `hint`), an optional `icon`, \
+                   a `hint` explaining the next step, and action buttons as children. Enable \
+                   `compact` to keep the empty state to a single row height inside lists and \
+                   tables, or `bare_icon` when supplying a custom illustration that does not need \
+                   the default icon container. Toggle the controls below and copy the generated \
+                   Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown("empty_state(compact)", &empty_state(*compact)) }
+                <EmptyState title={title.of("No items yet")} compact={*compact} bare_icon={*bare_icon}
+                    icon={icon.then(|| html! { <Icon glyph={Glyph::Search} /> })}
+                    hint={(*hint != Text::Empty).then(|| html! { { hint.of("Add one to get started") } })}>
+                    if *actions { <Button size={ButtonSize::Small}>{ "Add item" }</Button> }
+                </EmptyState>
+                <div class={class::SAMPLE}>{ "Sample list row for height comparison" }</div>
+            </Demo>
+        </Stack>
     }
 }

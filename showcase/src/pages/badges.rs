@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Badge, Cluster, Count, Dot, Glyph, Icon, Pill, StatusLabel, Tone, badge, count, count_text,
-    dot, pill, status_label,
+    Badge, Cluster, Count, Dot, Gap, Glyph, Icon, Pill, Stack, StatusLabel, Tone, badge, count,
+    count_text, dot, pill, status_label,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -58,18 +59,29 @@ pub fn PillPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("pill(tone, plain, button) → \"{}\"", pill(*tone, *plain, *button).to_string()) }
-            </code>
-            <Cluster>
-                <Pill tone={*tone} plain={*plain} {on_click} disabled={*disabled}
-                    icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}>
-                    { text.of("Synced") }
-                </Pill>
-            </Cluster>
-            <span class={class::CONTROL_LABEL}>{ format!("{} clicks", *clicks) }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Pill` for short status tags, categories, or compact metadata labels. \
+                   Set `tone` (`Tone::Neutral`, `Accent`, `Success`, `Warning`, `Danger`, `Busy`, \
+                   or `Unset`) to colour the tint and leading dot, pass `plain` to omit the dot, \
+                   or pass `icon` to replace the dot with an icon. Add `on_click` (and optionally \
+                   `disabled`) to render the pill as an interactive button without changing its \
+                   size, or call the `pill` helper if you need the classes on your own element. \
+                   Try the controls below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("pill(tone, plain, button) → \"{}\"", pill(*tone, *plain, *button).to_string()) }
+                </code>
+                <Cluster>
+                    <Pill tone={*tone} plain={*plain} {on_click} disabled={*disabled}
+                        icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}>
+                        { text.of("Synced") }
+                    </Pill>
+                </Cluster>
+                <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -113,21 +125,33 @@ pub fn BadgePage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("badge(tone, solid, corner) → \"{}\"", badge(*tone, *solid, *corner).to_string()) }
-            </code>
-            <code class={class::CLASS_CALL}>
-                { format!("dot(tone, on) → \"{}\"", dot(*tone, *on).to_string()) }
-            </code>
-            <Cluster>
-                <span class={class::ANCHOR}>
-                    { "Inbox" }
-                    <Badge tone={*tone} solid={*solid} corner={*corner}>{ text.of("3") }</Badge>
-                </span>
-                <Dot tone={*tone} on={*on} label={(*label).then(|| AttrValue::from("Online"))} />
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Badge` for a compact count or short label, and `Dot` for a minimal \
+                   on/off status indicator. On `Badge`, choose a `tone`, set `solid` for a filled \
+                   background, or set `corner` to anchor it over the top corner of a positioned \
+                   parent such as an icon or tab. On `Dot`, toggle `on` (enabled by default) \
+                   between a filled circle and a hollow ring of the exact same size, and pass \
+                   `label` whenever screen readers should announce the status instead of treating \
+                   it as decorative. Experiment with the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("badge(tone, solid, corner) → \"{}\"", badge(*tone, *solid, *corner).to_string()) }
+                </code>
+                <code class={class::CLASS_CALL}>
+                    { format!("dot(tone, on) → \"{}\"", dot(*tone, *on).to_string()) }
+                </code>
+                <Cluster>
+                    <span class={class::ANCHOR}>
+                        { "Inbox" }
+                        <Badge tone={*tone} solid={*solid} corner={*corner}>{ text.of("3") }</Badge>
+                    </span>
+                    <Dot tone={*tone} on={*on} label={(*label).then(|| AttrValue::from("Online"))} />
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -165,17 +189,29 @@ pub fn CountPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("count(value, hide_zero) → \"{}\"; count_text → \"{}\"",
-                    count(*value, *hide_zero).to_string(), count_text(*value, *max)) }
-            </code>
-            <Cluster>
-                <span>{ "Notices" }</span>
-                <Count value={*value} max={*max} hide_zero={*hide_zero} />
-                <span>{ "beside it" }</span>
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Count` next to labels, tabs, or filter items when a numeric tally \
+                   changes live. Pass `value` and set `max` (default `99`, showing `99+` above \
+                   that) so the component reserves enough width for all digits and a plus sign, \
+                   preventing neighbouring text from shifting as numbers grow. Enable `hide_zero` \
+                   to hide the figure at zero while keeping its space, or set `inherit` when \
+                   placing a count inside a coloured or selected control so it matches its \
+                   parent's text colour. Adjust the controls below and copy the generated Yew \
+                   markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("count(value, hide_zero) → \"{}\"; count_text → \"{}\"",
+                        count(*value, *hide_zero).to_string(), count_text(*value, *max)) }
+                </code>
+                <Cluster>
+                    <span>{ "Notices" }</span>
+                    <Count value={*value} max={*max} hide_zero={*hide_zero} />
+                    <span>{ "beside it (stays put as the count changes)" }</span>
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -235,15 +271,27 @@ pub fn StatusLabelPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("status_label(tone, pill) → \"{}\"", status_label(tone, *pill_on).to_string()) }
-            </code>
-            <Cluster>
-                <StatusLabel {states} {current} {tone} spinner={*spinner}
-                    busy={*state == Save::Saving} pill={*pill_on} />
-                <span>{ "beside it" }</span>
-            </Cluster>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `StatusLabel` for live status readouts such as \"Loading...\", \
+                   \"Saved\", or \"Failed\" that sit inline next to other controls. Pass every \
+                   possible message in `states` and select the active one with `current` (or \
+                   `None` to hide all text while keeping the width), so the label always stays as \
+                   wide as its longest message. Set `tone` for semantic colouring, enable `spinner` \
+                   to reserve a leading spinner slot that activates with `busy`, and set `pill` to \
+                   render it with pill styling. Use the controls below to switch states and copy \
+                   the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("status_label(tone, pill) → \"{}\"", status_label(tone, *pill_on).to_string()) }
+                </code>
+                <Cluster>
+                    <StatusLabel {states} {current} {tone} spinner={*spinner}
+                        busy={*state == Save::Saving} pill={*pill_on} />
+                    <span>{ "beside it (stays put as the state changes)" }</span>
+                </Cluster>
+            </Demo>
+        </Stack>
     }
 }

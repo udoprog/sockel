@@ -245,7 +245,7 @@ pub const PAGES: &[Page] = &[
         id: "checkbox",
         title: "Checkbox",
         group: Group::Inputs,
-        about: "A native checkbox in a box of a fixed size, with an indeterminate state. Click it; tab to it; press space.",
+        about: "A native checkbox with optional indeterminate state for multi-select lists and settings. It keeps a fixed size across checked, mixed, hovered, and focused states so neighbouring controls never shift.",
         covers: &["Checkbox", "CheckboxProps", "checkbox"],
         render: || html! { <toggles::CheckboxPage /> },
         holds: &[hold(sockel::class::CHECKBOX_MARK, Size::Both, Across::All)],
@@ -254,7 +254,7 @@ pub const PAGES: &[Page] = &[
         id: "switch",
         title: "Switch",
         group: Group::Inputs,
-        about: "An on or off switch (role=switch): its thumb moves by transform, and busy shows a spinner in it. Click it.",
+        about: "An immediate on/off toggle switch with a built-in busy spinner for asynchronous saves. Its track and thumb stay the same size in every state so nearby labels never move.",
         covers: &["Switch", "SwitchProps", "switch"],
         render: || html! { <toggles::SwitchPage /> },
         holds: &[
@@ -266,7 +266,7 @@ pub const PAGES: &[Page] = &[
         id: "choice",
         title: "Choice",
         group: Group::Inputs,
-        about: "A segmented pick-one group: the selected option is marked by its background alone, and the options keep one width. Tab to it, then use the arrow keys.",
+        about: "A segmented control for choosing one option (or several with multiple enabled) from a short list. Selection changes only the background colour, so every option keeps its width.",
         covers: &[
             "Choice",
             "ChoiceProps",
@@ -293,7 +293,7 @@ pub const PAGES: &[Page] = &[
         id: "option-card",
         title: "OptionCard",
         group: Group::Inputs,
-        about: "A radio or checkbox drawn as a card with a label and a description line: checked changes its border and fill only. Click a card, or tab to it and press space. Radios sharing a name are one group (the page shows two copies, so it sets none).",
+        about: "A radio button or checkbox presented as a clickable card with a label and optional description. Selection updates only its border and fill colours so the card never resizes.",
         covers: &[
             "OptionCard",
             "OptionCardProps",
@@ -314,7 +314,7 @@ pub const PAGES: &[Page] = &[
         id: "chip",
         title: "ChipToggle",
         group: Group::Inputs,
-        about: "Filter chips with an on state and a count, in a list that keeps one row's height when it is empty. Click a chip.",
+        about: "Toggleable filter chips with optional item counts, arranged in a ChipList. The list keeps at least one row of height even when empty so content below never jumps.",
         covers: &[
             "ChipToggle",
             "ChipToggleProps",
@@ -342,7 +342,7 @@ pub const PAGES: &[Page] = &[
         id: "chip-item",
         title: "Chip",
         group: Group::Inputs,
-        about: "A chip that is not a toggle: a link, a button or an item, led by an avatar or an icon, an item removable by its cross. Its height holds whatever it holds.",
+        about: "A compact chip for displaying a tag, person, link, button, or removable item with an optional leading avatar or icon. Every variant shares the same height so rows stay aligned.",
         covers: &["Chip", "ChipProps", "chip"],
         render: || html! { <toggles::ChipItemPage /> },
         holds: &[hold(sockel::class::CHIP, Size::Height, Across::All)],
@@ -351,7 +351,7 @@ pub const PAGES: &[Page] = &[
         id: "field",
         title: "Field",
         group: Group::Inputs,
-        about: "A label, the control, a hint and an error. With reserve_error the error line keeps its room: set an error and nothing below moves. The third field holds a TextInput without ids: it takes the field's id, describedby and invalid, as any control reading use_field does.",
+        about: "A vertical form field wrapper combining a label, control, hint, and validation error. Enabling reserve_error holds space for the error line so showing an error never pushes lower fields down, and Sockel controls inside inherit its id and error state automatically.",
         covers: &[
             "Field",
             "FieldProps",
@@ -377,7 +377,7 @@ pub const PAGES: &[Page] = &[
         id: "form-rows",
         title: "FormRows",
         group: Group::Inputs,
-        about: "Rows sharing one label column, the label above its control on a phone; with a Fieldset and a FieldCheck.",
+        about: "A responsive form grid whose rows share an aligned label column on wide screens and stack labels above controls on phones, alongside Fieldset and FieldCheck for grouping and checkboxes.",
         covers: &[
             "FormRows",
             "FormRowsProps",
@@ -408,7 +408,7 @@ pub const PAGES: &[Page] = &[
         id: "pill",
         title: "Pill",
         group: Group::Feedback,
-        about: "A tinted label of one height, led by a dot in its tone; a button when it has on_click. Change the tone, hover, click.",
+        about: "A tinted status or category tag with a leading tone dot or icon, or an interactive button when on_click is set. It keeps the same height and box across tones and hover states.",
         covers: &["Pill", "PillProps", "Tone", "pill"],
         render: || html! { <badges::PillPage /> },
         holds: &[
@@ -424,7 +424,7 @@ pub const PAGES: &[Page] = &[
         id: "text-input",
         title: "TextInput",
         group: Group::Inputs,
-        about: "A text input at a control's height, bare or with a unit inside the field, a native select in the field's look, and a Textarea. Type a long value; tab to it; set it invalid.",
+        about: "Single-line text inputs (optionally with an inline unit suffix), multi-line Textarea controls, and styling for native selects that all share Sockel's control heights and borders.",
         covers: &[
             "TextInput",
             "TextInputProps",
@@ -465,7 +465,7 @@ pub const PAGES: &[Page] = &[
         id: "badge",
         title: "Badge",
         group: Group::Feedback,
-        about: "A short bordered mark, solid or over a corner, and the Dot beside it: filled or a ring, the same box.",
+        about: "A compact bordered badge for short counts or labels (with solid and corner-anchored styles), paired with Dot for minimal filled or hollow status indicators.",
         covers: &["Badge", "BadgeProps", "badge", "Dot", "DotProps", "dot"],
         render: || html! { <badges::BadgePage /> },
         holds: &[
@@ -486,7 +486,7 @@ pub const PAGES: &[Page] = &[
         id: "count",
         title: "Count",
         group: Group::Feedback,
-        about: "A figure whose width is reserved for its max digits and a +, hidden at none without losing its box.",
+        about: "A numeric counter that reserves width for its maximum digit count and a plus sign. It can hide at zero while keeping its space so neighbouring text never shifts.",
         covers: &["Count", "CountProps", "count", "count_text"],
         render: || html! { <badges::CountPage /> },
         holds: &[hold(
@@ -499,7 +499,7 @@ pub const PAGES: &[Page] = &[
         id: "status-label",
         title: "StatusLabel",
         group: Group::Feedback,
-        about: "A status as wide as its widest state, so Loading... to Saved does not resize it; its spinner slot is always reserved.",
+        about: "A live status readout that stays as wide as its longest state message and reserves space for an optional spinner. Switching from \"Loading...\" to \"Saved\" never moves adjacent controls.",
         covers: &["StatusLabel", "StatusLabelProps", "status_label"],
         render: || html! { <badges::StatusLabelPage /> },
         holds: &[
@@ -519,7 +519,7 @@ pub const PAGES: &[Page] = &[
         id: "search-field",
         title: "SearchField",
         group: Group::Inputs,
-        about: "A search icon, the text and a clear button whose room is always kept: type, then clear it, and the field does not move. Escape clears too, unless escape clears is off (a combobox keeps escape to close its list).",
+        about: "A search input with a leading search icon (or loading spinner) and a trailing clear button whose space is always reserved, so typing and clearing never shift the layout.",
         covers: &["SearchField", "SearchFieldProps"],
         render: || html! { <inputs::SearchFieldPage /> },
         holds: &[
@@ -544,7 +544,7 @@ pub const PAGES: &[Page] = &[
         id: "stepper",
         title: "Stepper",
         group: Group::Inputs,
-        about: "A number between a minus and a plus button, its room that of the longest bound. Step it, type past the bounds, use the arrow keys.",
+        about: "A bounded numeric input flanked by minus and plus buttons, with decimal, snapping, and keyboard arrow support. Its input width is sized to the widest bound so stepping never shifts nearby controls.",
         covers: &[
             "Stepper",
             "StepperProps",
@@ -581,7 +581,7 @@ pub const PAGES: &[Page] = &[
         id: "quantity-field",
         title: "QuantityField",
         group: Group::Inputs,
-        about: "A number and a unit select as one control, the value held in base units. It shows the largest unit that divides the value exactly; picking another unit converts, rounding and clamping when it does not divide. The select and the number keep their width across units, and an off choice can sit in the select.",
+        about: "A numeric stepper paired with a unit selector that stores values in base units such as seconds or bytes, with an optional Off state. Both the number field and unit selector keep a fixed width across units.",
         covers: &[
             "QuantityField",
             "QuantityFieldProps",
@@ -611,7 +611,7 @@ pub const PAGES: &[Page] = &[
         id: "secret-input",
         title: "SecretInput",
         group: Group::Inputs,
-        about: "A password field with show, copy and clear slots that keep their room; the secret hides itself after a while. Show it; clear it.",
+        about: "A password or API key input with reveal, copy, and clear buttons that automatically re-masks revealed values after a short delay. All action slots hold their space even when empty so nothing shifts as you type or reveal.",
         covers: &["SecretInput", "SecretInputProps", "Reveal", "REVEAL_MS"],
         render: || html! { <steppers::SecretInputPage /> },
         holds: &[
@@ -636,7 +636,7 @@ pub const PAGES: &[Page] = &[
         id: "input-group",
         title: "InputGroup",
         group: Group::Inputs,
-        about: "Controls joined in a row, the corners that join squared and one border between them; the members keep one height. A detached member stands apart.",
+        about: "A horizontal container that joins inputs, selects, and buttons with shared borders and matched heights, while allowing individual members to stand detached.",
         covers: &["InputGroup", "InputGroupProps", "group_classes"],
         render: || html! { <inputs::InputGroupPage /> },
         holds: &[
@@ -1037,7 +1037,7 @@ pub const PAGES: &[Page] = &[
         id: "notice",
         title: "Notice",
         group: Group::Feedback,
-        about: "An inline message in a tone, with an optional icon, action and close. Closing one collapses its space, by design.",
+        about: "An inline message banner in a semantic tone with an optional icon, action button, and close button. Dismissing a notice collapses its space by design.",
         covers: &["Notice", "NoticeProps", "notice"],
         render: || html! { <notices::NoticePage /> },
         holds: &[
@@ -1057,7 +1057,7 @@ pub const PAGES: &[Page] = &[
         id: "error-box",
         title: "ErrorBox",
         group: Group::Feedback,
-        about: "An error with its cause and a retry; a retry in progress keeps the button's box.",
+        about: "An alert box for failed requests or operations, displaying a message, technical causes, and an optional retry button whose width stays fixed while retrying.",
         covers: &["ErrorBox", "ErrorBoxProps", "error_box"],
         render: || html! { <notices::ErrorBoxPage /> },
         holds: &[
@@ -1073,7 +1073,7 @@ pub const PAGES: &[Page] = &[
         id: "empty-state",
         title: "EmptyState",
         group: Group::Feedback,
-        about: "What stands where there is nothing. Compact, it is one row high, like the row it replaces.",
+        about: "A placeholder message for an empty list, table, or view, with an optional icon, hint, and call-to-action buttons. Its compact mode matches the height of a single list row.",
         covers: &["EmptyState", "EmptyStateProps", "empty_state"],
         render: || html! { <notices::EmptyStatePage /> },
         holds: &[
@@ -1089,7 +1089,7 @@ pub const PAGES: &[Page] = &[
         id: "spinner",
         title: "Spinner",
         group: Group::Feedback,
-        about: "A spinning glyph in the icon box, in the colour of the text around it; the busy mark of a Button.",
+        about: "An inline animated loading indicator that inherits the surrounding text colour and keeps a consistent icon box size. Use it in custom controls or alongside status text.",
         covers: &["Spinner", "SpinnerProps"],
         render: || html! { <loading::SpinnerPage /> },
         holds: &[hold(sockel::class::SPINNER, Size::Both, Across::All)],
@@ -1098,7 +1098,7 @@ pub const PAGES: &[Page] = &[
         id: "skeleton",
         title: "Skeleton",
         group: Group::Feedback,
-        about: "A placeholder of the box its content will have: a line, a block, a row as high as a RowList row, or a picture of an Image's ratio.",
+        about: "Loading placeholders shaped to match text lines, blocks, list rows, or fixed-ratio images so the page layout stays steady when content arrives.",
         covers: &["Skeleton", "SkeletonProps", "SkeletonShape", "skeleton"],
         render: || html! { <loading::SkeletonPage /> },
         holds: &[hold(
@@ -1111,7 +1111,7 @@ pub const PAGES: &[Page] = &[
         id: "loadable",
         title: "Loadable",
         group: Group::Feedback,
-        about: "Loading, empty, error and ready content in one box: it keeps the height it last had while it loads again, and the empty state waits a moment so it never flashes before data.",
+        about: "A wrapper that handles loading, ready, empty, and error states in one container. It holds its previous height during reloads so content below never jumps, and delays the empty state briefly to prevent flashing.",
         covers: &["Loadable", "LoadableProps", "LoadState"],
         render: || html! { <loading::LoadablePage /> },
         holds: &[
@@ -1178,7 +1178,7 @@ pub const PAGES: &[Page] = &[
         id: "code-editor",
         title: "CodeEditor",
         group: Group::Inputs,
-        about: "A code editor that knows no language: a textarea under its text highlighted by the app's spans, with line numbers, diagnostics underlined and marked in the gutter, Tab and Shift+Tab indenting, Enter keeping the indent and a completion list at the cursor. Edits undo as typing does; it grows with the code and scrolls sideways after the caret. With a `size` it is one line as tall as an input of that size, without the gutter, for a row of inputs (`code_editor_compact`); Enter is then no newline and Tab moves on. `code_editor_insert` puts text at the cursor from outside, as the buttons under it do. The highlighter here is a toy one.",
+        about: "A language-agnostic code editor built on a native textarea with app-supplied syntax highlighting, line numbers, diagnostic underlines, indentation helpers, and cursor-anchored completions. Pass a size prop to use it as a compact single-line expression input beside regular form fields.",
         covers: &[
             "CodeEditor",
             "CodeEditorProps",
@@ -1201,7 +1201,7 @@ pub const PAGES: &[Page] = &[
         id: "code-snippet",
         title: "CodeSnippet",
         group: Group::Feedback,
-        about: "Code shown as written, never wrapped: the app's highlighting as CodeEditor shows it, and marked spans underlined in their severity, each mark's message its tooltip. A block scrolls sideways, so a mark at the end of a long line stays under its text; it can stand in an ErrorBox's message, for an error pointing into source. Inline, it sits in a sentence or a table cell.",
+        about: "Read-only code rendered verbatim with syntax highlighting and severity-coloured diagnostic underlines that reveal messages on hover. Use it as a horizontally scrolling block (including inside an ErrorBox) or inline within text.",
         covers: &["CodeSnippet", "CodeSnippetProps", "code_snippet"],
         render: || html! { <code_snippet::CodeSnippetPage /> },
         holds: &[hold(
@@ -1214,7 +1214,7 @@ pub const PAGES: &[Page] = &[
         id: "composer",
         title: "Composer",
         group: Group::Inputs,
-        about: "A message's box: a textarea growing from one line, Enter sends and Shift or Alt+Enter is a newline (or Ctrl/Cmd+Enter sends), files dropped, pasted or attached, and a draft kept per key across unmounting.",
+        about: "An auto-growing message box for chats and comment threads with keyboard send shortcuts, drag-and-drop or pasted file attachments, and automatic per-key draft persistence.",
         covers: &[
             "Composer",
             "ComposerProps",
@@ -1233,7 +1233,7 @@ pub const PAGES: &[Page] = &[
         id: "property-list",
         title: "PropertyList and InlineEdit",
         group: Group::Inputs,
-        about: "An entity's fields as label and value rows: a text value edits where it stands (Enter or a blur commits, Escape cancels, long text saves with Ctrl/Cmd+Enter), a choice is a Picker or Select that commits on a pick. The fields read as text until the pointer or focus is on them, and a row keeps its height while it is edited.",
+        about: "Aligned label-and-value rows for inspecting and editing an entity's properties in place, using InlineEdit for text or Picker and Select for choices. Rows read as plain text until hovered or focused and keep their height while editing.",
         covers: &[
             "PropertyList",
             "PropertyListProps",
@@ -1261,7 +1261,7 @@ pub const PAGES: &[Page] = &[
         id: "time",
         title: "Time",
         group: Group::Feedback,
-        about: "A moment relative to now (ago, since, until, left) or as a date, in a box of a fixed width in figures of one width. Every Time shares one timer, woken only when some label's text changes: a label reading 2h ago redraws once an hour.",
+        about: "A relative timestamp or formatted local date rendered with tabular numerals in a fixed width so ticking updates never shift neighbouring columns. Every Time component shares a single timer that wakes only when a label's text changes.",
         covers: &[
             "Time",
             "TimeProps",
@@ -1311,7 +1311,7 @@ pub const PAGES: &[Page] = &[
         id: "toast",
         title: "Toast",
         group: Group::Feedback,
-        about: "A short message after an action, with an undo, fixed over the window's bottom so it moves nothing; its clock stops under the pointer or focus. Tick Live toast.",
+        about: "A transient notification anchored at the bottom of the viewport with an optional undo action and keyboard shortcut. Because ToastHost sits in the overlay layer, toasts never shift page content and pause their timer on hover or focus.",
         covers: &[
             "Toast",
             "ToastProps",
@@ -1359,7 +1359,7 @@ pub const PAGES: &[Page] = &[
         id: "save-bar",
         title: "SaveBar",
         group: Group::Feedback,
-        about: "A form's unsaved changes: a note, save and discard, always in the flow at one height and only hidden while clean, so the first edit moves nothing.",
+        about: "A form footer for unsaved changes with Save and Discard actions and an automatic browser unload warning while dirty. It always keeps its height in the layout even when hidden so the first edit never shifts content below.",
         covers: &[
             "SaveBar",
             "SaveBarProps",
@@ -1729,7 +1729,7 @@ pub const PAGES: &[Page] = &[
         id: "drop-zone",
         title: "DropZone",
         group: Group::Inputs,
-        about: "A target for dropped or pasted files, or picked with its button. Over, refused, busy and error are drawn by an overlay inside a border the zone always has, so no state or message changes its size. Drop a file on it to see its states.",
+        about: "A target for dropping, pasting, or picking files with type and size validation. Drag-over, refusal, busy, and error states appear as an internal overlay so the zone never changes size.",
         covers: &[
             "DropState",
             "DropZone",

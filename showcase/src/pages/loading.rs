@@ -1,10 +1,11 @@
 use yew::prelude::*;
 
+use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, LoadState, Loadable, Ratio, RowList, RowListItem, Skeleton, SkeletonShape, Spinner,
-    skeleton,
+    Button, Gap, LoadState, Loadable, Ratio, RowList, RowListItem, Skeleton, SkeletonShape,
+    Spinner, Stack, skeleton,
 };
 
 use crate::code::{El, snippet};
@@ -30,13 +31,24 @@ pub fn SpinnerPage() -> Html {
     let code = snippet(&[], El::new("Spinner").text_if(*label, "label", "Saving"));
 
     html! {
-        <Demo {controls} {code}>
-            <p>
-                <Spinner label={label.then_some(AttrValue::Static("Saving"))} />
-                { format!(" {words}") }
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Spinner` to show an inline loading indicator inside text, panels, or \
+                   custom controls. It inherits the surrounding text colour and keeps a fixed icon \
+                   box size regardless of your icon set. Pass `label` (such as `\"Saving\"`) when \
+                   the spinner stands on its own so screen readers announce it with \
+                   `role=\"status\"`; omit `label` when adjacent text already describes the \
+                   activity so it stays hidden as decoration. Try the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
             </p>
-            <Button busy=true>{ "Save" }</Button>
-        </Demo>
+            <Demo {controls} {code}>
+                <p>
+                    <Spinner label={label.then_some(AttrValue::Static("Saving"))} />
+                    { format!(" {words}") }
+                </p>
+                <Button busy=true>{ "Save" }</Button>
+            </Demo>
+        </Stack>
     }
 }
 
@@ -97,17 +109,28 @@ pub fn SkeletonPage() -> Html {
     let shown_width = (!width.is_empty()).then(|| AttrValue::from(*width));
 
     html! {
-        <Demo {controls} {code}>
-            { shown(&format!("skeleton({name}, short)"), &skeleton(*shape, false)) }
-            <Skeleton shape={*shape} count={*count} width={shown_width} />
-            if *compare {
-                <RowList divided=true>
-                    { for (1..=*count).map(|n| html! {
-                        <RowListItem name={html! { { format!("Row {n}") } }} />
-                    }) }
-                </RowList>
-            }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Skeleton` to reserve space for content that is still loading so the \
+                   page does not jump when data arrives. Choose a `shape` (`SkeletonShape::Block`, \
+                   `Line`, `Row`, or `Image(Ratio)`) that matches the real component, set `count` \
+                   to stack several placeholders (with the last line shortened automatically), and \
+                   pass `width` for a custom CSS length. Skeletons are hidden from screen readers, \
+                   so pair them with a status message or wrap them in `Loadable`. Use the controls \
+                   below to compare shapes and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { shown(&format!("skeleton({name}, short)"), &skeleton(*shape, false)) }
+                <Skeleton shape={*shape} count={*count} width={shown_width} />
+                if *compare {
+                    <RowList divided=true>
+                        { for (1..=*count).map(|n| html! {
+                            <RowListItem name={html! { { format!("Row {n}") } }} />
+                        }) }
+                    </RowList>
+                }
+            </Demo>
+        </Stack>
     }
 }
 
@@ -177,16 +200,29 @@ pub fn LoadablePage() -> Html {
     let placeholder = (*custom).then(|| html! { <Skeleton shape={SkeletonShape::Line} count=4 /> });
 
     html! {
-        <Demo {controls} {code}>
-            <Loadable state={*state} rows={*rows} empty_delay={*delay} {placeholder}
-                error={error.clone()} onretry={retry.then_some(onretry)} retrying={*retrying}>
-                <RowList divided=true>
-                    { for (1..=*rows).map(|n| html! {
-                        <RowListItem name={html! { { format!("Row {n}") } }} />
-                    }) }
-                </RowList>
-            </Loadable>
-            <span class={class::CONTROL_LABEL}>{ format!("Retried {} times", *retries) }</span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Loadable` to wrap asynchronous content that transitions between \
+                   `LoadState::Loading`, `Ready`, `Empty`, and `Error`. While reloading, it holds \
+                   the last settled height so content further down the page does not jump, and \
+                   `empty_delay` (default `250` ms) keeps the empty state from flashing briefly \
+                   before data arrives. Set `rows` or pass a custom `placeholder` for the loading \
+                   view, customise the empty view with `empty` or `empty_title`, and wire up \
+                   `error`, `error_cause`, `onretry`, and `retrying` for error recovery. Switch \
+                   states with the controls below and copy the generated Yew markup from the Code \
+                   panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <Loadable state={*state} rows={*rows} empty_delay={*delay} {placeholder}
+                    error={error.clone()} onretry={retry.then_some(onretry)} retrying={*retrying}>
+                    <RowList divided=true>
+                        { for (1..=*rows).map(|n| html! {
+                            <RowListItem name={html! { { format!("Row {n}") } }} />
+                        }) }
+                    </RowList>
+                </Loadable>
+                <span class={class::CONTROL_LABEL}>{ format!("Retried {} times", *retries) }</span>
+            </Demo>
+        </Stack>
     }
 }

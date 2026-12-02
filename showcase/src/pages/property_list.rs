@@ -1,10 +1,12 @@
 use yew::prelude::*;
 
 use sockel::{
-    EditKey, InlineEdit, Picker, PickerOption, PropertyList, PropertyRow, SelectOption,
-    SelectWidth, Time, TimeStyle, edit_key, inline_edit, now_seconds, property_list, property_row,
+    EditKey, Gap, InlineEdit, Picker, PickerOption, PropertyList, PropertyRow, SelectOption,
+    SelectWidth, Stack, Time, TimeStyle, edit_key, inline_edit, now_seconds, property_list,
+    property_row,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::Select as Control;
@@ -108,50 +110,65 @@ pub fn PropertyListPage() -> Html {
     let enter = edit_key("Enter", false, false, false) == EditKey::Commit;
 
     html! {
-        <Demo {controls} {code}>
-            <PropertyList label="Card" boxed={*boxed}>
-                <PropertyRow label={label("Title")}>
-                    <InlineEdit value={(*title).clone()} label="Title" on_commit={commit(&title)}
-                        display={display.then(|| code_spans(&title))}
-                        disabled={*disabled} busy={*busy} />
-                </PropertyRow>
-                <PropertyRow label={label("Status")}>
-                    <Picker<usize> options={statuses} value={Some(*status)} on_change={pick(&status)}
-                        label="Status" fill=true disabled={*disabled} />
-                </PropertyRow>
-                <PropertyRow label={label("Priority")}>
-                    <sockel::Select<usize> options={priorities} value={Some(*priority)}
-                        on_change={pick(&priority)} label="Priority" width={SelectWidth::Fill}
-                        disabled={*disabled} />
-                </PropertyRow>
-                <PropertyRow label={label("Owner")} hint="Empty until a worker claims it">
-                    <InlineEdit value={(*owner).clone()} label="Owner" placeholder="Nobody"
-                        on_commit={commit(&owner)} disabled={*disabled} />
-                </PropertyRow>
-                <PropertyRow label={label("Created")}>
-                    <span><Time at={*opened - 3 * 3600} style={TimeStyle::Ago} /></span>
-                </PropertyRow>
-                <PropertyRow label={label("Description")} stacked=true>
-                    <InlineEdit value={(*description).clone()} label="Description" multiline=true
-                        on_commit={commit(&description)} disabled={*disabled} />
-                </PropertyRow>
-            </PropertyList>
-            <code class={class::CLASS_CALL}>
-                { format!(
-                    "property_list(boxed) → \"{}\" · property_row(true) → \"{}\" · inline_edit(empty, multiline) → \"{}\"",
-                    property_list(*boxed).to_string(),
-                    property_row(true).to_string(),
-                    inline_edit(owner.is_empty(), false).to_string(),
-                ) }
-            </code>
-            <span class={class::CONTROL_LABEL}>
-                { format!(
-                    "{} commits. Click a value, or Tab to it and press Enter: {} a line or blur commits, Escape cancels; long text saves with Ctrl/Cmd+Enter.",
-                    *commits,
-                    if enter { "Enter on" } else { "on" },
-                ) }
-            </span>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `PropertyList` and `PropertyRow` to display an entity's attributes \
+                   as aligned label-and-value rows that can be edited in place. By default fields \
+                   read as plain text until hovered or focused (set `boxed` on `PropertyList` to \
+                   show input borders at rest), and each row holds its height when switching \
+                   between reading and editing. Put `InlineEdit` inside a `PropertyRow` for \
+                   click-to-edit text—with optional formatted `display` while idle, `placeholder` \
+                   when empty, and `multiline` for a textarea with Save and Cancel buttons—or \
+                   place a `Picker` or `Select` (`fill`) that saves immediately on selection. \
+                   Press Enter or blur to commit a single line, Ctrl+Enter or Cmd+Enter to save \
+                   multiline text, and Escape to cancel. Try the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <PropertyList label="Card" boxed={*boxed}>
+                    <PropertyRow label={label("Title")}>
+                        <InlineEdit value={(*title).clone()} label="Title" on_commit={commit(&title)}
+                            display={display.then(|| code_spans(&title))}
+                            disabled={*disabled} busy={*busy} />
+                    </PropertyRow>
+                    <PropertyRow label={label("Status")}>
+                        <Picker<usize> options={statuses} value={Some(*status)} on_change={pick(&status)}
+                            label="Status" fill=true disabled={*disabled} />
+                    </PropertyRow>
+                    <PropertyRow label={label("Priority")}>
+                        <sockel::Select<usize> options={priorities} value={Some(*priority)}
+                            on_change={pick(&priority)} label="Priority" width={SelectWidth::Fill}
+                            disabled={*disabled} />
+                    </PropertyRow>
+                    <PropertyRow label={label("Owner")} hint="Empty until a worker claims it">
+                        <InlineEdit value={(*owner).clone()} label="Owner" placeholder="Nobody"
+                            on_commit={commit(&owner)} disabled={*disabled} />
+                    </PropertyRow>
+                    <PropertyRow label={label("Created")}>
+                        <span><Time at={*opened - 3 * 3600} style={TimeStyle::Ago} /></span>
+                    </PropertyRow>
+                    <PropertyRow label={label("Description")} stacked=true>
+                        <InlineEdit value={(*description).clone()} label="Description" multiline=true
+                            on_commit={commit(&description)} disabled={*disabled} />
+                    </PropertyRow>
+                </PropertyList>
+                <code class={class::CLASS_CALL}>
+                    { format!(
+                        "property_list(boxed) → \"{}\" · property_row(true) → \"{}\" · inline_edit(empty, multiline) → \"{}\"",
+                        property_list(*boxed).to_string(),
+                        property_row(true).to_string(),
+                        inline_edit(owner.is_empty(), false).to_string(),
+                    ) }
+                </code>
+                <span class={class::CONTROL_LABEL}>
+                    { format!(
+                        "Committed {} times. Click a value—or Tab to it and press Enter—to edit. {} commits a single line, Escape cancels, and Ctrl/Cmd+Enter saves multiline text.",
+                        *commits,
+                        if enter { "Enter or blur" } else { "Blur" },
+                    ) }
+                </span>
+            </Demo>
+        </Stack>
     }
 }
 

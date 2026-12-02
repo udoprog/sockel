@@ -1,7 +1,8 @@
 use yew::prelude::*;
 
-use sockel::{DropState, DropZone, Refusal, accepts, drop_zone, refusal};
+use sockel::{DropState, DropZone, Gap, Refusal, Stack, accepts, drop_zone, refusal};
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -92,26 +93,41 @@ pub fn DropZonePage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            <DropZone accept={*accept} max_size={*max_size} multiple={*multiple} paste={*paste} tall={*tall}
-                pick={pick.then_some(AttrValue::Static("Choose a file"))}
-                busy={busy.then_some(AttrValue::Static("Uploading"))}
-                error={error.then_some(AttrValue::Static("Upload failed"))}
-                disabled={*disabled} {on_files} {on_refused}>
-                <p class={class::CONTROL_LABEL}>{ words }</p>
-            </DropZone>
-            <span class={class::CONTROL_LABEL}>
-                { format!("Taken: {}", if taken.is_empty() { "none" } else { taken.as_str() }) }
-            </span>
-            <span class={class::CONTROL_LABEL}>{ format!("Refused: {:?}", *refused) }</span>
-            <code class={class::CLASS_CALL}>
-                { format!("accepts({:?}, \"a.png\", \"image/png\") → {}", *accept, accepts(&accept, "a.png", "image/png")) }
-            </code>
-            <code class={class::CLASS_CALL}>
-                { format!("refusal({:?}, {:?}, \"a.png\", \"image/png\", 2048) → {:?}", *accept, *max_size, refusal(&accept, *max_size, "a.png", "image/png", 2048)) }
-            </code>
-            { shown("drop_zone(state, disabled)", &drop_zone(state, *disabled)) }
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `DropZone` to let users drop, paste, or pick files for upload \
+                   without resizing the surrounding area. Drag-over, refusal, `busy`, and `error` \
+                   states render as an overlay inside the zone's existing border, so no message \
+                   or transition changes its dimensions. Pass `on_files` to handle accepted \
+                   `Vec<web_sys::File>` entries, `accept` (MIME types or extensions such as \
+                   `\"image/*\"` or `\".pdf,.txt\"`), optional `max_size` in bytes, `multiple`, \
+                   and `on_refused` to react to `Refusal::Type` or `Refusal::TooLarge`. Pass \
+                   `pick` to include a file-picker button, `paste` to accept pasted files outside \
+                   text inputs, and `tall` to keep the overlay label visible when the zone \
+                   scrolls. Try the controls below and copy the generated Yew markup from the \
+                   Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <DropZone accept={*accept} max_size={*max_size} multiple={*multiple} paste={*paste} tall={*tall}
+                    pick={pick.then_some(AttrValue::Static("Choose a file"))}
+                    busy={busy.then_some(AttrValue::Static("Uploading"))}
+                    error={error.then_some(AttrValue::Static("Upload failed"))}
+                    disabled={*disabled} {on_files} {on_refused}>
+                    <p class={class::CONTROL_LABEL}>{ words }</p>
+                </DropZone>
+                <span class={class::CONTROL_LABEL}>
+                    { format!("Accepted files: {}", if taken.is_empty() { "none" } else { taken.as_str() }) }
+                </span>
+                <span class={class::CONTROL_LABEL}>{ format!("Last refusal: {:?}", *refused) }</span>
+                <code class={class::CLASS_CALL}>
+                    { format!("accepts({:?}, \"a.png\", \"image/png\") → {}", *accept, accepts(&accept, "a.png", "image/png")) }
+                </code>
+                <code class={class::CLASS_CALL}>
+                    { format!("refusal({:?}, {:?}, \"a.png\", \"image/png\", 2048) → {:?}", *accept, *max_size, refusal(&accept, *max_size, "a.png", "image/png", 2048)) }
+                </code>
+                { shown("drop_zone(state, disabled)", &drop_zone(state, *disabled)) }
+            </Demo>
+        </Stack>
     }
 }
 

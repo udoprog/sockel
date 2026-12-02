@@ -6,9 +6,10 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use sockel::{CodeSnippet, CodeSpan, Diagnostic, ErrorBox, Severity, code_snippet};
+use sockel::{CodeSnippet, CodeSpan, Diagnostic, ErrorBox, Gap, Severity, Stack, code_snippet};
 
 use super::code_editor::highlight;
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Toggle, bind};
@@ -86,18 +87,31 @@ pub fn CodeSnippetPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            if *in_error {
-                <ErrorBox title="Could not check the expression">
-                    { if *inline { "unknown name `shiping` in " } else { "unknown name `shiping`" } }
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `CodeSnippet` to display read-only source code with syntax \
+                   highlighting and diagnostic underlines, either as a horizontally scrolling \
+                   block or inline inside a sentence or table cell. Pass the source text in \
+                   `code`, optional token ranges in `spans` (using the same `CodeSpan` type as \
+                   `CodeEditor`), and diagnostic ranges in `marks` so each underlined span shows \
+                   its message as a tooltip. Set `inline` to render a `<code>` element instead of \
+                   a `<pre>` block, or place a block snippet directly inside an `ErrorBox` to \
+                   point at the offending expression. Toggle the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                if *in_error {
+                    <ErrorBox title="Could not check the expression">
+                        { if *inline { "unknown name `shiping` in " } else { "unknown name `shiping`" } }
+                        { shown }
+                    </ErrorBox>
+                } else {
                     { shown }
-                </ErrorBox>
-            } else {
-                { shown }
-            }
-            <span class={class::CONTROL_LABEL}>
-                { format!("code_snippet({}) → \"{}\"", *inline, code_snippet(*inline).to_string()) }
-            </span>
-        </Demo>
+                }
+                <span class={class::CONTROL_LABEL}>
+                    { format!("code_snippet({}) → \"{}\"", *inline, code_snippet(*inline).to_string()) }
+                </span>
+            </Demo>
+        </Stack>
     }
 }

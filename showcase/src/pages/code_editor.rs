@@ -9,10 +9,11 @@ use yew::prelude::*;
 
 use sockel::{
     Button, ButtonSize, Cluster, CodeEditor, CodeSpan, CodeToken, Completion, CompletionQuery,
-    Completions, Diagnostic, InputSize, Severity, TextInput, code_editor, code_editor_compact,
-    code_editor_insert,
+    Completions, Diagnostic, Gap, InputSize, Severity, Stack, TextInput, code_editor,
+    code_editor_compact, code_editor_insert,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -319,11 +320,11 @@ pub fn CodeEditorPage() -> Html {
     };
     let about = match compact {
         Some(size) => format!(
-            "{errors} errors, {warnings} warnings, {notes} notes. One line beside inputs of its size: Enter is no newline (an ancestor's onkeydown sees it), Tab moves on, Ctrl+Space asks for completions; code_editor_compact(InputSize::{size:?}, {invalid}) → \"{}\".",
+            "{errors} errors, {warnings} warnings, {notes} notes. Compact single-line mode: Enter does not insert a newline (so an ancestor's onkeydown can handle it), Tab moves focus, and Ctrl+Space opens completions. code_editor_compact(InputSize::{size:?}, {invalid}) → \"{}\"",
             code_editor_compact(size, invalid).to_string(),
         ),
         None => format!(
-            "{errors} errors, {warnings} warnings, {notes} notes. Tab and Shift+Tab indent and outdent, Enter keeps the indent, Ctrl+Space asks for completions; code_editor({invalid}) → \"{}\".",
+            "{errors} errors, {warnings} warnings, {notes} notes. Press Tab or Shift+Tab to indent, Enter to keep indentation, and Ctrl+Space for completions. code_editor({invalid}) → \"{}\"",
             code_editor(invalid).to_string(),
         ),
     };
@@ -339,19 +340,35 @@ pub fn CodeEditorPage() -> Html {
     };
 
     html! {
-        <Demo {controls} {code}>
-            if compact.is_some() {
-                <Cluster nowrap=true>
-                    { input(&name, "Name", "code-editor-row-name") }
-                    { input(&kind, "Type", "code-editor-row-type") }
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `CodeEditor` for editing expressions, scripts, or configuration with \
+                   language-agnostic syntax highlighting, inline diagnostics, and cursor-anchored \
+                   completions. Supply `value`, `on_input`, and memoised `spans` (`Rc<[CodeSpan]>`) \
+                   plus optional `diagnostics` (`Rc<[Diagnostic]>`) and a `complete` callback \
+                   (triggered while typing or with Ctrl+Space); offsets are UTF-8 byte indices \
+                   (use `char_to_byte` if your analyser counts characters). In multi-line mode \
+                   (sized by `rows`, default `4`), Tab and Shift+Tab indent and Enter preserves \
+                   indentation while keeping native browser undo; set `size` (`Some(InputSize)`) \
+                   for a single-line compact editor without a gutter that aligns with `TextInput`s \
+                   in a row. Pass `node_ref` to insert text programmatically at the caret with \
+                   `code_editor_insert`, as the buttons below demonstrate. Try the controls below \
+                   and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                if compact.is_some() {
+                    <Cluster nowrap=true>
+                        { input(&name, "Name", "code-editor-row-name") }
+                        { input(&kind, "Type", "code-editor-row-type") }
+                        { editor_html }
+                    </Cluster>
+                } else {
                     { editor_html }
-                </Cluster>
-            } else {
-                { editor_html }
-            }
-            <Cluster>{ inserts }</Cluster>
-            <span class={class::CONTROL_LABEL}>{ about }</span>
-        </Demo>
+                }
+                <Cluster>{ inserts }</Cluster>
+                <span class={class::CONTROL_LABEL}>{ about }</span>
+            </Demo>
+        </Stack>
     }
 }
 

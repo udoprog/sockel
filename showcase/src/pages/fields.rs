@@ -3,10 +3,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use yew::prelude::*;
 
 use sockel::{
-    Field, FieldCheck, FieldInputs, Fieldset, FormRow, FormRows, TextInput, field,
+    Field, FieldCheck, FieldInputs, Fieldset, FormRow, FormRows, Gap, Stack, TextInput, field,
     field_describedby, field_error, form_row, form_rows,
 };
 
+use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -260,14 +261,28 @@ pub fn FieldPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("field(disabled, busy) → \"{}\"; field_error(reserve) → \"{}\"", classes.to_string(), error.to_string()) }
-            </code>
-            <Case settings={*settings} row={false} />
-            <Case settings={*settings} row={false} />
-            <Case settings={*settings} row={false} sockel={true} />
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Field` to wrap a form control with a stacked `label`, optional \
+                   `help` link, `hint`, and validation `error`. Enable `reserve_error` so the \
+                   error line keeps its height even when empty, preventing fields below from \
+                   jumping when validation errors appear. Sockel controls placed inside `Field` \
+                   automatically inherit `id`, `describedby`, and `invalid` through `FieldContext` \
+                   (demonstrated by the third field below); custom controls can read the same \
+                   values with `use_field`, or wire raw HTML inputs with `field_describedby`. Use \
+                   `group` when wrapping multiple controls under one label, and set `inputs` \
+                   (`FieldInputs::Bare`, `Row`, or `Stack`) to arrange them. Try the controls \
+                   below and copy the generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("field(disabled, busy) → \"{}\"; field_error(reserve) → \"{}\"", classes.to_string(), error.to_string()) }
+                </code>
+                <Case settings={*settings} row={false} />
+                <Case settings={*settings} row={false} />
+                <Case settings={*settings} row={false} sockel={true} />
+            </Demo>
+        </Stack>
     }
 }
 
@@ -309,20 +324,34 @@ pub fn FormRowsPage() -> Html {
     );
 
     html! {
-        <Demo {controls} {code}>
-            <code class={class::CLASS_CALL}>
-                { format!("form_rows(wide_labels) → \"{}\"; form_row(disabled, busy) → \"{}\"", classes.to_string(), row.to_string()) }
-            </code>
-            <FormRows wide_labels={*wide}>
-                <Case settings={*settings} row={true} />
-                <Case settings={*settings} row={true} />
-            </FormRows>
-            <Fieldset legend={html! { "Notifications" }}
-                hint={html! { "Sent to the address on your account" }}>
-                <FieldCheck label={html! { "Email me when a card lands" }} disabled={settings.disabled}>
-                    <input type="checkbox" disabled={settings.disabled} />
-                </FieldCheck>
-            </Fieldset>
-        </Demo>
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `FormRows` and `FormRow` when you want a two-column form layout \
+                   where labels align in a shared left column on desktop and stack above their \
+                   controls on narrow screens. `FormRow` accepts the exact same props as `Field` \
+                   (`id`, `label`, `hint`, `error`, `reserve_error`, `required`, `help`, \
+                   `disabled`, `busy`, `group`, and `inputs`), while `wide_labels` on `FormRows` \
+                   locks the label column to `--field-label-width` so separate sections line up. \
+                   Pair them with `Fieldset` (`legend` and optional `hint`) to group related \
+                   settings and `FieldCheck` to align a native checkbox with a label at standard \
+                   control height. Adjust the controls below and copy the generated Yew markup \
+                   from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                <code class={class::CLASS_CALL}>
+                    { format!("form_rows(wide_labels) → \"{}\"; form_row(disabled, busy) → \"{}\"", classes.to_string(), row.to_string()) }
+                </code>
+                <FormRows wide_labels={*wide}>
+                    <Case settings={*settings} row={true} />
+                    <Case settings={*settings} row={true} />
+                </FormRows>
+                <Fieldset legend={html! { "Notifications" }}
+                    hint={html! { "Sent to the address on your account" }}>
+                    <FieldCheck label={html! { "Email me when a card lands" }} disabled={settings.disabled}>
+                        <input type="checkbox" disabled={settings.disabled} />
+                    </FieldCheck>
+                </Fieldset>
+            </Demo>
+        </Stack>
     }
 }
