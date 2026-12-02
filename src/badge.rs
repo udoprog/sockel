@@ -210,7 +210,7 @@ pub fn count_text(value: u32, max: u32) -> String {
 }
 
 /// A [`Count`]'s classes: `count`, `zero` for none and `hidden` when it is
-/// hidden.
+/// hidden. [`Count`]'s `inherit` adds `inherit`.
 pub fn count(value: u32, hide_zero: bool) -> Classes {
     classes!(
         class::COUNT,
@@ -232,6 +232,11 @@ pub struct CountProps {
     /// does not move when the first one arrives.
     #[prop_or_default]
     pub hide_zero: bool,
+    /// Drawn in its parent's ink on a tint of it, not muted on a grey fill:
+    /// for a count inside a control whose fill changes (a selected button),
+    /// so the figure keeps the control's own contrast.
+    #[prop_or_default]
+    pub inherit: bool,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
 }
@@ -243,6 +248,7 @@ impl Default for CountProps {
             value: Default::default(),
             max: ::yew::html::IntoPropValue::into_prop_value(99),
             hide_zero: Default::default(),
+            inherit: Default::default(),
             testid: Default::default(),
         }
     }
@@ -256,7 +262,11 @@ pub fn Count(props: &CountProps) -> Html {
 
     with_testid(
         html! {
-            <span class={classes!(count(props.value, props.hide_zero), props.class.clone())}
+            <span class={classes!(
+                    count(props.value, props.hide_zero),
+                    props.inherit.then_some(class::INHERIT),
+                    props.class.clone()
+                )}
                 style={format!("--count-digits: {digits}")}
                 aria-hidden={hidden.then_some("true")}>
                 { count_text(props.value, props.max) }
@@ -379,6 +389,17 @@ mod tests {
         assert_eq!(count_text(100, 99), "99+");
         assert_eq!(count_text(5, 9), "5");
         assert_eq!(count_text(10, 9), "9+");
+    }
+
+    #[test]
+    fn an_inheriting_count_takes_its_parents_ink() {
+        let html = render::<Count>(yew::props!(CountProps {
+            value: 2,
+            inherit: true
+        }));
+        assert!(html.contains(class::INHERIT), "{html}");
+        let html = render::<Count>(yew::props!(CountProps { value: 2 }));
+        assert!(!html.contains(class::INHERIT), "{html}");
     }
 
     #[test]

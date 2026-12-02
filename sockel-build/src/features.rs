@@ -304,7 +304,7 @@ fn feature_sizes() {
 /// Manual's 1.9 KB, which builds without the opt-in `manual` feature leave
 /// out, and by a picker popup fitting its options (0.1 KB), and by a
 /// library toolbar's Filters toggle and filter row (0.7 KB).
-const BUDGET: usize = 129_900;
+const BUDGET: usize = 130_000;
 
 /// The stylesheet `@use "sockel/index"` gives, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

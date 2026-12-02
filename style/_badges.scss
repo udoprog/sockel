@@ -21,7 +21,9 @@
 // - `.sockel-dot`: a `--dot-size` circle, empty ring until `.sockel-on`.
 // - `.sockel-count`: a badge of figures, `--count-digits` wide for the
 //   digits of its largest value and one more for its `+`; `.sockel-zero`
-//   dims it, `.sockel-hidden` hides it, its box kept.
+//   dims it, `.sockel-hidden` hides it, its box kept. `.sockel-inherit`
+//   draws it in its parent's ink on a tint of that ink, for a count inside
+//   a control whose fill changes (a selected button).
 // - `.sockel-status-label`: every state's text in one grid cell, so its
 //   width is the widest one; the others are `.sockel-hidden`. `-spinner` is
 //   the slot a busy state fills, its box always there; `-text` is one
@@ -233,6 +235,11 @@
 
         &.sockel-zero {
             opacity: 0.6;
+        }
+
+        &.sockel-inherit {
+            background: color-mix(in srgb, currentColor 14%, transparent);
+            color: inherit;
         }
     }
 }

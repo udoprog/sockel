@@ -113,7 +113,7 @@ pub fn LibraryToolbar(props: &LibraryToolbarProps) -> Html {
                 { search }
                 <Button class={class::LIBRARY_FILTERS_TOGGLE} icon={props.filters_icon.clone()}
                     selected={open} expanded={Some(open)} controls={Some((*id).clone())}
-                    after={html! { <Count value={active} max={9} hide_zero=true /> }}
+                    after={html! { <Count value={active} max={9} hide_zero=true inherit=true /> }}
                     testid={testid.map(|t| AttrValue::from(format!("{t}-filters")))} {onclick}>
                     { toggle_label }
                 </Button>
@@ -203,6 +203,7 @@ mod tests {
         assert!(html.contains(class::SELECTED), "{html}");
         assert!(!html.contains(" hidden"), "{html}");
         assert!(html.contains(">2</span>"), "{html}");
+        assert!(html.contains(class::INHERIT), "{html}");
     }
 
     #[test]
