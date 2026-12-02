@@ -181,14 +181,17 @@ fn App() -> Html {
                     <strong class={class::NAME}>{ "Sockel documentation" }</strong>
                     <SearchField value={(*filter).clone()} on_input={on_filter} label="Filter components"
                         placeholder="Filter" />
-                    { for groups.into_iter().map(|(group, found)| html! {
-                        <Stack gap={Gap::Snug}>
+                    // One child however many groups match: the Stack's children diff
+                    // unkeyed from the end, so a flattened `for` would shift the
+                    // field onto another node and drop its focus.
+                    { groups.into_iter().map(|(group, found)| html! {
+                        <Stack key={group.title()} gap={Gap::Snug}>
                             <SectionHead title={group.title()} class={sockel::class::LABEL} />
                             <ul class={classes!(sockel::class::PLAIN_LIST, class::NAV_LIST)}>
                                 { for found.into_iter().filter_map(link) }
                             </ul>
                         </Stack>
-                    }) }
+                    }).collect::<Html>() }
                     if !PAGES.iter().any(|p| route::matches(p, &filter)) {
                         <p class={classes!(class::PROSE, class::MUTED)}>{ "No component matches." }</p>
                     }
