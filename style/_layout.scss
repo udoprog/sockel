@@ -330,7 +330,9 @@ $-gaps: (
         min-width: 0;
     }
 
-    .sockel-library-filters-toggle {
+    // Compounded with the button's class: `.sockel-button`, emitted later,
+    // would otherwise let it shrink and cut its label.
+    .sockel-button.sockel-library-filters-toggle {
         flex: none;
     }
 
