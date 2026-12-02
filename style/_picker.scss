@@ -9,6 +9,9 @@
 // - `.sockel-picker-popup`: the menu's surface (_menu.scss) below its
 //   opener in the overlay layer, `--menu-width-wide` or the opener's width
 //   if wider (`$picker-popup-width`), hidden until `.sockel-placed`.
+//   `.sockel-fit`: as wide as its options instead, that width at least, up to
+//   `$picker-popup-fit-max-width` (`--picker-popup-fit-width`, set by the
+//   component once placed, keeps it while searching).
 //   `.sockel-sheet`: below `$sheet-breakpoint` a sheet from the bottom over
 //   `.sockel-picker-scrim`, headed by `-head` (`-title` and the close
 //   button), which shows only there.
@@ -101,6 +104,15 @@
     &:focus {
         outline: none;
     }
+
+    &.sockel-fit {
+        // The search field leaves the width to the options, and a detail
+        // keeps its own room, still going before the label at the cap.
+        --choice-list-search-contain: inline-size;
+        --choice-list-detail-flex: 1 1000 auto;
+        width: var(--picker-popup-fit-width, max-content);
+        max-width: min(#{base.$picker-popup-fit-max-width}, calc(100vw - 2 * var(--space-2)));
+    }
 }
 
 .sockel-picker-popup-head,
@@ -144,6 +156,7 @@
 .sockel-choice-list-search {
     flex: none;
     width: 100%;
+    contain: var(--choice-list-search-contain, none);
 }
 
 .sockel-choice-list-options {
@@ -170,7 +183,7 @@
     @include base.truncate;
     // Only the room the label leaves: the label is cut only once the
     // detail is gone.
-    flex: 1 1 0;
+    flex: var(--choice-list-detail-flex, 1 1 0);
     min-width: 0;
     color: var(--muted);
     font-size: var(--text-sm);

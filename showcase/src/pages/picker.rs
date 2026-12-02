@@ -18,6 +18,7 @@ const VARIANTS: &[(&str, PickerVariant)] = &[
 
 const TEXTS: &[(&str, Text)] = &[
     ("Short", Text::Short),
+    ("Medium", Text::Medium),
     ("Long", Text::Long),
     ("Long, unbroken", Text::Unbroken),
 ];
@@ -99,6 +100,7 @@ struct Settings {
     busy: bool,
     filter: bool,
     sheet: bool,
+    fit: bool,
 }
 
 impl Settings {
@@ -156,7 +158,7 @@ fn PickerSample(props: &SampleProps) -> Html {
             <Field id={id.clone()} label={html! { "Language" }} error={error} reserve_error=true
                 disabled={s.disabled}>
                 <sockel::Picker<usize> id={id.clone()} {options} page_size={s.page_size()}
-                    busy={s.busy} {filter} sheet={s.sheet}
+                    busy={s.busy} {filter} sheet={s.sheet} fit={s.fit}
                     value={props.value} on_change={props.on_change.clone()}
                     label="Language" placeholder="Choose a language" variant={s.variant}
                     fill={s.fill} invalid={s.invalid} disabled={s.disabled}
@@ -201,6 +203,7 @@ fn settings_controls(settings: &UseStateHandle<Settings>) -> Html {
             <Toggle label="busy (Picker)" value={s.busy} on_change={set(|s, on| s.busy = on)} />
             <Toggle label="filter (Picker)" value={s.filter} on_change={set(|s, on| s.filter = on)} />
             <Toggle label="sheet (Picker, on a phone)" value={s.sheet} on_change={set(|s, on| s.sheet = on)} />
+            <Toggle label="fit (Picker, PickerMenu)" value={s.fit} on_change={set(|s, on| s.fit = on)} />
             <Toggle label="chevron (PickerMenu, with an icon)" value={s.chevron} on_change={set(|s, on| s.chevron = on)} />
             <Toggle label="fill" value={s.fill} on_change={set(|s, on| s.fill = on)} />
             <Toggle label="invalid" value={s.invalid} on_change={set(|s, on| s.invalid = on)} />
@@ -227,6 +230,7 @@ fn initial() -> Settings {
         busy: false,
         filter: false,
         sheet: false,
+        fit: false,
     }
 }
 
@@ -256,6 +260,7 @@ pub fn PickerPage() -> Html {
                 "html! { <Button ..>{ \"Nordic only\" }</Button> }",
             )
             .flag("sheet", s.sheet)
+            .flag("fit", s.fit)
             .flag("fill", s.fill)
             .flag("invalid", s.invalid)
             .flag("disabled", s.disabled),
@@ -319,6 +324,7 @@ pub fn PickerMenuPage() -> Html {
             .flag("always_search", s.always_search)
             .expr_if(s.paged, "page_size", "Some(10)")
             .flag("detail_below", s.detail_below)
+            .flag("fit", s.fit)
             .flag("multi", *multi)
             .expr_if(*multi, "chosen", "chosen")
             .expr_if(*multi, "open", "Some(*open)")
@@ -341,7 +347,7 @@ pub fn PickerMenuPage() -> Html {
                         icon={s.chevron.then(|| html! { <Icon glyph={Glyph::Plus} /> })} chevron={s.chevron}
                         detail_below={s.detail_below} multi={*multi} chosen={(*added).clone()}
                         open={multi.then_some(*open)} {on_toggle} field={*field}
-                        disabled={s.disabled} testid="picker-menu">
+                        fit={s.fit} disabled={s.disabled} testid="picker-menu">
                         if *multi {
                             <Button variant={ButtonVariant::Primary} size={ButtonSize::Small} onclick={done}>
                                 { "Done" }

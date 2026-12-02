@@ -609,10 +609,16 @@ pub struct ChoicePopupProps {
     pub on_dismiss: Callback<Dismiss>,
     #[prop_or_default]
     pub align: PopoverAlign,
-    /// Its least width in place of `$picker-popup-width`, a length such as
-    /// `var(--menu-width-wide)`.
+    /// Its width (its least with `fit`) in place of `$picker-popup-width`, a
+    /// length such as `var(--menu-width-wide)`.
     #[prop_or_default]
     pub width: Option<AttrValue>,
+    /// As wide as its widest option (`FIT`), measured once on open so
+    /// searching never resizes it: at least `width` and the anchor's, at
+    /// most `$picker-popup-fit-max-width` or the window, past which labels
+    /// are cut. Off by default.
+    #[prop_or_default]
+    pub fit: bool,
     /// Below the phone breakpoint, a sheet from the bottom over a scrim
     /// (`SHEET`, `PICKER_SCRIM`), headed by `title` and a close button
     /// (`PICKER_POPUP_HEAD`); its search field is not focused there, so the
@@ -673,6 +679,22 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
             }
         });
     }
+    // Its width once placed at its content's, kept while it is open.
+    let fit_width = use_state_eq(|| None::<f64>);
+    {
+        let (popup, fit_width) = (popup.clone(), fit_width.clone());
+        let fits = props.fit && props.open;
+        use_effect_with((fits, placed.is_some()), move |&(fits, placed)| {
+            if !fits {
+                fit_width.set(None);
+            } else if placed && fit_width.is_none() {
+                let width = popup
+                    .cast::<Element>()
+                    .map(|p| p.get_bounding_client_rect().width().ceil());
+                fit_width.set(width);
+            }
+        });
+    }
     if !props.open {
         return Html::default();
     }
@@ -700,6 +722,9 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
         }
         if let Some(width) = &width {
             style.push_str(&format!(" --picker-popup-width: {width};"));
+        }
+        if let Some(w) = *fit_width {
+            style.push_str(&format!(" --picker-popup-fit-width: {w}px;"));
         }
         style
     });
@@ -730,6 +755,7 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
             { with_testid(html! { <div ref={popup}
                 class={classes!(
                     class::PICKER_POPUP,
+                    props.fit.then_some(class::FIT),
                     props.sheet.then_some(class::SHEET),
                     placed.is_some().then_some(class::PLACED)
                 )}
@@ -802,6 +828,9 @@ pub struct PickerProps<T: PartialEq + 'static> {
     /// See [`ChoiceListProps::filter`].
     #[prop_or_default]
     pub filter: Html,
+    /// See [`ChoicePopupProps::fit`].
+    #[prop_or_default]
+    pub fit: bool,
     /// A sheet on a phone, headed by `label`: see [`ChoicePopupProps::sheet`].
     #[prop_or_default]
     pub sheet: bool,
@@ -844,6 +873,7 @@ impl<T: PartialEq + 'static> Default for PickerProps<T> {
             busy: Default::default(),
             busy_label: Default::default(),
             filter: Default::default(),
+            fit: Default::default(),
             sheet: Default::default(),
             close_label: Default::default(),
             class: Default::default(),
@@ -950,7 +980,7 @@ where
                 </span>
             </button> }, props.testid.clone()) }
             <ChoicePopup anchor={face} open={*open} {on_dismiss} testid={props.testid.clone()}
-                sheet={props.sheet} title={Some(props.label.clone())} close_label={props.close_label.clone()}>
+                fit={props.fit} sheet={props.sheet} title={Some(props.label.clone())} close_label={props.close_label.clone()}>
                 <ChoiceList<T> options={props.options.clone()} value={props.value.clone()} {on_pick}
                     label={props.label.clone()} always_search={props.always_search}
                     search_label={props.search_label.clone()} empty_label={props.empty_label.clone()}
@@ -1039,6 +1069,9 @@ pub struct PickerMenuProps<T: PartialEq + 'static> {
     /// See [`ChoicePopupProps::width`].
     #[prop_or_default]
     pub width: Option<AttrValue>,
+    /// See [`ChoicePopupProps::fit`].
+    #[prop_or_default]
+    pub fit: bool,
     /// See [`crate::ButtonProps::fold`].
     #[prop_or_default]
     pub fold: bool,
@@ -1092,6 +1125,7 @@ impl<T: PartialEq + 'static> Default for PickerMenuProps<T> {
             tab_cycles: Default::default(),
             rows: Default::default(),
             width: Default::default(),
+            fit: Default::default(),
             fold: Default::default(),
             field: Default::default(),
             fill: Default::default(),
@@ -1189,7 +1223,7 @@ where
         <>
             { opener_html }
             <ChoicePopup anchor={opener} open={is_open} {on_dismiss} align={props.align}
-                width={props.width.clone()} testid={props.testid.clone()}>
+                width={props.width.clone()} fit={props.fit} testid={props.testid.clone()}>
                 { props.head.clone() }
                 <ChoiceList<T> options={props.options.clone()} {on_pick}
                     value={props.value.clone()} multi={props.multi} chosen={props.chosen.clone()}
@@ -1611,6 +1645,31 @@ mod tests {
         assert!(!html.contains(class::SHEET), "{html}");
         assert!(!html.contains(class::PICKER_SCRIM), "{html}");
         assert!(!html.contains(class::PICKER_POPUP_HEAD), "{html}");
+    }
+
+    #[test]
+    fn a_fitting_popup_has_its_modifier() {
+        let render = |fit: bool| {
+            futures::executor::block_on(
+                yew::LocalServerRenderer::<ChoicePopup>::with_props(yew::props!(
+                    ChoicePopupProps {
+                        anchor: NodeRef::default(),
+                        open: true,
+                        on_dismiss: Callback::noop(),
+                        fit,
+                        children: html! { <p>{ "list" }</p> },
+                    }
+                ))
+                .hydratable(false)
+                .render(),
+            )
+        };
+        let html = render(true);
+        assert!(
+            html.contains(&format!("\"{} {}\"", class::PICKER_POPUP, class::FIT)),
+            "{html}"
+        );
+        assert!(!render(false).contains(class::FIT), "{html}");
     }
 
     #[test]

@@ -302,8 +302,8 @@ fn feature_sizes() {
 /// one-row head without crumbs (0.6 KB), and by a table head painted only
 /// when sticky or framed, a pill's icon and an inline time (0.1 KB), and by
 /// Manual's 1.9 KB, which builds without the opt-in `manual` feature leave
-/// out.
-const BUDGET: usize = 129_000;
+/// out, and by a picker popup fitting its options (0.1 KB).
+const BUDGET: usize = 129_200;
 
 /// The stylesheet `@use "sockel/index"` gives, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

@@ -70,6 +70,7 @@ pub fn bind<T: Clone + 'static>(state: &UseStateHandle<T>) -> Callback<T> {
 pub enum Text {
     Empty,
     Short,
+    Medium,
     Long,
     Unbroken,
 }
@@ -82,11 +83,12 @@ impl Text {
         ("Empty", Text::Empty),
     ];
 
-    /// `short` itself, or that text grown long enough to wrap.
+    /// `short` itself, that text grown somewhat, or long enough to wrap.
     pub fn of(self, short: &str) -> String {
         match self {
             Text::Empty => String::new(),
             Text::Short => short.to_owned(),
+            Text::Medium => format!("{short}: the longer name (1st edition)"),
             Text::Long => format!(
                 "{short} with a much longer text that wraps onto further lines in a narrow container"
             ),

@@ -796,6 +796,8 @@ $filter-width: 10.5rem !default;
 $picker-rows: 6 !default;
 /// A Picker's or PickerMenu's list's least width; never measured from its text.
 $picker-popup-width: var(--menu-width-wide) !default;
+/// A fitting Picker's or PickerMenu's list's widest, its labels cut past it.
+$picker-popup-fit-max-width: 32rem !default;
 
 //// Popover
 /// A popover's widest.
