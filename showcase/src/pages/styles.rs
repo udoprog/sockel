@@ -16,12 +16,13 @@ pub fn StylesPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Sockel compiles its default Sass into the `STYLESHEET` constant at \
-                   build time. Mount `<Styles />` once near the root of your Yew app to insert \
-                   it into `<head>` as a single `<style id=\"sockel-styles\">` element \
-                   (`STYLE_ID`). If your app builds custom Sass alongside Sockel with \
-                   `sockel-build`, pass your combined CSS string to `<Styles css={STYLESHEET} />` \
-                   instead—that is how this showcase loads its own `showcase-` styles. Copy the \
-                   minimal snippet from the Code panel below.") }
+                   build time. Mount `<Styles css={STYLESHEET} />` once near the root of your Yew \
+                   app to insert it into `<head>` as a single `<style id=\"sockel-styles\">` \
+                   element (`STYLE_ID`). An app that builds its own Sass with `sockel-build` \
+                   passes its own stylesheet instead, which holds Sockel's CSS: that is how this \
+                   showcase loads its `showcase-` styles. A page that links the stylesheet as \
+                   `<link rel=\"stylesheet\" id=\"sockel-styles\">` needs no `Styles`; one \
+                   still mounted leaves it alone.") }
             </p>
             <Card inset={Inset::Compact}>
                 <Stack gap={Gap::Snug}>
@@ -32,7 +33,7 @@ pub fn StylesPage() -> Html {
                     </details>
                 </Stack>
             </Card>
-            <CodeCard code={snippet(&[], El::new("Styles"))} />
+            <CodeCard code={snippet(&[], El::new("Styles").expr("css", "sockel::STYLESHEET"))} />
         </Stack>
     }
 }

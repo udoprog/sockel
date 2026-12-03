@@ -101,10 +101,10 @@ pub fn IntroPage() -> Html {
             { section_head("intro", "Getting started") }
             <p class={class::PROSE}>
                 { prose("Add `sockel` with the component features you need, compile the combined \
-                   stylesheet in `build.rs`, and mount `<Styles />` once at the root of your \
-                   app. Copy the starter template from the Code panel below, then browse the \
-                   sidebar for each component's props or visit docs.rs for full API and \
-                   theming guides.") }
+                   stylesheet in `build.rs`, and mount `<Styles css={STYLESHEET} />` once at \
+                   the root of your app. Copy the starter template from the Code panel below, \
+                   then browse the sidebar for each component's props or visit docs.rs for \
+                   full API and theming guides.") }
             </p>
             <CodeCard code={GETTING_STARTED} />
         </Stack>

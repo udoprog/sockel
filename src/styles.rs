@@ -1,21 +1,24 @@
 use yew::prelude::*;
 
-/// Sockel's compiled stylesheet: `style/` built with its defaults.
+/// Sockel's compiled stylesheet: `style/` built with its defaults, for an
+/// app with no Sass of its own (`<Styles css={sockel::STYLESHEET} />`).
 pub const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
 
-/// The id of the one `<style>` element [`Styles`] fills, whichever
-/// stylesheet it is given.
+/// The id of the one `<style>` element [`Styles`] fills. A
+/// `<link rel="stylesheet">` with this id in the page stands in for it.
 pub const STYLE_ID: &str = "sockel-styles";
 
 trait StyleHost {
-    fn has_style(&self, id: &str) -> bool;
+    /// Whether the element with `id` is a `<link>`.
+    fn is_link(&self, id: &str) -> bool;
     /// Adds the style element, or replaces its text.
     fn set_style(&self, id: &str, css: &str);
 }
 
 impl StyleHost for web_sys::Document {
-    fn has_style(&self, id: &str) -> bool {
-        self.get_element_by_id(id).is_some()
+    fn is_link(&self, id: &str) -> bool {
+        self.get_element_by_id(id)
+            .is_some_and(|element| element.tag_name().eq_ignore_ascii_case("link"))
     }
 
     fn set_style(&self, id: &str, css: &str) {
@@ -33,32 +36,27 @@ impl StyleHost for web_sys::Document {
     }
 }
 
-/// An app's stylesheet (from sockel-build, sockel's CSS first) replaces
-/// whatever is there; sockel's alone is added only when nothing is, so the
-/// page has one stylesheet whichever `Styles` mounts first.
-fn ensure_styles(host: &impl StyleHost, css: Option<&str>) {
-    match css {
-        Some(css) => host.set_style(STYLE_ID, css),
-        None if !host.has_style(STYLE_ID) => host.set_style(STYLE_ID, STYLESHEET),
-        None => {}
+fn ensure_styles(host: &impl StyleHost, css: &str) {
+    if !host.is_link(STYLE_ID) {
+        host.set_style(STYLE_ID, css);
     }
 }
 
-#[derive(Properties, Default, PartialEq)]
+#[derive(Properties, PartialEq)]
 pub struct StylesProps {
-    /// The app's own stylesheet from sockel-build, which holds sockel's
-    /// CSS; without it, [`STYLESHEET`].
-    #[prop_or_default]
-    pub css: Option<&'static str>,
+    /// The page's stylesheet: the app's from sockel-build, which holds
+    /// sockel's CSS, or [`STYLESHEET`].
+    pub css: &'static str,
 }
 
 /// Puts the page's one stylesheet in `<head>` (`<style id="sockel-styles">`),
-/// however many times it is mounted.
+/// however many times it is mounted. Does nothing when the page links it
+/// instead (`<link rel="stylesheet" id="sockel-styles">`).
 #[function_component]
 pub fn Styles(props: &StylesProps) -> Html {
     use_effect_with(props.css, |css| {
         if let Some(document) = web_sys::window().and_then(|window| window.document()) {
-            ensure_styles(&document, *css);
+            ensure_styles(&document, css);
         }
     });
     Html::default()
@@ -70,15 +68,18 @@ mod tests {
     use std::cell::RefCell;
 
     #[derive(Default)]
-    struct Head(RefCell<Vec<(String, String)>>);
+    struct Head {
+        link: bool,
+        styles: RefCell<Vec<(String, String)>>,
+    }
 
     impl StyleHost for Head {
-        fn has_style(&self, id: &str) -> bool {
-            self.0.borrow().iter().any(|(existing, _)| existing == id)
+        fn is_link(&self, id: &str) -> bool {
+            self.link && id == STYLE_ID
         }
 
         fn set_style(&self, id: &str, css: &str) {
-            let mut styles = self.0.borrow_mut();
+            let mut styles = self.styles.borrow_mut();
             match styles.iter_mut().find(|(existing, _)| existing == id) {
                 Some(style) => style.1 = css.to_owned(),
                 None => styles.push((id.to_owned(), css.to_owned())),
@@ -87,7 +88,7 @@ mod tests {
     }
 
     fn only(head: &Head) -> (String, String) {
-        let styles = head.0.borrow();
+        let styles = head.styles.borrow();
         assert_eq!(styles.len(), 1);
         styles[0].clone()
     }
@@ -120,25 +121,27 @@ mod tests {
     #[test]
     fn injects_once() {
         let head = Head::default();
-        ensure_styles(&head, None);
-        ensure_styles(&head, None);
+        ensure_styles(&head, STYLESHEET);
+        ensure_styles(&head, STYLESHEET);
         assert_eq!(only(&head), (STYLE_ID.to_owned(), STYLESHEET.to_owned()));
     }
 
     #[test]
-    fn an_apps_stylesheet_is_the_only_one_whichever_mounts_first() {
+    fn the_last_stylesheet_given_is_the_only_one() {
         let app = format!("{STYLESHEET}.app-sidebar {{}}");
-        for app_first in [true, false] {
-            let head = Head::default();
-            if app_first {
-                ensure_styles(&head, Some(&app));
-                ensure_styles(&head, None);
-            } else {
-                ensure_styles(&head, None);
-                ensure_styles(&head, Some(&app));
-            }
-            ensure_styles(&head, None);
-            assert_eq!(only(&head), (STYLE_ID.to_owned(), app.clone()));
-        }
+        let head = Head::default();
+        ensure_styles(&head, STYLESHEET);
+        ensure_styles(&head, &app);
+        assert_eq!(only(&head), (STYLE_ID.to_owned(), app));
+    }
+
+    #[test]
+    fn a_linked_stylesheet_is_left_alone() {
+        let head = Head {
+            link: true,
+            ..Head::default()
+        };
+        ensure_styles(&head, STYLESHEET);
+        assert!(head.styles.borrow().is_empty());
     }
 }

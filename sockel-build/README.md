@@ -61,6 +61,10 @@ mod class {
 const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
 ```
 
+and mounts it with `<sockel::Styles css={STYLESHEET} />`. `style.css` is a
+plain stylesheet, so a bundler can link it as an asset instead (see
+[sockel's getting started](https://docs.rs/sockel/latest/sockel/#getting-started)).
+
 <br>
 
 ## Finding dead classes

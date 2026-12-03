@@ -136,7 +136,14 @@
 //!
 //! No other Sass step runs: `index.html` links no stylesheet, and `Trunk.toml`
 //! has no `[tools] sass`. An app with no Sass of its own needs none of this; it
-//! mounts `<sockel::Styles/>` and uses `sockel::class`.
+//! mounts `<sockel::Styles css={sockel::STYLESHEET} />` and uses `sockel::class`.
+//!
+//! The stylesheet can also be linked instead of compiled into the wasm, so the
+//! page is styled before the wasm loads and the browser caches the CSS on its
+//! own. A bundler that serves build outputs as assets links `OUT_DIR/style.css`
+//! in `<head>` as `<link rel="stylesheet" id="sockel-styles">`, and the app drops
+//! its `include_str!` and [`Styles`]. A [`Styles`] still mounted leaves a linked
+//! stylesheet alone.
 //!
 //! To build against a local checkout of sockel, patch both crates in the
 //! workspace's `Cargo.toml`:

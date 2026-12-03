@@ -33,6 +33,23 @@ fn cargo_features() -> BTreeMap<String, Vec<String>> {
         .collect()
 }
 
+/// sockel's `[package.metadata.trug.gate]`: each partial and the feature
+/// trug builds it under.
+fn trug_gate() -> BTreeMap<String, String> {
+    let manifest = Path::new(STYLE).join("../Cargo.toml");
+    let manifest = std::fs::read_to_string(manifest).unwrap();
+    let section = manifest
+        .split("[package.metadata.trug.gate]\n")
+        .nth(1)
+        .unwrap();
+    let section = section.split("\n[").next().unwrap();
+    section
+        .lines()
+        .filter_map(|line| line.split_once(" = "))
+        .map(|(partial, feature)| (partial.to_owned(), feature.trim_matches('"').to_owned()))
+        .collect()
+}
+
 fn closure(features: &BTreeMap<String, Vec<String>>, name: &str) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     let mut todo = vec![name.to_owned()];
@@ -94,6 +111,19 @@ fn every_feature_is_cargo_s_and_full_has_them_all() {
             .cloned()
             .collect()
     );
+}
+
+#[test]
+fn trug_gates_each_partial_by_its_feature() {
+    let features: BTreeMap<_, _> = FEATURES
+        .iter()
+        .flat_map(|(feature, partials)| {
+            partials
+                .iter()
+                .map(|partial| (partial.to_string(), feature.to_string()))
+        })
+        .collect();
+    assert_eq!(trug_gate(), features);
 }
 
 #[test]
