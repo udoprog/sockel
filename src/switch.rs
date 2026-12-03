@@ -34,13 +34,15 @@ pub struct SwitchProps {
     pub children: Html,
 }
 
-/// A switch's classes: `switch`, `on` and `invalid`.
-pub fn switch(on: bool, invalid: bool) -> Classes {
-    classes!(
-        class::SWITCH,
-        on.then_some(class::ON),
-        invalid.then_some(class::INVALID)
-    )
+impl SwitchProps {
+    /// Its classes, for markup that is not a [`Switch`].
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::SWITCH,
+            self.on.then_some(class::ON),
+            self.invalid.then_some(class::INVALID)
+        )
+    }
 }
 
 /// A button with `role="switch"`: a track and a thumb of fixed size, the
@@ -61,7 +63,7 @@ pub fn Switch(props: &SwitchProps) -> Html {
 
     with_testid(
         html! {
-            <button type="button" role="switch" class={classes!(switch(props.on, props.invalid), props.class.clone())}
+            <button type="button" role="switch" class={classes!(props.classes(), props.class.clone())}
                 aria-checked={props.on.to_string()}
                 aria-busy={props.busy.then_some("true")}
                 aria-invalid={props.invalid.then_some("true")}
@@ -101,9 +103,19 @@ mod tests {
 
     #[test]
     fn a_switch_marks_on_and_invalid() {
-        assert_eq!(names(switch(false, false)), [class::SWITCH]);
-        assert_eq!(names(switch(true, false)), [class::SWITCH, class::ON]);
-        assert_eq!(names(switch(false, true)), [class::SWITCH, class::INVALID]);
+        let of = |on, invalid| {
+            names(
+                SwitchProps {
+                    on,
+                    invalid,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
+        assert_eq!(of(false, false), [class::SWITCH]);
+        assert_eq!(of(true, false), [class::SWITCH, class::ON]);
+        assert_eq!(of(false, true), [class::SWITCH, class::INVALID]);
     }
 
     #[test]

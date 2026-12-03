@@ -54,8 +54,7 @@ pub(crate) fn size_class(size: InputSize) -> Option<&'static str> {
     }
 }
 
-/// A bare input's classes: `input`, its size, `invalid` and `busy`.
-pub fn input(size: InputSize, invalid: bool, busy: bool) -> Classes {
+fn input_classes(size: InputSize, invalid: bool, busy: bool) -> Classes {
     classes!(
         class::INPUT,
         size_class(size),
@@ -64,37 +63,45 @@ pub fn input(size: InputSize, invalid: bool, busy: bool) -> Classes {
     )
 }
 
-/// A native `<select>`'s classes: `input` and `native-select`, its size,
-/// `invalid`, and `fill` to take its container's width (otherwise as wide as
-/// its widest option).
-pub fn native_select(size: InputSize, invalid: bool, fill: bool) -> Classes {
-    classes!(
-        input(size, invalid, false),
-        class::NATIVE_SELECT,
-        fill.then_some(class::FILL)
-    )
+/// The box around an input and its marks (`input-box`), for markup of
+/// one's own: `InputBox { invalid: true, ..Default::default() }.classes()`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct InputBox {
+    pub size: InputSize,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
 }
 
-/// The classes of the box around an input and its marks: `input-box`, its
-/// size, `invalid`, `disabled` and `busy`.
-pub fn input_box(size: InputSize, invalid: bool, disabled: bool, busy: bool) -> Classes {
-    classes!(
-        class::INPUT_BOX,
-        size_class(size),
-        invalid.then_some(class::INVALID),
-        disabled.then_some(class::DISABLED),
-        busy.then_some(class::BUSY)
-    )
+impl InputBox {
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::INPUT_BOX,
+            size_class(self.size),
+            self.invalid.then_some(class::INVALID),
+            self.disabled.then_some(class::DISABLED),
+            self.busy.then_some(class::BUSY)
+        )
+    }
 }
 
-/// A textarea's classes: `textarea`, its size, `invalid` and `busy`.
-pub fn textarea(size: InputSize, invalid: bool, busy: bool) -> Classes {
-    classes!(
-        class::TEXTAREA,
-        size_class(size),
-        invalid.then_some(class::INVALID),
-        busy.then_some(class::BUSY)
-    )
+/// A native `<select>` styled as an input; `fill` takes its container's
+/// width (otherwise as wide as its widest option).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NativeSelect {
+    pub size: InputSize,
+    pub invalid: bool,
+    pub fill: bool,
+}
+
+impl NativeSelect {
+    pub fn classes(&self) -> Classes {
+        classes!(
+            input_classes(self.size, self.invalid, false),
+            class::NATIVE_SELECT,
+            self.fill.then_some(class::FILL)
+        )
+    }
 }
 
 /// The classes of each member of an [`InputGroup`], in order, for the
@@ -214,6 +221,27 @@ pub struct TextInputProps {
     pub node_ref: NodeRef,
 }
 
+impl TextInputProps {
+    /// Its classes, for markup that is not a [`TextInput`]: the input's, or
+    /// with a `unit` the box's.
+    pub fn classes(&self) -> Classes {
+        self.classes_with(self.invalid)
+    }
+
+    fn classes_with(&self, invalid: bool) -> Classes {
+        match self.unit {
+            None => input_classes(self.size, invalid, self.busy),
+            Some(_) => InputBox {
+                size: self.size,
+                invalid,
+                disabled: self.disabled,
+                busy: self.busy,
+            }
+            .classes(),
+        }
+    }
+}
+
 /// Focuses `node` unless a dialog or popover holds it, which focuses its
 /// `data-autofocus` element itself once it is open and placed.
 fn focus_unless_in_dialog(node: &NodeRef) {
@@ -274,16 +302,11 @@ pub fn TextInput(props: &TextInputProps) -> Html {
         };
     }
 
+    let own = classes!(props.classes_with(invalid), props.class.clone());
     match &props.unit {
-        None => field!(classes!(
-            input(props.size, invalid, props.busy),
-            props.class.clone()
-        )),
+        None => field!(own),
         Some(unit) => html! {
-            <span class={classes!(
-                input_box(props.size, invalid, props.disabled, props.busy),
-                props.class.clone()
-            )}>
+            <span class={own}>
                 { field!(classes!(class::INPUT_CONTROL)) }
                 <span class={classes!(class::INPUT_MARK, class::INPUT_UNIT)} aria-hidden="true">
                     { unit.clone() }
@@ -367,6 +390,22 @@ impl Default for TextareaProps {
     }
 }
 
+impl TextareaProps {
+    /// Its classes, for markup that is not a [`Textarea`].
+    pub fn classes(&self) -> Classes {
+        self.classes_with(self.invalid)
+    }
+
+    fn classes_with(&self, invalid: bool) -> Classes {
+        classes!(
+            class::TEXTAREA,
+            size_class(self.size),
+            invalid.then_some(class::INVALID),
+            self.busy.then_some(class::BUSY)
+        )
+    }
+}
+
 /// Lines of text: as high as its `rows`, resized only vertically by the
 /// user, and the same border and focus ring as a [`TextInput`].
 #[function_component]
@@ -386,7 +425,7 @@ pub fn Textarea(props: &TextareaProps) -> Html {
 
     with_testid(
         html! {
-            <textarea class={classes!(textarea(props.size, invalid, props.busy), props.class.clone())}
+            <textarea class={classes!(props.classes_with(invalid), props.class.clone())}
                 {id} name={props.name.clone()} rows={props.rows.to_string()}
                 value={props.value.clone()} placeholder={props.placeholder.clone()}
                 aria-label={props.label.clone()} aria-describedby={describedby}
@@ -547,7 +586,13 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
 
     html! {
         <span class={classes!(
-            input_box(props.size, props.invalid, props.disabled, props.busy),
+            InputBox {
+                size: props.size,
+                invalid: props.invalid,
+                disabled: props.disabled,
+                busy: props.busy,
+            }
+            .classes(),
             props.class.clone()
         )} aria-busy={props.busy.then_some("true")}>
             <span class={class::INPUT_MARK}><Icon {glyph} /></span>
@@ -581,6 +626,45 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    fn input(size: InputSize, invalid: bool, busy: bool) -> Classes {
+        TextInputProps {
+            size,
+            invalid,
+            busy,
+            ..Default::default()
+        }
+        .classes()
+    }
+
+    fn textarea(size: InputSize, invalid: bool, busy: bool) -> Classes {
+        TextareaProps {
+            size,
+            invalid,
+            busy,
+            ..Default::default()
+        }
+        .classes()
+    }
+
+    fn input_box(size: InputSize, invalid: bool, disabled: bool, busy: bool) -> Classes {
+        InputBox {
+            size,
+            invalid,
+            disabled,
+            busy,
+        }
+        .classes()
+    }
+
+    fn native_select(size: InputSize, invalid: bool, fill: bool) -> Classes {
+        NativeSelect {
+            size,
+            invalid,
+            fill,
+        }
+        .classes()
     }
 
     fn render<C: BaseComponent>(props: C::Properties) -> String {

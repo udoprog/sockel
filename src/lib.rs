@@ -546,7 +546,7 @@ pub use chip::{Chip, ChipList, ChipListProps, ChipProps, ChipToggle, ChipToggleP
 #[cfg(feature = "chip-select")]
 pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 #[cfg(feature = "choice")]
-pub use choice::{Choice, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack, choice};
+pub use choice::{Choice, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
 #[cfg(feature = "code-snippet")]
 pub use code::{CodeSpan, CodeToken, Diagnostic, Severity, char_to_byte};
 #[cfg(feature = "code-editor")]
@@ -585,8 +585,7 @@ pub use error_box::{ErrorBox, ErrorBoxProps, error_box};
 #[cfg(feature = "field")]
 pub use field::{
     Field, FieldCheck, FieldCheckProps, FieldInputs, FieldProps, Fieldset, FieldsetProps, FormRow,
-    FormRows, FormRowsProps, field, field_describedby, field_error, field_inputs, form_row,
-    form_rows,
+    FormRows, FormRowsProps, field_describedby, field_error, field_inputs, form_rows,
 };
 #[cfg(feature = "file-browser")]
 pub use file_browser::{
@@ -609,9 +608,8 @@ pub use image::{
 };
 #[cfg(feature = "input")]
 pub use input::{
-    InputGroup, InputGroupProps, InputKind, InputSize, SearchField, SearchFieldProps, TextInput,
-    TextInputProps, Textarea, TextareaProps, group_classes, input, input_box, native_select,
-    textarea,
+    InputBox, InputGroup, InputGroupProps, InputKind, InputSize, NativeSelect, SearchField,
+    SearchFieldProps, TextInput, TextInputProps, Textarea, TextareaProps, group_classes,
 };
 #[cfg(feature = "lanes")]
 pub use lanes::{Lane, LaneProps, Lanes, LanesProps, lanes};
@@ -650,7 +648,7 @@ pub use nav_list::{NavItem, NavList, NavListProps, nav_list};
 #[cfg(feature = "notice")]
 pub use notice::{Notice, NoticeProps, notice};
 #[cfg(feature = "checkbox")]
-pub use option_card::{OptionCard, OptionCardKind, OptionCardProps, option_card};
+pub use option_card::{OptionCard, OptionCardKind, OptionCardProps};
 #[cfg(feature = "overlay")]
 pub use overlay::{
     OVERLAY_ID, OverlayHost, OverlayHostProps, Overlays, overlay, overlay_host, use_overlay,
@@ -666,8 +664,8 @@ pub use panel::{Panel, PanelGround, PanelProps};
 #[cfg(feature = "picker")]
 pub use picker::{
     ChoiceList, ChoiceListProps, ChoicePopup, ChoicePopupProps, Picker, PickerDialog,
-    PickerDialogProps, PickerMenu, PickerMenuProps, PickerOption, PickerProps, PickerVariant,
-    SEARCH_FROM, picker, picker_matches,
+    PickerDialogProps, PickerField, PickerMenu, PickerMenuProps, PickerOption, PickerProps,
+    PickerVariant, SEARCH_FROM, picker_matches,
 };
 #[cfg(feature = "overlay")]
 pub use popover::{
@@ -746,11 +744,11 @@ pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "stepper")]
 pub use stepper::{
     Stepper, StepperProps, format_number, key_step, key_value, parse_decimal, parse_number,
-    step_by, step_from, step_within, stepper,
+    step_by, step_from, step_within,
 };
 pub use styles::{STYLE_ID, STYLESHEET, Styles, StylesProps};
 #[cfg(feature = "switch")]
-pub use switch::{Switch, SwitchProps, switch};
+pub use switch::{Switch, SwitchProps};
 #[cfg(feature = "table")]
 pub use table::{
     Table, TableCell, TableCellProps, TableProps, TableRow, TableRowProps, table, table_bulk,

@@ -14,7 +14,7 @@ use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::l10n::{L10N, label};
-use crate::{Button, ButtonSize, ButtonVariant, InputSize, class, input, textarea};
+use crate::{Button, ButtonSize, ButtonVariant, class};
 
 /// A property list's classes: `property-list`, `boxed` when its fields show
 /// their boxes at rest.
@@ -134,7 +134,7 @@ pub fn edit_key(key: &str, multiline: bool, mod_held: bool, composing: bool) -> 
 /// for long text.
 pub fn inline_edit(empty: bool, multiline: bool) -> Classes {
     classes!(
-        input(InputSize::Regular, false, false),
+        classes!(class::INPUT),
         class::INLINE_EDIT,
         empty.then_some(class::EMPTY),
         multiline.then_some(class::MULTILINE)
@@ -324,7 +324,7 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
             return with_testid(
                 html! {
                     <div class={classes!(class::INLINE_EDIT_EDITOR, class)}>
-                        <textarea ref={field} class={textarea(InputSize::Regular, false, false)}
+                        <textarea ref={field} class={class::TEXTAREA}
                             aria-label={props.label.clone()} value={text} {rows}
                             maxlength={props.maxlength.map(|n| n.to_string())}
                             {onkeydown} {oninput} />
@@ -343,7 +343,7 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
         }
         return with_testid(
             html! {
-                <input ref={field} type="text" class={classes!(input(InputSize::Regular, false, false), class::INLINE_EDIT_FIELD, class)}
+                <input ref={field} type="text" class={classes!(classes!(class::INPUT), class::INLINE_EDIT_FIELD, class)}
                     aria-label={props.label.clone()} value={text}
                     maxlength={props.maxlength.map(|n| n.to_string())}
                     {onkeydown} {oninput} {onblur} />

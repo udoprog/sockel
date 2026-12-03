@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use yew::prelude::*;
 
 use sockel::{
-    Field, FieldCheck, FieldInputs, Fieldset, FormRow, FormRows, Gap, Stack, TextInput, field,
-    field_describedby, field_error, form_row, form_rows,
+    Field, FieldCheck, FieldInputs, FieldProps, Fieldset, FormRow, FormRows, Gap, Stack, TextInput,
+    field_describedby, field_error, form_rows,
 };
 
 use super::reference::prose;
@@ -249,7 +249,12 @@ fn initial() -> Settings {
 pub fn FieldPage() -> Html {
     let settings = use_state(initial);
     let controls = settings_controls(&settings, html! {});
-    let classes = field(settings.disabled, settings.busy);
+    let classes = FieldProps {
+        disabled: settings.disabled,
+        busy: settings.busy,
+        ..Default::default()
+    }
+    .classes();
     let error = field_error(settings.reserve_error);
 
     let code = snippet(
@@ -276,7 +281,7 @@ pub fn FieldPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("field(disabled, busy) → \"{}\"; field_error(reserve) → \"{}\"", classes.to_string(), error.to_string()) }
+                    { format!("FieldProps {{ disabled, busy, .. }}.classes() → \"{}\"; field_error(reserve) → \"{}\"", classes.to_string(), error.to_string()) }
                 </code>
                 <Case settings={*settings} row={false} />
                 <Case settings={*settings} row={false} />
@@ -295,7 +300,12 @@ pub fn FormRowsPage() -> Html {
         html! { <Toggle label="wide_labels" value={*wide} on_change={bind(&wide)} /> },
     );
     let classes = form_rows(*wide);
-    let row = form_row(settings.disabled, settings.busy);
+    let row = FieldProps {
+        disabled: settings.disabled,
+        busy: settings.busy,
+        ..Default::default()
+    }
+    .row_classes();
 
     let code = snippet(
         &[],
@@ -339,7 +349,7 @@ pub fn FormRowsPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("form_rows(wide_labels) → \"{}\"; form_row(disabled, busy) → \"{}\"", classes.to_string(), row.to_string()) }
+                    { format!("form_rows(wide_labels) → \"{}\"; FieldProps {{ disabled, busy, .. }}.row_classes() → \"{}\"", classes.to_string(), row.to_string()) }
                 </code>
                 <FormRows wide_labels={*wide}>
                     <Case settings={*settings} row={true} />

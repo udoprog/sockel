@@ -11,7 +11,7 @@ use yew::prelude::*;
 use crate::l10n::{L10N, label};
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 use crate::select::scroll_to;
-use crate::{Dismiss, Glyph, Icon, InputSize, PopoverAlign, Side, class, input_box, use_overlays};
+use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
 
 /// One option of a [`SearchSelect`].
 #[derive(Clone, Debug, PartialEq)]
@@ -139,7 +139,13 @@ pub fn search_select(
     busy: bool,
 ) -> Classes {
     classes!(
-        input_box(size, invalid, disabled, busy),
+        InputBox {
+            size,
+            invalid,
+            disabled,
+            busy,
+        }
+        .classes(),
         class::SEARCH_SELECT,
         fill.then_some(class::FILL)
     )

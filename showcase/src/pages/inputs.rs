@@ -82,7 +82,7 @@ fn TextCase(props: &TextCaseProps) -> Html {
             </Field>
             <Field id={select_id.clone()} label={html! { "Unit" }} error={error.clone()}
                 reserve_error=true disabled={s.disabled} busy={s.busy}>
-                <select id={select_id} class={sockel::native_select(s.size, s.invalid, false)}
+                <select id={select_id} class={sockel::NativeSelect { size: s.size, invalid: s.invalid, fill: false }.classes()}
                     disabled={s.disabled} aria-invalid={s.invalid.then_some("true")}
                     aria-describedby={describedby.clone()}>
                     <option>{ "Milliseconds" }</option>
@@ -188,7 +188,7 @@ pub fn TextInputPage() -> Html {
                     .expr(
                         "class",
                         format!(
-                            "sockel::native_select(InputSize::{:?}, {}, false)",
+                            "NativeSelect {{ size: InputSize::{:?}, invalid: {}, ..Default::default() }}.classes()",
                             s.size, s.invalid
                         ),
                     )
@@ -205,7 +205,7 @@ pub fn TextInputPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Use `TextInput` for single-line text entry, `Textarea` for multi-line \
-                   notes, and `native_select` when you want a native `<select>` that matches \
+                   notes, and `NativeSelect { .. }.classes()` when you want a native `<select>` that matches \
                    Sockel's control height and borders. Pass `value` and `on_input` (plus optional \
                    `on_change` on commit), choose a `size` (`InputSize::Regular`, `Small`, or \
                    `Touch`) and `kind` (`InputKind::Text`, `Email`, `Url`, `Tel`, `Number`, or \
@@ -217,10 +217,18 @@ pub fn TextInputPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-                { shown("input(size, invalid, busy)", &sockel::input(s.size, s.invalid, s.busy)) }
-                { shown("input_box(size, invalid, disabled, busy)", &sockel::input_box(s.size, s.invalid, s.disabled, s.busy)) }
-                { shown("textarea(size, invalid, busy)", &sockel::textarea(s.size, s.invalid, s.busy)) }
-                { shown("native_select(size, invalid, fill)", &sockel::native_select(s.size, s.invalid, false)) }
+                { shown("TextInputProps { size, invalid, busy, .. }.classes()", &sockel::TextInputProps {
+                    size: s.size, invalid: s.invalid, busy: s.busy, ..Default::default()
+                }.classes()) }
+                { shown("InputBox { size, invalid, disabled, busy }.classes()", &sockel::InputBox {
+                    size: s.size, invalid: s.invalid, disabled: s.disabled, busy: s.busy
+                }.classes()) }
+                { shown("TextareaProps { size, invalid, busy, .. }.classes()", &sockel::TextareaProps {
+                    size: s.size, invalid: s.invalid, busy: s.busy, ..Default::default()
+                }.classes()) }
+                { shown("NativeSelect { size, invalid, fill }.classes()", &sockel::NativeSelect {
+                    size: s.size, invalid: s.invalid, fill: false
+                }.classes()) }
             </Demo>
         </Stack>
     }
@@ -338,7 +346,9 @@ pub fn SearchFieldPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-                { shown("input_box(size, invalid, disabled, busy)", &sockel::input_box(s.size, s.invalid, s.disabled, s.busy)) }
+                { shown("InputBox { size, invalid, disabled, busy }.classes()", &sockel::InputBox {
+                    size: s.size, invalid: s.invalid, disabled: s.disabled, busy: s.busy
+                }.classes()) }
                 <p class={class::CONTROL_LABEL}>{ format!("Current query: {:?}", *value) }</p>
             </Demo>
         </Stack>

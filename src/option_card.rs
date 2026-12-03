@@ -41,14 +41,16 @@ pub struct OptionCardProps {
     pub testid: Option<AttrValue>,
 }
 
-/// An option card's classes: `option-card`, `on`, `disabled` and `invalid`.
-pub fn option_card(checked: bool, disabled: bool, invalid: bool) -> Classes {
-    classes!(
-        class::OPTION_CARD,
-        checked.then_some(class::ON),
-        disabled.then_some(class::DISABLED),
-        invalid.then_some(class::INVALID)
-    )
+impl OptionCardProps {
+    /// Its classes, for markup that is not an [`OptionCard`].
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::OPTION_CARD,
+            self.checked.then_some(class::ON),
+            self.disabled.then_some(class::DISABLED),
+            self.invalid.then_some(class::INVALID)
+        )
+    }
 }
 
 /// A radio or checkbox drawn as a card: the [`Checkbox`](crate::Checkbox)'s
@@ -63,7 +65,7 @@ pub fn OptionCard(props: &OptionCardProps) -> Html {
     let radio = props.kind == OptionCardKind::Radio;
 
     html! {
-        <label class={classes!(option_card(props.checked, props.disabled, props.invalid), props.class.clone())}>
+        <label class={classes!(props.classes(), props.class.clone())}>
             <span class={class::CHECKBOX_MARK}>
                 { with_testid(html! { <input type={if radio { "radio" } else { "checkbox" }}
                     class={classes!(class::CHECKBOX_INPUT, radio.then_some(class::RADIO))}
@@ -90,6 +92,16 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    fn option_card(checked: bool, disabled: bool, invalid: bool) -> Classes {
+        OptionCardProps {
+            checked,
+            disabled,
+            invalid,
+            ..Default::default()
+        }
+        .classes()
     }
 
     fn render(kind: OptionCardKind, checked: bool) -> String {

@@ -5,8 +5,8 @@ use crate::class;
 
 use sockel::{
     Avatar, Checkbox, Chip, ChipList, ChipProps, ChipToggle, Choice, ChoiceFit, ChoiceOption,
-    Cluster, DataTips, Gap, Glyph, Icon, OptionCard, OptionCardKind, Stack, Switch, Table,
-    TableCell, TableRow, checkbox, chip_count, choice, option_card, switch,
+    ChoiceProps, Cluster, DataTips, Gap, Glyph, Icon, OptionCard, OptionCardKind, OptionCardProps,
+    Stack, Switch, SwitchProps, Table, TableCell, TableRow, checkbox, chip_count,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -142,7 +142,8 @@ pub fn SwitchPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("switch(on, invalid) → \"{}\"", switch(*on, *invalid).to_string()) }
+                    { format!("SwitchProps {{ on, invalid, .. }}.classes() → \"{}\"",
+                        SwitchProps { on: *on, invalid: *invalid, ..Default::default() }.classes().to_string()) }
                 </code>
                 <Switch on={*on} busy={*busy} disabled={*disabled} invalid={*invalid}
                     on_change={bind(&on)} tip={tip.then_some(AttrValue::from(SWITCH_TIP))}
@@ -293,8 +294,11 @@ pub fn ChoicePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("choice(fit, small, invalid, disabled) → \"{}\"",
-                        choice(*fit, *small, *invalid, *disabled).to_string()) }
+                    { format!("ChoiceProps {{ fit, small, invalid, disabled, .. }}.classes() → \"{}\"",
+                        ChoiceProps {
+                            fit: *fit, small: *small, invalid: *invalid, disabled: *disabled,
+                            ..Default::default()
+                        }.classes().to_string()) }
                 </code>
                 <Choice value={options.get(*selected).map(|o| o.value.clone())} {options}
                     label="Range" fit={*fit} small={*small} invalid={*invalid} disabled={*disabled}
@@ -600,8 +604,11 @@ pub fn OptionCardPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("option_card(checked, disabled, invalid) → \"{}\"",
-                        option_card(checked(0), *disabled, *invalid).to_string()) }
+                    { format!("OptionCardProps {{ checked, disabled, invalid, .. }}.classes() → \"{}\"",
+                        OptionCardProps {
+                            checked: checked(0), disabled: *disabled, invalid: *invalid,
+                            ..Default::default()
+                        }.classes().to_string()) }
                 </code>
                 <Stack>
                     { for CARDS.iter().enumerate().map(|(i, (label, description))| {

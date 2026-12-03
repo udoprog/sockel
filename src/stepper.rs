@@ -1,6 +1,6 @@
 //! Stepper (`style/_stepper.scss`).
 
-use crate::input::{InputSize, input_box};
+use crate::input::{InputBox, InputSize};
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{L10N, label};
@@ -11,12 +11,6 @@ use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-
-/// The classes of a [`Stepper`]'s box: `input-box`, its size, `invalid`,
-/// `disabled` and `busy`, and `stepper`.
-pub fn stepper(size: InputSize, invalid: bool, disabled: bool, busy: bool) -> Classes {
-    classes!(input_box(size, invalid, disabled, busy), class::STEPPER)
-}
 
 /// The multiple of `step` one step from `value` in `dir` (`1` or `-1`):
 /// from 7 by 5 it is 10 up and 5 down, from 10 it is 15 and 5. Within
@@ -362,6 +356,28 @@ impl Default for StepperProps {
     }
 }
 
+impl StepperProps {
+    /// Its box's classes, for markup that is not a [`Stepper`].
+    pub fn classes(&self) -> Classes {
+        self.classes_with(self.invalid)
+    }
+
+    fn classes_with(&self, invalid: bool) -> Classes {
+        classes!(
+            InputBox {
+                size: self.size,
+                invalid,
+                disabled: self.disabled,
+                busy: self.busy,
+            }
+            .classes(),
+            class::STEPPER,
+            self.fill.then_some(class::FILL),
+            self.faint.then_some(class::FAINT)
+        )
+    }
+}
+
 /// A number between a minus and a plus button, in one box. What is typed is
 /// kept while it is no number within the bounds (marked invalid) and
 /// clamped when committed (unless `strict`); the buttons are out of the tab
@@ -629,9 +645,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
 
     let stepper = html! {
         <span class={classes!(
-            stepper(props.size, invalid, props.disabled, props.busy),
-            props.fill.then_some(class::FILL),
-            props.faint.then_some(class::FAINT),
+            props.classes_with(invalid),
             props.class.clone()
         )} role="group" aria-busy={props.busy.then_some("true")} {onfocusout}
             style={format!("--stepper-chars: {chars}")}>
@@ -676,6 +690,17 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    fn stepper(size: InputSize, invalid: bool, disabled: bool, busy: bool) -> Classes {
+        StepperProps {
+            size,
+            invalid,
+            disabled,
+            busy,
+            ..Default::default()
+        }
+        .classes()
     }
 
     fn render(props: StepperProps) -> String {

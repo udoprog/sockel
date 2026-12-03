@@ -152,20 +152,23 @@ pub struct ChoiceProps {
     pub testid: Option<AttrValue>,
 }
 
-/// A choice's classes: `choice`, its fit, `small`, `invalid` and `disabled`.
-pub fn choice(fit: ChoiceFit, small: bool, invalid: bool, disabled: bool) -> Classes {
-    let fit = match fit {
-        ChoiceFit::Equal => None,
-        ChoiceFit::Stretch => Some(class::STRETCH),
-        ChoiceFit::Fixed => Some(class::FIXED),
-    };
-    classes!(
-        class::CHOICE,
-        fit,
-        small.then_some(class::SMALL),
-        invalid.then_some(class::INVALID),
-        disabled.then_some(class::DISABLED)
-    )
+impl ChoiceProps {
+    /// Its classes, for markup that is not a [`Choice`].
+    pub fn classes(&self) -> Classes {
+        let fit = match self.fit {
+            ChoiceFit::Equal => None,
+            ChoiceFit::Stretch => Some(class::STRETCH),
+            ChoiceFit::Fixed => Some(class::FIXED),
+        };
+        classes!(
+            class::CHOICE,
+            fit,
+            self.small.then_some(class::SMALL),
+            self.invalid.then_some(class::INVALID),
+            self.disabled.then_some(class::DISABLED),
+            self.stack.class()
+        )
+    }
 }
 
 fn disabled(options: &[ChoiceOption]) -> Vec<bool> {
@@ -215,7 +218,7 @@ pub fn Choice(props: &ChoiceProps) -> Html {
     with_testid(
         html! {
             <div role={if multiple { "group" } else { "radiogroup" }}
-                class={classes!(choice(props.fit, props.small, props.invalid, props.disabled), props.stack.class(), props.class.clone())}
+                class={classes!(props.classes(), props.class.clone())}
                 aria-label={props.labelled_by.is_none().then(|| props.label.clone())}
                 aria-labelledby={props.labelled_by.clone()}
                 aria-invalid={props.invalid.then_some("true")}
@@ -297,7 +300,18 @@ mod tests {
 
     #[test]
     fn each_modifier_is_its_class() {
-        let of = |fit, small, invalid, disabled| names(choice(fit, small, invalid, disabled));
+        let of = |fit, small, invalid, disabled| {
+            names(
+                ChoiceProps {
+                    fit,
+                    small,
+                    invalid,
+                    disabled,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
         assert_eq!(of(ChoiceFit::Equal, false, false, false), [class::CHOICE]);
         assert_eq!(
             of(ChoiceFit::Stretch, false, false, false),

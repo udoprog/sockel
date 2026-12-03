@@ -13,9 +13,7 @@ use web_sys::{File, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::l10n::{L10N, label};
-use crate::{
-    Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, InputSize, Refusal, class, textarea,
-};
+use crate::{Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, Refusal, class};
 
 thread_local! {
     static DRAFTS: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
@@ -334,7 +332,7 @@ pub fn Composer(props: &ComposerProps) -> Html {
 
     let field = with_testid(
         html! {
-            <textarea ref={area} class={classes!(textarea(InputSize::Regular, false, false), class::COMPOSER_FIELD,
+            <textarea ref={area} class={classes!(class::TEXTAREA, class::COMPOSER_FIELD,
                     props.send_attached.then_some(class::GROUP_FIRST))}
                 rows="1" value={text.clone()}
                 aria-label={label(&phrases, &props.label, id!("sockel-composer-label"))}

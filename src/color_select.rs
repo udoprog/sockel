@@ -9,7 +9,7 @@ use yew::prelude::*;
 use crate::listbox::{self, ListKey, Listbox, option_id};
 use crate::roving::printable;
 use crate::select::scroll_to;
-use crate::{Dismiss, Glyph, Icon, InputSize, PopoverAlign, Side, class, input_box, use_overlays};
+use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
 
 /// One colour of a palette.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,7 +50,13 @@ pub fn color_select(
     busy: bool,
 ) -> Classes {
     classes!(
-        input_box(size, invalid, disabled, busy),
+        InputBox {
+            size,
+            invalid,
+            disabled,
+            busy,
+        }
+        .classes(),
         class::COLOR_SELECT,
         match width {
             ColorSelectWidth::Fixed => None,

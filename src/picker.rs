@@ -14,8 +14,8 @@ use crate::listbox::{ListKey, Listbox, listbox_option, option_id};
 use crate::roving::{menu_step, printable};
 use crate::select::scroll_to;
 use crate::{
-    Button, ButtonSize, ButtonVariant, Dialog, DialogSize, Dismiss, Glyph, Icon, InputSize, Pager,
-    PopoverAlign, SearchField, Side, class, input_box, page_count, use_overlays,
+    Button, ButtonSize, ButtonVariant, Dialog, DialogSize, Dismiss, Glyph, Icon, InputBox,
+    InputSize, Pager, PopoverAlign, SearchField, Side, class, page_count, use_overlays,
 };
 
 /// How many options a list has before it offers a search field.
@@ -171,18 +171,34 @@ pub enum PickerVariant {
     Small,
 }
 
-/// A picker's field classes: the input box's, `picker`, `small` for
-/// [`PickerVariant::Small`] and `fill`.
-pub fn picker(variant: PickerVariant, fill: bool, invalid: bool, disabled: bool) -> Classes {
-    let size = match variant {
-        PickerVariant::Field => InputSize::Regular,
-        PickerVariant::Small => InputSize::Small,
-    };
-    classes!(
-        input_box(size, invalid, disabled, false),
-        class::PICKER,
-        fill.then_some(class::FILL)
-    )
+/// The field of a [`Picker`] or [`PickerMenu`], for markup of one's own:
+/// `PickerField { fill: true, ..Default::default() }.classes()`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PickerField {
+    pub variant: PickerVariant,
+    pub fill: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+}
+
+impl PickerField {
+    pub fn classes(&self) -> Classes {
+        let size = match self.variant {
+            PickerVariant::Field => InputSize::Regular,
+            PickerVariant::Small => InputSize::Small,
+        };
+        classes!(
+            InputBox {
+                size,
+                invalid: self.invalid,
+                disabled: self.disabled,
+                busy: false,
+            }
+            .classes(),
+            class::PICKER,
+            self.fill.then_some(class::FILL)
+        )
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -972,7 +988,13 @@ where
         <>
             { with_testid(html! { <button ref={face.clone()} type="button" id={field_id.clone()}
                 class={classes!(
-                    picker(props.variant, props.fill, invalid, props.disabled),
+                    PickerField {
+                        variant: props.variant,
+                        fill: props.fill,
+                        invalid,
+                        disabled: props.disabled,
+                    }
+                    .classes(),
                     props.class.clone()
                 )}
                 aria-haspopup="listbox" aria-expanded={open.to_string()}
@@ -1195,7 +1217,12 @@ where
             html! {
                 <button ref={opener.clone()} type="button"
                     class={classes!(
-                        picker(PickerVariant::Field, props.fill, false, props.disabled),
+                        PickerField {
+                            fill: props.fill,
+                            disabled: props.disabled,
+                            ..Default::default()
+                        }
+                        .classes(),
                         props.class.clone()
                     )}
                     aria-haspopup="listbox" aria-expanded={is_open.to_string()}
@@ -1332,6 +1359,16 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    fn picker(variant: PickerVariant, fill: bool, invalid: bool, disabled: bool) -> Classes {
+        PickerField {
+            variant,
+            fill,
+            invalid,
+            disabled,
+        }
+        .classes()
     }
 
     fn render(props: ChoiceListProps<u32>) -> String {

@@ -62,22 +62,24 @@ pub struct FieldProps {
     pub children: Html,
 }
 
-/// A field's classes: `field`, `disabled` and `busy`.
-pub fn field(disabled: bool, busy: bool) -> Classes {
-    classes!(
-        class::FIELD,
-        disabled.then_some(class::DISABLED),
-        busy.then_some(class::BUSY)
-    )
-}
+impl FieldProps {
+    /// Its classes as a [`Field`], for markup that is not one.
+    pub fn classes(&self) -> Classes {
+        self.classes_as(class::FIELD)
+    }
 
-/// A form row's classes: `form-row`, `disabled` and `busy`.
-pub fn form_row(disabled: bool, busy: bool) -> Classes {
-    classes!(
-        class::FORM_ROW,
-        disabled.then_some(class::DISABLED),
-        busy.then_some(class::BUSY)
-    )
+    /// Its classes as a [`FormRow`], for markup that is not one.
+    pub fn row_classes(&self) -> Classes {
+        self.classes_as(class::FORM_ROW)
+    }
+
+    fn classes_as(&self, base: &'static str) -> Classes {
+        classes!(
+            base,
+            self.disabled.then_some(class::DISABLED),
+            self.busy.then_some(class::BUSY)
+        )
+    }
 }
 
 /// The classes of a `FormRows` grid: `wide_labels` fixes the label column.
@@ -179,7 +181,7 @@ fn messages(props: &FieldProps) -> Html {
 pub fn Field(props: &FieldProps) -> Html {
     with_testid(
         html! {
-            <div class={classes!(field(props.disabled, props.busy), props.class.clone())}
+            <div class={classes!(props.classes(), props.class.clone())}
                 role={props.group.then_some("group")}
                 aria-labelledby={props.group.then(|| label_id(props))}
                 aria-busy={props.busy.then_some("true")}>
@@ -223,7 +225,7 @@ pub fn FormRows(props: &FormRowsProps) -> Html {
 pub fn FormRow(props: &FieldProps) -> Html {
     with_testid(
         html! {
-            <div class={classes!(form_row(props.disabled, props.busy), props.class.clone())}
+            <div class={classes!(props.row_classes(), props.class.clone())}
                 role={props.group.then_some("group")}
                 aria-labelledby={props.group.then(|| label_id(props))}
                 aria-busy={props.busy.then_some("true")}>
@@ -333,11 +335,22 @@ mod tests {
 
     #[test]
     fn field_modifiers() {
-        assert_eq!(names(field(false, false)), [class::FIELD]);
-        assert_eq!(names(field(true, false)), [class::FIELD, class::DISABLED]);
-        assert_eq!(names(field(false, true)), [class::FIELD, class::BUSY]);
+        let of = |disabled, busy| FieldProps {
+            disabled,
+            busy,
+            ..Default::default()
+        };
+        assert_eq!(names(of(false, false).classes()), [class::FIELD]);
         assert_eq!(
-            names(form_row(true, true)),
+            names(of(true, false).classes()),
+            [class::FIELD, class::DISABLED]
+        );
+        assert_eq!(
+            names(of(false, true).classes()),
+            [class::FIELD, class::BUSY]
+        );
+        assert_eq!(
+            names(of(true, true).row_classes()),
             [class::FORM_ROW, class::DISABLED, class::BUSY]
         );
     }

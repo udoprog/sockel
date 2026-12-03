@@ -13,8 +13,8 @@ use crate::l10n::{L10N, label};
 use crate::listbox::{ListKey, Listbox, face_label, listbox, listbox_option, option_id};
 use crate::roving::printable;
 use crate::{
-    Button, ButtonSize, ButtonVariant, Dismiss, Glyph, Icon, InputSize, PopoverAlign, Side, class,
-    input_box, use_overlays,
+    Button, ButtonSize, ButtonVariant, Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign,
+    Side, class, use_overlays,
 };
 
 /// Whether the list is open and what the filter holds, as the key handler
@@ -135,7 +135,13 @@ pub fn select(
     busy: bool,
 ) -> Classes {
     classes!(
-        input_box(size, invalid, disabled, busy),
+        InputBox {
+            size,
+            invalid,
+            disabled,
+            busy,
+        }
+        .classes(),
         class::SELECT,
         (width == SelectWidth::Fill).then_some(class::FILL)
     )
@@ -731,7 +737,7 @@ where
         };
         let filter_field = filtering.then(|| html! {
                 <div class={class::SELECT_FILTER}>
-                    <span class={input_box(InputSize::Regular, false, false, false)}>
+                    <span class={InputBox::default().classes()}>
                         <span class={class::INPUT_MARK}><Icon glyph={Glyph::Search} /></span>
                         { with_testid(html! { <input ref={input.clone()} class={class::INPUT_CONTROL} type="text"
                             value={(*filter).clone()} placeholder={filter_label.clone()}
