@@ -560,7 +560,7 @@ pub use code_snippet::{CodeSnippet, CodeSnippetProps, code_snippet};
 #[cfg(feature = "color-select")]
 pub use color_select::{
     ColorOption, ColorSelect, ColorSelectProps, ColorSelectWidth, color_index, color_input_value,
-    color_key, color_list, color_name, color_option, color_select, color_swatch,
+    color_key, color_list, color_name, color_option, color_swatch,
 };
 #[cfg(feature = "composer")]
 pub use composer::{
@@ -641,8 +641,8 @@ pub use manual::{Manual, ManualProps, ManualRef, manual, manual_title};
 pub use menu::{
     ContextMenu, ContextMenuProps, Menu, MenuCheck, MenuCheckProps, MenuHeading, MenuItem,
     MenuItemProps, MenuNote, MenuPartProps, MenuPopup, MenuPopupProps, MenuProps, MenuRadio,
-    MenuRadioProps, MenuSeparator, MenuWidth, RowAction, RowActions, RowActionsProps, SplitButton,
-    SplitButtonProps, menu, menu_item,
+    MenuRadioProps, MenuSeparator, MenuSurface, MenuWidth, RowAction, RowActions, RowActionsProps,
+    SplitButton, SplitButtonProps, menu_item,
 };
 #[cfg(feature = "tabs")]
 pub use nav_list::{NavItem, NavList, NavListProps, nav_list};
@@ -670,8 +670,8 @@ pub use picker::{
 };
 #[cfg(feature = "overlay")]
 pub use popover::{
-    Dismiss, Fit, Placed, Popover, PopoverAlign, PopoverProps, Rect, Side, place, place_fit,
-    placement_bounds, popover, use_popover, use_popover_within,
+    Dismiss, Fit, Placed, Popover, PopoverAlign, PopoverProps, PopoverSurface, Rect, Side, place,
+    place_fit, placement_bounds, use_popover, use_popover_within,
 };
 #[cfg(feature = "property-list")]
 pub use property_list::{
@@ -707,14 +707,14 @@ pub use save_bar::{SaveBar, SaveBarProps, UnloadGuard, save_bar, unsaved, use_un
 pub use seam::{Seam, SeamAxis, SeamProps, seam};
 #[cfg(feature = "search-select")]
 pub use search_select::{
-    Listed, SearchOption, SearchSelect, SearchSelectProps, listed, offers_new, search_matches,
-    search_select, search_select_row,
+    Listed, SearchOption, SearchSelect, SearchSelectField, SearchSelectProps, SearchSelectRow,
+    listed, offers_new, search_matches,
 };
 #[cfg(feature = "input")]
 pub use secret_input::{REVEAL_MS, Reveal, SecretInput, SecretInputProps};
 #[cfg(feature = "select")]
 pub use select::{
-    Select, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked, select,
+    Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
 };
 #[cfg(feature = "rows")]
 pub use selection::{

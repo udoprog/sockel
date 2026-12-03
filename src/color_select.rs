@@ -40,32 +40,6 @@ pub enum ColorSelectWidth {
     Swatch,
 }
 
-/// A face's classes: the input box's, `color-select`, and `fill` or
-/// `swatch-only`.
-pub fn color_select(
-    size: InputSize,
-    width: ColorSelectWidth,
-    invalid: bool,
-    disabled: bool,
-    busy: bool,
-) -> Classes {
-    classes!(
-        InputBox {
-            size,
-            invalid,
-            disabled,
-            busy,
-        }
-        .classes(),
-        class::COLOR_SELECT,
-        match width {
-            ColorSelectWidth::Fixed => None,
-            ColorSelectWidth::Fill => Some(class::FILL),
-            ColorSelectWidth::Swatch => Some(class::SWATCH_ONLY),
-        }
-    )
-}
-
 /// A swatch's classes: `color-swatch`, and `none` for no colour.
 pub fn color_swatch(none: bool) -> Classes {
     classes!(class::COLOR_SWATCH, none.then_some(class::NONE))
@@ -193,6 +167,32 @@ impl Default for ColorSelectProps {
             class: Default::default(),
             testid: Default::default(),
         }
+    }
+}
+
+impl ColorSelectProps {
+    /// Its face's classes, for markup that is not a [`ColorSelect`]: the
+    /// input box's, `color-select`, and `fill` or `swatch-only`.
+    pub fn classes(&self) -> Classes {
+        self.classes_with(self.invalid)
+    }
+
+    fn classes_with(&self, invalid: bool) -> Classes {
+        classes!(
+            InputBox {
+                size: self.size,
+                invalid,
+                disabled: self.disabled,
+                busy: self.busy,
+            }
+            .classes(),
+            class::COLOR_SELECT,
+            match self.width {
+                ColorSelectWidth::Fixed => None,
+                ColorSelectWidth::Fill => Some(class::FILL),
+                ColorSelectWidth::Swatch => Some(class::SWATCH_ONLY),
+            }
+        )
     }
 }
 
@@ -496,10 +496,7 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
     html! {
         <>
             { with_testid(html! { <button ref={face} type="button" id={field_id.clone()}
-                class={classes!(
-                    color_select(props.size, props.width, invalid, props.disabled, props.busy),
-                    props.class.clone()
-                )}
+                class={classes!(props.classes_with(invalid), props.class.clone())}
                 role="combobox" aria-haspopup="listbox" aria-expanded={open.to_string()}
                 aria-controls={open.then(|| list_id.clone())}
                 aria-activedescendant={open.then(|| active.map(|i| option_id(&id, i))).flatten()}
@@ -550,13 +547,14 @@ mod tests {
     #[test]
     fn width_and_the_input_box_states_are_modifiers() {
         let fixed = |size| {
-            names(color_select(
-                size,
-                ColorSelectWidth::Fixed,
-                false,
-                false,
-                false,
-            ))
+            names(
+                ColorSelectProps {
+                    size,
+                    width: ColorSelectWidth::Fixed,
+                    ..Default::default()
+                }
+                .classes(),
+            )
         };
         assert_eq!(
             fixed(InputSize::Regular),
@@ -566,7 +564,18 @@ mod tests {
             fixed(InputSize::Small),
             [class::INPUT_BOX, class::SMALL, class::COLOR_SELECT]
         );
-        let all = |width| names(color_select(InputSize::Regular, width, true, true, true));
+        let all = |width| {
+            names(
+                ColorSelectProps {
+                    width,
+                    invalid: true,
+                    disabled: true,
+                    busy: true,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
         assert_eq!(
             all(ColorSelectWidth::Fill),
             [

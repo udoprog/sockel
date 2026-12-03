@@ -117,38 +117,54 @@ pub fn offers_new<T>(options: &[SearchOption<T>], query: &str) -> bool {
             .any(|o| o.label.trim().to_lowercase() == needle)
 }
 
-/// A row after the options: `SEARCH_SELECT_CREATE` (a new value) or
-/// `SEARCH_SELECT_MORE` (more results), on the listbox option's classes.
-pub fn search_select_row(active: bool, more: bool) -> Classes {
-    classes!(
-        listbox_option(active),
-        if more {
-            class::SEARCH_SELECT_MORE
-        } else {
-            class::SEARCH_SELECT_CREATE
-        }
-    )
+/// A row after a [`SearchSelect`]'s options, for markup of one's own: the
+/// listbox option's classes and `search-select-create` (a new value), or
+/// `search-select-more` (more results) when `more`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SearchSelectRow {
+    pub active: bool,
+    pub more: bool,
 }
 
-/// The field's classes: the input box's, `search-select` and `fill`.
-pub fn search_select(
-    size: InputSize,
-    fill: bool,
-    invalid: bool,
-    disabled: bool,
-    busy: bool,
-) -> Classes {
-    classes!(
-        InputBox {
-            size,
-            invalid,
-            disabled,
-            busy,
-        }
-        .classes(),
-        class::SEARCH_SELECT,
-        fill.then_some(class::FILL)
-    )
+impl SearchSelectRow {
+    pub fn classes(&self) -> Classes {
+        classes!(
+            listbox_option(self.active),
+            if self.more {
+                class::SEARCH_SELECT_MORE
+            } else {
+                class::SEARCH_SELECT_CREATE
+            }
+        )
+    }
+}
+
+/// The field of a [`SearchSelect`], for markup of one's own:
+/// `SearchSelectField { fill: true, ..Default::default() }.classes()`. The
+/// input box's classes, `search-select` and `fill`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SearchSelectField {
+    pub size: InputSize,
+    pub fill: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+}
+
+impl SearchSelectField {
+    pub fn classes(&self) -> Classes {
+        classes!(
+            InputBox {
+                size: self.size,
+                invalid: self.invalid,
+                disabled: self.disabled,
+                busy: self.busy,
+            }
+            .classes(),
+            class::SEARCH_SELECT,
+            self.fill.then_some(class::FILL)
+        )
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -547,7 +563,7 @@ where
             let (onclick, onmousemove) = handlers(i, disabled);
             html! {
                 <div id={option_id(&id, i)} role="option"
-                    class={search_select_row(active == Some(i), i == more_row)}
+                    class={SearchSelectRow { active: active == Some(i), more: i == more_row }.classes()}
                     aria-selected="false" aria-disabled={disabled.then_some("true")}
                     {onclick} {onmousemove}>
                     <span class={class::LISTBOX_OPTION_MARK} aria-hidden="true">
@@ -605,7 +621,14 @@ where
     html! {
         <>
             <span ref={field} class={classes!(
-                search_select(props.size, props.fill, invalid, props.disabled, props.busy),
+                SearchSelectField {
+                    size: props.size,
+                    fill: props.fill,
+                    invalid,
+                    disabled: props.disabled,
+                    busy: props.busy,
+                }
+                .classes(),
                 props.class.clone()
             )} aria-busy={props.busy.then_some("true")}>
                 <span class={class::INPUT_MARK}><Icon {glyph} /></span>
@@ -662,17 +685,20 @@ mod tests {
     #[test]
     fn fill_and_the_input_box_states_are_modifiers() {
         assert_eq!(
-            names(search_select(
-                InputSize::Regular,
-                false,
-                false,
-                false,
-                false
-            )),
+            names(SearchSelectField::default().classes()),
             [class::INPUT_BOX, class::SEARCH_SELECT]
         );
         assert_eq!(
-            names(search_select(InputSize::Small, true, true, true, true)),
+            names(
+                SearchSelectField {
+                    size: InputSize::Small,
+                    fill: true,
+                    invalid: true,
+                    disabled: true,
+                    busy: true,
+                }
+                .classes()
+            ),
             [
                 class::INPUT_BOX,
                 class::SMALL,
@@ -720,11 +746,17 @@ mod tests {
     #[test]
     fn rows_after_the_options_are_listbox_options_with_a_part() {
         assert_eq!(
-            names(search_select_row(false, false)),
+            names(SearchSelectRow::default().classes()),
             [class::LISTBOX_OPTION, class::SEARCH_SELECT_CREATE]
         );
         assert_eq!(
-            names(search_select_row(true, true)),
+            names(
+                SearchSelectRow {
+                    active: true,
+                    more: true
+                }
+                .classes()
+            ),
             [
                 class::LISTBOX_OPTION,
                 class::ACTIVE,

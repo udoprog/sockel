@@ -49,21 +49,35 @@ pub enum MenuWidth {
     Panel,
 }
 
-/// A menu's classes: `menu`, its width's modifier, `tight` for rows
-/// without a gap, and `placed` once it has been placed (hidden until then).
-pub fn menu(width: MenuWidth, tight: bool, placed: bool) -> Classes {
-    let width = match width {
-        MenuWidth::Regular => None,
-        MenuWidth::Wide => Some(class::WIDE),
-        MenuWidth::Wider => Some(class::WIDER),
-        MenuWidth::Panel => Some(class::PANEL),
-    };
-    classes!(
-        class::MENU,
-        width,
-        tight.then_some(class::TIGHT),
-        placed.then_some(class::PLACED)
-    )
+/// A menu's open list, for markup of one's own:
+/// `MenuSurface { tight: true, placed, ..Default::default() }.classes()`.
+/// `menu`, its width's modifier, `tight` for rows without a gap, `sheet`
+/// when it becomes one on a phone, and `placed` once it has been placed
+/// (hidden until then).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MenuSurface {
+    pub width: MenuWidth,
+    pub tight: bool,
+    pub sheet: bool,
+    pub placed: bool,
+}
+
+impl MenuSurface {
+    pub fn classes(&self) -> Classes {
+        let width = match self.width {
+            MenuWidth::Regular => None,
+            MenuWidth::Wide => Some(class::WIDE),
+            MenuWidth::Wider => Some(class::WIDER),
+            MenuWidth::Panel => Some(class::PANEL),
+        };
+        classes!(
+            class::MENU,
+            width,
+            self.tight.then_some(class::TIGHT),
+            self.sheet.then_some(class::SHEET),
+            self.placed.then_some(class::PLACED)
+        )
+    }
 }
 
 fn items_of(list: &NodeRef) -> Vec<HtmlElement> {
@@ -353,8 +367,12 @@ fn MenuList(props: &ListProps) -> Html {
                 <div class={class::MENU_SCRIM} aria-hidden="true"></div>
             }
             { with_testid(html! { <div ref={list}
-                class={classes!(menu(props.width, props.tight, placed.is_some()),
-                    props.sheet.then_some(class::SHEET), props.class.clone())}
+                class={classes!(MenuSurface {
+                    width: props.width,
+                    tight: props.tight,
+                    sheet: props.sheet,
+                    placed: placed.is_some(),
+                }.classes(), props.class.clone())}
                 hidden={!props.open}
                 role="menu" aria-label={props.label.clone()} {style} {onclick} onkeydown={escape.after(onkeydown)}>
                 { props.children.clone() }
@@ -1553,14 +1571,30 @@ mod tests {
 
     #[test]
     fn each_width_and_tight_are_modifiers() {
-        let of = |w| names(menu(w, false, false));
+        let of = |width| {
+            names(
+                MenuSurface {
+                    width,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
         assert_eq!(of(MenuWidth::Regular), [class::MENU]);
         assert_eq!(of(MenuWidth::Wide), [class::MENU, class::WIDE]);
         assert_eq!(of(MenuWidth::Wider), [class::MENU, class::WIDER]);
         assert_eq!(of(MenuWidth::Panel), [class::MENU, class::PANEL]);
         assert_eq!(
-            names(menu(MenuWidth::Regular, true, true)),
-            [class::MENU, class::TIGHT, class::PLACED]
+            names(
+                MenuSurface {
+                    width: MenuWidth::Regular,
+                    tight: true,
+                    sheet: true,
+                    placed: true,
+                }
+                .classes()
+            ),
+            [class::MENU, class::TIGHT, class::SHEET, class::PLACED]
         );
         assert_eq!(names(menu_item(false)), [class::MENU_ITEM]);
         assert_eq!(names(menu_item(true)), [class::MENU_ITEM, class::DANGER]);

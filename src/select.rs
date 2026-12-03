@@ -125,26 +125,33 @@ pub enum SelectWidth {
     Fill,
 }
 
-/// A face's classes: the input box's (`input-box`, size, `invalid`,
-/// `disabled`, `busy`), `select`, and `fill` for [`SelectWidth::Fill`].
-pub fn select(
-    size: InputSize,
-    width: SelectWidth,
-    invalid: bool,
-    disabled: bool,
-    busy: bool,
-) -> Classes {
-    classes!(
-        InputBox {
-            size,
-            invalid,
-            disabled,
-            busy,
-        }
-        .classes(),
-        class::SELECT,
-        (width == SelectWidth::Fill).then_some(class::FILL)
-    )
+/// The face of a [`Select`], for markup of one's own:
+/// `SelectFace { width: SelectWidth::Fill, ..Default::default() }.classes()`.
+/// The input box's classes (`input-box`, size, `invalid`, `disabled`,
+/// `busy`), `select`, and `fill` for [`SelectWidth::Fill`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SelectFace {
+    pub size: InputSize,
+    pub width: SelectWidth,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+}
+
+impl SelectFace {
+    pub fn classes(&self) -> Classes {
+        classes!(
+            InputBox {
+                size: self.size,
+                invalid: self.invalid,
+                disabled: self.disabled,
+                busy: self.busy,
+            }
+            .classes(),
+            class::SELECT,
+            (self.width == SelectWidth::Fill).then_some(class::FILL)
+        )
+    }
 }
 
 /// Whether `option` is listed with `filter` typed: its label or its
@@ -802,7 +809,14 @@ where
         <>
             { with_testid(html! { <button ref={face} type="button" id={field_id.clone()}
                 class={classes!(
-                    select(props.size, props.width, invalid, props.disabled, props.busy),
+                    SelectFace {
+                        size: props.size,
+                        width: props.width,
+                        invalid,
+                        disabled: props.disabled,
+                        busy: props.busy,
+                    }
+                    .classes(),
                     props.class.clone()
                 )}
                 role="combobox" aria-haspopup="listbox" aria-expanded={open.to_string()}
@@ -881,7 +895,16 @@ mod tests {
 
     #[test]
     fn fill_and_the_input_box_states_are_modifiers() {
-        let widest = |size| names(select(size, SelectWidth::Widest, false, false, false));
+        let widest = |size| {
+            names(
+                SelectFace {
+                    size,
+                    width: SelectWidth::Widest,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
         assert_eq!(
             widest(InputSize::Regular),
             [class::INPUT_BOX, class::SELECT]
@@ -891,13 +914,16 @@ mod tests {
             [class::INPUT_BOX, class::SMALL, class::SELECT]
         );
         assert_eq!(
-            names(select(
-                InputSize::Regular,
-                SelectWidth::Fill,
-                true,
-                true,
-                true
-            )),
+            names(
+                SelectFace {
+                    size: InputSize::Regular,
+                    width: SelectWidth::Fill,
+                    invalid: true,
+                    disabled: true,
+                    busy: true,
+                }
+                .classes()
+            ),
             [
                 class::INPUT_BOX,
                 class::INVALID,

@@ -1010,15 +1010,27 @@ fn first_of(surface: &HtmlElement) -> HtmlElement {
 /// What a press in a `keep_focus` popover may still focus.
 const KEEPS_PRESS: &str = "input, button, textarea, select, a[href], [tabindex], [contenteditable]";
 
-/// A popover's classes: `popover`, `sheet` when it becomes one on a phone,
-/// and `placed` once it has been measured and placed (it is hidden until
-/// then).
-pub fn popover(sheet: bool, placed: bool) -> Classes {
-    classes!(
-        class::POPOVER,
-        sheet.then_some(class::SHEET),
-        placed.then_some(class::PLACED)
-    )
+/// A popover's surface, for markup of one's own:
+/// `PopoverSurface { placed, ..Default::default() }.classes()`. `popover`,
+/// `sheet` when it becomes one on a phone, `match-anchor` when as wide as
+/// its anchor, and `placed` once it has been measured and placed (it is
+/// hidden until then).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PopoverSurface {
+    pub sheet: bool,
+    pub match_anchor: bool,
+    pub placed: bool,
+}
+
+impl PopoverSurface {
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::POPOVER,
+            self.sheet.then_some(class::SHEET),
+            self.match_anchor.then_some(class::MATCH_ANCHOR),
+            self.placed.then_some(class::PLACED)
+        )
+    }
 }
 
 /// A surface beside its anchor in the overlay layer, while `open`: placed
@@ -1131,8 +1143,12 @@ pub fn Popover(props: &PopoverProps) -> Html {
             }
             { with_testid(html! { <div ref={node}
                 class={classes!(
-                    popover(props.sheet, placed.is_some()),
-                    props.match_anchor.then_some(class::MATCH_ANCHOR),
+                    PopoverSurface {
+                        sheet: props.sheet,
+                        match_anchor: props.match_anchor,
+                        placed: placed.is_some(),
+                    }
+                    .classes(),
                     props.class.clone()
                 )}
                 role={props.role.clone()} aria-label={props.title.clone()} {style} {onkeydown} {onmousedown}
@@ -1477,9 +1493,23 @@ mod tests {
 
     #[test]
     fn sheet_and_placed_are_modifiers() {
-        assert_eq!(names(popover(false, false)), [class::POPOVER]);
-        assert_eq!(names(popover(true, false)), [class::POPOVER, class::SHEET]);
-        assert_eq!(names(popover(false, true)), [class::POPOVER, class::PLACED]);
+        let of = |sheet, match_anchor, placed| {
+            names(
+                PopoverSurface {
+                    sheet,
+                    match_anchor,
+                    placed,
+                }
+                .classes(),
+            )
+        };
+        assert_eq!(of(false, false, false), [class::POPOVER]);
+        assert_eq!(of(true, false, false), [class::POPOVER, class::SHEET]);
+        assert_eq!(of(false, false, true), [class::POPOVER, class::PLACED]);
+        assert_eq!(
+            of(false, true, false),
+            [class::POPOVER, class::MATCH_ANCHOR]
+        );
     }
 
     fn render_with(open: bool, sheet: bool, head: bool, title: Option<&'static str>) -> String {
