@@ -91,7 +91,9 @@
 //! The build writes `style.css` and `classes.rs` to `OUT_DIR`. The app mounts the
 //! stylesheet once at its root with
 //! [`Styles`], and wraps itself in an [`OverlayHost`]
-//! so menus and dialogs have somewhere to float:
+//! so menus and dialogs have somewhere to float (an overlay of the app's own
+//! renders there with [`use_overlays`]`().portal(..)`, and [`place`] or
+//! [`place_fit`] put it beside its anchor):
 //!
 //! <!-- check: src/main.rs -->
 //! ```rust,ignore
@@ -223,11 +225,25 @@
 //! already has, as `trug_manual::include!()` gives it; `manual-loading` adds its
 //! loading, error and retry views, for one fetched at run time.
 //!
-//! `sockel-build` knows which features sockel was built with, and builds only
-//! their CSS. It can also prune rules for components the app never reaches, and
-//! [`Config::omit`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.omit)
-//! leaves out whole parts the app never uses (a component, a utility class);
-//! the parts it can name are listed on the
+//! The stylesheet follows the features: the build (sockel-build, or trug through
+//! `pkg:sockel/features`) emits only the CSS of the features that are on. So the
+//! way to leave out a component the app never renders is to leave out its
+//! feature. Within the features that are on, `$omit` leaves out whole parts the
+//! app never uses, such as a utility class or a component it styles itself:
+//!
+//! ```scss
+//! @use "sockel" with ($omit: ("utilities.mono", "shell.bottom-nav"));
+//! ```
+//!
+//! A style a component's prop turns on is not a part: it is always emitted, so a
+//! prop never renders unstyled. A part the app reaches through a component
+//! (`badges.pill` for a [`Pill`]) is not checked, so list only parts the app has
+//! no use for. sockel-build's
+//! [`Config::prune`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.prune)
+//! instead drops every rule the app's sources never reach, with no list to
+//! keep. The parts `$omit` (and
+//! [`Config::omit`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.omit))
+//! can name are listed on the
 //! [configuration reference](https://udoprog.github.io/sockel/#reference/parts-config-omit-can-name).
 //!
 //! <br>
@@ -307,6 +323,8 @@
 //!
 //! ## Odds and ends
 //!
+//! - **Upgrading.** What a breaking release changes, and what to write instead,
+//!   is on the [migrating page](https://udoprog.github.io/sockel/#migrating).
 //! - **Test ids.** Every component takes a `testid` prop, written to
 //!   `data-testid`. Set `SOCKEL_TEST_ID_ATTR` in the build environment to use
 //!   another attribute name.

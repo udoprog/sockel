@@ -182,6 +182,11 @@ pub struct OverlayHostProps {
 /// theme), with their own stack, so Escape and a press outside close the
 /// innermost. Optional: without one, overlays use a layer at the end of
 /// `<body>`. It adds no box of its own.
+///
+/// An overlay of the app's own renders in it with
+/// [`use_overlays`]`().portal(..)`, rather than finding the host in the
+/// DOM, and [`place`](crate::place) or [`place_fit`](crate::place_fit)
+/// put it beside its anchor.
 #[function_component]
 pub fn OverlayHost(props: &OverlayHostProps) -> Html {
     let outer = use_context::<Overlays>();

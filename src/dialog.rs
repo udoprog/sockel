@@ -102,7 +102,8 @@ pub struct DialogProps {
     pub class: Classes,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
-    /// Keys pressed inside the dialog, after its own handling.
+    /// Keys pressed inside the dialog, after its own handling. A handler that
+    /// calls `prevent_default()` on an Escape keeps the dialog open.
     #[prop_or_default]
     pub onkeydown: Callback<KeyboardEvent>,
     #[prop_or_default]
@@ -272,7 +273,9 @@ fn from_elsewhere(layer: &NodeRef, e: &web_sys::KeyboardEvent) -> bool {
 /// (icon, title, close), a body that scrolls, and a foot of actions pinned
 /// below it. The page behind is out of reach and does not scroll or move;
 /// Tab stays inside; Escape and a press on the scrim close the innermost
-/// overlay only, as `dismiss` allows; focus returns where it was.
+/// overlay only, as `dismiss` allows; focus returns where it was. An Escape
+/// whose default its content prevented (a field that handled the key) does
+/// not close it.
 #[function_component]
 pub fn Dialog(props: &DialogProps) -> Html {
     let phrases = use_phrases_with(&CATALOG);

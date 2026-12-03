@@ -24,6 +24,7 @@ mod loading;
 mod manual;
 mod media;
 mod menus;
+mod migrating;
 mod mixins;
 mod navigate;
 mod notices;
@@ -147,6 +148,7 @@ const fn hold(part: &'static str, size: Size, across: Across) -> Hold {
 #[cfg(test)]
 const UNPROBED: &[&str] = &[
     "intro",
+    "migrating",
     "reference",
     "features",
     "mixins",
@@ -164,6 +166,15 @@ pub const PAGES: &[Page] = &[
         about: "An overview of Sockel with interactive demos of layout stability and theming, plus a quick setup guide. Pick any component in the sidebar to inspect its props and copy its Yew markup.",
         covers: &[],
         render: || html! { <intro::IntroPage /> },
+        holds: &[],
+    },
+    Page {
+        id: "migrating",
+        title: "Migrating",
+        group: Group::Start,
+        about: "What each breaking release changes, and what to write instead, for apps on the release before.",
+        covers: &[],
+        render: || html! { <migrating::MigratingPage /> },
         holds: &[],
     },
     Page {
