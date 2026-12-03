@@ -134,7 +134,7 @@ fn Scene() -> Html {
             if *toast != 0 {
                 <ToastHost>
                     <Toast key={*toast} icon={html! { <Icon glyph={Glyph::Check} /> }}
-                        action="Undo" onaction={on_undo} ondismiss={on_dismiss_toast}>
+                        action="Undo" on_action={on_undo} on_dismiss={on_dismiss_toast}>
                         { "Saved" }
                     </Toast>
                 </ToastHost>

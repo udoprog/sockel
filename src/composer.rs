@@ -128,7 +128,7 @@ pub struct ComposerProps {
     /// Told each key press in the field before the composer acts on it; one
     /// whose default the app prevents is left to it (Up in an empty box).
     #[prop_or_default]
-    pub on_keydown: Callback<KeyboardEvent>,
+    pub onkeydown: Callback<KeyboardEvent>,
     /// The Send button's icon; with one, Send is that icon alone below the
     /// phone breakpoint (at every width with `send_icon_only`).
     #[prop_or_default]
@@ -183,7 +183,7 @@ impl Default for ComposerProps {
             max_size: Default::default(),
             on_refused: Default::default(),
             on_input: Default::default(),
-            on_keydown: Default::default(),
+            onkeydown: Default::default(),
             send_icon: Default::default(),
             send_icon_only: Default::default(),
             send_attached: Default::default(),
@@ -301,10 +301,10 @@ pub fn Composer(props: &ComposerProps) -> Html {
         })
     };
     let onkeydown = {
-        let (send, on_keydown, enter_sends) =
-            (send.clone(), props.on_keydown.clone(), props.enter_sends);
+        let (send, onkeydown, enter_sends) =
+            (send.clone(), props.onkeydown.clone(), props.enter_sends);
         Callback::from(move |e: KeyboardEvent| {
-            on_keydown.emit(e.clone());
+            onkeydown.emit(e.clone());
             if e.default_prevented() {
                 return;
             }

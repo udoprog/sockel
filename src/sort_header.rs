@@ -56,7 +56,7 @@ pub struct SortHeaderProps {
     pub disabled: bool,
     /// Called with the direction a press asks for ([`next_sort`]).
     #[prop_or_default]
-    pub onsort: Callback<Option<SortDirection>>,
+    pub on_sort: Callback<Option<SortDirection>>,
     #[prop_or_default]
     pub class: Classes,
     #[prop_or_default]
@@ -82,9 +82,9 @@ pub fn SortHeader(props: &SortHeaderProps) -> Html {
         _ => Glyph::ChevronDown,
     };
     let onclick = {
-        let onsort = props.onsort.clone();
+        let on_sort = props.on_sort.clone();
         let (direction, first) = (props.direction, props.first);
-        Callback::from(move |_: MouseEvent| onsort.emit(next_sort(direction, first)))
+        Callback::from(move |_: MouseEvent| on_sort.emit(next_sort(direction, first)))
     };
 
     with_testid(

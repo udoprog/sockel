@@ -53,14 +53,14 @@ pub fn ToastPage() -> Html {
         </>
     };
 
-    let onaction = {
+    let on_action = {
         let (live, undone) = (live.clone(), undone.clone());
         Callback::from(move |()| {
             undone.set(*undone + 1);
             live.set(false);
         })
     };
-    let ondismiss = {
+    let on_dismiss = {
         let live = live.clone();
         Callback::from(move |()| live.set(false))
     };
@@ -74,8 +74,8 @@ pub fn ToastPage() -> Html {
                 .expr_if(*tone != Tone::Accent, "tone", format!("Tone::{:?}", *tone))
                 .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Check} /> }")
                 .text_if(*action, "action", "Undo")
-                .expr_if(*action, "onaction", "on_undo")
-                .expr("ondismiss", "on_dismiss")
+                .expr_if(*action, "on_action", "on_undo")
+                .expr("on_dismiss", "on_dismiss")
                 .expr_if(*duration != 8000, "duration", duration.to_string())
                 .flag("shortcut", *shortcut)
                 .line_if(!words.is_empty(), text_node(&words)),
@@ -91,7 +91,7 @@ pub fn ToastPage() -> Html {
                    lift them above a bottom bar). On `Toast`, pass a unique `key` per message, \
                    choose a `tone` (default `Tone::Accent`), set `duration` in milliseconds \
                    (default `TOAST_MS`, `8000` ms, or `0` until dismissed), and provide `action`, \
-                   `onaction`, and `ondismiss`. Hovering or focusing a toast pauses its timer, and \
+                   `on_action`, and `on_dismiss`. Hovering or focusing a toast pauses its timer, and \
                    enabling `shortcut` wires Ctrl+Z or Cmd+Z outside text inputs to trigger the \
                    action. Use the controls below—including Live toast—and copy the generated Yew \
                    markup from the Code panel.") }
@@ -109,7 +109,7 @@ pub fn ToastPage() -> Html {
                         <Toast key={*shows} tone={*tone} icon={glyph()} duration={*duration}
                             shortcut={*shortcut}
                             action={action.then_some(AttrValue::Static("Undo"))}
-                            onaction={onaction.clone()} ondismiss={ondismiss.clone()}>
+                            on_action={on_action.clone()} on_dismiss={on_dismiss.clone()}>
                             { words.clone() }
                         </Toast>
                     </ToastHost>
@@ -140,18 +140,18 @@ pub fn SaveBarPage() -> Html {
             <Toggle label="dirty" value={*dirty} on_change={bind(&dirty)} />
             <Toggle label="busy" value={*busy} on_change={bind(&busy)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
-            <Toggle label="ondiscard" value={*discard} on_change={bind(&discard)} />
+            <Toggle label="on_discard" value={*discard} on_change={bind(&discard)} />
             <Toggle label="sticky" value={*sticky} on_change={bind(&sticky)} />
             <Select<Text> label="label" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Select<Text> label="status" options={Text::OPTIONS} value={*status} on_change={bind(&status)} />
         </>
     };
 
-    let onsave = {
+    let on_save = {
         let saves = saves.clone();
         Callback::from(move |_: MouseEvent| saves.set(*saves + 1))
     };
-    let ondiscard = Callback::from(|_: MouseEvent| ());
+    let on_discard = Callback::from(|_: MouseEvent| ());
     let on_name = {
         let (name, dirty) = (name.clone(), dirty.clone());
         Callback::from(move |value: String| {
@@ -174,8 +174,8 @@ pub fn SaveBarPage() -> Html {
                 "status",
                 "html! { <span>{ error }</span> }",
             )
-            .expr_if(*discard, "ondiscard", "on_discard")
-            .expr("onsave", "on_save")
+            .expr_if(*discard, "on_discard", "on_discard")
+            .expr("on_save", "on_save")
             .flag("sticky", *sticky),
     );
 
@@ -185,7 +185,7 @@ pub fn SaveBarPage() -> Html {
                 { prose("Use `SaveBar` at the bottom of a form to surface unsaved changes with \
                    Save and Discard buttons. It always reserves its height in the layout and hides \
                    visually when `dirty` is false, so editing the first field never shifts content \
-                   below the form. Pass `onsave`, optional `ondiscard`, `busy` while saving, \
+                   below the form. Pass `on_save`, optional `on_discard`, `busy` while saving, \
                    `status` for save errors, and any extra buttons as children; set `sticky` to \
                    pin it to the bottom of a scrolling container while automatically scrolling \
                    focused fields clear of it. By default `guard` is enabled and holds an \
@@ -203,8 +203,8 @@ pub fn SaveBarPage() -> Html {
                 <SaveBar dirty={*dirty} busy={*busy} disabled={*disabled} sticky={*sticky}
                     label={(*text != Text::Short).then_some(label)}
                     status={html! { { status_text } }}
-                    onsave={onsave.clone()}
-                    ondiscard={discard.then_some(ondiscard)}>
+                    on_save={on_save.clone()}
+                    on_discard={discard.then_some(on_discard)}>
                     <Button>{ "Preview" }</Button>
                 </SaveBar>
                 <div class={class::SAMPLE}>{ "Content after the form" }</div>

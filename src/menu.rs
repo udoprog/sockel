@@ -415,7 +415,7 @@ pub struct MenuProps {
     /// touch screen) opens the menu, as it does for a [`MenuProps::pressed`]
     /// toggle.
     #[prop_or_default]
-    pub on_click: Option<Callback<MouseEvent>>,
+    pub onclick: Option<Callback<MouseEvent>>,
     /// The opener is a toggle and whether it is on (`aria-pressed`).
     #[prop_or_default]
     pub pressed: Option<bool>,
@@ -480,7 +480,7 @@ impl Default for MenuProps {
             opener_class: Default::default(),
             tip: Default::default(),
             title: Default::default(),
-            on_click: Default::default(),
+            onclick: Default::default(),
             pressed: Default::default(),
             width: Default::default(),
             tight: Default::default(),
@@ -509,13 +509,13 @@ pub fn Menu(props: &MenuProps) -> Html {
     let opener = use_node_ref();
     let (is_open, set_open) = use_open(props.open, props.on_toggle.clone());
     let onclick = {
-        let (set_open, on_click) = (set_open.clone(), props.on_click.clone());
-        Callback::from(move |e: MouseEvent| match &on_click {
-            Some(on_click) => {
+        let (set_open, onclick) = (set_open.clone(), props.onclick.clone());
+        Callback::from(move |e: MouseEvent| match &onclick {
+            Some(onclick) => {
                 if is_open {
                     set_open.emit(false);
                 }
-                on_click.emit(e);
+                onclick.emit(e);
             }
             None => set_open.emit(!is_open),
         })
@@ -580,8 +580,8 @@ pub fn Menu(props: &MenuProps) -> Html {
 
     html! {
         <>
-            // Kept while `on_click` comes and goes, so the opener keeps focus.
-            if props.on_click.is_some() || props.pressed.is_some() {
+            // Kept while `onclick` comes and goes, so the opener keeps focus.
+            if props.onclick.is_some() || props.pressed.is_some() {
                 <span class={class::CONTEXT_TARGET} {oncontextmenu}>{ button }</span>
             } else {
                 { button }
@@ -1916,7 +1916,7 @@ mod tests {
         let html = render::<Menu>(yew::props!(MenuProps {
             label: Some(AttrValue::Static("Pen")),
             tip: Some(AttrValue::Static("Pen (right-click for its sizes)")),
-            on_click: Some(Callback::noop()),
+            onclick: Some(Callback::noop()),
             pressed: Some(true),
         }));
         assert!(html.contains("aria-pressed=\"true\""), "{html}");

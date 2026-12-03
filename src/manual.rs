@@ -40,7 +40,7 @@ pub struct ManualProps {
     #[cfg(feature = "manual-loading")]
     /// Shows the error's retry button.
     #[prop_or_default]
-    pub onretry: Option<Callback<MouseEvent>>,
+    pub on_retry: Option<Callback<MouseEvent>>,
     /// The navigation's accessible name, else the catalog's.
     #[prop_or_default]
     pub nav_label: Option<AttrValue>,
@@ -200,7 +200,7 @@ pub fn Manual(props: &ManualProps) -> Html {
     #[cfg(feature = "manual-loading")]
     let page = html! {
         <Loadable {state} rows={12} error_cause={props.error_cause.clone()}
-            onretry={props.onretry.clone()}
+            on_retry={props.on_retry.clone()}
             error={AttrValue::from(phrases.say(id!("sockel-manual-error")))}>
             { page }
         </Loadable>

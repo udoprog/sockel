@@ -37,11 +37,11 @@ pub fn PillPage() -> Html {
             <Select<Text> label="Label" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Toggle label="plain" value={*plain} on_change={bind(&plain)} />
             <Toggle label="icon (in place of the dot)" value={*icon} on_change={bind(&icon)} />
-            <Toggle label="on_click (a button)" value={*button} on_change={bind(&button)} />
+            <Toggle label="onclick (a button)" value={*button} on_change={bind(&button)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
         </>
     };
-    let on_click = (*button).then(|| {
+    let onclick = (*button).then(|| {
         let clicks = clicks.clone();
         Callback::from(move |_: MouseEvent| clicks.set(*clicks + 1))
     });
@@ -53,7 +53,7 @@ pub fn PillPage() -> Html {
             .variant("tone", *tone)
             .flag("plain", *plain)
             .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Check} /> }")
-            .expr_if(*button, "on_click", "on_click")
+            .expr_if(*button, "onclick", "onclick")
             .flag("disabled", *button && *disabled)
             .line_if(!label.is_empty(), text_node(&label)),
     );
@@ -64,7 +64,7 @@ pub fn PillPage() -> Html {
                 { prose("Use `Pill` for short status tags, categories, or compact metadata labels. \
                    Set `tone` (`Tone::Neutral`, `Accent`, `Success`, `Warning`, `Danger`, `Busy`, \
                    or `Unset`) to colour the tint and leading dot, pass `plain` to omit the dot, \
-                   or pass `icon` to replace the dot with an icon. Add `on_click` (and optionally \
+                   or pass `icon` to replace the dot with an icon. Add `onclick` (and optionally \
                    `disabled`) to render the pill as an interactive button without changing its \
                    size, or call the `pill` helper if you need the classes on your own element. \
                    Try the controls below and copy the generated Yew markup from the Code panel.") }
@@ -74,7 +74,7 @@ pub fn PillPage() -> Html {
                     { format!("pill(tone, plain, button) → \"{}\"", pill(*tone, *plain, *button).to_string()) }
                 </code>
                 <Cluster>
-                    <Pill tone={*tone} plain={*plain} {on_click} disabled={*disabled}
+                    <Pill tone={*tone} plain={*plain} {onclick} disabled={*disabled}
                         icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}>
                         { text.of("Synced") }
                     </Pill>

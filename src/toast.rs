@@ -65,9 +65,9 @@ pub struct ToastProps {
     /// The action's label ("Undo"); none for a toast of text alone.
     #[prop_or_default]
     pub action: Option<AttrValue>,
-    /// The action was taken. Neither this nor `ondismiss` is called twice.
+    /// The action was taken. Neither this nor `on_dismiss` is called twice.
     #[prop_or_default]
-    pub onaction: Callback<()>,
+    pub on_action: Callback<()>,
     /// The action's icon, which the app supplies, before its label (none by
     /// default).
     #[prop_or_default]
@@ -77,7 +77,7 @@ pub struct ToastProps {
     pub action_testid: Option<AttrValue>,
     /// The toast went: closed or timed out. Not called after the action.
     #[prop_or_default]
-    pub ondismiss: Callback<()>,
+    pub on_dismiss: Callback<()>,
     /// Milliseconds it shows; 0 keeps it until dismissed. The clock stops
     /// while the pointer is over it or focus is in it, and starts afresh
     /// after. Give each toast its own `key`, so a new one has its own clock.
@@ -104,10 +104,10 @@ impl Default for ToastProps {
             tone: ::yew::html::IntoPropValue::into_prop_value(Tone::Accent),
             icon: Default::default(),
             action: Default::default(),
-            onaction: Default::default(),
+            on_action: Default::default(),
             action_icon: Default::default(),
             action_testid: Default::default(),
-            ondismiss: Default::default(),
+            on_dismiss: Default::default(),
             duration: ::yew::html::IntoPropValue::into_prop_value(TOAST_MS),
             shortcut: Default::default(),
             close_label: Default::default(),
@@ -219,18 +219,18 @@ pub fn Toast(props: &ToastProps) -> Html {
     let once = use_memo((), |()| Once::default());
 
     let act = {
-        let (once, onaction) = (once.clone(), props.onaction.clone());
+        let (once, on_action) = (once.clone(), props.on_action.clone());
         Callback::from(move |()| {
             if once.take() {
-                onaction.emit(());
+                on_action.emit(());
             }
         })
     };
     let dismiss = {
-        let (once, ondismiss) = (once.clone(), props.ondismiss.clone());
+        let (once, on_dismiss) = (once.clone(), props.on_dismiss.clone());
         Callback::from(move |()| {
             if once.take() {
-                ondismiss.emit(());
+                on_dismiss.emit(());
             }
         })
     };
@@ -360,10 +360,10 @@ mod tests {
             tone: Tone::Accent,
             icon: None,
             action: Some("Undo".into()),
-            onaction: Callback::noop(),
+            on_action: Callback::noop(),
             action_icon,
             action_testid,
-            ondismiss: Callback::noop(),
+            on_dismiss: Callback::noop(),
             duration: TOAST_MS,
             shortcut: false,
             close_label: None,

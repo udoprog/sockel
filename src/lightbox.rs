@@ -103,7 +103,7 @@ pub struct LightboxProps {
     /// Asked to show another image (the owner sets `index`).
     pub on_index: Callback<usize>,
     /// Asked to close it (the owner sets `index` to `None`).
-    pub on_close: Callback<()>,
+    pub on_dismiss: Callback<()>,
     /// Its accessible name, else the catalog's.
     #[prop_or_default]
     pub label: Option<AttrValue>,
@@ -130,7 +130,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
     let root = use_node_ref();
     let image = use_node_ref();
 
-    use_overlay(open, props.on_close.clone());
+    use_overlay(open, props.on_dismiss.clone());
     {
         let root = root.clone();
         use_effect_with(open, move |&open| {
@@ -230,7 +230,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
         })
     };
     let onclick_root = {
-        let (origin, on_close) = (origin.clone(), props.on_close.clone());
+        let (origin, on_dismiss) = (origin.clone(), props.on_dismiss.clone());
         Callback::from(move |e: MouseEvent| {
             let on_content = e
                 .target_dyn_into::<Element>()
@@ -239,7 +239,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
             let (x, y) = origin.get();
             let travel = (f64::from(e.client_x()) - x).hypot(f64::from(e.client_y()) - y);
             if backdrop_close(on_content, e.detail(), travel) {
-                on_close.emit(());
+                on_dismiss.emit(());
             }
         })
     };
@@ -248,8 +248,8 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
         Callback::from(move |_: MouseEvent| set_zoom.emit(if zoomed { 0 } else { 2 }))
     };
     let close = {
-        let on_close = props.on_close.clone();
-        Callback::from(move |_: MouseEvent| on_close.emit(()))
+        let on_dismiss = props.on_dismiss.clone();
+        Callback::from(move |_: MouseEvent| on_dismiss.emit(()))
     };
     let previous = {
         let step = step.clone();

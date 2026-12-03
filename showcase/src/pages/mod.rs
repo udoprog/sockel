@@ -408,7 +408,7 @@ pub const PAGES: &[Page] = &[
         id: "pill",
         title: "Pill",
         group: Group::Feedback,
-        about: "A tinted status or category tag with a leading tone dot or icon, or an interactive button when on_click is set. It keeps the same height and box across tones and hover states.",
+        about: "A tinted status or category tag with a leading tone dot or icon, or an interactive button when onclick is set. It keeps the same height and box across tones and hover states.",
         covers: &["Pill", "PillProps", "Tone", "pill"],
         render: || html! { <badges::PillPage /> },
         holds: &[
@@ -416,7 +416,7 @@ pub const PAGES: &[Page] = &[
             hold(
                 sockel::class::PILL,
                 Size::Both,
-                Across::Only(&["Tone", "on_click (a button)", "disabled", "focus", "click"]),
+                Across::Only(&["Tone", "onclick (a button)", "disabled", "focus", "click"]),
             ),
         ],
     },

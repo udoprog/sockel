@@ -161,12 +161,12 @@ pub fn LoadablePage() -> Html {
             <Select<u32> label="empty_delay" options={DELAYS} value={*delay} on_change={bind(&delay)} />
             <Toggle label="placeholder" value={*custom} on_change={bind(&custom)} />
             <Select<Text> label="error" options={Text::OPTIONS} value={*message} on_change={bind(&message)} />
-            <Toggle label="onretry" value={*retry} on_change={bind(&retry)} />
+            <Toggle label="on_retry" value={*retry} on_change={bind(&retry)} />
             <Toggle label="retrying" value={*retrying} on_change={bind(&retrying)} />
         </>
     };
 
-    let onretry = {
+    let on_retry = {
         let retries = retries.clone();
         Callback::from(move |_: MouseEvent| retries.set(*retries + 1))
     };
@@ -192,7 +192,7 @@ pub fn LoadablePage() -> Html {
                 "error",
                 &error,
             )
-            .expr_if(*retry, "onretry", "on_retry")
+            .expr_if(*retry, "on_retry", "on_retry")
             .flag("retrying", *retrying)
             .line("<RowList divided=true>{ for items }</RowList>"),
     );
@@ -208,13 +208,13 @@ pub fn LoadablePage() -> Html {
                    `empty_delay` (default `250` ms) keeps the empty state from flashing briefly \
                    before data arrives. Set `rows` or pass a custom `placeholder` for the loading \
                    view, customise the empty view with `empty` or `empty_title`, and wire up \
-                   `error`, `error_cause`, `onretry`, and `retrying` for error recovery. Switch \
+                   `error`, `error_cause`, `on_retry`, and `retrying` for error recovery. Switch \
                    states with the controls below and copy the generated Yew markup from the Code \
                    panel.") }
             </p>
             <Demo {controls} {code}>
                 <Loadable state={*state} rows={*rows} empty_delay={*delay} {placeholder}
-                    error={error.clone()} onretry={retry.then_some(onretry)} retrying={*retrying}>
+                    error={error.clone()} on_retry={retry.then_some(on_retry)} retrying={*retrying}>
                     <RowList divided=true>
                         { for (1..=*rows).map(|n| html! {
                             <RowListItem name={html! { { format!("Row {n}") } }} />

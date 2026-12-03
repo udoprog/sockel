@@ -568,7 +568,7 @@ where
                     <SearchField class={class::CHOICE_LIST_SEARCH} value={AttrValue::from((*query).clone())}
                         {on_input} label={search_label} clear_label={props.clear_label.clone()}
                         controls={AttrValue::from(list_id.clone())} activedescendant={active_id.clone().map(AttrValue::from)}
-                        autofocus={props.autofocus} on_keydown={onkeydown.clone()} busy={props.busy}
+                        autofocus={props.autofocus} onkeydown={onkeydown.clone()} busy={props.busy}
                         testid={props.testid.as_ref().map(|t| AttrValue::from(format!("{t}-search")))} />
                 }
                 if props.filter != Html::default() {

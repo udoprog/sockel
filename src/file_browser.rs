@@ -875,8 +875,8 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
 
         html! {
             <TextInput value={state.location.clone()} on_input={on_location}
-                on_keydown={on_location_key}
-                on_blur={stop_editing}
+                onkeydown={on_location_key}
+                onblur={stop_editing}
                 label={phrases.say(id!("sockel-file-browser-location"))}
                 enterkeyhint="go" spellcheck={false} busy={state.loading}
                 class={classes!(class::GROW, class::BASIS_LG)} node_ref={location_ref.clone()} />
@@ -936,14 +936,14 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         };
 
         // Escape clears the text, never the dialog too.
-        let on_keydown = Callback::from(move |e: KeyboardEvent| {
+        let onkeydown = Callback::from(move |e: KeyboardEvent| {
             if e.key() == "Escape" && !empty {
                 e.stop_propagation();
             }
         });
 
         html! {
-            <SearchField value={state.find.clone()} {label} {on_keydown}
+            <SearchField value={state.find.clone()} {label} {onkeydown}
                 on_input={Callback::from(move |find: String| dispatcher.dispatch(Action::Find(find)))}
                 class={classes!(class::GROW, class::BASIS_SM)} />
         }

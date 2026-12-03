@@ -164,11 +164,11 @@ pub fn TablePage() -> Html {
     let head = html! {
         <>
             <SortHeader label="Name" direction={direction_of(*sort, Column::Name)}
-                disabled={*disabled} onsort={press(&sort, Column::Name)} />
+                disabled={*disabled} on_sort={press(&sort, Column::Name)} />
             <TableCell head=true>{ "Kind" }</TableCell>
             <SortHeader label="Size" numeric=true first={SortDirection::Descending}
                 direction={direction_of(*sort, Column::Size)} disabled={*disabled}
-                onsort={press(&sort, Column::Size)} />
+                on_sort={press(&sort, Column::Size)} />
             if *charted {
                 <TableCell head=true width="12rem">{ "Parts" }</TableCell>
             }
@@ -324,7 +324,7 @@ pub fn SortHeaderPage() -> Html {
             .variant("first", first)
             .flag("numeric", *numeric)
             .flag("disabled", *disabled)
-            .expr("onsort", "onsort"),
+            .expr("on_sort", "on_sort"),
     );
 
     html! {
@@ -334,7 +334,7 @@ pub fn SortHeaderPage() -> Html {
                    can sort. Pass the column `label`, the current `direction` \
                    (`Option<SortDirection>`), `first` (`SortDirection::Ascending` by default, or \
                    `Descending` for metrics like size and date), `numeric=true` to right-align \
-                   numeric headings, and `onsort` to receive the next `Option<SortDirection>` \
+                   numeric headings, and `on_sort` to receive the next `Option<SortDirection>` \
                    computed by `next_sort`. Clicking a header cycles from unsorted to `first`, \
                    then to the reverse direction, and back to unsorted while updating \
                    `aria-sort`. Use the controls below and copy the generated Yew markup from the \
@@ -345,10 +345,10 @@ pub fn SortHeaderPage() -> Html {
                     <>
                         <SortHeader label={label_or("Name")} numeric={*numeric} {first} disabled={*disabled}
                             direction={direction_of(*sort, Column::Name)}
-                            onsort={press(&sort, Column::Name)} />
+                            on_sort={press(&sort, Column::Name)} />
                         <SortHeader label="Size" numeric=true disabled={*disabled}
                             direction={direction_of(*sort, Column::Size)}
-                            onsort={press(&sort, Column::Size)} />
+                            on_sort={press(&sort, Column::Size)} />
                     </>
                 }} columns={2} fixed=true label="Sort headings">
                     <TableRow>

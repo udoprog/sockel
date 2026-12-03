@@ -24,7 +24,7 @@ pub struct ErrorBoxProps {
     pub causes: Vec<AttrValue>,
     /// Shows a retry button, which calls this.
     #[prop_or_default]
-    pub onretry: Option<Callback<MouseEvent>>,
+    pub on_retry: Option<Callback<MouseEvent>>,
     /// The retry button's label, else the catalog's.
     #[prop_or_default]
     pub retry_label: Option<AttrValue>,
@@ -37,7 +37,7 @@ pub struct ErrorBoxProps {
     /// Shows a dismiss button at the end, which calls this. The box does not
     /// remove itself.
     #[prop_or_default]
-    pub ondismiss: Option<Callback<MouseEvent>>,
+    pub on_dismiss: Option<Callback<MouseEvent>>,
     /// The dismiss button's accessible name and tooltip, else the catalog's.
     #[prop_or_default]
     pub dismiss_label: Option<AttrValue>,
@@ -77,17 +77,17 @@ pub fn ErrorBox(props: &ErrorBoxProps) -> Html {
                     { for props.causes.iter().map(|cause| html! { <li>{ cause.clone() }</li> }) }
                 </ul>
             }
-            if let Some(onretry) = &props.onretry {
+            if let Some(on_retry) = &props.on_retry {
                 <div class={class::ERROR_BOX_ACTIONS}>
                     <Button size={ButtonSize::Small} busy={props.retrying}
-                        onclick={onretry.clone()}>
+                        onclick={on_retry.clone()}>
                         { label(&phrases, &props.retry_label, id!("sockel-error-box-retry")) }
                     </Button>
                 </div>
             }
         </>
     };
-    let flanked = props.icon.is_some() || props.ondismiss.is_some();
+    let flanked = props.icon.is_some() || props.on_dismiss.is_some();
 
     with_testid(
         html! {
@@ -98,13 +98,13 @@ pub fn ErrorBox(props: &ErrorBoxProps) -> Html {
                         <span class={class::ERROR_BOX_ICON} aria-hidden="true">{ icon.clone() }</span>
                     }
                     <div class={class::ERROR_BOX_BODY}>{ text }</div>
-                    if let Some(ondismiss) = &props.ondismiss {
+                    if let Some(on_dismiss) = &props.on_dismiss {
                         <span class={class::ERROR_BOX_CLOSE}>
                             <Button variant={ButtonVariant::Quiet}
                                 icon={html! { <Icon glyph={Glyph::Close} /> }}
                                 label={label(&phrases, &props.dismiss_label, id!("sockel-error-box-dismiss"))}
                                 title={label(&phrases, &props.dismiss_label, id!("sockel-error-box-dismiss"))}
-                                onclick={ondismiss.clone()} />
+                                onclick={on_dismiss.clone()} />
                         </span>
                     }
                 } else {
@@ -134,11 +134,11 @@ mod tests {
             title: None,
             cause: None,
             causes: Vec::new(),
-            onretry: None,
+            on_retry: None,
             retry_label: None,
             retrying: false,
             icon: None,
-            ondismiss: None,
+            on_dismiss: None,
             dismiss_label: None,
             testid: None,
             id: None,
@@ -164,7 +164,7 @@ mod tests {
     fn a_dismiss_flanks_the_text() {
         let html = render(ErrorBoxProps {
             icon: Some(html! { <i /> }),
-            ondismiss: Some(Callback::noop()),
+            on_dismiss: Some(Callback::noop()),
             dismiss_label: Some("Dismiss error".into()),
             ..props()
         });

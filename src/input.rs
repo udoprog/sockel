@@ -148,9 +148,9 @@ pub struct TextInputProps {
     #[prop_or_default]
     pub on_change: Callback<String>,
     #[prop_or_default]
-    pub on_blur: Callback<FocusEvent>,
+    pub onblur: Callback<FocusEvent>,
     #[prop_or_default]
-    pub on_keydown: Callback<KeyboardEvent>,
+    pub onkeydown: Callback<KeyboardEvent>,
     /// The `id` a [`Field`](crate::Field)'s label names.
     #[prop_or_default]
     pub id: Option<AttrValue>,
@@ -268,8 +268,8 @@ pub fn TextInput(props: &TextInputProps) -> Html {
                     aria-invalid={aria_invalid} aria-busy={aria_busy}
                     disabled={props.disabled} readonly={props.readonly} required={props.required}
                     data-autofocus={props.autofocus.then_some("")} ref={props.node_ref.clone()}
-                    {oninput} {onchange} onblur={props.on_blur.clone()}
-                    onkeydown={props.on_keydown.clone()} />
+                    {oninput} {onchange} onblur={props.onblur.clone()}
+                    onkeydown={props.onkeydown.clone()} />
             }, props.testid.clone())
         };
     }
@@ -332,11 +332,11 @@ pub struct TextareaProps {
     #[prop_or_default]
     pub node_ref: NodeRef,
     #[prop_or_default]
-    pub on_keydown: Callback<KeyboardEvent>,
+    pub onkeydown: Callback<KeyboardEvent>,
     #[prop_or_default]
-    pub on_paste: Callback<Event>,
+    pub onpaste: Callback<Event>,
     #[prop_or_default]
-    pub on_drop: Callback<DragEvent>,
+    pub ondrop: Callback<DragEvent>,
 }
 
 impl Default for TextareaProps {
@@ -360,9 +360,9 @@ impl Default for TextareaProps {
             class: Default::default(),
             testid: Default::default(),
             node_ref: Default::default(),
-            on_keydown: Default::default(),
-            on_paste: Default::default(),
-            on_drop: Default::default(),
+            onkeydown: Default::default(),
+            onpaste: Default::default(),
+            ondrop: Default::default(),
         }
     }
 }
@@ -393,8 +393,8 @@ pub fn Textarea(props: &TextareaProps) -> Html {
                 aria-invalid={invalid.then_some("true")}
                 aria-busy={props.busy.then_some("true")}
                 disabled={props.disabled} readonly={props.readonly} required={props.required} ref={props.node_ref.clone()}
-                {oninput} {onchange} onkeydown={props.on_keydown.clone()}
-                onpaste={props.on_paste.clone()} ondrop={props.on_drop.clone()} />
+                {oninput} {onchange} onkeydown={props.onkeydown.clone()}
+                onpaste={props.onpaste.clone()} ondrop={props.ondrop.clone()} />
         },
         props.testid.clone(),
     )
@@ -433,9 +433,9 @@ pub struct SearchFieldProps {
     /// Keys in the text, before the field's own: escape clears unless this
     /// prevents the default.
     #[prop_or_default]
-    pub on_keydown: Option<Callback<KeyboardEvent>>,
+    pub onkeydown: Option<Callback<KeyboardEvent>>,
     /// Escape clears the text (the default). `false` leaves escape to
-    /// `on_keydown`, its default already prevented, for a combobox that
+    /// `onkeydown`, its default already prevented, for a combobox that
     /// closes its list with it.
     #[prop_or(true)]
     pub escape_clears: bool,
@@ -460,9 +460,9 @@ pub struct SearchFieldProps {
     #[prop_or_default]
     pub keyshortcuts: Option<AttrValue>,
     #[prop_or_default]
-    pub on_focus: Option<Callback<FocusEvent>>,
+    pub onfocus: Option<Callback<FocusEvent>>,
     #[prop_or_default]
-    pub on_blur: Option<Callback<FocusEvent>>,
+    pub onblur: Option<Callback<FocusEvent>>,
 }
 
 impl Default for SearchFieldProps {
@@ -481,7 +481,7 @@ impl Default for SearchFieldProps {
             class: Default::default(),
             testid: Default::default(),
             input_ref: Default::default(),
-            on_keydown: Default::default(),
+            onkeydown: Default::default(),
             escape_clears: ::yew::html::IntoPropValue::into_prop_value(true),
             controls: Default::default(),
             activedescendant: Default::default(),
@@ -489,8 +489,8 @@ impl Default for SearchFieldProps {
             placeholder: Default::default(),
             title: Default::default(),
             keyshortcuts: Default::default(),
-            on_focus: Default::default(),
-            on_blur: Default::default(),
+            onfocus: Default::default(),
+            onblur: Default::default(),
         }
     }
 }
@@ -522,16 +522,16 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
     let onclick = clear.reform(|_: MouseEvent| ());
     let onkeydown = {
         let clear = clear.clone();
-        let on_keydown = props.on_keydown.clone();
+        let onkeydown = props.onkeydown.clone();
         let escape_clears = props.escape_clears;
         Callback::from(move |e: KeyboardEvent| {
-            // Prevented before `on_keydown` sees it: a component's message
+            // Prevented before `onkeydown` sees it: a component's message
             // is handled only after this returns.
             if e.key() == "Escape" && !escape_clears {
                 e.prevent_default();
             }
-            if let Some(on_keydown) = &on_keydown {
-                on_keydown.emit(e.clone());
+            if let Some(onkeydown) = &onkeydown {
+                onkeydown.emit(e.clone());
             }
             if e.key() == "Escape" && escape_clears && !empty && !e.default_prevented() {
                 e.prevent_default();
@@ -564,7 +564,7 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
                 aria-controls={props.controls.clone()}
                 aria-activedescendant={props.activedescendant.clone()}
                 autocomplete={combobox.then_some("off")} spellcheck={combobox.then_some("false")} ref={input}
-                onfocus={props.on_focus.clone()} onblur={props.on_blur.clone()}
+                onfocus={props.onfocus.clone()} onblur={props.onblur.clone()}
                 {oninput} {onkeydown} /> }, props.testid.clone()) }
             <button type="button" class={classes!(class::INPUT_CLEAR, empty.then_some(class::EMPTY))}
                 aria-label={label(&phrases, &props.clear_label, id!("sockel-search-field-clear"))} disabled={props.disabled || empty}
@@ -606,7 +606,7 @@ mod tests {
             class: Classes::new(),
             testid: None,
             input_ref: None,
-            on_keydown: None,
+            onkeydown: None,
             escape_clears: true,
             controls: None,
             activedescendant: None,
@@ -614,8 +614,8 @@ mod tests {
             placeholder: None,
             title: None,
             keyshortcuts: None,
-            on_focus: None,
-            on_blur: None,
+            onfocus: None,
+            onblur: None,
         }
     }
 
@@ -678,8 +678,8 @@ mod tests {
             on_input: Callback::noop(),
         });
         let html = render::<Textarea>(TextareaProps {
-            on_paste: Callback::from(|_: Event| ()),
-            on_drop: Callback::from(|_: DragEvent| ()),
+            onpaste: Callback::from(|_: Event| ()),
+            ondrop: Callback::from(|_: DragEvent| ()),
             ..props
         });
         assert!(html.contains(class::TEXTAREA), "{html}");
@@ -873,8 +873,8 @@ mod tests {
             value: "12".into(),
             on_input: Callback::noop(),
             on_change: Callback::noop(),
-            on_blur: Callback::noop(),
-            on_keydown: Callback::noop(),
+            onblur: Callback::noop(),
+            onkeydown: Callback::noop(),
             id: Some("n".into()),
             name: None,
             maxlength: None,

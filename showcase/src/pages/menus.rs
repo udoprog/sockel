@@ -147,7 +147,7 @@ fn ToolMenu() -> Html {
     };
     html! {
         <Menu label="Pen" tip="Pen: right-click for its size" icon={html! { <Icon glyph={Glyph::Plus} /> }}
-            on_click={toggle} pressed={Some(*on)}>
+            onclick={toggle} pressed={Some(*on)}>
             <MenuHeading>{ "Size" }</MenuHeading>
             { radio(0, "Fine") }
             { radio(1, "Medium") }

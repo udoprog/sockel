@@ -26,7 +26,7 @@ pub struct LibraryToolbarProps {
     pub input_ref: Option<NodeRef>,
     /// Keys in the search field (see [`SearchField`]).
     #[prop_or_default]
-    pub on_keydown: Option<Callback<KeyboardEvent>>,
+    pub onkeydown: Option<Callback<KeyboardEvent>>,
     #[prop_or_default]
     pub class: Classes,
     /// How many filters narrow the list: the toggle's count. A filter
@@ -67,7 +67,7 @@ pub fn LibraryToolbar(props: &LibraryToolbarProps) -> Html {
         <SearchField class={class::LIBRARY_SEARCH} value={props.value.clone()}
             label={props.label.clone()} testid={props.testid.clone()}
             on_input={props.on_input.clone()} autofocus={props.autofocus}
-            input_ref={props.input_ref.clone()} on_keydown={props.on_keydown.clone()} />
+            input_ref={props.input_ref.clone()} onkeydown={props.onkeydown.clone()} />
     };
 
     if !filtered {

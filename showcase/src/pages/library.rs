@@ -76,7 +76,7 @@ pub fn LibraryToolbarPage() -> Html {
     };
 
     let filter = |n: usize| {
-        let on_click = {
+        let onclick = {
             let picked = picked.clone();
             Callback::from(move |_: MouseEvent| {
                 let mut next = (*picked).clone();
@@ -91,7 +91,7 @@ pub fn LibraryToolbarPage() -> Html {
             format!("{name}: {}", PICKS[picked[n]])
         };
         let button = html! {
-            <button type="button" class={classes!(class::BUTTON, class::FILTER)} onclick={on_click}
+            <button type="button" class={classes!(class::BUTTON, class::FILTER)} onclick={onclick}
                 aria-label={format!("{name}: {}", PICKS[picked[n]])}
                 title="Click to cycle options without shifting neighbouring filters">
                 <span class={class::FILTER_TEXT}>{ text }</span>

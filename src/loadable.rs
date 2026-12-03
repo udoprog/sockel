@@ -93,7 +93,7 @@ pub struct LoadableProps {
     pub error_cause: Option<AttrValue>,
     /// Shows the error's retry button.
     #[prop_or_default]
-    pub onretry: Option<Callback<MouseEvent>>,
+    pub on_retry: Option<Callback<MouseEvent>>,
     #[prop_or_default]
     pub retrying: bool,
     #[prop_or_default]
@@ -116,7 +116,7 @@ impl Default for LoadableProps {
             empty_delay: ::yew::html::IntoPropValue::into_prop_value(250),
             error: Default::default(),
             error_cause: Default::default(),
-            onretry: Default::default(),
+            on_retry: Default::default(),
             retrying: Default::default(),
             testid: Default::default(),
             children: Default::default(),
@@ -166,7 +166,7 @@ pub fn Loadable(props: &LoadableProps) -> Html {
             html! { <EmptyState title={label(&phrases, &props.empty_title, id!("sockel-loadable-empty"))} /> }
         }),
         Phase::Error => html! {
-            <ErrorBox cause={props.error_cause.clone()} onretry={props.onretry.clone()}
+            <ErrorBox cause={props.error_cause.clone()} on_retry={props.on_retry.clone()}
                 retrying={props.retrying}>
                 { label(&phrases, &props.error, id!("sockel-loadable-error")) }
             </ErrorBox>
@@ -277,6 +277,6 @@ mod tests {
 
     #[function_component]
     fn Retry() -> Html {
-        html! { <Loadable state={LoadState::Error} onretry={Callback::noop()} /> }
+        html! { <Loadable state={LoadState::Error} on_retry={Callback::noop()} /> }
     }
 }

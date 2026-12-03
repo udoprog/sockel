@@ -950,9 +950,9 @@ pub struct PopoverProps {
     /// surface is in the overlay layer, so the owner's own `pointerleave`
     /// fires as the pointer moves onto it.
     #[prop_or_default]
-    pub on_pointer_enter: Option<Callback<PointerEvent>>,
+    pub onpointerenter: Option<Callback<PointerEvent>>,
     #[prop_or_default]
-    pub on_pointer_leave: Option<Callback<PointerEvent>>,
+    pub onpointerleave: Option<Callback<PointerEvent>>,
     #[prop_or_default]
     pub children: Html,
 }
@@ -982,8 +982,8 @@ impl Default for PopoverProps {
             role: ::yew::html::IntoPropValue::into_prop_value(AttrValue::Static("dialog")),
             class: Default::default(),
             testid: Default::default(),
-            on_pointer_enter: Default::default(),
-            on_pointer_leave: Default::default(),
+            onpointerenter: Default::default(),
+            onpointerleave: Default::default(),
             children: Default::default(),
         }
     }
@@ -1137,8 +1137,8 @@ pub fn Popover(props: &PopoverProps) -> Html {
                 )}
                 role={props.role.clone()} aria-label={props.title.clone()} {style} {onkeydown} {onmousedown}
                 tabindex={props.focus_first.then_some("-1")}
-                onpointerenter={props.on_pointer_enter.clone()}
-                onpointerleave={props.on_pointer_leave.clone()}>
+                onpointerenter={props.onpointerenter.clone()}
+                onpointerleave={props.onpointerleave.clone()}>
                 { for head }
                 <div class={classes!(class::POPOVER_BODY, props.flush.then_some(class::FLUSH))}>
                     { props.children.clone() }
@@ -1516,8 +1516,8 @@ mod tests {
             role: AttrValue::Static("dialog"),
             class: Classes::new(),
             testid: None,
-            on_pointer_enter: None,
-            on_pointer_leave: None,
+            onpointerenter: None,
+            onpointerleave: None,
             children: html! { "Body" },
         };
         futures::executor::block_on(

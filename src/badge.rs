@@ -62,8 +62,8 @@ pub struct PillProps {
     pub icon: Option<Html>,
     /// Makes the pill a `<button>`, called when clicked.
     #[prop_or_default]
-    pub on_click: Option<Callback<MouseEvent>>,
-    /// Only for a pill with `on_click`.
+    pub onclick: Option<Callback<MouseEvent>>,
+    /// Only for a pill with `onclick`.
     #[prop_or_default]
     pub disabled: bool,
     #[prop_or_default]
@@ -81,7 +81,7 @@ pub fn Pill(props: &PillProps) -> Html {
         pill(
             props.tone,
             props.plain || props.icon.is_some(),
-            props.on_click.is_some()
+            props.onclick.is_some()
         ),
         props.class.clone()
     );
@@ -94,10 +94,10 @@ pub fn Pill(props: &PillProps) -> Html {
         </>
     };
 
-    match &props.on_click {
-        Some(on_click) => with_testid(
+    match &props.onclick {
+        Some(onclick) => with_testid(
             html! {
-                <button type="button" {class} disabled={props.disabled} onclick={on_click.clone()}>
+                <button type="button" {class} disabled={props.disabled} onclick={onclick.clone()}>
                     { label }
                 </button>
             },
@@ -417,7 +417,7 @@ mod tests {
     #[test]
     fn a_pill_with_on_click_is_a_button() {
         let html = render::<Pill>(yew::props!(PillProps {
-            on_click: Some(Callback::noop()),
+            onclick: Some(Callback::noop()),
             children: html! { "Core" }
         }));
         assert!(html.starts_with("<button"), "{html}");

@@ -244,10 +244,10 @@ pub struct SaveBarProps {
     #[prop_or_default]
     pub status: Html,
     #[prop_or_default]
-    pub onsave: Callback<MouseEvent>,
+    pub on_save: Callback<MouseEvent>,
     /// Shows a discard button, which calls this.
     #[prop_or_default]
-    pub ondiscard: Option<Callback<MouseEvent>>,
+    pub on_discard: Option<Callback<MouseEvent>>,
     /// The save button submits the form the bar stands in.
     #[prop_or_default]
     pub submit: bool,
@@ -278,8 +278,8 @@ impl Default for SaveBarProps {
             save_label: Default::default(),
             discard_label: Default::default(),
             status: Default::default(),
-            onsave: Default::default(),
-            ondiscard: Default::default(),
+            on_save: Default::default(),
+            on_discard: Default::default(),
             submit: Default::default(),
             guard: ::yew::html::IntoPropValue::into_prop_value(true),
             sticky: Default::default(),
@@ -328,15 +328,15 @@ pub fn SaveBar(props: &SaveBarProps) -> Html {
                 <span class={class::SAVE_BAR_STATUS} role="status">{ props.status.clone() }</span>
                 <span class={class::SAVE_BAR_ACTIONS}>
                     { props.children.clone() }
-                    if let Some(ondiscard) = &props.ondiscard {
+                    if let Some(on_discard) = &props.on_discard {
                         <Button variant={ButtonVariant::Ghost} disabled={props.busy}
-                            onclick={ondiscard.clone()}>
+                            onclick={on_discard.clone()}>
                             { label(&phrases, &props.discard_label, id!("sockel-save-bar-discard")) }
                         </Button>
                     }
                     <Button variant={ButtonVariant::Primary} submit={props.submit}
                         busy={props.busy} disabled={props.disabled}
-                        onclick={props.onsave.clone()}>
+                        onclick={props.on_save.clone()}>
                         { label(&phrases, &props.save_label, id!("sockel-save-bar-save")) }
                     </Button>
                 </span>

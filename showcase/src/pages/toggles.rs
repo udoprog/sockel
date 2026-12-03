@@ -459,7 +459,7 @@ pub fn ChipItemPage() -> Html {
         .then(|| html! { <Avatar name="Ada Lovelace" class={class::CHIP_AVATAR} /> });
     let icon = (*lead == Lead::Icon).then(|| html! { <Icon glyph={Glyph::Search} /> });
     let href = (*form == Form::Link).then(|| AttrValue::from("#chip-item"));
-    let on_click = (*form == Form::Button).then(|| Callback::from(|_: MouseEvent| ()));
+    let onclick = (*form == Form::Button).then(|| Callback::from(|_: MouseEvent| ()));
     let on_remove = (*removable && *form == Form::Item).then(|| {
         let removed = removed.clone();
         Callback::from(move |_: MouseEvent| removed.set(*removed + 1))
@@ -468,7 +468,7 @@ pub fn ChipItemPage() -> Html {
     let (still, led, iconed) = (*form == Form::Item, media.is_some(), icon.is_some());
     let code = El::new("Chip")
         .text_if(*form == Form::Link, "href", "#chip-item")
-        .expr_if(*form == Form::Button, "on_click", "on_click")
+        .expr_if(*form == Form::Button, "onclick", "onclick")
         .expr_if(
             *lead == Lead::Media,
             "media",
@@ -480,14 +480,14 @@ pub fn ChipItemPage() -> Html {
         .line(text_node(&label));
     let code = snippet(&[], code);
     let chip_node = html! {
-        <Chip {href} {on_click} {media} {icon} {on_remove} trim={*trim}>{ label }</Chip>
+        <Chip {href} {onclick} {media} {icon} {on_remove} trim={*trim}>{ label }</Chip>
     };
 
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Use `Chip` for a non-toggle tag, person pill, or removable item—either \
-                   static, a clickable button (`on_click`), or a link (`href`). Pass `media` for a \
+                   static, a clickable button (`onclick`), or a link (`href`). Pass `media` for a \
                    leading `Avatar` or `icon` for a leading glyph, `after` for a trailing badge \
                    that stays visible when the label truncates, and `on_remove` (on static items) \
                    to add a remove button with an optional `remove_label`. Set `trim` when placing \

@@ -143,7 +143,7 @@ pub fn ManualPage() -> Html {
                    `manual` (for example from `trug_manual::include!()`) and the active page path \
                    in `route`; your app remains in charge of URL routing and heading scroll \
                    behaviour. With the `manual-loading` feature enabled, you can also pass `state`, \
-                   `error_cause`, and `onretry` for asynchronously fetched manuals, and use \
+                   `error_cause`, and `on_retry` for asynchronously fetched manuals, and use \
                    `manual_title` to format the browser tab title. Switch pages or states with the \
                    controls below, and copy the generated Yew markup from the Code panel.") }
             </p>

@@ -21,7 +21,7 @@ pub struct NoticeProps {
     /// Shows a close button, which calls this. The notice does not remove
     /// itself: the app stops rendering it.
     #[prop_or_default]
-    pub onclose: Option<Callback<MouseEvent>>,
+    pub on_dismiss: Option<Callback<MouseEvent>>,
     /// The close button's accessible name, else the catalog's.
     #[prop_or_default]
     pub close_label: Option<AttrValue>,
@@ -52,7 +52,7 @@ impl Default for NoticeProps {
             class: Default::default(),
             tone: ::yew::html::IntoPropValue::into_prop_value(Tone::Accent),
             icon: Default::default(),
-            onclose: Default::default(),
+            on_dismiss: Default::default(),
             close_label: Default::default(),
             action: Default::default(),
             testid: Default::default(),
@@ -95,11 +95,11 @@ pub fn Notice(props: &NoticeProps) -> Html {
                 if let Some(action) = &props.action {
                     <span class={class::NOTICE_ACTION}>{ action.clone() }</span>
                 }
-                if let Some(onclose) = &props.onclose {
+                if let Some(on_dismiss) = &props.on_dismiss {
                     <span class={class::NOTICE_CLOSE}>
                         <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
                             icon={html! { <Icon glyph={Glyph::Close} /> }}
-                            label={close_label.clone()} tip={close_label} onclick={onclose.clone()} />
+                            label={close_label.clone()} tip={close_label} onclick={on_dismiss.clone()} />
                     </span>
                 }
             </div>
@@ -144,7 +144,7 @@ mod tests {
             class: Classes::new(),
             tone: Tone::Accent,
             icon: None,
-            onclose: None,
+            on_dismiss: None,
             close_label: None,
             action: None,
             testid: None,

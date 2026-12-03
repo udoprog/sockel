@@ -39,12 +39,12 @@ pub fn NoticePage() -> Html {
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Toggle label="icon" value={*icon} on_change={bind(&icon)} />
             <Toggle label="action" value={*action} on_change={bind(&action)} />
-            <Toggle label="onclose" value={*close} on_change={bind(&close)} />
+            <Toggle label="on_dismiss" value={*close} on_change={bind(&close)} />
             <Toggle label="Shown" value={*open} on_change={bind(&open)} />
         </>
     };
 
-    let onclose = {
+    let on_dismiss = {
         let open = open.clone();
         let closes = closes.clone();
         Callback::from(move |_: MouseEvent| {
@@ -64,7 +64,7 @@ pub fn NoticePage() -> Html {
                 "action",
                 "html! { <Button size={ButtonSize::Small}>{ \"Undo\" }</Button> }",
             )
-            .expr_if(*close, "onclose", "on_close")
+            .expr_if(*close, "on_dismiss", "on_dismiss")
             .line_if(!words.is_empty(), text_node(&words)),
     );
 
@@ -73,7 +73,7 @@ pub fn NoticePage() -> Html {
             <p class={class::PROSE}>
                 { prose("Use `Notice` for inline banners, tips, warnings, or confirmation messages \
                    inside a page or form. Set `tone` (default `Tone::Accent`) to style the banner \
-                   and pass optional `icon`, `action`, and `onclose` props; when `onclose` is set, \
+                   and pass optional `icon`, `action`, and `on_dismiss` props; when `on_dismiss` is set, \
                    your app handles removing the notice from the page. Warnings and dangers are \
                    announced as `role=\"alert\"` automatically, while other tones use \
                    `role=\"status\"` (override with `alert` or `status` if needed). Try the \
@@ -85,7 +85,7 @@ pub fn NoticePage() -> Html {
                     <Notice tone={*tone}
                         icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}
                         action={action.then(|| html! { <Button size={ButtonSize::Small}>{ "Undo" }</Button> })}
-                        onclose={close.then_some(onclose)}>
+                        on_dismiss={close.then_some(on_dismiss)}>
                         { text.of("Your changes were saved") }
                     </Notice>
                 }
@@ -128,18 +128,18 @@ pub fn ErrorBoxPage() -> Html {
             <Toggle label="title" value={*titled} on_change={bind(&titled)} />
             <Select<Text> label="cause" options={CAUSES} value={*cause} on_change={bind(&cause)} />
             <Toggle label="causes" value={*causes} on_change={bind(&causes)} />
-            <Toggle label="onretry" value={*retry} on_change={bind(&retry)} />
+            <Toggle label="on_retry" value={*retry} on_change={bind(&retry)} />
             <Toggle label="retrying" value={*retrying} on_change={bind(&retrying)} />
             <Toggle label="icon" value={*icon} on_change={bind(&icon)} />
-            <Toggle label="ondismiss" value={*dismiss} on_change={bind(&dismiss)} />
+            <Toggle label="on_dismiss" value={*dismiss} on_change={bind(&dismiss)} />
         </>
     };
 
-    let ondismiss = {
+    let on_dismiss = {
         let dismissed = dismissed.clone();
         Callback::from(move |_: MouseEvent| dismissed.set(*dismissed + 1))
     };
-    let onretry = {
+    let on_retry = {
         let retries = retries.clone();
         Callback::from(move |_: MouseEvent| retries.set(*retries + 1))
     };
@@ -174,10 +174,10 @@ pub fn ErrorBoxPage() -> Html {
                         .join(", ")
                 ),
             )
-            .expr_if(*retry, "onretry", "on_retry")
+            .expr_if(*retry, "on_retry", "on_retry")
             .flag("retrying", *retrying)
             .expr_if(*icon, "icon", "html! { \"!\" }")
-            .expr_if(*dismiss, "ondismiss", "on_dismiss")
+            .expr_if(*dismiss, "on_dismiss", "on_dismiss")
             .line_if(!words.is_empty(), text_node(&words)),
     );
 
@@ -188,16 +188,16 @@ pub fn ErrorBoxPage() -> Html {
                    what went wrong alongside an optional retry action. Pass the main explanation \
                    as children, add an optional `title`, and include technical details through \
                    `cause` (clamped to three lines) or `causes` for a full error chain. Pass \
-                   `onretry` to show a Retry button whose `retrying` flag displays a spinner \
-                   without resizing the button, and optionally add `icon` or `ondismiss` (with \
+                   `on_retry` to show a Retry button whose `retrying` flag displays a spinner \
+                   without resizing the button, and optionally add `icon` or `on_dismiss` (with \
                    custom `retry_label` or `dismiss_label` if needed). Use the controls below to \
                    configure the error box and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <ErrorBox title={titled.then_some(AttrValue::Static("Could not load the items"))}
-                    cause={cause_text} causes={cause_list} onretry={retry.then_some(onretry)} retrying={*retrying}
+                    cause={cause_text} causes={cause_list} on_retry={retry.then_some(on_retry)} retrying={*retrying}
                     icon={icon.then(|| html! { "!" })}
-                    ondismiss={dismiss.then_some(ondismiss)}>
+                    on_dismiss={dismiss.then_some(on_dismiss)}>
                     { text.of("The list is not available right now") }
                 </ErrorBox>
                 <span class={class::CONTROL_LABEL}>{ format!("Retried {} times, dismissed {} times", *retries, *dismissed) }</span>

@@ -29,7 +29,7 @@ pub struct ChipProps {
     /// Makes the chip a `<button>`; with `href`, called when the link is
     /// clicked (an app's router).
     #[prop_or_default]
-    pub on_click: Option<Callback<MouseEvent>>,
+    pub onclick: Option<Callback<MouseEvent>>,
     /// Only for a button.
     #[prop_or_default]
     pub disabled: bool,
@@ -79,7 +79,7 @@ pub struct ChipProps {
 #[function_component]
 pub fn Chip(props: &ChipProps) -> Html {
     let phrases = use_phrases_with(&L10N);
-    let still = props.href.is_none() && props.on_click.is_none();
+    let still = props.href.is_none() && props.onclick.is_none();
     let class = classes!(
         chip(still, props.media.is_some(), props.icon.is_some()),
         props.trim.then_some(class::TRIM),
@@ -113,7 +113,7 @@ pub fn Chip(props: &ChipProps) -> Html {
     };
 
     let (testid, tip, style) = (props.testid.clone(), props.tip.clone(), props.style.clone());
-    let mut node = match (&props.href, &props.on_click) {
+    let mut node = match (&props.href, &props.onclick) {
         (Some(href), onclick) => with_testid(
             html! {
                 <a href={href.clone()} {class} {style} data-tip={tip} onclick={onclick.clone()}>{ content }</a>

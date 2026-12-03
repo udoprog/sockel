@@ -80,13 +80,13 @@ pub fn LightboxPage() -> Html {
             .expr("items", "items")
             .expr("index", "shown")
             .expr("on_index", "show")
-            .expr("on_close", "close"),
+            .expr("on_dismiss", "close"),
     );
     let on_index = {
         let index = index.clone();
         Callback::from(move |i: usize| index.set(Some(i)))
     };
-    let on_close = {
+    let on_dismiss = {
         let index = index.clone();
         Callback::from(move |()| index.set(None))
     };
@@ -105,7 +105,7 @@ pub fn LightboxPage() -> Html {
                    Pass `items` (`Vec<LightboxItem>`, built with `LightboxItem::new(src, alt)` \
                    and optional `.caption(...)` and `.href(...)` for opening the original in a \
                    new tab), `index` (`Option<usize>`—`None` keeps the lightbox closed), \
-                   `on_index` to change the active image, and `on_close` to dismiss it. Users \
+                   `on_index` to change the active image, and `on_dismiss` to dismiss it. Users \
                    can step with Left/Right arrows or horizontal swipes (`swipe_step`), zoom \
                    through `LIGHTBOX_ZOOMS` with `+`, `-`, or double-click, reset with `0`, pan \
                    zoomed images by scrolling, and press Escape or click the backdrop to close \
@@ -129,7 +129,7 @@ pub fn LightboxPage() -> Html {
                     { "Click any thumbnail to open the lightbox. Use the arrow keys or swipe to move between images, press + or - (or double-click) to zoom, press 0 to fit the image to the screen, scroll to pan while zoomed, and press Escape to close." }
                 </span>
             </Demo>
-            <Lightbox {items} index={*index} {on_index} {on_close} />
+            <Lightbox {items} index={*index} {on_index} {on_dismiss} />
         </Stack>
     }
 }
