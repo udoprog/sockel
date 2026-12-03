@@ -139,9 +139,33 @@ it writes is needed. Its own build script and tests find sockel through
 
 ## Configuring sockel
 
-[`Config::with`]
-sets one of sockel's Sass variables, such as `.with("radius-lg", "12px")`.
-Every variable, its default and what it sets is on the
+sockel's tokens are `!default` Sass variables. An app sets them in a Sass file
+of its own, which [`Config::tokens`] reads, so the values are Sass with the
+app's variables in scope:
+
+```scss
+// style/_sockel.scss
+@use "vars" as v;
+
+$radius-lg: 12px;
+$text-sm: v.$font-sm;
+```
+
+```rust
+sockel_build::Config::new()
+    .local("style/")
+    .prefix("app-")
+    .tokens("style/_sockel.scss")
+    .omit(["buttons.busy", "tabs.segmented"])
+    .app_defines(["danger", "success"])
+    .compile();
+```
+
+[`Config::with`] sets one variable from Rust, over the file's
+(`.with("radius-lg", "12px")`). [`Config::omit`] leaves out parts the app
+never uses, and [`Config::app_defines`] the custom properties
+([`APP_TOKENS`]) the app's theme defines itself. Every variable, its default
+and what it sets is on the
 [configuration reference](https://udoprog.github.io/sockel/#reference).
 
 [`assert_clean!`]: https://docs.rs/sockel-build/latest/sockel_build/macro.assert_clean.html
@@ -151,4 +175,8 @@ Every variable, its default and what it sets is on the
 [`Config::features`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.features
 [`Config::style`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.style
 [`Usage::dependency`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html#method.dependency
+[`Config::tokens`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.tokens
 [`Config::with`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.with
+[`Config::omit`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.omit
+[`Config::app_defines`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.app_defines
+[`APP_TOKENS`]: https://docs.rs/sockel-build/latest/sockel_build/constant.APP_TOKENS.html

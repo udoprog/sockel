@@ -1094,7 +1094,7 @@ mod tests {
         let usage = Usage::new().source(&dir);
         let kept = usage.report(&crate::sockel()).unwrap();
         assert!(kept.omitted.is_empty());
-        let config = crate::sockel().with("omit", r#"("heads.label",)"#);
+        let config = crate::sockel().omit(["heads.label"]);
         let report = usage.report(&config).unwrap();
         assert_eq!(
             report.omitted,

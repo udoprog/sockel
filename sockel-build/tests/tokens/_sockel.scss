@@ -1,0 +1,11 @@
+// sockel's token values for the tests' `Config::tokens`.
+@use "../module/vars" as v;
+
+$-base: 4px;
+
+$radius-lg: $-base * 3;
+$text-md: v.$text-md;
+$danger: false;
+$button-colours: (
+    "primary": (fill: rebeccapurple),
+);

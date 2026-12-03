@@ -232,9 +232,7 @@ fn a_subset_leaves_out_its_parts_and_an_apps() {
     let layout = css(sockel().features(["layout"]));
     assert!(!layout.contains("--table-max-height:"));
     assert!(css(sockel()).contains("--table-max-height:"));
-    let omitted = css(sockel()
-        .features(["layout"])
-        .with("omit", r#""layout.toolbar""#));
+    let omitted = css(sockel().features(["layout"]).omit(["layout.toolbar"]));
     assert!(!omitted.contains("--table-max-height:"));
     assert!(!omitted.contains("--band-chrome-gap:"));
     assert!(layout.contains("--band-chrome-gap:"));

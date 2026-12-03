@@ -168,11 +168,11 @@ pub fn ReferencePage() -> Html {
                 </Table>
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Stylesheet parts for $omit") }
+                { section_head(ID, "Parts Config::omit can name") }
                 <p class={class::PROSE}>
-                    { prose("List any part below in `$omit` to exclude its rules from your \
-                       compiled stylesheet. Parts owned by a Cargo feature are already omitted \
-                       when that feature is disabled, so naming them in `$omit` produces a Sass \
+                    { prose("Name any part below in sockel-build's `Config::omit` to exclude its \
+                       rules from your compiled stylesheet. Parts owned by a Cargo feature are \
+                       already omitted when that feature is disabled, so naming them is a build \
                        error.") }
                 </p>
                 <Table head={head(&["Part", "Enabled by feature"])} columns={2} cards=true framed=true label="Parts">

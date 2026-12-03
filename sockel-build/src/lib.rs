@@ -136,9 +136,33 @@
 //!
 //! ## Configuring sockel
 //!
-//! [`Config::with`]
-//! sets one of sockel's Sass variables, such as `.with("radius-lg", "12px")`.
-//! Every variable, its default and what it sets is on the
+//! sockel's tokens are `!default` Sass variables. An app sets them in a Sass file
+//! of its own, which [`Config::tokens`] reads, so the values are Sass with the
+//! app's variables in scope:
+//!
+//! ```scss
+//! // style/_sockel.scss
+//! @use "vars" as v;
+//!
+//! $radius-lg: 12px;
+//! $text-sm: v.$font-sm;
+//! ```
+//!
+//! ```no_run
+//! sockel_build::Config::new()
+//!     .local("style/")
+//!     .prefix("app-")
+//!     .tokens("style/_sockel.scss")
+//!     .omit(["buttons.busy", "tabs.segmented"])
+//!     .app_defines(["danger", "success"])
+//!     .compile();
+//! ```
+//!
+//! [`Config::with`] sets one variable from Rust, over the file's
+//! (`.with("radius-lg", "12px")`). [`Config::omit`] leaves out parts the app
+//! never uses, and [`Config::app_defines`] the custom properties
+//! ([`APP_TOKENS`]) the app's theme defines itself. Every variable, its default
+//! and what it sets is on the
 //! [configuration reference](https://udoprog.github.io/sockel/#reference).
 
 use std::collections::BTreeMap;
@@ -260,6 +284,22 @@ pub const FEATURE_PARTS: &[(&str, &[&str])] = &[
     ("tokens.tooltip", &["tooltip"]),
 ];
 
+/// The tokens whose custom property sockel leaves out when set to `false`,
+/// for an app that defines it itself: [`Config::app_defines`].
+pub const APP_TOKENS: &[&str] = &[
+    "card-border",
+    "card-border-width",
+    "danger",
+    "field-bg",
+    "field-border",
+    "menu-item-icon-ink",
+    "on-accent",
+    "scrim",
+    "success",
+    "surface-raised",
+    "warning",
+];
+
 /// The features sockel was built with, comma-separated, as a `build.rs` of a
 /// package depending on sockel directly sees them (sockel's `links` metadata).
 pub const FEATURES_VAR: &str = "DEP_SOCKEL_FEATURES";
@@ -282,6 +322,12 @@ const BUILD_HEADER: &str = "sockel-build 1";
 /// Styles each hook class of `_hooks.scss`, so its class is found like any other.
 const HOOKS_PROBE: &str =
     "@use \"sockel/hooks\";\n@each $class in hooks.$classes { .#{$class} { --hook: 0; } }\n";
+
+/// The rule [`Config::tokens`]' probe lists the file's variables in.
+const TOKENS_PROBE: &str = "sockel-build-tokens";
+
+/// The namespace [`Config::tokens`]' file is loaded under.
+const TOKENS_NAMESPACE: &str = "sockel-tokens";
 
 /// The directory sockel's sources are served under.
 const ROOT: &str = "sockel";
@@ -395,6 +441,9 @@ pub enum Error {
         size: usize,
         budget: usize,
     },
+    /// A setting sockel cannot take, such as an unknown [`Config::omit`]
+    /// part or a token set in a way another setting replaces.
+    Setting(String),
 }
 
 impl fmt::Display for Error {
@@ -427,6 +476,7 @@ impl fmt::Display for Error {
                  finds no single sockel package; use Config::style"
             ),
             Error::Build(message) => write!(f, "{BUILD_VAR}: {message}"),
+            Error::Setting(message) => write!(f, "{message}"),
         }
     }
 }
@@ -453,6 +503,9 @@ pub struct Config {
     local: Option<PathBuf>,
     prefix: Option<String>,
     with: Vec<(String, String)>,
+    tokens: Option<PathBuf>,
+    omit: Vec<String>,
+    app_defines: Vec<String>,
     modules: Vec<(PathBuf, String)>,
     features: Option<Vec<String>>,
     foreign: Vec<String>,
@@ -523,12 +576,55 @@ impl Config {
     }
 
     /// Sets a sockel token (`"text-md"` or `"$text-md"`) to a Sass value
-    /// (`"1.0625rem"`), as `@use "sockel" with (...)` would. Only values
-    /// change; the classes stay the same. `"null"` is a build error: Sass
-    /// reads it as unset, so the default would stay.
+    /// (`"1.0625rem"`), as `@use "sockel" with (...)` would, over
+    /// [`Config::tokens`]' value. Only values change; the classes stay the
+    /// same. `"null"` is a build error: Sass reads it as unset, so the
+    /// default would stay. `$omit` is [`Config::omit`]'s, and `"false"` for
+    /// an [`APP_TOKENS`] token is [`Config::app_defines`]'.
     pub fn with(mut self, variable: impl AsRef<str>, value: impl Into<String>) -> Self {
         let name = variable.as_ref().trim_start_matches('$').to_owned();
         self.with.push((name, value.into()));
+        self
+    }
+
+    /// Takes sockel's token values from a Sass file of the app's, as
+    /// [`Config::with`] would: each variable it declares sets sockel's of the
+    /// same name, so the values are Sass, with comments and the app's own
+    /// variables in scope. Private (`$-name`) variables are its own. The file
+    /// emits no CSS and does not load sockel. A relative `path` is taken from
+    /// the current directory, as [`Config::local`]'s.
+    ///
+    /// ```scss
+    /// @use "vars" as v;
+    ///
+    /// $radius-lg: 12px;
+    /// $text-sm: v.$font-sm;
+    /// // Primary buttons in the app's brand colour.
+    /// $button-colours: (
+    ///     "primary": (fill: v.$brand, ink: white),
+    /// );
+    /// ```
+    pub fn tokens(mut self, path: impl Into<PathBuf>) -> Self {
+        self.tokens = Some(path.into());
+        self
+    }
+
+    /// Leaves these optional parts out of sockel's CSS (`"buttons.busy"`),
+    /// the parts the
+    /// [configuration reference](https://udoprog.github.io/sockel/#reference/parts-config-omit-can-name)
+    /// lists. An unknown part, or one its feature already leaves out, is a
+    /// build error.
+    pub fn omit<S: Into<String>>(mut self, parts: impl IntoIterator<Item = S>) -> Self {
+        self.omit.extend(parts.into_iter().map(Into::into));
+        self
+    }
+
+    /// Leaves out the custom properties of these [`APP_TOKENS`] (`"danger"`
+    /// for `--danger`), for an app whose theme defines them itself.
+    pub fn app_defines<S: Into<String>>(mut self, tokens: impl IntoIterator<Item = S>) -> Self {
+        let names = tokens.into_iter().map(Into::into);
+        self.app_defines
+            .extend(names.map(|name: String| name.trim_start_matches('$').to_owned()));
         self
     }
 
@@ -613,59 +709,122 @@ impl Config {
         Ok(Some(lines.map(|line| format!("{line}\n")).collect()))
     }
 
-    fn sockel_use(&self, enabled: Option<&[String]>) -> Result<String, Error> {
-        if let Some((name, _)) = self.with.iter().find(|(_, value)| value.trim() == "null") {
-            return Err(Error::Io(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                format!(
+    /// The variables [`Config::tokens`]' file declares.
+    fn token_names(&self, options: &sasso::Options<'_>) -> Result<Vec<String>, Error> {
+        let Some(path) = &self.tokens else {
+            return Ok(Vec::new());
+        };
+        let path = sass_string(&std::path::absolute(path)?);
+        let probe = format!(
+            "@use \"sass:meta\";\n@use \"{path}\" as tokens;\n\
+             {TOKENS_PROBE} {{ @each $name, $_ in meta.module-variables(\"tokens\") {{ #{{$name}}: 0; }} }}\n"
+        );
+        let css = sasso::compile(&probe, options)?;
+        let Some((_, block)) = css.split_once(&format!("{TOKENS_PROBE} {{")) else {
+            return Ok(Vec::new());
+        };
+        let block = block.split('}').next().unwrap_or_default();
+        let names = block
+            .lines()
+            .filter_map(|line| line.trim().strip_suffix(": 0;"));
+        Ok(names.map(str::to_owned).collect())
+    }
+
+    /// The `@use "sockel" with (...)` (and the modules its values name) for
+    /// the settings, `tokens` the names [`Config::tokens`]' file declares.
+    fn sockel_use(&self, enabled: Option<&[String]>, tokens: &[String]) -> Result<String, Error> {
+        let setting = |message: String| Err(Error::Setting(message));
+        for (name, value) in &self.with {
+            let value = value.trim();
+            if value == "null" {
+                return setting(format!(
                     "Config::with(\"{name}\", \"null\") has no effect: Sass treats a null \
                      configuration as unset, so ${name} keeps its default; leave the part \
-                     out with $omit, or give a real value"
-                ),
-            )));
+                     out with Config::omit, or give a real value"
+                ));
+            }
+            if APP_TOKENS.contains(&name.as_str()) && value == "false" {
+                return setting(format!(
+                    "Config::with(\"{name}\", \"false\"): use Config::app_defines([\"{name}\"])"
+                ));
+            }
+        }
+        for name in self.with.iter().map(|(name, _)| name).chain(tokens) {
+            match name.as_str() {
+                "omit" => return setting("set $omit with Config::omit([..])".to_owned()),
+                "features" => {
+                    return setting("set sockel's features with Config::features([..])".to_owned());
+                }
+                _ => {}
+            }
+        }
+        for name in &self.app_defines {
+            if !APP_TOKENS.contains(&name.as_str()) {
+                return setting(format!(
+                    "Config::app_defines: ${name} is not one of sockel's APP_TOKENS"
+                ));
+            }
+            if self.with.iter().any(|(with, _)| with == name) {
+                return setting(format!(
+                    "${name} is set by both Config::with and Config::app_defines"
+                ));
+            }
         }
         let on =
             |feature: &&str| enabled.is_none_or(|enabled| enabled.iter().any(|e| e == *feature));
-        let folded: Vec<_> = FEATURE_PARTS
+        let folded: Vec<&str> = FEATURE_PARTS
             .iter()
             .filter(|(_, features)| !features.iter().any(on))
-            .map(|(part, _)| format!("\"{part}\""))
+            .map(|(part, _)| *part)
             .collect();
-        if let Some((_, value)) = self.with.iter().rfind(|(name, _)| name == "omit")
-            && let Some(part) = FEATURE_PARTS
-                .iter()
-                .filter(|(_, features)| !features.iter().any(on))
-                .map(|(part, _)| *part)
-                .find(|part| {
-                    value.contains(&format!("\"{part}\"")) || value.contains(&format!("'{part}'"))
-                })
-        {
-            return Err(Error::Io(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                format!("$omit: {part} is already left out, its feature is off"),
-            )));
+        for part in &self.omit {
+            let name =
+                |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-';
+            if part.is_empty() || !part.chars().all(name) {
+                return setting(format!("Config::omit: no part {part:?}"));
+            }
+            if folded.contains(&part.as_str()) {
+                return setting(format!(
+                    "Config::omit: {part} is already left out, its feature is off"
+                ));
+            }
         }
-        let mut pairs: Vec<_> = self
-            .with
-            .iter()
-            .filter(|(name, _)| folded.is_empty() || name != "omit")
-            .map(|(name, value)| format!("${name}: {value}"))
-            .collect();
+
         let mut head = String::new();
         for (path, namespace) in &self.modules {
             let path = sass_string(&std::path::absolute(path)?);
             head.push_str(&format!("@use \"{path}\" as {namespace};\n"));
         }
-        if !folded.is_empty() {
-            let folded = format!("({},)", folded.join(", "));
-            let omit = match self.with.iter().rfind(|(name, _)| name == "omit") {
-                Some((_, value)) => {
-                    head.push_str("@use \"sass:list\";\n");
-                    format!("list.join({value}, {folded}, comma)")
-                }
-                None => folded,
+        let mut pairs = Vec::new();
+        if let Some(path) = &self.tokens {
+            let path = sass_string(&std::path::absolute(path)?);
+            head.push_str(&format!("@use \"{path}\" as {TOKENS_NAMESPACE};\n"));
+            let set = |name: &String| {
+                self.with.iter().any(|(with, _)| with == name) || self.app_defines.contains(name)
             };
-            pairs.push(format!("$omit: {omit}"));
+            for name in tokens.iter().filter(|name| !set(name)) {
+                pairs.push(format!("${name}: {TOKENS_NAMESPACE}.${name}"));
+            }
+        }
+        pairs.extend(
+            self.with
+                .iter()
+                .map(|(name, value)| format!("${name}: {value}")),
+        );
+        pairs.extend(
+            self.app_defines
+                .iter()
+                .map(|name| format!("${name}: false")),
+        );
+        let omit: Vec<_> = self
+            .omit
+            .iter()
+            .map(String::as_str)
+            .chain(folded)
+            .map(|part| format!("\"{part}\""))
+            .collect();
+        if !omit.is_empty() {
+            pairs.push(format!("$omit: ({},)", omit.join(", ")));
         }
         if pairs.is_empty() {
             return Ok(format!("{head}@use \"sockel\";\n"));
@@ -795,7 +954,7 @@ impl Config {
             style: style.clone(),
         };
         let options = sasso::Options::new().with_importer(&sources);
-        let sockel_use = self.sockel_use(enabled.as_deref())?;
+        let sockel_use = self.sockel_use(enabled.as_deref(), &self.token_names(&options)?)?;
         let sockel_css = sasso::compile(&sockel_use, &options)?;
         let hooks = sasso::compile(HOOKS_PROBE, &options)?;
         let mut sockel_classes = class_names(&sockel_css);
@@ -927,6 +1086,13 @@ impl Config {
             .style_dir()
             .unwrap_or_else(|error| fail(&error))
             .to_owned();
+        let files = config
+            .tokens
+            .iter()
+            .chain(config.modules.iter().map(|(path, _)| path));
+        for path in files {
+            println!("cargo:rerun-if-changed={}", path.display());
+        }
         let mut dirs = vec![style.clone()];
         dirs.extend(config.local.iter().cloned());
         if let Some(usage) = &mut config.prune {
@@ -978,6 +1144,19 @@ impl Config {
         }
         for (name, value) in &self.with {
             line(&["with", name, value]);
+        }
+        if let Some(tokens) = &self.tokens {
+            line(&["tokens", &absolute(tokens)?]);
+        }
+        if !self.omit.is_empty() {
+            let mut fields = vec!["omit"];
+            fields.extend(self.omit.iter().map(String::as_str));
+            line(&fields);
+        }
+        if !self.app_defines.is_empty() {
+            let mut fields = vec!["app-defines"];
+            fields.extend(self.app_defines.iter().map(String::as_str));
+            line(&fields);
         }
         for (path, namespace) in &self.modules {
             line(&["module", &absolute(path)?, namespace]);
@@ -1048,6 +1227,9 @@ impl Config {
                         config.modules.push((first.into(), second.clone()));
                     }
                 }
+                "tokens" => config.tokens = Some(one()?.into()),
+                "omit" => config.omit = values.to_vec(),
+                "app-defines" => config.app_defines = values.to_vec(),
                 "foreign" => config.foreign.push(one()?),
                 "layer" => config.layer = Some(one()?),
                 "layer-order" => config.layer_order = values.to_vec(),
@@ -1367,7 +1549,7 @@ mod tests {
             .unwrap_err();
         let message = error.to_string();
         assert!(message.contains("$card-border-width"), "{message}");
-        assert!(message.contains("$omit"), "{message}");
+        assert!(message.contains("Config::omit"), "{message}");
     }
 
     #[test]
@@ -2161,10 +2343,7 @@ mod tests {
     fn omitted_parts_are_left_out() {
         let plain = sockel().build().unwrap();
         let lean = sockel()
-            .with(
-                "omit",
-                r#"("layout.toolbar", "menu.context", "tokens.seam")"#,
-            )
+            .omit(["layout.toolbar", "menu.context", "tokens.seam"])
             .build()
             .unwrap();
         for part in [".sockel-toolbar", ".sockel-context-target", "--seam-grip:"] {
@@ -2172,23 +2351,91 @@ mod tests {
             assert!(!lean.css.contains(part), "{part}");
         }
         assert!(lean.css.len() < plain.css.len());
-        assert!(sockel().with("omit", r#"("seam")"#).build().is_err());
+        assert!(sockel().omit(["seam"]).build().is_err());
+        assert!(sockel().omit(["\"seam\""]).build().is_err());
+        let error = sockel().with("omit", r#"("seam",)"#).build().unwrap_err();
+        assert!(error.to_string().contains("Config::omit"), "{error}");
     }
 
     #[test]
     fn an_omit_of_a_part_its_feature_left_out_is_an_error() {
-        let config = sockel()
-            .features(["button"])
-            .with("omit", r#"("tokens.seam",)"#);
+        let config = sockel().features(["button"]).omit(["tokens.seam"]);
         let error = config.build().unwrap_err();
         assert!(error.to_string().contains("tokens.seam"), "{error}");
         assert!(
             sockel()
                 .features(["button", "seam"])
-                .with("omit", r#"("tokens.seam",)"#)
+                .omit(["tokens.seam"])
                 .build()
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn takes_token_values_from_a_sass_file() {
+        let plain = sockel().build().unwrap();
+        let config = sockel().tokens(fixture("tests/tokens/_sockel.scss"));
+        let output = config.build().unwrap();
+        assert!(output.css.contains("--radius-lg: 12px"), "{}", output.css);
+        assert!(output.css.contains("--text-md: 1.0625rem"));
+        assert!(output.css.contains("rebeccapurple"));
+        assert!(plain.css.contains("--danger:"));
+        assert!(!output.css.contains("--danger:"));
+        assert!(!output.css.contains("--base"));
+        assert_eq!(output.sockel_classes, plain.sockel_classes);
+        let local = config
+            .clone()
+            .local(fixture("fixture/style"))
+            .prefix("fixture-")
+            .build()
+            .unwrap();
+        assert!(local.css.starts_with(&output.css));
+        let over = config
+            .clone()
+            .with("radius-lg", "10px")
+            .app_defines(["danger"])
+            .build()
+            .unwrap();
+        assert!(over.css.contains("--radius-lg: 10px"));
+        assert!(!over.css.contains("--danger:"));
+    }
+
+    #[test]
+    fn a_token_file_cannot_set_omit() {
+        let dir = std::env::temp_dir().join(format!("sockel-build-omit-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("_sockel.scss");
+        std::fs::write(&file, "$omit: (\"buttons.busy\",);\n").unwrap();
+        let error = sockel().tokens(&file).build().unwrap_err().to_string();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(error.contains("Config::omit"), "{error}");
+    }
+
+    #[test]
+    fn an_app_defined_token_leaves_out_its_property() {
+        let plain = sockel().build().unwrap();
+        let output = sockel()
+            .app_defines(APP_TOKENS.iter().copied())
+            .build()
+            .unwrap();
+        let root = |css: &str| declarations(css, ":root");
+        let (plain, output) = (root(&plain.css), root(&output.css));
+        for token in APP_TOKENS {
+            let property = format!("--{token}:");
+            assert!(
+                plain.iter().any(|line| line.starts_with(&property)),
+                "{token}"
+            );
+            assert!(
+                !output.iter().any(|line| line.starts_with(&property)),
+                "{token}"
+            );
+        }
+        let error = sockel().app_defines(["text-md"]).build().unwrap_err();
+        assert!(error.to_string().contains("APP_TOKENS"), "{error}");
+        let error = sockel().with("danger", "false").build().unwrap_err();
+        assert!(error.to_string().contains("app_defines"), "{error}");
+        assert!(sockel().with("dialog-centred", "false").build().is_ok());
     }
 
     #[test]
@@ -2241,6 +2488,9 @@ mod tests {
             .with("radius-lg", "12px")
             .with("text-md", "\n\tv.$text-md")
             .with_module(fixture("tests/module/_vars.scss"), "v")
+            .tokens(fixture("tests/tokens/_sockel.scss"))
+            .omit(["buttons.busy", "layout.toolbar"])
+            .app_defines(["scrim"])
             .foreign(["auth-*"])
             .layer("sockel")
             .layer_order(["reset", "sockel"])
@@ -2258,6 +2508,9 @@ mod tests {
         let read = Config::from_build(&file).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(read.with, config.with);
+        assert_eq!(read.omit, config.omit);
+        assert_eq!(read.app_defines, config.app_defines);
+        assert_eq!(read.tokens, config.tokens);
         assert_eq!(read.features, config.features);
         assert_eq!(read.layer_order, config.layer_order);
         let usage = read.prune.as_ref().unwrap();
@@ -2392,7 +2645,7 @@ mod tests {
         let output = sockel()
             .local(fixture("tests/omitted"))
             .prefix("fixture-")
-            .with("omit", r#"("heads.label",)"#)
+            .omit(["heads.label"])
             .build()
             .unwrap();
         assert!(!output.sockel_classes.contains(&"sockel-label".to_owned()));
@@ -2400,7 +2653,7 @@ mod tests {
         let error = sockel()
             .local(fixture("tests/misspelt"))
             .prefix("fixture-")
-            .with("omit", r#"("heads.label",)"#)
+            .omit(["heads.label"])
             .build()
             .unwrap_err();
         assert!(

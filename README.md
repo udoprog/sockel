@@ -228,9 +228,10 @@ loading, error and retry views, for one fetched at run time.
 
 `sockel-build` knows which features sockel was built with, and builds only
 their CSS. It can also prune rules for components the app never reaches, and
-the Sass variable `$omit` leaves out smaller parts the app never uses (a
-button variant, a modifier); the parts it can name are listed on the
-[configuration reference](https://udoprog.github.io/sockel/#reference/parts-omit-can-name).
+[`Config::omit`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.omit)
+leaves out smaller parts the app never uses (a button variant, a modifier);
+the parts it can name are listed on the
+[configuration reference](https://udoprog.github.io/sockel/#reference/parts-config-omit-can-name).
 
 <br>
 
