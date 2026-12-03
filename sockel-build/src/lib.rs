@@ -108,6 +108,11 @@
 //! `cargo metadata` instead, or names it itself with [`Config::features`] and
 //! [`Config::style`].
 //!
+//! The `links` key changes with each version that may break ([`LINKS`]), so
+//! an app can move to a new sockel while a library it uses is still on the
+//! old one: each package's stylesheet is built from the sockel it depends
+//! on. sockel-build must be the same version as that sockel.
+//!
 //! <br>
 //!
 //! ## Libraries built on sockel
@@ -300,13 +305,35 @@ pub const APP_TOKENS: &[&str] = &[
     "warning",
 ];
 
+/// sockel's `links` key: one per version that may break (`sockel_0_10`),
+/// so a build graph can hold two of them.
+pub const LINKS: &str = concat!(
+    "sockel_",
+    env!("CARGO_PKG_VERSION_MAJOR"),
+    "_",
+    env!("CARGO_PKG_VERSION_MINOR")
+);
+
 /// The features sockel was built with, comma-separated, as a `build.rs` of a
-/// package depending on sockel directly sees them (sockel's `links` metadata).
-pub const FEATURES_VAR: &str = "DEP_SOCKEL_FEATURES";
+/// package depending on sockel directly sees them (sockel's [`LINKS`]
+/// metadata, `DEP_SOCKEL_0_10_FEATURES`).
+pub const FEATURES_VAR: &str = concat!(
+    "DEP_SOCKEL_",
+    env!("CARGO_PKG_VERSION_MAJOR"),
+    "_",
+    env!("CARGO_PKG_VERSION_MINOR"),
+    "_FEATURES"
+);
 
 /// The directory of sockel's Sass sources (`style/` in its package), as a
 /// `build.rs` of a package depending on sockel directly sees it.
-pub const STYLE_VAR: &str = "DEP_SOCKEL_STYLE";
+pub const STYLE_VAR: &str = concat!(
+    "DEP_SOCKEL_",
+    env!("CARGO_PKG_VERSION_MAJOR"),
+    "_",
+    env!("CARGO_PKG_VERSION_MINOR"),
+    "_STYLE"
+);
 
 /// The variable [`Config::compile`] sets to sockel's style directory for
 /// the package's own crates, so its tests can pass it to [`Config::style`].
@@ -473,7 +500,7 @@ impl fmt::Display for Error {
             Error::NoStyle => write!(
                 f,
                 "sockel's style directory is unknown: no {STYLE_VAR}, and `cargo metadata` \
-                 finds no single sockel package; use Config::style"
+                 finds no one sockel nearest the package; use Config::style"
             ),
             Error::Build(message) => write!(f, "{BUILD_VAR}: {message}"),
             Error::Setting(message) => write!(f, "{message}"),

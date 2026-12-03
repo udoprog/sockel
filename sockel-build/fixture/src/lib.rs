@@ -13,7 +13,7 @@
 //! ```
 //!
 //! It depends on sockel directly, so sockel-build reads sockel's features
-//! (`DEP_SOCKEL_FEATURES`) and its stylesheet starts with sockel's own,
+//! (`DEP_SOCKEL_<version>_FEATURES`) and its stylesheet starts with sockel's own,
 //! the same subset:
 //!
 //! ```

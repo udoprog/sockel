@@ -51,18 +51,50 @@ pub(crate) fn sources(manifest_dir: Option<&Path>, name: &str) -> Result<Vec<Pat
 /// those of every member together, so they may be more than the package's.
 pub(crate) fn sockel(manifest_dir: Option<&Path>) -> Result<(PathBuf, Vec<String>), Error> {
     let json = metadata(manifest_dir, "sockel")?;
-    sockel_package(&json)
+    let manifest = manifest_dir.map(|dir| dir.join("Cargo.toml"));
+    sockel_package(&json, manifest.as_deref())
 }
 
-fn sockel_package(json: &Json) -> Result<(PathBuf, Vec<String>), Error> {
-    let mut found = json
-        .get("packages")
+/// The sockel the package at `manifest` reaches, of the ones in the graph:
+/// with two versions in it, the nearest, so one it depends on directly.
+fn sockel_package(json: &Json, manifest: Option<&Path>) -> Result<(PathBuf, Vec<String>), Error> {
+    let packages = json.get("packages").map(Json::array).unwrap_or_default();
+    let nodes = json
+        .get("resolve")
+        .and_then(|resolve| resolve.get("nodes"))
         .map(Json::array)
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let sockels: Vec<&Json> = packages
         .iter()
-        .filter(|package| package.get("name").and_then(Json::str) == Some("sockel"));
-    let (Some(package), None) = (found.next(), found.next()) else {
-        return Err(Error::NoStyle);
+        .filter(|package| package.get("name").and_then(Json::str) == Some("sockel"))
+        .collect();
+    let root = manifest.and_then(|manifest| {
+        packages.iter().find(|package| {
+            package
+                .get("manifest_path")
+                .and_then(Json::str)
+                .is_some_and(|path| Path::new(path) == manifest)
+        })
+    });
+    let package = match (sockels.as_slice(), root) {
+        ([one], _) => *one,
+        (_, Some(root)) => {
+            let ids: Vec<&str> = sockels
+                .iter()
+                .filter_map(|package| package.get("id")?.str())
+                .collect();
+            let id = root
+                .get("id")
+                .and_then(Json::str)
+                .and_then(|root| nearest(nodes, root, &ids))
+                .ok_or(Error::NoStyle)?;
+            sockels
+                .iter()
+                .find(|package| package.get("id").and_then(Json::str) == Some(id))
+                .copied()
+                .ok_or(Error::NoStyle)?
+        }
+        _ => return Err(Error::NoStyle),
     };
     let id = package.get("id").and_then(Json::str);
     let style = package
@@ -71,11 +103,7 @@ fn sockel_package(json: &Json) -> Result<(PathBuf, Vec<String>), Error> {
         .and_then(|path| Path::new(path).parent())
         .map(|dir| dir.join("style"))
         .ok_or(Error::NoStyle)?;
-    let node = json
-        .get("resolve")
-        .and_then(|resolve| resolve.get("nodes"))
-        .map(Json::array)
-        .unwrap_or_default()
+    let node = nodes
         .iter()
         .find(|node| node.get("id").and_then(Json::str) == id)
         .ok_or(Error::NoStyle)?;
@@ -89,6 +117,42 @@ fn sockel_package(json: &Json) -> Result<(PathBuf, Vec<String>), Error> {
         .map(str::to_owned)
         .collect();
     Ok((style, features))
+}
+
+/// The first of `targets` a breadth-first walk of the resolve graph meets
+/// from `root`, or `None` when two are met at the same depth.
+fn nearest<'a>(nodes: &'a [Json], root: &'a str, targets: &[&str]) -> Option<&'a str> {
+    let deps = |id: &str| {
+        nodes
+            .iter()
+            .find(|node| node.get("id").and_then(Json::str) == Some(id))
+            .and_then(|node| node.get("dependencies"))
+            .map(Json::array)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(Json::str)
+    };
+    let mut seen = vec![root];
+    let mut level = vec![root];
+    while !level.is_empty() {
+        let mut next = Vec::new();
+        for id in level {
+            for dep in deps(id) {
+                if !seen.contains(&dep) {
+                    seen.push(dep);
+                    next.push(dep);
+                }
+            }
+        }
+        let mut found = next.iter().filter(|id| targets.contains(id));
+        match (found.next(), found.next()) {
+            (Some(id), None) => return Some(id),
+            (Some(_), Some(_)) => return None,
+            _ => {}
+        }
+        level = next;
+    }
+    None
 }
 
 fn package_sources(json: &Json, name: &str) -> Result<Vec<PathBuf>, Error> {
@@ -361,11 +425,38 @@ mod tests {
         )
         .document()
         .unwrap();
-        let (style, features) = sockel_package(&json).unwrap();
+        let (style, features) = sockel_package(&json, None).unwrap();
         assert_eq!(style, Path::new("/s/style"));
         assert_eq!(features, ["button", "icons"]);
         let none = Parser::new(r#"{"packages": []}"#).document().unwrap();
-        assert!(matches!(sockel_package(&none), Err(Error::NoStyle)));
+        assert!(matches!(sockel_package(&none, None), Err(Error::NoStyle)));
+    }
+
+    #[test]
+    fn finds_the_nearest_of_two_sockels() {
+        let json = Parser::new(
+            r#"{"packages": [
+                {"name": "app", "id": "app", "manifest_path": "/a/Cargo.toml"},
+                {"name": "lib", "id": "lib", "manifest_path": "/l/Cargo.toml"},
+                {"name": "sockel", "id": "sockel 0.4", "manifest_path": "/s4/Cargo.toml"},
+                {"name": "sockel", "id": "sockel 0.10", "manifest_path": "/s10/Cargo.toml"}
+            ], "resolve": {"nodes": [
+                {"id": "app", "dependencies": ["lib", "sockel 0.10"], "features": []},
+                {"id": "lib", "dependencies": ["sockel 0.4"], "features": []},
+                {"id": "sockel 0.4", "dependencies": [], "features": ["icons"]},
+                {"id": "sockel 0.10", "dependencies": [], "features": ["button"]}
+            ]}}"#,
+        )
+        .document()
+        .unwrap();
+        let app = sockel_package(&json, Some(Path::new("/a/Cargo.toml"))).unwrap();
+        assert_eq!(
+            app,
+            (PathBuf::from("/s10/style"), vec!["button".to_owned()])
+        );
+        let lib = sockel_package(&json, Some(Path::new("/l/Cargo.toml"))).unwrap();
+        assert_eq!(lib, (PathBuf::from("/s4/style"), vec!["icons".to_owned()]));
+        assert!(matches!(sockel_package(&json, None), Err(Error::NoStyle)));
     }
 
     #[test]

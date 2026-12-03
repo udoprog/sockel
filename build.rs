@@ -13,9 +13,16 @@ fn main() {
     println!("cargo::rerun-if-env-changed=SOCKEL_TEST_ID_ATTR");
     let manifest = std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
     let style = Path::new(&manifest).join("style");
-    // A dependent's build.rs sees these as DEP_SOCKEL_FEATURES and
-    // DEP_SOCKEL_STYLE, which sockel-build reads, so its stylesheet has the
-    // same subset from the same sources.
+    // `links` names the breaking version, so two of them can be in one
+    // build graph: a library on sockel need not move with its users.
+    let links = std::env::var("CARGO_MANIFEST_LINKS").unwrap_or_default();
+    assert_eq!(
+        links,
+        sockel_build::LINKS,
+        "Cargo.toml's `links` must follow sockel's version"
+    );
+    // A dependent's build.rs sees these as sockel-build's FEATURES_VAR and
+    // STYLE_VAR, so its stylesheet has the same subset from the same sources.
     println!("cargo::metadata=features={}", enabled.join(","));
     println!("cargo::metadata=style={}", style.display());
     english(Path::new(&manifest).join("locales/en-US.ftl"));

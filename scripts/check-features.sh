@@ -5,8 +5,8 @@
 # rules is sockel-build's test `features::each_feature_s_css_is_its_own`, run
 # here too. The fixture, a direct dependent on `layout` alone, is tested on
 # its own, so its sockel features are its own: its doc test checks that
-# sockel-build gave it sockel's subset (DEP_SOCKEL_FEATURES). Run from
-# anywhere in the repository; set CARGO_BUILD_JOBS as the board's build
+# sockel-build gave it sockel's subset (DEP_SOCKEL_<version>_FEATURES). Run
+# from anywhere in the repository; set CARGO_BUILD_JOBS as the board's build
 # policy asks.
 set -euo pipefail
 cd "$(dirname "$0")/.."

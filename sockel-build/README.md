@@ -111,6 +111,11 @@ A package that only reaches sockel through another crate finds it with
 `cargo metadata` instead, or names it itself with [`Config::features`] and
 [`Config::style`].
 
+The `links` key changes with each version that may break ([`LINKS`]), so
+an app can move to a new sockel while a library it uses is still on the
+old one: each package's stylesheet is built from the sockel it depends
+on. sockel-build must be the same version as that sockel.
+
 <br>
 
 ## Libraries built on sockel
@@ -174,6 +179,7 @@ and what it sets is on the
 [`Config::css_budget`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.css_budget
 [`Config::features`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.features
 [`Config::style`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.style
+[`LINKS`]: https://docs.rs/sockel-build/latest/sockel_build/constant.LINKS.html
 [`Usage::dependency`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html#method.dependency
 [`Config::tokens`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.tokens
 [`Config::with`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.with
