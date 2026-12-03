@@ -203,10 +203,35 @@ pub struct ButtonProps {
     pub children: Html,
 }
 
-/// A button's classes: `button`, its variant and size, `icon` for an icon
-/// alone and `fold` for one that folds to its icon on a phone.
-pub fn button(variant: ButtonVariant, size: ButtonSize, icon_only: bool, fold: bool) -> Classes {
-    let variant = match variant {
+impl ButtonProps {
+    /// Its classes, for markup that is not a [`Button`]: `button`, its
+    /// variant and size, `icon` for an icon alone, `fold` and `fold-wide`,
+    /// `selected`, `link`, `wide`, `spread` and `justify`, each as the
+    /// button draws it: `ButtonProps { variant: ButtonVariant::Primary,
+    /// ..Default::default() }.classes()`.
+    pub fn classes(&self) -> Classes {
+        let has_label = self.labelled || !is_empty(&self.children);
+        let has_icon = self.icon.is_some();
+        let icon_only = has_icon && !has_label && self.after.is_none();
+        let both = has_icon && has_label;
+        classes!(
+            class::BUTTON,
+            variant_class(self.variant),
+            size_class(self.size),
+            icon_only.then_some(class::ICON),
+            (self.fold && both).then_some(class::FOLD),
+            (self.fold_wide && both).then_some(class::FOLD_WIDE),
+            self.selected.then_some(class::SELECTED),
+            self.link.then_some(class::LINK),
+            (self.wide && icon_only).then_some(class::WIDE),
+            (self.spread && both).then_some(class::SPREAD),
+            (self.justify && both).then_some(class::JUSTIFY)
+        )
+    }
+}
+
+fn variant_class(variant: ButtonVariant) -> Option<&'static str> {
+    match variant {
         ButtonVariant::Secondary => None,
         ButtonVariant::Primary => Some(class::PRIMARY),
         ButtonVariant::Ghost => Some(class::GHOST),
@@ -214,19 +239,15 @@ pub fn button(variant: ButtonVariant, size: ButtonSize, icon_only: bool, fold: b
         ButtonVariant::Danger => Some(class::DANGER),
         ButtonVariant::Success => Some(class::SUCCESS),
         ButtonVariant::Bare => Some(class::BARE),
-    };
-    let size = match size {
+    }
+}
+
+fn size_class(size: ButtonSize) -> Option<&'static str> {
+    match size {
         ButtonSize::Regular => None,
         ButtonSize::Small => Some(class::SMALL),
         ButtonSize::Touch => Some(class::TOUCH),
-    };
-    classes!(
-        class::BUTTON,
-        variant,
-        size,
-        icon_only.then_some(class::ICON),
-        fold.then_some(class::FOLD)
-    )
+    }
 }
 
 pub(crate) fn is_empty(html: &Html) -> bool {
@@ -243,19 +264,9 @@ pub(crate) fn is_empty(html: &Html) -> bool {
 #[function_component]
 pub fn Button(props: &ButtonProps) -> Html {
     let has_label = props.labelled || !is_empty(&props.children);
-    let icon_only = props.icon.is_some() && !has_label && props.after.is_none();
     let fold = props.fold && props.icon.is_some() && has_label;
     let fold_wide = props.fold_wide && props.icon.is_some() && has_label;
-    let class = classes!(
-        button(props.variant, props.size, icon_only, fold),
-        fold_wide.then_some(class::FOLD_WIDE),
-        props.selected.then_some(class::SELECTED),
-        props.link.then_some(class::LINK),
-        (props.wide && icon_only).then_some(class::WIDE),
-        (props.spread && props.icon.is_some() && has_label).then_some(class::SPREAD),
-        (props.justify && props.icon.is_some() && has_label).then_some(class::JUSTIFY),
-        props.class.clone()
-    );
+    let class = classes!(props.classes(), props.class.clone());
 
     let icon = props
         .icon
@@ -476,7 +487,15 @@ mod tests {
 
     #[test]
     fn each_variant_is_its_modifier() {
-        let of = |v| names(button(v, ButtonSize::Regular, false, false));
+        let of = |variant| {
+            names(
+                ButtonProps {
+                    variant,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
         assert_eq!(of(ButtonVariant::Secondary), [class::BUTTON]);
         assert_eq!(of(ButtonVariant::Primary), [class::BUTTON, class::PRIMARY]);
         assert_eq!(of(ButtonVariant::Ghost), [class::BUTTON, class::GHOST]);
@@ -487,7 +506,15 @@ mod tests {
 
     #[test]
     fn each_size_is_its_modifier() {
-        let of = |s| names(button(ButtonVariant::Secondary, s, false, false));
+        let of = |size| {
+            names(
+                ButtonProps {
+                    size,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
         assert_eq!(of(ButtonSize::Regular), [class::BUTTON]);
         assert_eq!(of(ButtonSize::Small), [class::BUTTON, class::SMALL]);
         assert_eq!(of(ButtonSize::Touch), [class::BUTTON, class::TOUCH]);
@@ -495,14 +522,29 @@ mod tests {
 
     #[test]
     fn icon_only_and_fold_are_modifiers() {
-        let v = ButtonVariant::Secondary;
-        let s = ButtonSize::Regular;
+        let icon = || Some(html! { "★" });
         assert_eq!(
-            names(button(v, s, true, false)),
-            [class::BUTTON, class::ICON]
+            names(
+                ButtonProps {
+                    icon: icon(),
+                    fold: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::BUTTON, class::ICON],
+            "an icon alone does not fold"
         );
         assert_eq!(
-            names(button(v, s, false, true)),
+            names(
+                ButtonProps {
+                    icon: icon(),
+                    fold: true,
+                    children: html! { "Save" },
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::BUTTON, class::FOLD]
         );
     }

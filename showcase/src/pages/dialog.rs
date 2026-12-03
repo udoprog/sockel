@@ -6,8 +6,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, Dialog, DialogDismiss, DialogSize, Dismiss, Gap,
-    Glyph, Icon, Popover, Stack, button,
+    Button, ButtonProps, ButtonSize, ButtonVariant, Cluster, Dialog, DialogDismiss, DialogSize,
+    Dismiss, Gap, Glyph, Icon, Popover, Stack,
 };
 
 use crate::code::{El, snippet};
@@ -121,7 +121,7 @@ fn Content(props: &ContentProps) -> Html {
             }) }
             <Cluster>
                 <button type="button" ref={more.clone()} aria-expanded={popover.to_string()}
-                    class={button(ButtonVariant::Secondary, ButtonSize::Small, false, false)}
+                    class={ButtonProps { size: ButtonSize::Small, ..Default::default() }.classes()}
                     onclick={open_popover}>
                     <span class={sockel::class::BUTTON_LABEL}>{ "A popover" }</span>
                 </button>

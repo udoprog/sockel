@@ -22,25 +22,25 @@ pub struct ActionGroupProps {
     pub children: Html,
 }
 
-/// An action group's classes: `end` at its row's end, `quiet` for quiet
-/// icon actions, `wrap` false on one line.
-pub fn action_group(end: bool, quiet: bool, wrap: bool) -> Classes {
-    classes!(
-        class::ACTION_GROUP,
-        end.then_some(class::END),
-        quiet.then_some(class::QUIET),
-        (!wrap).then_some(class::NOWRAP)
-    )
+impl ActionGroupProps {
+    /// Its classes, for markup that is not an [`ActionGroup`]: `end` at its
+    /// row's end, `quiet` for quiet icon actions, `nowrap` on one line.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::ACTION_GROUP,
+            self.end.then_some(class::END),
+            self.quiet.then_some(class::QUIET),
+            self.nowrap.then_some(class::NOWRAP)
+        )
+    }
 }
 
 /// The buttons that end a form, a panel or a section, the primary first.
 #[function_component]
 pub fn ActionGroup(props: &ActionGroupProps) -> Html {
-    let classes = action_group(props.end, props.quiet, !props.nowrap);
-
     with_testid(
         html! {
-            <div class={classes!(classes, props.class.clone())}>
+            <div class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -59,11 +59,19 @@ mod tests {
     #[test]
     fn modifiers_follow_the_props() {
         assert_eq!(
-            names(action_group(false, false, true)),
+            names(ActionGroupProps::default().classes()),
             [class::ACTION_GROUP]
         );
         assert_eq!(
-            names(action_group(true, true, false)),
+            names(
+                ActionGroupProps {
+                    end: true,
+                    quiet: true,
+                    nowrap: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::ACTION_GROUP, class::END, class::QUIET, class::NOWRAP]
         );
     }

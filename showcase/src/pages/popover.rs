@@ -4,8 +4,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, Dismiss, Fit, Gap, Popover, PopoverAlign, Side,
-    Stack, button,
+    Button, ButtonProps, ButtonSize, ButtonVariant, Cluster, Dismiss, Fit, Gap, Popover,
+    PopoverAlign, Side, Stack,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -72,7 +72,7 @@ fn PopoverDemo(props: &PopoverDemoProps) -> Html {
         })
     };
     let text = props.text.of("Filters for the list");
-    let classes = button(ButtonVariant::Secondary, ButtonSize::Regular, false, false);
+    let classes = ButtonProps::default().classes();
 
     html! {
         <Stack>

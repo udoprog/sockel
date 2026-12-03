@@ -201,13 +201,20 @@ impl Default for PagerProps {
     }
 }
 
-/// A pager's classes: `pager`, `disabled` and `busy`.
-pub fn pager(disabled: bool, busy: bool) -> Classes {
-    classes!(
-        class::PAGER,
-        disabled.then_some(class::DISABLED),
-        busy.then_some(class::BUSY)
-    )
+impl PagerProps {
+    /// Its classes, for markup that is not a [`Pager`]: `pager`, `disabled`
+    /// and `busy`, then `summary` with a `summary` or `counts`, else
+    /// `ranged` with a `range`.
+    pub fn classes(&self) -> Classes {
+        let summary = self.summary.is_some() || self.counts.is_some();
+        classes!(
+            class::PAGER,
+            self.disabled.then_some(class::DISABLED),
+            self.busy.then_some(class::BUSY),
+            summary.then_some(class::SUMMARY),
+            (!summary && self.range.is_some()).then_some(class::RANGED)
+        )
+    }
 }
 
 /// A pager button's classes: `pager-button`, and `pager-edge` for the first
@@ -334,7 +341,7 @@ pub fn Pager(props: &PagerProps) -> Html {
 
     with_testid(
         html! {
-            <nav class={classes!(pager(props.disabled, props.busy), props.range.is_some().then_some(class::RANGED), props.class.clone())}
+            <nav class={classes!(props.classes(), props.class.clone())}
                 aria-label={nav_label} aria-busy={props.busy.then_some("true")}
                 style={format!("--pager-chars: {}", pages.to_string().len())}
                 ref={props.nav_ref.clone()}>
@@ -378,7 +385,7 @@ fn summary_pager(
 
     with_testid(
         html! {
-            <nav class={classes!(pager(props.disabled, props.busy), class::SUMMARY, props.class.clone())}
+            <nav class={classes!(props.classes(), props.class.clone())}
                 aria-label={nav_label.clone()} aria-busy={props.busy.then_some("true")}
                 style="--pager-chars: 1"
                 ref={props.nav_ref.clone()}>
@@ -637,10 +644,29 @@ mod tests {
 
     #[test]
     fn disabled_busy_and_edge_are_modifiers() {
-        assert_eq!(names(pager(false, false)), [class::PAGER]);
+        assert_eq!(names(PagerProps::default().classes()), [class::PAGER]);
         assert_eq!(
-            names(pager(true, true)),
-            [class::PAGER, class::DISABLED, class::BUSY]
+            names(
+                PagerProps {
+                    disabled: true,
+                    busy: true,
+                    range: Some(AttrValue::from("1–25 of 80")),
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::PAGER, class::DISABLED, class::BUSY, class::RANGED]
+        );
+        assert_eq!(
+            names(
+                PagerProps {
+                    counts: Some(PagerCounts::new(80, 25)),
+                    range: Some(AttrValue::from("1–25 of 80")),
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::PAGER, class::SUMMARY]
         );
         assert_eq!(names(pager_button(false)), [class::PAGER_BUTTON]);
         assert_eq!(

@@ -290,13 +290,16 @@ impl Default for SaveBarProps {
     }
 }
 
-/// A save bar's classes: `idle` while nothing is unsaved.
-pub fn save_bar(idle: bool, sticky: bool) -> Classes {
-    classes!(
-        class::SAVE_BAR,
-        idle.then_some(class::IDLE),
-        sticky.then_some(class::STICKY)
-    )
+impl SaveBarProps {
+    /// Its classes, for markup that is not a [`SaveBar`]: `idle` while not
+    /// `dirty`, and `sticky`.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::SAVE_BAR,
+            (!self.dirty).then_some(class::IDLE),
+            self.sticky.then_some(class::STICKY)
+        )
+    }
 }
 
 /// The bar of a form's unsaved changes: a note, how the last save went, and
@@ -323,7 +326,7 @@ pub fn SaveBar(props: &SaveBarProps) -> Html {
 
     with_testid(
         html! {
-            <div ref={bar} class={classes!(save_bar(!props.dirty, props.sticky), props.class.clone())}>
+            <div ref={bar} class={classes!(props.classes(), props.class.clone())}>
                 <span class={class::SAVE_BAR_NOTE} role="status">{ label(&phrases, &props.label, id!("sockel-save-bar-unsaved")) }</span>
                 <span class={class::SAVE_BAR_STATUS} role="status">{ props.status.clone() }</span>
                 <span class={class::SAVE_BAR_ACTIONS}>
@@ -356,9 +359,24 @@ mod tests {
 
     #[test]
     fn save_bar_modifiers() {
-        assert_eq!(names(save_bar(false, false)), [class::SAVE_BAR]);
         assert_eq!(
-            names(save_bar(true, true)),
+            names(
+                SaveBarProps {
+                    dirty: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::SAVE_BAR]
+        );
+        assert_eq!(
+            names(
+                SaveBarProps {
+                    sticky: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::SAVE_BAR, class::IDLE, class::STICKY]
         );
     }

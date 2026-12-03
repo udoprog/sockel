@@ -1,8 +1,8 @@
 use yew::prelude::*;
 
 use sockel::{
-    EditKey, Gap, InlineEdit, Picker, PickerOption, PropertyList, PropertyRow, SelectOption,
-    SelectWidth, Stack, Time, TimeStyle, edit_key, inline_edit, now_seconds, property_list,
+    EditKey, Gap, InlineEdit, InlineEditProps, Picker, PickerOption, PropertyList, PropertyRow,
+    SelectOption, SelectWidth, Stack, Time, TimeStyle, edit_key, now_seconds, property_list,
     property_row,
 };
 
@@ -154,10 +154,12 @@ pub fn PropertyListPage() -> Html {
                 </PropertyList>
                 <code class={class::CLASS_CALL}>
                     { format!(
-                        "property_list(boxed) → \"{}\" · property_row(true) → \"{}\" · inline_edit(empty, multiline) → \"{}\"",
+                        "property_list(boxed) → \"{}\" · property_row(true) → \"{}\" · InlineEditProps {{ value, multiline, .. }}.classes() → \"{}\"",
                         property_list(*boxed).to_string(),
                         property_row(true).to_string(),
-                        inline_edit(owner.is_empty(), false).to_string(),
+                        InlineEditProps { value: (*owner).clone(), ..Default::default() }
+                            .classes()
+                            .to_string(),
                     ) }
                 </code>
                 <span class={class::CONTROL_LABEL}>

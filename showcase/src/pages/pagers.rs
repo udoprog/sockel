@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
 use sockel::{
-    Gap, Pager, PagerCounts, PagerSummary, Stack, page_count, pager, pager_button, pager_slots,
+    Gap, Pager, PagerCounts, PagerProps, PagerSummary, Stack, page_count, pager_button, pager_slots,
 };
 
 use super::reference::prose;
@@ -110,7 +110,9 @@ pub fn PagerPage() -> Html {
                 <span class={class::CONTROL_LABEL}>{ format!("Page {} of {}", current + 1, *pages) }</span>
                 <span class={class::CONTROL_LABEL}>{ format!("Showing items 1–50 of {} ({} pages total)", 50 * *pages, page_count(50 * *pages, 50)) }</span>
                 <code class={class::CLASS_CALL}>{ format!("pager_slots({}, {current}, {}) → {layout}", *pages, *slots) }</code>
-                { shown("pager(disabled, busy)", &pager(*disabled, *busy)) }
+                { shown("PagerProps { disabled, busy, .. }.classes()", &PagerProps {
+                    disabled: *disabled, busy: *busy, ..Default::default()
+                }.classes()) }
                 { shown("pager_button(edge)", &pager_button(true)) }
             </Demo>
         </Stack>

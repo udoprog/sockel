@@ -5,8 +5,8 @@ use crate::class;
 
 use sockel::{
     Button, ButtonSize, ButtonVariant, EmptyState, ErrorBox, Gap, Glyph, Icon, SortDirection,
-    SortHeader, Stack, Table, TableCell, TableRow, next_sort, sort_header, sort_mark, table,
-    table_bulk, table_cell, table_cell_part, table_frame, table_mode, table_wrap,
+    SortHeader, Stack, Table, TableCell, TableCellProps, TableProps, TableRow, next_sort,
+    sort_header, sort_mark, table, table_bulk, table_frame, table_wrap,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -276,9 +276,13 @@ pub fn TablePage() -> Html {
                 { shown("table_frame(framed)", &table_frame(*framed)) }
                 { shown("table_wrap(sticky)", &table_wrap(*sticky)) }
                 { shown("table_bulk(idle)", &table_bulk(!*picked)) }
-                { shown("table_cell(head, numeric, cut)", &table_cell(false, true, true)) }
-                { shown("table_mode(cards, foot, top)", &table_mode(*cards, *foot, *top)) }
-                { shown("table_cell_part(wrap, title, actions, full, hidden)", &table_cell_part(false, true, false, *charted, false)) }
+                { shown("TableProps { fixed, cards, foot, stacked, top, .. }.table_classes()", &TableProps {
+                    fixed: *fixed, cards: *cards, foot: *foot, stacked: *stacked, top: *top,
+                    ..Default::default()
+                }.table_classes()) }
+                { shown("TableCellProps { numeric, cut, title, full, .. }.classes()", &TableCellProps {
+                    numeric: true, cut: true, title: true, full: *charted, ..Default::default()
+                }.classes()) }
             </Demo>
         </Stack>
     }

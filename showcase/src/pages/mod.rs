@@ -200,7 +200,7 @@ pub const PAGES: &[Page] = &[
         title: "ActionGroup",
         group: Group::Actions,
         about: "A horizontal group for the action buttons at the foot of a form, panel, or section, placing the primary action first.",
-        covers: &["ActionGroup", "ActionGroupProps", "action_group"],
+        covers: &["ActionGroup", "ActionGroupProps"],
         render: || html! { <actions::ActionGroupPage /> },
         holds: &[hold(
             sockel::class::ICONED,
@@ -213,13 +213,7 @@ pub const PAGES: &[Page] = &[
         title: "Button",
         group: Group::Actions,
         about: "A button—or a link styled like one—for triggering actions, toggling state, or navigating. It holds its width when showing a loading spinner or changing state, so neighbouring controls do not shift.",
-        covers: &[
-            "Button",
-            "ButtonProps",
-            "ButtonVariant",
-            "ButtonSize",
-            "button",
-        ],
+        covers: &["Button", "ButtonProps", "ButtonVariant", "ButtonSize"],
         render: || html! { <buttons::ButtonPage /> },
         holds: &[
             hold(
@@ -1235,7 +1229,6 @@ pub const PAGES: &[Page] = &[
             "InlineEditProps",
             "EditKey",
             "edit_key",
-            "inline_edit",
             "property_list",
             "property_row",
         ],
@@ -1356,7 +1349,6 @@ pub const PAGES: &[Page] = &[
             "SaveBar",
             "SaveBarProps",
             "UnloadGuard",
-            "save_bar",
             "unsaved",
             "use_unload_guard",
         ],
@@ -1385,7 +1377,6 @@ pub const PAGES: &[Page] = &[
             "RowListProps",
             "RowListItem",
             "RowListItemProps",
-            "row_list",
             "row_list_item",
         ],
         render: || html! { <rows::RowListPage /> },
@@ -1429,7 +1420,7 @@ pub const PAGES: &[Page] = &[
         title: "SelectionBar",
         group: Group::Lists,
         about: "A bulk-action bar placed below a list to show how many items are selected and offer batch actions. It reserves its height in the flow even when nothing is selected, so checking the first row never shifts the page.",
-        covers: &["SelectionBar", "SelectionBarProps", "selection_bar"],
+        covers: &["SelectionBar", "SelectionBarProps"],
         render: || html! { <rows::SelectionBarPage /> },
         holds: &[
             hold(sockel::class::SELECTION_BAR, Size::Height, Across::All),
@@ -1450,7 +1441,7 @@ pub const PAGES: &[Page] = &[
         title: "ActionRow",
         group: Group::Lists,
         about: "A compact group of action buttons for a row or item, optionally overlaying the end of its row on hover or focus so long titles keep their full width.",
-        covers: &["ActionRow", "ActionRowProps", "action_row"],
+        covers: &["ActionRow", "ActionRowProps"],
         render: || html! { <rows::ActionRowPage /> },
         holds: &[
             hold(
@@ -1613,9 +1604,6 @@ pub const PAGES: &[Page] = &[
             "table_frame",
             "table_wrap",
             "table_bulk",
-            "table_cell",
-            "table_cell_part",
-            "table_mode",
         ],
         render: || html! { <tables::TablePage /> },
         holds: &[
@@ -1673,7 +1661,6 @@ pub const PAGES: &[Page] = &[
             "Slot",
             "MIN_SLOTS",
             "page_count",
-            "pager",
             "pager_button",
             "pager_slots",
         ],

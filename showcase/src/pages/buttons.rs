@@ -3,7 +3,9 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{Badge, Button, ButtonSize, ButtonVariant, Cluster, Gap, Glyph, Icon, Stack, button};
+use sockel::{
+    Badge, Button, ButtonProps, ButtonSize, ButtonVariant, Cluster, Gap, Glyph, Icon, Stack,
+};
 
 use crate::code::{El, snippet, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -94,9 +96,21 @@ pub fn ButtonPage() -> Html {
     };
 
     let label = text.of("Save the draft");
-    let icon_only = *placement != Placement::None && label.is_empty() && !*labelled;
-    let fold_applies = *fold && *placement != Placement::None && !label.is_empty();
-    let classes = button(*variant, *size, icon_only, fold_applies);
+    let classes = ButtonProps {
+        variant: *variant,
+        size: *size,
+        icon: (*placement != Placement::None).then(|| html! { <Icon glyph={Glyph::Check} /> }),
+        fold: *fold,
+        fold_wide: *fold_wide,
+        justify: *justify,
+        labelled: *labelled,
+        selected: *selected,
+        link: *link_look,
+        after: (*badge).then(|| html! { <Badge>{ "3" }</Badge> }),
+        children: html! { { label.clone() } },
+        ..Default::default()
+    }
+    .classes();
 
     let code = snippet(
         &[],
@@ -144,7 +158,7 @@ pub fn ButtonPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("button(variant, size, icon_only, fold) → \"{}\"", classes.to_string()) }
+                    { format!("ButtonProps {{ variant, size, icon, fold, .. }}.classes() → \"{}\"", classes.to_string()) }
                 </code>
                 <Cluster>
                     <Button variant={*variant} size={*size}

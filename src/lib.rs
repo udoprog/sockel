@@ -530,14 +530,14 @@ mod toast;
 mod tooltip;
 
 #[cfg(feature = "action-group")]
-pub use action_group::{ActionGroup, ActionGroupProps, action_group};
+pub use action_group::{ActionGroup, ActionGroupProps};
 #[cfg(feature = "badge")]
 pub use badge::{
     Badge, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillProps, Tone, count, count_text,
     dot,
 };
 #[cfg(feature = "button")]
-pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant, button};
+pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};
 #[cfg(feature = "card-grid")]
 pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
 #[cfg(feature = "checkbox")]
@@ -657,7 +657,7 @@ pub use overlay::{
 };
 #[cfg(feature = "pager")]
 pub use pager::{
-    MIN_SLOTS, Pager, PagerCounts, PagerProps, PagerSummary, Slot, page_count, pager, pager_button,
+    MIN_SLOTS, Pager, PagerCounts, PagerProps, PagerSummary, Slot, page_count, pager_button,
     pager_slots,
 };
 #[cfg(feature = "panel")]
@@ -676,7 +676,7 @@ pub use popover::{
 #[cfg(feature = "property-list")]
 pub use property_list::{
     EditKey, InlineEdit, InlineEditProps, PropertyList, PropertyListProps, PropertyRow,
-    PropertyRowProps, edit_key, inline_edit, property_list, property_row,
+    PropertyRowProps, edit_key, property_list, property_row,
 };
 #[cfg(feature = "quantity")]
 pub use quantity::{
@@ -699,10 +699,10 @@ pub use roving::{menu_step, printable, typeahead};
 #[cfg(feature = "rows")]
 pub use rows::{
     PickRow, PickRowProps, RowList, RowListItem, RowListItemProps, RowListProps, pick_row,
-    row_list, row_list_item,
+    row_list_item,
 };
 #[cfg(feature = "save-bar")]
-pub use save_bar::{SaveBar, SaveBarProps, UnloadGuard, save_bar, unsaved, use_unload_guard};
+pub use save_bar::{SaveBar, SaveBarProps, UnloadGuard, unsaved, use_unload_guard};
 #[cfg(feature = "seam")]
 pub use seam::{Seam, SeamAxis, SeamProps, seam};
 #[cfg(feature = "search-select")]
@@ -717,9 +717,7 @@ pub use select::{
     Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
 };
 #[cfg(feature = "rows")]
-pub use selection::{
-    ActionRow, ActionRowProps, SelectionBar, SelectionBarProps, action_row, selection_bar,
-};
+pub use selection::{ActionRow, ActionRowProps, SelectionBar, SelectionBarProps};
 #[cfg(feature = "shell")]
 pub use shell::{
     AppShell, AppShellProps, BottomNav, BottomNavItem, BottomNavProps, app_shell, bottom_nav,
@@ -753,7 +751,7 @@ pub use switch::{Switch, SwitchProps};
 #[cfg(feature = "table")]
 pub use table::{
     Table, TableCell, TableCellProps, TableProps, TableRow, TableRowProps, table, table_bulk,
-    table_cell, table_cell_part, table_frame, table_mode, table_wrap,
+    table_frame, table_wrap,
 };
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};

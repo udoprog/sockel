@@ -15,7 +15,7 @@ use yew::prelude::*;
 use crate::l10n::CATALOG;
 use crate::timer::Ticker;
 use crate::tooltip::next_id;
-use crate::{Glyph, Icon, RowListItem, class, row_list};
+use crate::{Glyph, Icon, RowListItem, RowListProps, class};
 
 /// How far a pointer travels before a press on a handle becomes a drag.
 const SLOP: f64 = 4.0;
@@ -1258,7 +1258,11 @@ pub fn Reorder(props: &ReorderProps) -> Html {
     with_testid(
         html! {
             <div class={classes!(class::REORDER, props.class.clone())}>
-                <ul ref={list.clone()} class={row_list(props.divided, props.boxed)}>{ rows }</ul>
+                <ul ref={list.clone()} class={RowListProps {
+                    divided: props.divided,
+                    boxed: props.boxed,
+                    ..Default::default()
+                }.classes()}>{ rows }</ul>
                 { status }
             </div>
         },

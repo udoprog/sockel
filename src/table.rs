@@ -87,14 +87,18 @@ pub fn table(fixed: bool) -> Classes {
     classes!(class::TABLE, fixed.then_some(class::FIXED))
 }
 
-/// A table's mode classes: `cards` (phone cards), `foot` (their actions under
-/// the row), `top` (cells at the top).
-pub fn table_mode(cards: bool, foot: bool, top: bool) -> Classes {
-    classes!(
-        cards.then_some(class::CARDS),
-        foot.then_some(class::FOOT),
-        top.then_some(class::TOP)
-    )
+impl TableProps {
+    /// The classes of its `<table>` element, for markup that is not a
+    /// [`Table`]: `fixed`, and `cards`, `foot`, `stacked` and `top`.
+    pub fn table_classes(&self) -> Classes {
+        classes!(
+            table(self.fixed),
+            self.cards.then_some(class::CARDS),
+            self.foot.then_some(class::FOOT),
+            self.top.then_some(class::TOP),
+            self.stacked.then_some(class::STACKED)
+        )
+    }
 }
 
 /// A table frame's classes: `framed` draws it as a card.
@@ -132,7 +136,7 @@ pub fn Table(props: &TableProps) -> Html {
                     <div class={table_bulk(!props.bulk_active)} role="status">{ bulk.clone() }</div>
                 }
                 <div class={table_wrap(props.sticky)}>
-                    <table class={classes!(table(props.fixed), table_mode(props.cards, props.foot, props.top), props.stacked.then_some(class::STACKED))} aria-label={props.label.clone()}>
+                    <table class={props.table_classes()} aria-label={props.label.clone()}>
                         <thead><tr>{ props.head.clone() }</tr></thead>
                         <tbody>{ rows }</tbody>
                     </table>
@@ -225,51 +229,32 @@ pub struct TableCellProps {
     pub children: Html,
 }
 
-/// A table cell's classes.
-pub fn table_cell(head: bool, numeric: bool, cut: bool) -> Classes {
-    classes!(
-        if head {
-            class::TABLE_HEAD_CELL
-        } else {
-            class::TABLE_CELL
-        },
-        numeric.then_some(class::NUMERIC),
-        cut.then_some(class::TRUNCATE)
-    )
-}
-
-/// A cell's extra classes: `wrap`, `title`, `actions`, `full` (a card's whole
-/// line), and `hidden` (a heading for a screen reader only).
-pub fn table_cell_part(
-    wrap: bool,
-    title: bool,
-    actions: bool,
-    full: bool,
-    hidden: bool,
-) -> Classes {
-    classes!(
-        wrap.then_some(class::WRAP),
-        title.then_some(class::TITLE),
-        actions.then_some(class::ACTIONS),
-        full.then_some(class::FULL),
-        hidden.then_some(class::VISUALLY_HIDDEN)
-    )
+impl TableCellProps {
+    /// Its classes, for markup that is not a [`TableCell`]: a heading's or a
+    /// cell's, `numeric`, `cut`, `wrap`, `title`, `actions`, `full`, and
+    /// `hidden` (a heading for a screen reader only).
+    pub fn classes(&self) -> Classes {
+        classes!(
+            if self.head {
+                class::TABLE_HEAD_CELL
+            } else {
+                class::TABLE_CELL
+            },
+            self.numeric.then_some(class::NUMERIC),
+            self.cut.then_some(class::TRUNCATE),
+            self.wrap.then_some(class::WRAP),
+            self.title.then_some(class::TITLE),
+            self.actions.then_some(class::ACTIONS),
+            self.full.then_some(class::FULL),
+            self.hidden.then_some(class::VISUALLY_HIDDEN)
+        )
+    }
 }
 
 /// A cell of a row, or a heading (`head`) of the table's head.
 #[function_component]
 pub fn TableCell(props: &TableCellProps) -> Html {
-    let class = classes!(
-        table_cell(props.head, props.numeric, props.cut),
-        table_cell_part(
-            props.wrap,
-            props.title,
-            props.actions,
-            props.full,
-            props.hidden
-        ),
-        props.class.clone()
-    );
+    let class = classes!(props.classes(), props.class.clone());
     let style = props.width.as_ref().map(|w| format!("width: {w}"));
 
     let colspan = props.colspan.map(|n| n.to_string());
@@ -336,19 +321,55 @@ mod tests {
 
     #[test]
     fn modes_are_modifiers() {
-        assert!(names(table_mode(false, false, false)).is_empty());
+        assert_eq!(names(TableProps::default().table_classes()), [class::TABLE]);
         assert_eq!(
-            names(table_mode(true, true, true)),
-            [class::CARDS, class::FOOT, class::TOP]
+            names(
+                TableProps {
+                    fixed: true,
+                    cards: true,
+                    foot: true,
+                    top: true,
+                    stacked: true,
+                    ..Default::default()
+                }
+                .table_classes()
+            ),
+            [
+                class::TABLE,
+                class::FIXED,
+                class::CARDS,
+                class::FOOT,
+                class::TOP,
+                class::STACKED
+            ]
         );
     }
 
     #[test]
     fn a_cell_has_its_parts_by_modifier() {
-        assert!(names(table_cell_part(false, false, false, false, false)).is_empty());
         assert_eq!(
-            names(table_cell_part(true, true, true, true, true)),
+            names(TableCellProps::default().classes()),
+            [class::TABLE_CELL]
+        );
+        assert_eq!(
+            names(
+                TableCellProps {
+                    head: true,
+                    numeric: true,
+                    cut: true,
+                    wrap: true,
+                    title: true,
+                    actions: true,
+                    full: true,
+                    hidden: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [
+                class::TABLE_HEAD_CELL,
+                class::NUMERIC,
+                class::TRUNCATE,
                 class::WRAP,
                 class::TITLE,
                 class::ACTIONS,
@@ -357,17 +378,14 @@ mod tests {
             ]
         );
         assert_eq!(
-            names(table_cell_part(false, false, false, true, false)),
-            [class::FULL]
-        );
-    }
-
-    #[test]
-    fn a_cell_is_numeric_or_cut_by_modifier() {
-        assert_eq!(names(table_cell(false, false, false)), [class::TABLE_CELL]);
-        assert_eq!(
-            names(table_cell(true, true, true)),
-            [class::TABLE_HEAD_CELL, class::NUMERIC, class::TRUNCATE]
+            names(
+                TableCellProps {
+                    full: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::TABLE_CELL, class::FULL]
         );
     }
 }

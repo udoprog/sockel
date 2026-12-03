@@ -34,14 +34,17 @@ pub struct SelectionBarProps {
     pub children: Html,
 }
 
-/// A selection bar's classes: `idle` while nothing is picked.
-pub fn selection_bar(idle: bool, inset: bool, sticky: bool) -> Classes {
-    classes!(
-        class::SELECTION_BAR,
-        idle.then_some(class::IDLE),
-        inset.then_some(class::INSET),
-        sticky.then_some(class::STICKY)
-    )
+impl SelectionBarProps {
+    /// Its classes, for markup that is not a [`SelectionBar`]: `idle` while
+    /// nothing is picked (`idle`, else `count == 0`), `inset` and `sticky`.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::SELECTION_BAR,
+            self.idle.unwrap_or(self.count == 0).then_some(class::IDLE),
+            self.inset.then_some(class::INSET),
+            self.sticky.then_some(class::STICKY)
+        )
+    }
 }
 
 /// The band under a list: the picked count, then the actions on them. It is
@@ -49,7 +52,6 @@ pub fn selection_bar(idle: bool, inset: bool, sticky: bool) -> Classes {
 /// so picking never moves the list.
 #[function_component]
 pub fn SelectionBar(props: &SelectionBarProps) -> Html {
-    let idle = props.idle.unwrap_or(props.count == 0);
     let count = with_testid(
         html! {
             <span class={class::SELECTION_BAR_COUNT} role="status">{ props.label.clone() }</span>
@@ -58,7 +60,7 @@ pub fn SelectionBar(props: &SelectionBarProps) -> Html {
     );
     with_testid(
         html! {
-            <div class={classes!(selection_bar(idle, props.inset, props.sticky), props.class.clone())}
+            <div class={classes!(props.classes(), props.class.clone())}
                 onkeydown={props.onkeydown.clone()}>
                 { count }
                 { props.children.clone() }
@@ -85,13 +87,16 @@ pub struct ActionRowProps {
     pub children: Html,
 }
 
-/// An action row's classes.
-pub fn action_row(overlay: bool, nowrap: bool) -> Classes {
-    classes!(
-        class::ACTION_ROW,
-        overlay.then_some(class::OVERLAY),
-        nowrap.then_some(class::NOWRAP)
-    )
+impl ActionRowProps {
+    /// Its classes, for markup that is not an [`ActionRow`]: `overlay` and
+    /// `nowrap`.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::ACTION_ROW,
+            self.overlay.then_some(class::OVERLAY),
+            self.nowrap.then_some(class::NOWRAP)
+        )
+    }
 }
 
 /// The actions that act on what stands above or around them, wrapping when
@@ -100,7 +105,7 @@ pub fn action_row(overlay: bool, nowrap: bool) -> Classes {
 pub fn ActionRow(props: &ActionRowProps) -> Html {
     with_testid(
         html! {
-            <div class={classes!(action_row(props.overlay, props.nowrap), props.class.clone())}>
+            <div class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -129,11 +134,24 @@ mod tests {
     #[test]
     fn selection_bar_modifiers() {
         assert_eq!(
-            names(selection_bar(false, false, false)),
+            names(
+                SelectionBarProps {
+                    count: 1,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::SELECTION_BAR]
         );
         assert_eq!(
-            names(selection_bar(true, true, true)),
+            names(
+                SelectionBarProps {
+                    inset: true,
+                    sticky: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [
                 class::SELECTION_BAR,
                 class::IDLE,
@@ -200,9 +218,19 @@ mod tests {
 
     #[test]
     fn action_row_modifiers() {
-        assert_eq!(names(action_row(false, false)), [class::ACTION_ROW]);
         assert_eq!(
-            names(action_row(true, true)),
+            names(ActionRowProps::default().classes()),
+            [class::ACTION_ROW]
+        );
+        assert_eq!(
+            names(
+                ActionRowProps {
+                    overlay: true,
+                    nowrap: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::ACTION_ROW, class::OVERLAY, class::NOWRAP]
         );
     }

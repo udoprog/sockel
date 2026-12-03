@@ -36,13 +36,16 @@ impl Default for RowListProps {
     }
 }
 
-/// A row list's classes: `divided` draws lines between rows, `boxed` a surface.
-pub fn row_list(divided: bool, boxed: bool) -> Classes {
-    classes!(
-        class::ROW_LIST,
-        divided.then_some(class::DIVIDED),
-        boxed.then_some(class::BOXED)
-    )
+impl RowListProps {
+    /// Its classes, for markup that is not a [`RowList`]: `divided` draws
+    /// lines between rows, `boxed` a surface.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::ROW_LIST,
+            self.divided.then_some(class::DIVIDED),
+            self.boxed.then_some(class::BOXED)
+        )
+    }
 }
 
 /// A column of rows. Divided, the lines are borders every row reserves, so
@@ -51,7 +54,7 @@ pub fn row_list(divided: bool, boxed: bool) -> Classes {
 pub fn RowList(props: &RowListProps) -> Html {
     with_testid(
         html! {
-            <@{props.tag} class={classes!(row_list(props.divided, props.boxed), props.class.clone())}>
+            <@{props.tag} class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </@>
         },
@@ -198,9 +201,16 @@ mod tests {
 
     #[test]
     fn divided_and_boxed_are_modifiers() {
-        assert_eq!(names(row_list(false, false)), [class::ROW_LIST]);
+        assert_eq!(names(RowListProps::default().classes()), [class::ROW_LIST]);
         assert_eq!(
-            names(row_list(true, true)),
+            names(
+                RowListProps {
+                    divided: true,
+                    boxed: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::ROW_LIST, class::DIVIDED, class::BOXED]
         );
     }
