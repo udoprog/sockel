@@ -612,8 +612,7 @@ pub use lanes::{Lane, LaneProps, Lanes, LanesProps, lanes};
 #[cfg(feature = "layout")]
 pub use layout::{
     Align, Card, CardProps, Cluster, ClusterProps, Gap, Inset, Justify, Stack, StackProps, Toolbar,
-    ToolbarPart, ToolbarPartProps, ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, card, cluster,
-    cluster_with, stack, stack_with, tool_band, toolbar, toolbar_part,
+    ToolbarPart, ToolbarPartProps, ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, stack,
 };
 #[cfg(feature = "library-toolbar")]
 pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, LibraryToolbarProps};
@@ -657,7 +656,7 @@ pub use pager::{
     pager_slots,
 };
 #[cfg(feature = "panel")]
-pub use panel::{Panel, PanelGround, PanelProps, panel};
+pub use panel::{Panel, PanelGround, PanelProps};
 #[cfg(feature = "picker")]
 pub use picker::{
     ChoiceList, ChoiceListProps, ChoicePopup, ChoicePopupProps, Picker, PickerDialog,

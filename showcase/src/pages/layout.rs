@@ -4,8 +4,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Align, Card, Cluster, Gap, Inset, Justify, Stack, TextInput, Toolbar, ToolbarSpacer, card,
-    cluster, cluster_with, stack, stack_with, toolbar,
+    Align, Card, CardProps, Cluster, ClusterProps, Gap, Inset, Justify, Stack, StackProps,
+    TextInput, Toolbar, ToolbarProps, ToolbarSpacer,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -294,8 +294,8 @@ pub fn CardPage() -> Html {
                    Pass `gap` (such as `Some(Gap::Normal)`) to lay the card's children out \
                    vertically like a `Stack` without nesting an extra wrapper, and `tag` to pick \
                    the HTML element (`div`, `section`, `li`, and so on). For a card that acts as \
-                   a link or button itself, apply the `card(inset, true)` class helper directly \
-                   to your element. Try the controls below and copy the generated Yew markup from \
+                   a link or button itself, apply `CardProps { link: true, .. }.classes()` \
+                   directly to your element. Try the controls below and copy the generated Yew markup from \
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -340,33 +340,41 @@ pub fn ClassesPage() -> Html {
         </>
     };
 
-    let (stack, stack_call) = if *flush {
-        (
-            stack_with(*gap, true),
-            format!("stack_with(Gap::{:?}, true)", *gap),
-        )
-    } else {
-        (stack(*gap), format!("stack(Gap::{:?})", *gap))
-    };
-    let (cluster, cluster_call) = if *flush {
-        (
-            cluster_with(*gap, *justify, *align, *wrap, *inline, false, true),
-            format!(
-                "cluster_with(Gap::{:?}, Justify::{:?}, Align::{:?}, {}, {}, false, true)",
-                *gap, *justify, *align, *wrap, *inline
-            ),
-        )
-    } else {
-        (
-            cluster(*gap, *justify, *align, *wrap, *inline),
-            format!(
-                "cluster(Gap::{:?}, Justify::{:?}, Align::{:?}, {}, {})",
-                *gap, *justify, *align, *wrap, *inline
-            ),
-        )
-    };
-    let toolbar = toolbar(*boxed);
-    let card = card(*inset, *link);
+    let stack = StackProps {
+        gap: *gap,
+        flush: *flush,
+        ..Default::default()
+    }
+    .classes();
+    let cluster = ClusterProps {
+        gap: *gap,
+        justify: *justify,
+        align: *align,
+        nowrap: !*wrap,
+        inline: *inline,
+        flush: *flush,
+        ..Default::default()
+    }
+    .classes();
+    let toolbar = ToolbarProps {
+        boxed: *boxed,
+        ..Default::default()
+    }
+    .classes();
+    let card = CardProps {
+        inset: *inset,
+        link: *link,
+        ..Default::default()
+    }
+    .classes();
+    let stack_call = format!(
+        "StackProps {{ gap: Gap::{:?}, flush: {}, ..Default::default() }}.classes()",
+        *gap, *flush
+    );
+    let cluster_call = format!(
+        "ClusterProps {{ gap: Gap::{:?}, justify: Justify::{:?}, align: Align::{:?}, nowrap: {}, inline: {}, flush: {}, ..Default::default() }}.classes()",
+        *gap, *justify, *align, !*wrap, *inline, *flush
+    );
     let shown = |call: &str, classes: &Classes| {
         html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
     };
@@ -375,8 +383,14 @@ pub fn ClassesPage() -> Html {
         &[
             format!("let stack = {stack_call};"),
             format!("let cluster = {cluster_call};"),
-            format!("let toolbar = toolbar({});", *boxed),
-            format!("let card = card(Inset::{:?}, {});", *inset, *link),
+            format!(
+                "let toolbar = ToolbarProps {{ boxed: {}, ..Default::default() }}.classes();",
+                *boxed
+            ),
+            format!(
+                "let card = CardProps {{ inset: Inset::{:?}, link: {}, ..Default::default() }}.classes();",
+                *inset, *link
+            ),
         ],
         El::new("")
             .line("<ul class={stack}>{ for items.iter().map(item) }</ul>")
@@ -393,26 +407,26 @@ pub fn ClassesPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { prose("Use `stack`, `stack_with`, `cluster`, `cluster_with`, `toolbar`, and \
-                   `card` when you want Sockel's layout styling on an existing HTML element—such \
-                   as a `<ul>`, `<nav>`, or `<a>`—without adding an extra wrapper node. Each \
-                   function accepts the same `Gap`, `Justify`, `Align`, or `Inset` options as \
-                   its matching component and returns a Yew `Classes` value. Adjust the controls \
+                { prose("Call `classes()` on `StackProps`, `ClusterProps`, `ToolbarProps`, or \
+                   `CardProps` when you want Sockel's layout styling on an existing HTML \
+                   element—such as a `<ul>`, `<nav>`, or `<a>`—without adding an extra wrapper \
+                   node. Fill in the options you need and leave the rest to \
+                   `..Default::default()`; each returns a Yew `Classes` value. Adjust the controls \
                    below to inspect the generated class lists and copy the Yew markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack gap={Gap::Loose}>
-                    { shown(if *flush { "stack_with(gap, flush)" } else { "stack(gap)" }, &stack) }
+                    { shown("StackProps { gap, flush, .. }.classes()", &stack) }
                     <ul class={classes!(stack, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, false, false) }</ul>
-                    { shown(if *flush { "cluster_with(gap, justify, align, wrap, inline, lines, flush)" } else { "cluster(gap, justify, align, wrap, inline)" }, &cluster) }
+                    { shown("ClusterProps { gap, justify, align, nowrap, inline, flush, .. }.classes()", &cluster) }
                     <ul class={classes!(cluster, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, true, false) }</ul>
-                    { shown("toolbar(boxed)", &toolbar) }
+                    { shown("ToolbarProps { boxed, .. }.classes()", &toolbar) }
                     <nav class={toolbar} aria-label="Toolbar classes">
                         { button("One".into(), false, false) }
                         { button("Two".into(), false, false) }
                     </nav>
-                    { shown("card(inset, link)", &card) }
+                    { shown("CardProps { inset, link, .. }.classes()", &card) }
                     <a href="#classes" class={card} onclick={Callback::from(|e: MouseEvent| e.prevent_default())}>
                         { "A card styled as a link. Hover or focus it to see the interactive state." }
                     </a>

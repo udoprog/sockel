@@ -98,8 +98,8 @@ pub fn ToolBandPage() -> Html {
                    divider before it on screens wider than a phone, and insert `ToolbarSpacer` to \
                    push trailing parts to the far end. Set `chrome=true` for a surface background \
                    with a bottom rule (`--band-chrome-ground`), `search=true` for smaller filter \
-                   typography (`--band-search-text`), or use the `tool_band(chrome, search)` and \
-                   `toolbar_part(ruled)` class helpers on custom markup. Try the controls below \
+                   typography (`--band-search-text`), or call `classes()` on `ToolbarProps` and \
+                   `ToolbarPartProps` for custom markup. Try the controls below \
                    and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -156,8 +156,8 @@ pub fn PanelPage() -> Html {
                    pill, or `Bare` for spacing without background or border), set `line=true` to \
                    arrange items in a wrapping row instead of a column, `centered=true` to centre \
                    the panel horizontally, and `small=true` for `--text-sm` typography. Pass \
-                   `label` to expose an accessible `group` name, or use the `panel(ground, line, \
-                   centered)` class helper directly. Use the controls below and copy the \
+                   `label` to expose an accessible `group` name, or call `classes()` on `PanelProps` for \
+                   custom markup. Use the controls below and copy the \
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>

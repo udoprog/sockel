@@ -1779,12 +1779,7 @@ pub const PAGES: &[Page] = &[
         title: "ToolBand",
         group: Group::Layout,
         about: "A wrapping toolbar built from Toolbar and ToolbarPart for dense views whose controls need to reflow cleanly onto extra lines instead of scrolling. Disabled buttons keep their width so the band never rewraps unexpectedly.",
-        covers: &[
-            "ToolbarPart",
-            "ToolbarPartProps",
-            "toolbar_part",
-            "tool_band",
-        ],
+        covers: &["ToolbarPart", "ToolbarPartProps"],
         render: || html! { <structures::ToolBandPage /> },
         holds: &[
             hold(sockel::class::TOOLBAR, Size::Width, Across::All),
@@ -1805,7 +1800,7 @@ pub const PAGES: &[Page] = &[
         title: "Panel",
         group: Group::Layout,
         about: "A compact bordered container placed above a list or view to hold filters or a short inline form. Its border is always reserved so switching backgrounds never shifts its size.",
-        covers: &["Panel", "PanelProps", "PanelGround", "panel"],
+        covers: &["Panel", "PanelProps", "PanelGround"],
         render: || html! { <structures::PanelPage /> },
         holds: &[hold(
             sockel::class::PANEL_BOX,
@@ -2240,14 +2235,7 @@ pub const PAGES: &[Page] = &[
         title: "Class functions",
         group: Group::Foundations,
         about: "Helper functions that return Sockel's layout and card CSS classes when you want to style your own HTML elements directly instead of using wrapper components.",
-        covers: &[
-            "stack",
-            "stack_with",
-            "cluster",
-            "cluster_with",
-            "toolbar",
-            "card",
-        ],
+        covers: &["stack"],
         render: || html! { <layout::ClassesPage /> },
         holds: &[hold(sockel::class::STACK, Size::Width, Across::All)],
     },

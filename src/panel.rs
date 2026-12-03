@@ -17,23 +17,6 @@ pub enum PanelGround {
     Bare,
 }
 
-/// A panel's classes; `line` lays it out as one row, `centered` centres it
-/// in its column.
-pub fn panel(ground: PanelGround, line: bool, centered: bool) -> Classes {
-    let ground = match ground {
-        PanelGround::Sunk => None,
-        PanelGround::Tint => Some(class::TINT),
-        PanelGround::Bare => Some(class::BARE),
-    };
-
-    classes!(
-        class::PANEL_BOX,
-        line.then_some(class::LINE),
-        ground,
-        centered.then_some(class::CENTER)
-    )
-}
-
 #[derive(Properties, Default, PartialEq)]
 pub struct PanelProps {
     #[prop_or_default]
@@ -58,6 +41,25 @@ pub struct PanelProps {
     pub children: Html,
 }
 
+impl PanelProps {
+    /// Its classes, for markup that is not a [`Panel`].
+    pub fn classes(&self) -> Classes {
+        let ground = match self.ground {
+            PanelGround::Sunk => None,
+            PanelGround::Tint => Some(class::TINT),
+            PanelGround::Bare => Some(class::BARE),
+        };
+
+        classes!(
+            class::PANEL_BOX,
+            self.line.then_some(class::LINE),
+            ground,
+            self.centered.then_some(class::CENTER),
+            self.small.then_some(class::SMALL)
+        )
+    }
+}
+
 /// As wide as what it holds, never wider than its column.
 #[function_component]
 pub fn Panel(props: &PanelProps) -> Html {
@@ -66,11 +68,7 @@ pub fn Panel(props: &PanelProps) -> Html {
     with_testid(
         html! {
             <div {role} aria-label={props.label.clone()}
-                class={classes!(
-                    panel(props.ground, props.line, props.centered),
-                    props.small.then_some(class::SMALL),
-                    props.class.clone()
-                )}>
+                class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -84,6 +82,16 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    fn panel(ground: PanelGround, line: bool, centered: bool) -> Classes {
+        PanelProps {
+            ground,
+            line,
+            centered,
+            ..Default::default()
+        }
+        .classes()
     }
 
     #[test]

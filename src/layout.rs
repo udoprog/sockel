@@ -94,72 +94,9 @@ impl Align {
     }
 }
 
-/// A stack's classes.
+/// A stack's classes; [`StackProps::classes`] takes the other options.
 pub fn stack(gap: Gap) -> Classes {
-    stack_with(gap, false)
-}
-
-/// A stack's classes; `flush` zeroes the block margins of its direct children.
-pub fn stack_with(gap: Gap, flush: bool) -> Classes {
-    classes!(class::STACK, gap.class(), flush.then_some(class::FLUSH))
-}
-
-/// A cluster's classes; `wrap` false keeps it on one line, `inline` sets
-/// it in the text's flow (an icon and its label).
-pub fn cluster(gap: Gap, justify: Justify, align: Align, wrap: bool, inline: bool) -> Classes {
-    cluster_with(gap, justify, align, wrap, inline, false, false)
-}
-
-/// A cluster's classes with the opt-in modifiers: `lines` draws wrapped lines
-/// closer than the column gap, `flush` zeroes the block margins of its
-/// direct children.
-pub fn cluster_with(
-    gap: Gap,
-    justify: Justify,
-    align: Align,
-    wrap: bool,
-    inline: bool,
-    lines: bool,
-    flush: bool,
-) -> Classes {
-    classes!(
-        class::CLUSTER,
-        gap.class(),
-        justify.class(),
-        align.class(),
-        (!wrap).then_some(class::NOWRAP),
-        inline.then_some(class::INLINE),
-        lines.then_some(class::LINES),
-        flush.then_some(class::FLUSH)
-    )
-}
-
-/// A toolbar's classes; `boxed` draws it as a bar of its own.
-pub fn toolbar(boxed: bool) -> Classes {
-    classes!(class::TOOLBAR, boxed.then_some(class::BOXED))
-}
-
-/// A toolbar's classes with the band modifiers: `band` wraps its controls
-/// instead of scrolling them, `chrome` sets it on the surface with a rule
-/// under it, `search` sets it in the smaller type of a list's filter.
-fn toolbar_with(boxed: bool, band: bool, chrome: bool, search: bool) -> Classes {
-    classes!(
-        toolbar(boxed),
-        band.then_some(class::BAND),
-        chrome.then_some(class::CHROME),
-        search.then_some(class::SEARCH)
-    )
-}
-
-/// A band's classes, for markup that is not a [`Toolbar`]: its controls
-/// wrap; `chrome` and `search` as on [`Toolbar`].
-pub fn tool_band(chrome: bool, search: bool) -> Classes {
-    toolbar_with(false, true, chrome, search)
-}
-
-/// A toolbar part's classes; `ruled` rules it off from the part before it.
-pub fn toolbar_part(ruled: bool) -> Classes {
-    classes!(class::TOOLBAR_PART, ruled.then_some(class::RULED))
+    classes!(class::STACK, gap.class())
 }
 
 /// How much room a card leaves inside it.
@@ -171,17 +108,6 @@ pub enum Inset {
     Compact,
     /// None: what it holds runs to its edges (a list, a table, an image).
     Flush,
-}
-
-/// A card's classes; `link` for a card that is itself a link or button.
-pub fn card(inset: Inset, link: bool) -> Classes {
-    let inset = match inset {
-        Inset::Normal => None,
-        Inset::Compact => Some(class::COMPACT),
-        Inset::Flush => Some(class::FLUSH),
-    };
-
-    classes!(class::CARD, inset, link.then_some(class::LINK))
 }
 
 #[derive(Properties, PartialEq)]
@@ -215,6 +141,13 @@ impl Default for StackProps {
     }
 }
 
+impl StackProps {
+    /// Its classes, for markup that is not a [`Stack`].
+    pub fn classes(&self) -> Classes {
+        classes!(stack(self.gap), self.flush.then_some(class::FLUSH))
+    }
+}
+
 /// A list tag drops the browser's bullets, margin and padding.
 fn list_reset(tag: &str) -> Option<&'static str> {
     matches!(tag, "ul" | "ol").then_some(class::PLAIN_LIST)
@@ -224,7 +157,7 @@ fn list_reset(tag: &str) -> Option<&'static str> {
 pub fn Stack(props: &StackProps) -> Html {
     with_testid(
         html! {
-            <@{props.tag} class={classes!(stack_with(props.gap, props.flush), list_reset(props.tag), props.class.clone())}>
+            <@{props.tag} class={classes!(props.classes(), list_reset(props.tag), props.class.clone())}>
                 { props.children.clone() }
             </@>
         },
@@ -280,21 +213,27 @@ impl Default for ClusterProps {
     }
 }
 
+impl ClusterProps {
+    /// Its classes, for markup that is not a [`Cluster`].
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::CLUSTER,
+            self.gap.class(),
+            self.justify.class(),
+            self.align.class(),
+            self.nowrap.then_some(class::NOWRAP),
+            self.inline.then_some(class::INLINE),
+            self.lines.then_some(class::LINES),
+            self.flush.then_some(class::FLUSH)
+        )
+    }
+}
+
 #[function_component]
 pub fn Cluster(props: &ClusterProps) -> Html {
-    let classes = cluster_with(
-        props.gap,
-        props.justify,
-        props.align,
-        !props.nowrap,
-        props.inline,
-        props.lines,
-        props.flush,
-    );
-
     with_testid(
         html! {
-            <@{props.tag} class={classes!(classes, list_reset(props.tag), props.class.clone())}>
+            <@{props.tag} class={classes!(props.classes(), list_reset(props.tag), props.class.clone())}>
                 { props.children.clone() }
             </@>
         },
@@ -329,6 +268,20 @@ pub struct ToolbarProps {
     pub children: Html,
 }
 
+impl ToolbarProps {
+    /// Its classes, for markup that is not a [`Toolbar`].
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::TOOLBAR,
+            self.boxed.then_some(class::BOXED),
+            self.band.then_some(class::BAND),
+            self.chrome.then_some(class::CHROME),
+            self.search.then_some(class::SEARCH),
+            self.gap.class()
+        )
+    }
+}
+
 /// One line of controls; a [`ToolbarSpacer`] among them pushes the rest to
 /// its end.
 #[function_component]
@@ -336,11 +289,7 @@ pub fn Toolbar(props: &ToolbarProps) -> Html {
     with_testid(
         html! {
             <div role="toolbar" aria-label={props.label.clone()}
-                class={classes!(
-                    toolbar_with(props.boxed, props.band, props.chrome, props.search),
-                    props.gap.class(),
-                    props.class.clone()
-                )}>
+                class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -375,13 +324,20 @@ pub struct ToolbarPartProps {
     pub children: Html,
 }
 
+impl ToolbarPartProps {
+    /// Its classes, for markup that is not a [`ToolbarPart`].
+    pub fn classes(&self) -> Classes {
+        classes!(class::TOOLBAR_PART, self.ruled.then_some(class::RULED))
+    }
+}
+
 /// A group of a toolbar's controls that a band wraps between, and inside
 /// only when the part alone is wider than the band.
 #[function_component]
 pub fn ToolbarPart(props: &ToolbarPartProps) -> Html {
     with_testid(
         html! {
-            <div role="group" class={classes!(toolbar_part(props.ruled), props.class.clone())}>
+            <div role="group" class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -393,6 +349,9 @@ pub fn ToolbarPart(props: &ToolbarPartProps) -> Html {
 pub struct CardProps {
     #[prop_or_default]
     pub inset: Inset,
+    /// Itself a link or a button: hover and focus show it can be pressed.
+    #[prop_or_default]
+    pub link: bool,
     /// Lays the content out as a [`Stack`] with this gap, without a `stack` class of the app's.
     #[prop_or_default]
     pub gap: Option<Gap>,
@@ -410,6 +369,7 @@ impl Default for CardProps {
     fn default() -> Self {
         Self {
             inset: Default::default(),
+            link: Default::default(),
             gap: Default::default(),
             tag: ::yew::html::IntoPropValue::into_prop_value("div"),
             class: Default::default(),
@@ -419,13 +379,31 @@ impl Default for CardProps {
     }
 }
 
-/// A card holding content; a card that is a link takes [`card`]'s classes
-/// on its `Link`.
+impl CardProps {
+    /// Its classes, for markup that is not a [`Card`]: a card that is itself
+    /// a `Link` takes them with `link` set.
+    pub fn classes(&self) -> Classes {
+        let inset = match self.inset {
+            Inset::Normal => None,
+            Inset::Compact => Some(class::COMPACT),
+            Inset::Flush => Some(class::FLUSH),
+        };
+
+        classes!(
+            class::CARD,
+            inset,
+            self.link.then_some(class::LINK),
+            self.gap.map(stack)
+        )
+    }
+}
+
+/// A card holding content.
 #[function_component]
 pub fn Card(props: &CardProps) -> Html {
     with_testid(
         html! {
-            <@{props.tag} class={classes!(card(props.inset, false), props.gap.map(stack), list_reset(props.tag), props.class.clone())}>
+            <@{props.tag} class={classes!(props.classes(), list_reset(props.tag), props.class.clone())}>
                 { props.children.clone() }
             </@>
         },
@@ -455,24 +433,18 @@ mod tests {
 
     #[test]
     fn a_cluster_names_only_what_differs_from_its_defaults() {
+        assert_eq!(names(ClusterProps::default().classes()), [class::CLUSTER]);
         assert_eq!(
-            names(cluster(
-                Gap::Normal,
-                Justify::Start,
-                Align::Center,
-                true,
-                false
-            )),
-            [class::CLUSTER]
-        );
-        assert_eq!(
-            names(cluster(
-                Gap::Tight,
-                Justify::Between,
-                Align::Top,
-                false,
-                false
-            )),
+            names(
+                ClusterProps {
+                    gap: Gap::Tight,
+                    justify: Justify::Between,
+                    align: Align::Top,
+                    nowrap: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [
                 class::CLUSTER,
                 class::TIGHT,
@@ -482,13 +454,16 @@ mod tests {
             ]
         );
         assert_eq!(
-            names(cluster(
-                Gap::Snug,
-                Justify::End,
-                Align::Baseline,
-                true,
-                true
-            )),
+            names(
+                ClusterProps {
+                    gap: Gap::Snug,
+                    justify: Justify::End,
+                    align: Align::Baseline,
+                    inline: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [
                 class::CLUSTER,
                 class::SNUG,
@@ -498,13 +473,14 @@ mod tests {
             ]
         );
         assert_eq!(
-            names(cluster(
-                Gap::Hair,
-                Justify::Start,
-                Align::Stretch,
-                true,
-                false
-            )),
+            names(
+                ClusterProps {
+                    gap: Gap::Hair,
+                    align: Align::Stretch,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::CLUSTER, class::HAIR, class::STRETCH]
         );
     }
@@ -512,20 +488,26 @@ mod tests {
     #[test]
     fn a_stack_and_a_cluster_take_the_flush_and_lines_modifiers() {
         assert_eq!(
-            names(stack_with(Gap::None, true)),
+            names(
+                StackProps {
+                    gap: Gap::None,
+                    flush: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::STACK, class::NONE, class::FLUSH]
         );
-        assert_eq!(names(stack_with(Gap::Normal, false)), [class::STACK]);
+        assert_eq!(names(StackProps::default().classes()), [class::STACK]);
         assert_eq!(
-            names(cluster_with(
-                Gap::Normal,
-                Justify::Start,
-                Align::Center,
-                true,
-                false,
-                true,
-                true
-            )),
+            names(
+                ClusterProps {
+                    lines: true,
+                    flush: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::CLUSTER, class::LINES, class::FLUSH]
         );
     }
@@ -540,16 +522,28 @@ mod tests {
 
     #[test]
     fn a_band_and_its_parts_take_their_modifiers() {
+        assert_eq!(names(ToolbarProps::default().classes()), [class::TOOLBAR]);
         assert_eq!(
-            names(toolbar_with(false, false, false, false)),
-            [class::TOOLBAR]
-        );
-        assert_eq!(
-            names(toolbar_with(false, true, false, false)),
+            names(
+                ToolbarProps {
+                    band: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::TOOLBAR, class::BAND]
         );
         assert_eq!(
-            names(toolbar_with(true, true, true, true)),
+            names(
+                ToolbarProps {
+                    boxed: true,
+                    band: true,
+                    chrome: true,
+                    search: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [
                 class::TOOLBAR,
                 class::BOXED,
@@ -559,36 +553,65 @@ mod tests {
             ]
         );
         assert_eq!(
-            names(tool_band(true, false)),
-            [class::TOOLBAR, class::BAND, class::CHROME]
+            names(ToolbarPartProps::default().classes()),
+            [class::TOOLBAR_PART]
         );
-        assert_eq!(names(toolbar_part(false)), [class::TOOLBAR_PART]);
         assert_eq!(
-            names(toolbar_part(true)),
+            names(
+                ToolbarPartProps {
+                    ruled: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::TOOLBAR_PART, class::RULED]
         );
     }
 
     #[test]
     fn a_toolbar_and_a_card_take_their_modifiers() {
-        assert_eq!(names(toolbar(false)), [class::TOOLBAR]);
-        assert_eq!(names(toolbar(true)), [class::TOOLBAR, class::BOXED]);
         assert_eq!(
-            names(classes!(toolbar(false), Gap::Tight.class())),
+            names(
+                ToolbarProps {
+                    boxed: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::TOOLBAR, class::BOXED]
+        );
+        assert_eq!(
+            names(
+                ToolbarProps {
+                    gap: Gap::Tight,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::TOOLBAR, class::TIGHT]
         );
+        assert_eq!(names(CardProps::default().classes()), [class::CARD]);
         assert_eq!(
-            names(classes!(toolbar(false), Gap::Normal.class())),
-            [class::TOOLBAR]
-        );
-        assert_eq!(names(card(Inset::Normal, false)), [class::CARD]);
-        assert_eq!(
-            names(card(Inset::Compact, true)),
+            names(
+                CardProps {
+                    inset: Inset::Compact,
+                    link: true,
+                    ..Default::default()
+                }
+                .classes()
+            ),
             [class::CARD, class::COMPACT, class::LINK]
         );
         assert_eq!(
-            names(card(Inset::Flush, false)),
-            [class::CARD, class::FLUSH]
+            names(
+                CardProps {
+                    inset: Inset::Flush,
+                    gap: Some(Gap::Tight),
+                    ..Default::default()
+                }
+                .classes()
+            ),
+            [class::CARD, class::FLUSH, class::STACK, class::TIGHT]
         );
     }
 }
