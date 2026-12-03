@@ -69,7 +69,8 @@ pub struct BottomNavItem {
     /// An icon the app supplies, over the label in the bottom bar and
     /// before it in the top bar.
     pub icon: Option<Html>,
-    /// A link to this address; without one the section is a button.
+    /// A link to this address, which the app's [`Navigate`](crate::Navigate)
+    /// follows when it provides one; without one the section is a button.
     pub href: Option<AttrValue>,
     /// What waits in the section, a [`Count`] on it; none is hidden but
     /// keeps its box.
@@ -109,8 +110,8 @@ pub struct BottomNavProps {
     /// The current section's value (`aria-current="page"`).
     #[prop_or_default]
     pub value: Option<AttrValue>,
-    /// Called with a section's value when it is pressed (a link's too, so
-    /// an app's router can take it).
+    /// Called with a section's value when it is pressed (a link's too,
+    /// before the app's [`Navigate`](crate::Navigate)).
     #[prop_or_default]
     pub on_select: Callback<AttrValue>,
     /// What the navigation is for (`aria-label` of the `nav`).
@@ -150,6 +151,7 @@ pub fn bottom_nav() -> Classes {
 /// the icon's corner, clear of the window's safe area.
 #[function_component]
 pub fn BottomNav(props: &BottomNavProps) -> Html {
+    let navigate = crate::use_navigate();
     with_testid(
         html! {
             <nav class={classes!(bottom_nav(), props.class.clone())}
@@ -177,7 +179,8 @@ pub fn BottomNav(props: &BottomNavProps) -> Html {
                         html! {
                             <li class={class::BOTTOM_NAV_ENTRY}>
                                 if let Some(href) = item.href.clone() {
-                                    <a class={class::BOTTOM_NAV_ITEM} {href} aria-current={aria_current} {onclick}>
+                                    <a class={class::BOTTOM_NAV_ITEM} href={href.clone()} aria-current={aria_current}
+                                        onclick={crate::navigate::link_click(Some(onclick), Some(&href), navigate.as_ref())}>
                                         { content }
                                     </a>
                                 } else {

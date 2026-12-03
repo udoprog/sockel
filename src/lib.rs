@@ -379,10 +379,12 @@ pub mod l10n;
 
 mod field_context;
 mod ids;
+mod navigate;
 #[allow(dead_code)]
 mod testid;
 
 pub use field_context::{FieldContext, use_field};
+pub use navigate::{Navigate, NavigateRequest, plain_click, use_navigate};
 
 #[cfg(feature = "action-group")]
 mod action_group;

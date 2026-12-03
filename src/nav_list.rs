@@ -11,7 +11,8 @@ pub struct NavItem {
     pub label: AttrValue,
     /// An icon the app supplies, before the label.
     pub icon: Option<Html>,
-    /// A link to this address; without one the entry is a button.
+    /// A link to this address, which the app's [`Navigate`](crate::Navigate)
+    /// follows when it provides one; without one the entry is a button.
     pub href: Option<AttrValue>,
     pub disabled: bool,
     /// Its link's or button's `data-testid`.
@@ -81,6 +82,7 @@ pub fn nav_list() -> Classes {
 /// one marked by `aria-current` and by colour and background, never weight.
 #[function_component]
 pub fn NavList(props: &NavListProps) -> Html {
+    let navigate = crate::use_navigate();
     with_testid(
         html! {
             <nav class={classes!(nav_list(), props.fold.then_some(class::FOLD), props.class.clone())}
@@ -106,7 +108,8 @@ pub fn NavList(props: &NavListProps) -> Html {
                             <li>
                                 if let Some(href) = item.href.clone().filter(|_| !item.disabled) {
                                     { with_testid(html! {
-                                        <a class={class::NAV_ITEM} {href} aria-current={aria_current} {onclick}>
+                                        <a class={class::NAV_ITEM} href={href.clone()} aria-current={aria_current}
+                                            onclick={crate::navigate::link_click(Some(onclick), Some(&href), navigate.as_ref())}>
                                             { content }
                                         </a>
                                     }, item.testid.clone()) }

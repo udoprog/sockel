@@ -11,11 +11,12 @@ use yew::prelude::*;
 pub struct ChipProps {
     #[prop_or_default]
     pub class: Classes,
-    /// Makes the chip a link.
+    /// Makes the chip a link, which the app's [`Navigate`](crate::Navigate)
+    /// follows when it provides one.
     #[prop_or_default]
     pub href: Option<AttrValue>,
     /// Makes the chip a `<button>`; with `href`, called when the link is
-    /// clicked (an app's router).
+    /// clicked, before an app's [`Navigate`](crate::Navigate).
     #[prop_or_default]
     pub onclick: Option<Callback<MouseEvent>>,
     /// Only for a button.
@@ -85,6 +86,7 @@ impl ChipProps {
 #[function_component]
 pub fn Chip(props: &ChipProps) -> Html {
     let phrases = use_phrases_with(&CATALOG);
+    let navigate = crate::use_navigate();
     let still = props.href.is_none() && props.onclick.is_none();
     let class = classes!(props.classes(), props.class.clone());
 
@@ -118,7 +120,8 @@ pub fn Chip(props: &ChipProps) -> Html {
     let mut node = match (&props.href, &props.onclick) {
         (Some(href), onclick) => with_testid(
             html! {
-                <a href={href.clone()} {class} {style} data-tip={tip} onclick={onclick.clone()}>{ content }</a>
+                <a href={href.clone()} {class} {style} data-tip={tip}
+                    onclick={crate::navigate::link_click(onclick.clone(), Some(href), navigate.as_ref())}>{ content }</a>
             },
             testid,
         ),

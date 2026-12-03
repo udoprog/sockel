@@ -118,7 +118,9 @@ pub struct ButtonProps {
     /// What it opens (`aria-haspopup`: `"menu"`, `"listbox"`, `"dialog"`).
     #[prop_or_default]
     pub haspopup: Option<AttrValue>,
-    /// A link styled as a button (`<a>`); disabled, it loses its `href`.
+    /// A link styled as a button (`<a>`); disabled, it loses its `href`. A
+    /// plain click on it is the app's [`Navigate`](crate::Navigate), when
+    /// it provides one, after `onclick`.
     #[prop_or_default]
     pub href: Option<AttrValue>,
     /// A submit button of its form (the default is a plain button).
@@ -306,13 +308,18 @@ pub fn Button(props: &ButtonProps) -> Html {
         html! { <span class={class::BUTTON_SPINNER}><Spinner /></span> }
     });
 
+    let navigate = crate::use_navigate();
     let onclick = {
-        let onclick = props.onclick.clone();
+        let onclick = crate::navigate::link_click(
+            Some(props.onclick.clone()),
+            props.href.as_ref(),
+            navigate.as_ref(),
+        );
         let blocked = props.busy || props.busy_mark || props.disabled || props.unavailable;
         Callback::from(move |e: MouseEvent| {
             if blocked {
                 e.prevent_default();
-            } else {
+            } else if let Some(onclick) = &onclick {
                 onclick.emit(e);
             }
         })

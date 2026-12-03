@@ -25,6 +25,7 @@ mod manual;
 mod media;
 mod menus;
 mod mixins;
+mod navigate;
 mod notices;
 mod overlays;
 mod pagers;
@@ -2279,6 +2280,15 @@ pub const PAGES: &[Page] = &[
             Size::Box,
             Across::Only(&["Current", "disabled", "links", "icons", "focus", "click"]),
         )],
+    },
+    Page {
+        id: "navigate",
+        title: "Navigate",
+        group: Group::Navigation,
+        about: "Router-aware links: an app with client-side routing provides Navigate once at its root, and a plain click on any sockel link (Button, Chip, MenuItem, LinkTabs, NavList, BottomNav) is handed to its router instead of loading the page. Without it, links stay plain links.",
+        covers: &["Navigate", "NavigateRequest", "plain_click", "use_navigate"],
+        render: || html! { <navigate::NavigatePage /> },
+        holds: &[hold(sockel::class::TAB, Size::Box, Across::All)],
     },
     Page {
         id: "reference",

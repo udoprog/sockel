@@ -639,7 +639,9 @@ pub struct MenuItemProps {
     /// (`.sockel-menu-item-end`): a state box the app draws.
     #[prop_or_default]
     pub end: Option<Html>,
-    /// A link row (`<a>`): picking it follows the link and closes the menu.
+    /// A link row (`<a>`): picking it follows the link (through the app's
+    /// [`Navigate`](crate::Navigate), when it provides one) and closes the
+    /// menu.
     #[prop_or_default]
     pub href: Option<AttrValue>,
     /// A link row opening in a new tab (`target="_blank"`,
@@ -719,6 +721,8 @@ struct Row<'a> {
     checked: Option<bool>,
     props: &'a MenuItemProps,
     onclick: Callback<MouseEvent>,
+    /// The app's router, for a link row.
+    navigate: Option<crate::Navigate>,
 }
 
 impl Row<'_> {
@@ -768,9 +772,14 @@ impl Row<'_> {
         #[cfg(not(feature = "shortcuts"))]
         let keyshortcuts: Option<String> = None;
         let onclick = {
-            let (onclick, disabled) = (self.onclick, p.disabled);
+            let onclick = crate::navigate::link_click(
+                Some(self.onclick),
+                p.href.as_ref(),
+                self.navigate.as_ref(),
+            );
+            let disabled = p.disabled;
             Callback::from(move |e: MouseEvent| {
-                if !disabled {
+                if let Some(onclick) = onclick.as_ref().filter(|_| !disabled) {
                     onclick.emit(e);
                 }
             })
@@ -852,11 +861,13 @@ impl Row<'_> {
 /// An action: picking it closes the menu.
 #[function_component]
 pub fn MenuItem(props: &MenuItemProps) -> Html {
+    let navigate = crate::use_navigate();
     Row {
         role: "menuitem",
         checked: None,
         props,
         onclick: props.onclick.clone(),
+        navigate,
     }
     .render()
 }
@@ -942,6 +953,7 @@ pub fn MenuCheck(props: &MenuCheckProps) -> Html {
         checked: Some(checked),
         props: &item,
         onclick: props.on_change.reform(move |_| !checked),
+        navigate: None,
     }
     .render()
 }
@@ -991,6 +1003,7 @@ pub fn MenuRadio(props: &MenuRadioProps) -> Html {
         checked: Some(props.checked),
         props: &item,
         onclick: props.on_pick.reform(|_| ()),
+        navigate: None,
     }
     .render()
 }

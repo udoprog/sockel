@@ -32,10 +32,12 @@ pub struct TabItem {
     /// The tab's content is refused (`aria-invalid`), and the tab shows it
     /// in `--danger`.
     pub invalid: bool,
-    /// The address a [`LinkTabs`] tab links to.
+    /// The address a [`LinkTabs`] tab links to, which the app's
+    /// [`Navigate`](crate::Navigate) follows when it provides one.
     pub href: Option<AttrValue>,
-    /// Called on a click of a [`LinkTabs`] tab, before the browser follows
-    /// it (an app's router prevents that and shows the page in place).
+    /// Called on a click of a [`LinkTabs`] tab, before the browser or the
+    /// app's [`Navigate`](crate::Navigate) follows it; preventing the
+    /// default keeps it where it is.
     pub onclick: Option<Callback<MouseEvent>>,
 }
 
@@ -297,17 +299,23 @@ pub fn SubTabs(props: &TabsProps) -> Html {
 /// `href` (`aria-disabled`).
 #[function_component]
 pub fn LinkTabs(props: &LinkTabsProps) -> Html {
+    let navigate = crate::use_navigate();
     with_testid(
         html! {
             <nav class={list(props.small, props.segmented, props.fill, props.stacked, &props.class)}
                 aria-label={props.label.clone()}>
                 { for props.tabs.iter().map(|tab| {
                     let current = props.value.as_ref() == Some(&tab.value);
-                    let onclick = tab.onclick.clone().filter(|_| !tab.disabled);
+                    let href = tab.href.clone().filter(|_| !tab.disabled);
+                    let onclick = crate::navigate::link_click(
+                        tab.onclick.clone().filter(|_| !tab.disabled),
+                        href.as_ref(),
+                        navigate.as_ref(),
+                    );
                     html! {
                         <>
                         { with_testid(html! { <a class={classes!(class::TAB, props.stacked.then_some(class::STACKED), tab.invalid.then_some(class::INVALID), tab.class.clone())}
-                            href={tab.href.clone().filter(|_| !tab.disabled)}
+                            {href}
                             aria-current={current.then_some("page")}
                             aria-disabled={tab.disabled.then_some("true")}
                             aria-invalid={tab.invalid.then_some("true")}
