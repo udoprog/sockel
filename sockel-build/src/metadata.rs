@@ -1,17 +1,15 @@
-//! Finds a dependency's Rust sources through `cargo metadata`, read with a
+//! Finds packages in the build graph through `cargo metadata`, read with a
 //! small JSON reader so sockel-build takes no dependency for it.
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::Error;
+use crate::{Error, FEATURES};
 
-/// The source directory of each package named `name` in the build graph of
-/// the package at `manifest_dir` (or of the current directory): the
-/// directory of its library's root file. Every version of the package found
-/// is returned.
-pub(crate) fn sources(manifest_dir: Option<&Path>, name: &str) -> Result<Vec<PathBuf>, Error> {
+/// `cargo metadata` of the package at `manifest_dir` (or of the current
+/// directory), run to find `what`.
+fn metadata(manifest_dir: Option<&Path>, what: &str) -> Result<Json, Error> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let mut command = Command::new(cargo);
     command.args(["metadata", "--format-version", "1"]);
@@ -23,22 +21,74 @@ pub(crate) fn sources(manifest_dir: Option<&Path>, name: &str) -> Result<Vec<Pat
     if let Some(target) = std::env::var_os("TARGET") {
         command.arg("--filter-platform").arg(target);
     }
-    let output = command.output().map_err(|error| {
-        failed(format!(
-            "run `cargo metadata` to find dependency {name}: {error}"
-        ))
-    })?;
+    let output = command
+        .output()
+        .map_err(|error| failed(format!("run `cargo metadata` to find {what}: {error}")))?;
     if !output.status.success() {
         return Err(failed(format!(
-            "`cargo metadata` failed while finding dependency {name}: {}",
+            "`cargo metadata` failed while finding {what}: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         )));
     }
     let text = String::from_utf8_lossy(&output.stdout);
-    let json = Parser::new(&text)
+    Parser::new(&text)
         .document()
-        .ok_or_else(|| failed("`cargo metadata` printed JSON sockel-build cannot read".into()))?;
+        .ok_or_else(|| failed("`cargo metadata` printed JSON sockel-build cannot read".into()))
+}
+
+/// The source directory of each package named `name` in the build graph of
+/// the package at `manifest_dir` (or of the current directory): the
+/// directory of its library's root file. Every version of the package found
+/// is returned.
+pub(crate) fn sources(manifest_dir: Option<&Path>, name: &str) -> Result<Vec<PathBuf>, Error> {
+    let json = metadata(manifest_dir, &format!("dependency {name}"))?;
     package_sources(&json, name)
+}
+
+/// sockel's style directory and the [`FEATURES`] it is built with, in the
+/// build graph of the package at `manifest_dir`: for a build that does not
+/// get them from sockel's `links` metadata. In a workspace the features are
+/// those of every member together, so they may be more than the package's.
+pub(crate) fn sockel(manifest_dir: Option<&Path>) -> Result<(PathBuf, Vec<String>), Error> {
+    let json = metadata(manifest_dir, "sockel")?;
+    sockel_package(&json)
+}
+
+fn sockel_package(json: &Json) -> Result<(PathBuf, Vec<String>), Error> {
+    let mut found = json
+        .get("packages")
+        .map(Json::array)
+        .unwrap_or_default()
+        .iter()
+        .filter(|package| package.get("name").and_then(Json::str) == Some("sockel"));
+    let (Some(package), None) = (found.next(), found.next()) else {
+        return Err(Error::NoStyle);
+    };
+    let id = package.get("id").and_then(Json::str);
+    let style = package
+        .get("manifest_path")
+        .and_then(Json::str)
+        .and_then(|path| Path::new(path).parent())
+        .map(|dir| dir.join("style"))
+        .ok_or(Error::NoStyle)?;
+    let node = json
+        .get("resolve")
+        .and_then(|resolve| resolve.get("nodes"))
+        .map(Json::array)
+        .unwrap_or_default()
+        .iter()
+        .find(|node| node.get("id").and_then(Json::str) == id)
+        .ok_or(Error::NoStyle)?;
+    let features = node
+        .get("features")
+        .map(Json::array)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(Json::str)
+        .filter(|name| FEATURES.iter().any(|(feature, _)| feature == name))
+        .map(str::to_owned)
+        .collect();
+    Ok((style, features))
 }
 
 fn package_sources(json: &Json, name: &str) -> Result<Vec<PathBuf>, Error> {
@@ -296,5 +346,37 @@ mod tests {
         );
         assert!(package_sources(&json, "missing").is_err());
         assert!(package_sources(&json, "bin-only").is_err());
+    }
+
+    #[test]
+    fn finds_sockel_s_style_and_features() {
+        let json = Parser::new(
+            r#"{"packages": [
+                {"name": "app", "id": "app 0.1.0", "manifest_path": "/a/Cargo.toml"},
+                {"name": "sockel", "id": "sockel 0.10.1", "manifest_path": "/s/Cargo.toml"}
+            ], "resolve": {"nodes": [
+                {"id": "app 0.1.0", "features": ["layout"]},
+                {"id": "sockel 0.10.1", "features": ["button", "default", "full", "icons"]}
+            ]}}"#,
+        )
+        .document()
+        .unwrap();
+        let (style, features) = sockel_package(&json).unwrap();
+        assert_eq!(style, Path::new("/s/style"));
+        assert_eq!(features, ["button", "icons"]);
+        let none = Parser::new(r#"{"packages": []}"#).document().unwrap();
+        assert!(matches!(sockel_package(&none), Err(Error::NoStyle)));
+    }
+
+    #[test]
+    fn finds_sockel_from_a_package_depending_on_it() {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixture");
+        let (style, features) = sockel(Some(&fixture)).unwrap();
+        let expected = Path::new(env!("CARGO_MANIFEST_DIR")).join("../style");
+        assert_eq!(
+            style.canonicalize().unwrap(),
+            expected.canonicalize().unwrap()
+        );
+        assert!(features.iter().any(|name| name == "layout"), "{features:?}");
     }
 }

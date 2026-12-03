@@ -63,33 +63,19 @@
 //! ## Finding dead classes
 //!
 //! A class the Sass defines and no Rust writes is dead weight.
-//! [`Usage`]
-//! finds them in a test. So that the test checks the stylesheet the app builds,
-//! describe the build once, in a `style.rs` beside `build.rs`:
-//!
-//! ```no_run
-//! fn style() -> sockel_build::Config {
-//!     sockel_build::Config::new()
-//!         .local("style/")
-//!         .prefix("app-")
-//! }
-//! ```
-//!
-//! `build.rs` runs `include!("style.rs");` and `style().compile()`, and the test
-//! includes it too:
+//! [`assert_clean!`] finds them in a test, checking the stylesheet `build.rs`
+//! compiled (with its features, settings and [`Config::prune`]) against the
+//! Rust in `src/`:
 //!
 //! ```ignore
-//! use sockel_build::Usage;
-//!
-//! include!("../style.rs");
-//!
 //! #[test]
 //! fn every_styled_class_is_written() {
-//!     Usage::new()
-//!         .source(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))
-//!         .assert_clean(&style().style(env!("SOCKEL_STYLE")));
+//!     sockel_build::assert_clean!();
 //! }
 //! ```
+//!
+//! [`Usage`]'s settings follow, for classes built at run time or sources
+//! beside `src/`: `assert_clean!(.dynamic(["app-tone-*"]).source("manual.rs"))`.
 //!
 //! A class counts as written when the sources name its constant, or the class in
 //! a string literal. The test also catches a class written without its prefix,
@@ -114,11 +100,33 @@
 //! sockel's own build script tells every package that depends on it directly
 //! which features it was built with and where its Sass is (Cargo's `links`
 //! metadata). That is how the stylesheet always matches the sockel the app links.
-//! A package that only reaches sockel through another crate names them itself,
-//! with
-//! [`Config::features`]
-//! and
+//! A package that only reaches sockel through another crate finds it with
+//! `cargo metadata` instead, or names it itself with [`Config::features`] and
 //! [`Config::style`].
+//!
+//! <br>
+//!
+//! ## Libraries built on sockel
+//!
+//! A library that renders sockel's components needs nothing of its own. The
+//! app names it with [`Usage::dependency`] in its [`Config::prune`], so its
+//! components' rules are kept:
+//!
+//! ```no_run
+//! sockel_build::Config::new()
+//!     .local("style/")
+//!     .prefix("app-")
+//!     .prune(
+//!         sockel_build::Usage::new()
+//!             .source("src/")
+//!             .dependency("evalite-sockel"),
+//!     )
+//!     .compile();
+//! ```
+//!
+//! Its sources are read like the app's, so no hand-kept list of the classes
+//! it writes is needed. Its own build script and tests find sockel through
+//! `cargo metadata` when it does not depend on it directly.
 //!
 //! <br>
 //!
@@ -260,6 +268,13 @@ pub const STYLE_VAR: &str = "DEP_SOCKEL_STYLE";
 /// the package's own crates, so its tests can pass it to [`Config::style`].
 pub const TEST_STYLE_VAR: &str = "SOCKEL_STYLE";
 
+/// The variable [`Config::compile`] sets for the package's own crates to
+/// the file describing the build, which [`Config::from_build`] reads.
+pub const BUILD_VAR: &str = "SOCKEL_BUILD";
+
+/// The first line of the file [`BUILD_VAR`] names.
+const BUILD_HEADER: &str = "sockel-build 1";
+
 /// Styles each hook class of `_hooks.scss`, so its class is found like any other.
 const HOOKS_PROBE: &str =
     "@use \"sockel/hooks\";\n@each $class in hooks.$classes { .#{$class} { --hook: 0; } }\n";
@@ -367,8 +382,10 @@ pub enum Error {
     NotVerbatim,
     /// A name [`FEATURES`] does not list.
     Feature(String),
-    /// No [`Config::style`] and no [`STYLE_VAR`].
+    /// No [`Config::style`], no [`STYLE_VAR`] and no sockel in the build graph.
     NoStyle,
+    /// A file [`Config::from_build`] cannot read.
+    Build(String),
     /// The stylesheet is larger than [`Config::css_budget`].
     OverBudget {
         size: usize,
@@ -402,10 +419,10 @@ impl fmt::Display for Error {
             ),
             Error::NoStyle => write!(
                 f,
-                "sockel's style directory is unknown: {STYLE_VAR} is set only in the \
-                 build.rs of a package depending on sockel directly; elsewhere use \
-                 Config::style"
+                "sockel's style directory is unknown: no {STYLE_VAR}, and `cargo metadata` \
+                 finds no single sockel package; use Config::style"
             ),
+            Error::Build(message) => write!(f, "{BUILD_VAR}: {message}"),
         }
     }
 }
@@ -535,23 +552,35 @@ impl Config {
         self
     }
 
-    /// The features to build, `None` for all of them.
-    fn enabled(&self) -> Option<Vec<String>> {
-        self.features.clone().or_else(|| {
-            let list = std::env::var(FEATURES_VAR).ok()?;
+    /// The config with sockel's style directory (absolute) and features
+    /// filled in: set ones first, then [`STYLE_VAR`] and [`FEATURES_VAR`],
+    /// then sockel's package in `cargo metadata`. Features left `None` are
+    /// all of them.
+    fn resolved(&self) -> Result<Config, Error> {
+        let mut config = self.clone();
+        if config.features.is_none()
+            && let Ok(list) = std::env::var(FEATURES_VAR)
+        {
             let names = list.split(',').filter(|name| !name.is_empty());
-            Some(names.map(str::to_owned).collect())
-        })
+            config.features = Some(names.map(str::to_owned).collect());
+        }
+        let style = match (&self.style, std::env::var_os(STYLE_VAR)) {
+            (Some(dir), _) => dir.clone(),
+            (None, Some(dir)) => PathBuf::from(dir),
+            (None, None) => {
+                let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
+                let (dir, features) = metadata::sockel(manifest_dir.as_deref())?;
+                config.features.get_or_insert(features);
+                dir
+            }
+        };
+        config.style = Some(std::path::absolute(style)?);
+        Ok(config)
     }
 
-    fn style_dir(&self) -> Result<PathBuf, Error> {
-        let dir = match &self.style {
-            Some(dir) => dir.clone(),
-            None => std::env::var_os(STYLE_VAR)
-                .map(PathBuf::from)
-                .ok_or(Error::NoStyle)?,
-        };
-        Ok(std::path::absolute(dir)?)
+    /// The style directory of a [resolved](Config::resolved) config.
+    fn style_dir(&self) -> Result<&Path, Error> {
+        self.style.as_deref().ok_or(Error::NoStyle)
     }
 
     /// `_index.scss` without the `@use` of each partial whose feature is off.
@@ -750,8 +779,13 @@ impl Config {
     /// [`Config::build`], and with `omitted` the sockel classes the build
     /// leaves out that the app's local Sass does not style itself.
     pub(crate) fn build_with(&self, omitted: bool) -> Result<(Output, Vec<String>, Pruned), Error> {
-        let enabled = self.enabled();
-        let style = self.style_dir()?;
+        let config = self.resolved()?;
+        config.build_resolved(omitted)
+    }
+
+    fn build_resolved(&self, omitted: bool) -> Result<(Output, Vec<String>, Pruned), Error> {
+        let enabled = self.features.clone();
+        let style = self.style_dir()?.to_owned();
         let sources = Sources {
             index: Self::index(&style, enabled.as_deref())?,
             style: style.clone(),
@@ -850,13 +884,12 @@ impl Config {
     /// named without its prefix (`sockel-stack` is `STACK`, `army-sidebar`
     /// is `SIDEBAR`).
     pub fn write(&self) -> Result<Output, Error> {
-        let output = self.build()?;
-        let dir = match &self.out_dir {
-            Some(dir) => dir.clone(),
-            None => std::env::var_os("OUT_DIR")
-                .map(PathBuf::from)
-                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "OUT_DIR is not set"))?,
-        };
+        self.resolved()?.write_resolved()
+    }
+
+    fn write_resolved(&self) -> Result<Output, Error> {
+        let output = self.build_resolved(false)?.0;
+        let dir = self.write_dir()?;
         let classes = match (&self.local, &self.prefix) {
             (Some(_), Some(prefix)) => prefixed_classes_rs(&output.local_classes, prefix)?,
             _ => prefixed_classes_rs(&output.sockel_classes, "sockel-")?,
@@ -866,18 +899,35 @@ impl Config {
         Ok(output)
     }
 
+    fn write_dir(&self) -> Result<PathBuf, Error> {
+        match &self.out_dir {
+            Some(dir) => Ok(dir.clone()),
+            None => std::env::var_os("OUT_DIR")
+                .map(PathBuf::from)
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::NotFound, "OUT_DIR is not set").into()
+                }),
+        }
+    }
+
     /// [`Config::write`] for a `build.rs`: reruns when `build.rs`, a local
-    /// file or one of sockel's changes, sets [`TEST_STYLE_VAR`] for the
-    /// package's crates, and panics with the error.
+    /// file or one of sockel's changes, and panics with the error. For the
+    /// package's tests it sets [`TEST_STYLE_VAR`], and [`BUILD_VAR`] to a
+    /// file describing this build for [`Config::from_build`] and
+    /// [`assert_clean!`].
     pub fn compile(&self) -> Output {
         let fail = |error: &dyn fmt::Display| -> ! { panic!("sockel-build: {error}") };
         println!("cargo:rerun-if-changed=build.rs");
-        let style = self.style_dir().unwrap_or_else(|error| fail(&error));
-        let src = style.join("../src");
+        let mut config = self.resolved().unwrap_or_else(|error| fail(&error));
+        let style = config
+            .style_dir()
+            .unwrap_or_else(|error| fail(&error))
+            .to_owned();
         let mut dirs = vec![style.clone()];
-        dirs.extend(self.local.iter().cloned());
-        if let Some(usage) = &self.prune {
-            dirs.push(src);
+        dirs.extend(config.local.iter().cloned());
+        if let Some(usage) = &mut config.prune {
+            dirs.push(style.join("../src"));
+            *usage = usage.resolved().unwrap_or_else(|error| fail(&error));
             dirs.extend(usage.sources().unwrap_or_else(|error| fail(&error)));
         }
         for dir in dirs {
@@ -886,8 +936,189 @@ impl Config {
             }
         }
         println!("cargo:rustc-env={TEST_STYLE_VAR}={}", style.display());
-        self.write().unwrap_or_else(|error| fail(&error))
+        let output = config.write_resolved().unwrap_or_else(|error| fail(&error));
+        let file = config
+            .write_dir()
+            .map(|dir| dir.join("sockel-build.txt"))
+            .unwrap_or_else(|error| fail(&error));
+        config.save(&file).unwrap_or_else(|error| fail(&error));
+        println!("cargo:rustc-env={BUILD_VAR}={}", file.display());
+        output
     }
+
+    /// Writes the [resolved](Config::resolved) config to `path`, every path
+    /// in it absolute, for [`Config::from_build`].
+    fn save(&self, path: &Path) -> Result<(), Error> {
+        let mut out = format!("{BUILD_HEADER}\n");
+        let mut line = |fields: &[&str]| {
+            let fields: Vec<_> = fields.iter().map(|field| escape(field)).collect();
+            out.push_str(&fields.join("\t"));
+            out.push('\n');
+        };
+        let absolute = |path: &Path| -> Result<String, Error> {
+            Ok(std::path::absolute(path)?.to_string_lossy().into_owned())
+        };
+        if let Some(style) = &self.style {
+            line(&["style", &absolute(style)?]);
+        }
+        if let Some(features) = &self.features {
+            let mut fields = vec!["features"];
+            fields.extend(features.iter().map(String::as_str));
+            line(&fields);
+        }
+        if let Some(local) = &self.local {
+            line(&["local", &absolute(local)?]);
+        }
+        if let Some(prefix) = &self.prefix {
+            line(&["prefix", prefix]);
+        }
+        for (name, value) in &self.with {
+            line(&["with", name, value]);
+        }
+        for (path, namespace) in &self.modules {
+            line(&["module", &absolute(path)?, namespace]);
+        }
+        for pattern in &self.foreign {
+            line(&["foreign", pattern]);
+        }
+        if let Some(layer) = &self.layer {
+            line(&["layer", layer]);
+        }
+        if !self.layer_order.is_empty() {
+            let mut fields = vec!["layer-order"];
+            fields.extend(self.layer_order.iter().map(String::as_str));
+            line(&fields);
+        }
+        if let Some(budget) = self.css_budget {
+            line(&["css-budget", &budget.to_string()]);
+        }
+        if let Some(usage) = &self.prune {
+            for (key, values) in usage.saved()? {
+                let mut fields = vec![key];
+                fields.extend(values.iter().map(String::as_str));
+                line(&fields);
+            }
+        }
+        std::fs::write(path, out)?;
+        Ok(())
+    }
+
+    /// The config a `build.rs` ran [`Config::compile`] with, from the file
+    /// it names in [`BUILD_VAR`]: `Config::from_build(env!("SOCKEL_BUILD"))`
+    /// in the package's tests. Its sockel style directory and features are
+    /// the ones the build used, its paths absolute, and a
+    /// [`Config::prune`]'s dependencies already found.
+    pub fn from_build(path: impl AsRef<Path>) -> Result<Config, Error> {
+        let path = path.as_ref();
+        let text = std::fs::read_to_string(path)?;
+        let mut lines = text.lines();
+        if lines.next() != Some(BUILD_HEADER) {
+            return Err(Error::Build(format!(
+                "{} was not written by this sockel-build",
+                path.display()
+            )));
+        }
+        let mut config = Config::new();
+        let mut usage: Option<Usage> = None;
+        for line in lines {
+            let fields: Vec<String> = line.split('\t').map(unescape).collect();
+            let Some((key, values)) = fields.split_first() else {
+                continue;
+            };
+            let one = || match values {
+                [value] => Ok(value.clone()),
+                _ => Err(Error::Build(format!("`{key}` takes one value: {line}"))),
+            };
+            match key.as_str() {
+                "style" => config.style = Some(one()?.into()),
+                "features" => config.features = Some(values.to_vec()),
+                "local" => config.local = Some(one()?.into()),
+                "prefix" => config.prefix = Some(one()?),
+                "with" | "module" => {
+                    let [first, second] = values else {
+                        return Err(Error::Build(format!("`{key}` takes two values: {line}")));
+                    };
+                    if key == "with" {
+                        config.with.push((first.clone(), second.clone()));
+                    } else {
+                        config.modules.push((first.into(), second.clone()));
+                    }
+                }
+                "foreign" => config.foreign.push(one()?),
+                "layer" => config.layer = Some(one()?),
+                "layer-order" => config.layer_order = values.to_vec(),
+                "css-budget" => {
+                    let budget = one()?;
+                    let budget = budget
+                        .parse()
+                        .map_err(|_| Error::Build(format!("not a size: {budget}")))?;
+                    config.css_budget = Some(budget);
+                }
+                key => match usage.get_or_insert_with(Usage::new).load(key, values) {
+                    true => {}
+                    false => return Err(Error::Build(format!("unknown line: {line}"))),
+                },
+            }
+        }
+        config.prune = usage;
+        Ok(config)
+    }
+}
+
+/// `field` with `\\`, tab, newline and carriage return escaped, so it fits
+/// on one tab-separated line.
+fn escape(field: &str) -> String {
+    let mut out = String::with_capacity(field.len());
+    for c in field.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\t' => out.push_str("\\t"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn unescape(field: &str) -> String {
+    let mut out = String::with_capacity(field.len());
+    let mut chars = field.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('t') => out.push('\t'),
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some(c) => out.push(c),
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+/// Checks the stylesheet the package's `build.rs` compiles, in a test: every
+/// class it styles is written by the package's `src/`. Expands to
+/// [`Usage::new`]`().source(".../src")`, then any [`Usage`] calls given,
+/// then [`Usage::assert_build`] with [`BUILD_VAR`]:
+///
+/// ```ignore
+/// #[test]
+/// fn every_styled_class_is_written() {
+///     sockel_build::assert_clean!(.dynamic(["app-tone-*"]));
+/// }
+/// ```
+#[macro_export]
+macro_rules! assert_clean {
+    ($($usage:tt)*) => {
+        $crate::Usage::new()
+            .source(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))
+            $($usage)*
+            .assert_build(env!("SOCKEL_BUILD"))
+    };
 }
 
 fn local_index(dir: &Path) -> Result<PathBuf, Error> {
@@ -1995,6 +2226,64 @@ mod tests {
 
     fn fixture(name: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join(name)
+    }
+
+    #[test]
+    fn a_saved_build_reads_back_the_same() {
+        let config = sockel()
+            .features(["button", "layout"])
+            .local(fixture("fixture/style"))
+            .prefix("fixture-")
+            .with("radius-lg", "12px")
+            .with("text-md", "\n\tv.$text-md")
+            .with_module(fixture("tests/module/_vars.scss"), "v")
+            .foreign(["auth-*"])
+            .layer("sockel")
+            .layer_order(["reset", "sockel"])
+            .css_budget(1_000_000)
+            .prune(
+                Usage::new()
+                    .source(fixture("fixture/src"))
+                    .dynamic(["fixture-tone-*"])
+                    .one_file_per_component(),
+            );
+        let dir = std::env::temp_dir().join(format!("sockel-build-saved-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("sockel-build.txt");
+        config.resolved().unwrap().save(&file).unwrap();
+        let read = Config::from_build(&file).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(read.with, config.with);
+        assert_eq!(read.features, config.features);
+        assert_eq!(read.layer_order, config.layer_order);
+        let usage = read.prune.as_ref().unwrap();
+        assert_eq!(usage.sources().unwrap(), [fixture("fixture/src")]);
+        assert!(usage.one_file_per_component);
+        assert_eq!(read.build().unwrap(), config.build().unwrap());
+    }
+
+    #[test]
+    fn escapes_fields_onto_one_line() {
+        let field = "a\\b\tc\nd\re\\";
+        assert_eq!(escape(field), "a\\\\b\\tc\\nd\\re\\\\");
+        assert_eq!(unescape(&escape(field)), field);
+    }
+
+    #[test]
+    fn a_build_file_from_elsewhere_is_an_error() {
+        let dir = std::env::temp_dir().join(format!("sockel-build-other-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("sockel-build.txt");
+        std::fs::write(&file, "something else\n").unwrap();
+        let error = Config::from_build(&file).unwrap_err().to_string();
+        std::fs::write(&file, format!("{BUILD_HEADER}\nwhat\tever\n")).unwrap();
+        let unknown = Config::from_build(&file).unwrap_err().to_string();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(
+            error.contains("not written by this sockel-build"),
+            "{error}"
+        );
+        assert!(unknown.contains("unknown line"), "{unknown}");
     }
 
     #[test]

@@ -24,7 +24,7 @@ pub struct Usage {
     dynamic: Vec<String>,
     foreign: Vec<String>,
     unprefixed: Vec<String>,
-    one_file_per_component: bool,
+    pub(crate) one_file_per_component: bool,
 }
 
 impl Usage {
@@ -225,6 +225,53 @@ impl Usage {
         Ok(sources)
     }
 
+    /// This usage with its dependencies found and every source absolute.
+    pub(crate) fn resolved(&self) -> Result<Usage, Error> {
+        let sources = self
+            .sources()?
+            .iter()
+            .map(std::path::absolute)
+            .collect::<Result<_, _>>()?;
+        Ok(Usage {
+            sources,
+            dependencies: Vec::new(),
+            manifest_dir: None,
+            resolved: std::sync::OnceLock::new(),
+            ..self.clone()
+        })
+    }
+
+    /// The lines of a [resolved](Usage::resolved) usage in the file
+    /// [`Config::from_build`] reads.
+    pub(crate) fn saved(&self) -> Result<Vec<(&'static str, Vec<String>)>, Error> {
+        let mut lines = vec![("prune", Vec::new())];
+        for source in &self.sources()? {
+            let source = std::path::absolute(source)?;
+            lines.push(("prune-source", vec![source.to_string_lossy().into_owned()]));
+        }
+        lines.push(("prune-dynamic", self.dynamic.clone()));
+        lines.push(("prune-foreign", self.foreign.clone()));
+        lines.push(("prune-unprefixed", self.unprefixed.clone()));
+        if self.one_file_per_component {
+            lines.push(("prune-one-file-per-component", Vec::new()));
+        }
+        Ok(lines)
+    }
+
+    /// Reads one of [`Usage::saved`]'s lines; false for a key it does not know.
+    pub(crate) fn load(&mut self, key: &str, values: &[String]) -> bool {
+        match key {
+            "prune" => {}
+            "prune-source" => self.sources.extend(values.iter().map(PathBuf::from)),
+            "prune-dynamic" => self.dynamic.extend(values.iter().cloned()),
+            "prune-foreign" => self.foreign.extend(values.iter().cloned()),
+            "prune-unprefixed" => self.unprefixed.extend(values.iter().cloned()),
+            "prune-one-file-per-component" => self.one_file_per_component = true,
+            _ => return false,
+        }
+        true
+    }
+
     #[cfg(test)]
     fn manifest_dir(mut self, dir: impl Into<PathBuf>) -> Self {
         self.manifest_dir = Some(dir.into());
@@ -323,6 +370,15 @@ impl Usage {
             .unwrap_or_else(|error| panic!("sockel-build: {error}"));
         println!("{report}");
         assert!(report.is_clean(), "{report}");
+    }
+
+    /// [`Usage::assert_clean`] with the config a `build.rs` compiled, from
+    /// the file [`BUILD_VAR`](crate::BUILD_VAR) names: see
+    /// [`Config::from_build`] and [`assert_clean!`](crate::assert_clean).
+    pub fn assert_build(&self, path: impl AsRef<Path>) {
+        let config =
+            Config::from_build(path).unwrap_or_else(|error| panic!("sockel-build: {error}"));
+        self.assert_clean(&config);
     }
 }
 

@@ -66,33 +66,19 @@ const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
 ## Finding dead classes
 
 A class the Sass defines and no Rust writes is dead weight.
-[`Usage`]
-finds them in a test. So that the test checks the stylesheet the app builds,
-describe the build once, in a `style.rs` beside `build.rs`:
+[`assert_clean!`] finds them in a test, checking the stylesheet `build.rs`
+compiled (with its features, settings and [`Config::prune`]) against the
+Rust in `src/`:
 
 ```rust
-fn style() -> sockel_build::Config {
-    sockel_build::Config::new()
-        .local("style/")
-        .prefix("app-")
-}
-```
-
-`build.rs` runs `include!("style.rs");` and `style().compile()`, and the test
-includes it too:
-
-```rust
-use sockel_build::Usage;
-
-include!("../style.rs");
-
 #[test]
 fn every_styled_class_is_written() {
-    Usage::new()
-        .source(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))
-        .assert_clean(&style().style(env!("SOCKEL_STYLE")));
+    sockel_build::assert_clean!();
 }
 ```
+
+[`Usage`]'s settings follow, for classes built at run time or sources
+beside `src/`: `assert_clean!(.dynamic(["app-tone-*"]).source("manual.rs"))`.
 
 A class counts as written when the sources name its constant, or the class in
 a string literal. The test also catches a class written without its prefix,
@@ -117,11 +103,33 @@ top of that:
 sockel's own build script tells every package that depends on it directly
 which features it was built with and where its Sass is (Cargo's `links`
 metadata). That is how the stylesheet always matches the sockel the app links.
-A package that only reaches sockel through another crate names them itself,
-with
-[`Config::features`]
-and
+A package that only reaches sockel through another crate finds it with
+`cargo metadata` instead, or names it itself with [`Config::features`] and
 [`Config::style`].
+
+<br>
+
+## Libraries built on sockel
+
+A library that renders sockel's components needs nothing of its own. The
+app names it with [`Usage::dependency`] in its [`Config::prune`], so its
+components' rules are kept:
+
+```rust
+sockel_build::Config::new()
+    .local("style/")
+    .prefix("app-")
+    .prune(
+        sockel_build::Usage::new()
+            .source("src/")
+            .dependency("evalite-sockel"),
+    )
+    .compile();
+```
+
+Its sources are read like the app's, so no hand-kept list of the classes
+it writes is needed. Its own build script and tests find sockel through
+`cargo metadata` when it does not depend on it directly.
 
 <br>
 
@@ -132,9 +140,11 @@ sets one of sockel's Sass variables, such as `.with("radius-lg", "12px")`.
 Every variable, its default and what it sets is on the
 [configuration reference](https://udoprog.github.io/sockel/#reference).
 
-[`Usage`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html
+[`assert_clean!`]: https://docs.rs/sockel-build/latest/sockel_build/macro.assert_clean.html
 [`Config::prune`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.prune
+[`Usage`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html
 [`Config::css_budget`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.css_budget
 [`Config::features`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.features
 [`Config::style`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.style
+[`Usage::dependency`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Usage.html#method.dependency
 [`Config::with`]: https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.with

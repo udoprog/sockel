@@ -42,7 +42,7 @@ awk -v app="$scratch/app" -v variants="$scratch/variants" '
 ' "$readme"
 
 cd "$scratch/app"
-for file in Cargo.toml style.rs build.rs src/main.rs style/_index.scss tests/style_classes.rs; do
+for file in Cargo.toml build.rs src/main.rs style/_index.scss tests/style_classes.rs; do
     [[ -s $file ]] || { echo "README has no check block for $file" >&2; exit 1; }
 done
 sed -i "1i [package]\nname = \"packaged-app\"\nedition = \"2024\"\npublish = false\n" Cargo.toml

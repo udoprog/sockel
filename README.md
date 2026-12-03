@@ -78,24 +78,16 @@ tokens and mixins as `"sockel"`. It also sets the colours sockel reads:
 }
 ```
 
-The build is described once, in `style.rs` at the package root, so that the
-build script and a test can share it:
-
-<!-- check: style.rs -->
-```rust
-fn style() -> sockel_build::Config {
-    sockel_build::Config::new()
-        .local("style/")
-        .prefix("app-")
-}
-```
+The build script compiles it, with the prefix every class of the app's own
+starts with:
 
 <!-- check: build.rs -->
 ```rust
-include!("style.rs");
-
 fn main() {
-    style().compile();
+    sockel_build::Config::new()
+        .local("style/")
+        .prefix("app-")
+        .compile();
 }
 ```
 
@@ -137,17 +129,13 @@ Finally, a test that fails when the Sass defines a class no Rust code writes:
 
 <!-- check: tests/style_classes.rs -->
 ```rust
-use sockel_build::Usage;
-
-include!("../style.rs");
-
 #[test]
 fn every_styled_class_is_written() {
-    Usage::new()
-        .source(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))
-        .assert_clean(&style().style(env!("SOCKEL_STYLE")));
+    sockel_build::assert_clean!();
 }
 ```
+
+It checks the stylesheet `build.rs` compiled, against the Rust in `src/`.
 
 No other Sass step runs: `index.html` links no stylesheet, and `Trunk.toml`
 has no `[tools] sass`. An app with no Sass of its own needs none of this; it
