@@ -105,8 +105,8 @@ fn english(ftl: std::path::PathBuf) {
     let out = out.replace("$crate::l10n::", "");
     std::fs::write(Path::new(&dir).join("english.rs"), out).expect("english.rs");
     let id = format!(
-        "#[cfg(feature = \"l10n\")]\nmacro_rules! id {{\n{ids}}}\n\n\
-         #[cfg(not(feature = \"l10n\"))]\nmacro_rules! id {{\n{messages}}}\n"
+        "#[cfg(feature = \"l10n\")]\n#[allow(unused_macros)]\nmacro_rules! id {{\n{ids}}}\n\n\
+         #[cfg(not(feature = \"l10n\"))]\n#[allow(unused_macros)]\nmacro_rules! id {{\n{messages}}}\n"
     );
     std::fs::write(Path::new(&dir).join("id.rs"), id).expect("id.rs");
 }
