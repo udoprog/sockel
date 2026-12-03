@@ -121,16 +121,6 @@ mod tests {
         classes.into_iter().map(|c| c.to_string()).collect()
     }
 
-    /// The declarations of the first rule whose selector is `selector`.
-    fn rule(selector: &str) -> &'static str {
-        let css = crate::STYLESHEET;
-        let from = css
-            .find(&format!("{selector} {{"))
-            .expect("the rule exists");
-        let body = &css[from..];
-        &body[..body.find('}').expect("the rule ends")]
-    }
-
     #[test]
     fn selection_bar_modifiers() {
         assert_eq!(
@@ -233,22 +223,5 @@ mod tests {
             ),
             [class::ACTION_ROW, class::OVERLAY, class::NOWRAP]
         );
-    }
-
-    #[test]
-    fn an_overlay_is_inert_until_its_row_is_hovered_or_focused() {
-        let overlay = rule(".sockel-action-row.sockel-overlay");
-        assert!(overlay.contains("opacity: var(--overlay-opacity, 0)"));
-        assert!(overlay.contains("pointer-events: var(--overlay-events, none)"));
-        assert!(overlay.contains("position: absolute"));
-
-        // Focus reaches its controls (they stay in the tab order) and shows it.
-        let focused = rule(".sockel-action-row.sockel-overlay:focus-within");
-        assert!(focused.contains("opacity: 1"));
-        assert!(focused.contains("pointer-events: auto"));
-
-        let row = rule(".sockel-row-list-item:hover, .sockel-row-list-item:focus-within");
-        assert!(row.contains("--overlay-opacity: 1"));
-        assert!(row.contains("--overlay-events: auto"));
     }
 }

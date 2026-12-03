@@ -2,12 +2,9 @@
 # Checks that sockel builds with each of its Cargo features alone, and with
 # none: `cargo check --no-default-features --features <f>` per feature in
 # Cargo.toml's [features]. That each feature's CSS holds no other feature's
-# rules is sockel-build's test `features::each_feature_s_css_is_its_own`, run
-# here too. The fixture, a direct dependent on `layout` alone, is tested on
-# its own, so its sockel features are its own: its doc test checks that
-# sockel-build gave it sockel's subset (DEP_SOCKEL_<version>_FEATURES). Run
-# from anywhere in the repository; set CARGO_BUILD_JOBS as the board's build
-# policy asks.
+# rules, and that every partial is gated or always in, is sockel's
+# `tests/features.rs`, run here too. Run from anywhere in the repository; set
+# CARGO_BUILD_JOBS as the board's build policy asks.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -20,8 +17,7 @@ for feature in "" $features; do
         failed+=("${feature:-(none)}")
     fi
 done
-cargo test --quiet -p sockel-build features:: || failed+=("sockel-build features::")
-cargo test --quiet -p sockel-build-fixture || failed+=("sockel-build-fixture")
+cargo test --quiet -p sockel --test features || failed+=("tests/features.rs")
 if ((${#failed[@]})); then
     echo "failed: ${failed[*]}" >&2
     exit 1

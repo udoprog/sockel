@@ -18,6 +18,7 @@
 
 @use "sass:list";
 @use "sass:map";
+@use "pkg:sockel/features" as f;
 
 // The widths a layout changes at: `below` styles up to one, `above` from
 // it. A project's `$breakpoints` is merged over these, so it can move or add
@@ -991,6 +992,10 @@ $toast-max-width: 28rem !default;
 /// A tooltip's widest.
 $tooltip-max-width: 24rem !default;
 
+//// Cascade layer
+/// The cascade layer sockel's rules go in (`null`: none); the app's own first rule orders the layers (`@layer reset, sockel, app;`).
+$layer: null !default;
+
 //// Leaving parts out
 /// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted.
 $omit: () !default;
@@ -1024,10 +1029,9 @@ $-parts: (
     }
 }
 
-/// The build's enabled features, as trug's `pkg:sockel/features` gives them; a part a feature owns is left out while none of its features is on (`null`: `$omit` alone).
-$features: null !default;
-// The parts a feature owns, with the features that read them, as
-// sockel-build's FEATURE_PARTS.
+/// The build's enabled features, from trug's `pkg:sockel/features`; a part a feature owns is left out while none of its features is on.
+$features: f.$features !default;
+// The parts a feature owns, with the features that read them.
 $-feature-parts: (
     "skeleton.loadable": ("loadable",),
     "tokens.actions": ("rows",),
@@ -1087,264 +1091,6 @@ $-feature-parts: (
     }
 
     @return true;
-}
-
-:root {
-    --text-3xs: #{$text-3xs};
-    --text-2xs: #{$text-2xs};
-    --text-xs: #{$text-xs};
-    --text-sm: #{$text-sm};
-    --text-md: #{$text-md};
-    --text-base: #{$text-base};
-    --text-heading: #{$text-heading};
-    --text-lg: #{$text-lg};
-    --text-title: #{$text-title};
-    --text-xl: #{$text-xl};
-    --text-2xl: #{$text-2xl};
-    // A section head's title (`.sockel-section-head-title`).
-    --section-title-size: #{$section-title-size};
-    // A page head's title (`.sockel-page-head-title`); unset, the browser's heading size.
-    @if $page-title-size {
-        --page-title-size: #{$page-title-size};
-    }
-    // The cross-axis alignment of a crumb head's back link, `/` and title.
-    --page-head-crumbs-align: #{$page-head-crumbs-align};
-
-    --space-0: #{$space-0};
-    --space-px: #{$space-px};
-    --space-1: #{$space-1};
-    --space-2: #{$space-2};
-    --space-3: #{$space-3};
-    --space-4: #{$space-4};
-    --space-5: #{$space-5};
-    --space-6: #{$space-6};
-    --space-7: #{$space-7};
-    --space-8: #{$space-8};
-    --space-9: #{$space-9};
-
-    // The breakpoints, for code that asks where it is (`sockel::use_breakpoint`).
-    @each $name, $width in $breakpoints {
-        --breakpoint-#{$name}: #{$width};
-    }
-
-    // Controls take the small radius; cards, panels and dialogs the large.
-    --radius-xs: #{$radius-xs};
-    --radius-sm: #{$radius-sm};
-    --radius-md: #{$radius-md};
-    --radius-lg: #{$radius-lg};
-    --radius-pill: #{$radius-pill};
-    // The one gap between a rounded container and the rounded items in it.
-    --nest-inset: #{$nest-inset};
-    --control-height: #{$control-height};
-    // A small control (`button.small`, `.sockel-input.small`), for dense places.
-    --control-height-small: #{$control-height-small};
-    // A mark (an icon or a badge beside text) and a touch target.
-    --mark-height: #{$mark-height};
-    --touch-height: #{$touch-height};
-    // A status dot (`.sockel-dot`, a pill's lead) and a badge over a corner.
-    --dot-size: #{$dot-size};
-    --corner-size: #{$corner-size};
-    // The box an icon of sockel's own sits in (`.sockel-glyph`).
-    --glyph-size: #{$glyph-size};
-    // A colour swatch (`.sockel-color-swatch`) and a ColorSelect face's width.
-    @if emits("tokens.color-select") {
-        --swatch-size: #{$swatch-size};
-        --color-select-width: #{$color-select-width};
-    }
-    // The time a skeleton's shimmer takes to cross (`.sockel-skeleton`).
-    --skeleton-duration: #{$skeleton-duration};
-    @if emits("tokens.toggles") {
-        --check-size: #{$check-size};
-        --switch-width: #{$switch-width};
-        --switch-height: #{$switch-height};
-        --choice-width: #{$choice-width};
-    }
-    // A library page's filter button (`.picker.filter`).
-    @if emits("tokens.filter-picker") {
-        --filter-width: #{$filter-width};
-    }
-    // How many rows a searching list keeps room for (`.sockel-search-select-list`).
-    @if emits("tokens.picker") {
-        --picker-rows: #{$picker-rows};
-    }
-    // A field's label column, and its hint and error line (`.sockel-field`).
-    @if emits("tokens.fields") {
-        --field-label-width: #{$field-label-width};
-        --field-message-line: #{$field-message-line};
-        --field-error-lines: #{$field-error-lines};
-    }
-    // An avatar's sizes (`.sockel-avatar`, its `-small`, `-large`, `-huge`).
-    @if emits("tokens.media") {
-        --avatar-sm: #{$avatar-sm};
-        --avatar-md: #{$avatar-md};
-        --avatar-lg: #{$avatar-lg};
-        --avatar-xl: #{$avatar-xl};
-    }
-
-    // The narrowest column of a card grid (`.sockel-card-grid`, its `-wide`,
-    // `-narrow` and `-narrow` on a phone).
-    @if emits("tokens.card-grid") {
-        --card-grid-min: #{$card-grid-min};
-        --card-grid-wide: #{$card-grid-wide};
-        --card-grid-narrow: #{$card-grid-narrow};
-        --card-grid-narrow-phone: #{$card-grid-narrow-phone};
-    }
-
-    // How tall a sticky-headed table (`.sockel-table-wrap.sockel-sticky`) grows
-    // before it scrolls.
-    @if emits("tokens.table") {
-        --table-max-height: #{$table-max-height};
-    }
-
-    // A drop zone (`.sockel-drop-zone`): its least height, and how strongly
-    // its overlay tints it while a file is dragged near, and over it.
-    @if emits("tokens.drop") {
-        --drop-min-height: #{$drop-min-height};
-        --drop-tint: #{$drop-tint};
-        --drop-tint-over: #{$drop-tint-over};
-    }
-
-    // The two content columns: the
-    // workspace for lists, sheets and the manual, the reading column for
-    // forms and prose.
-    --page-workspace: #{$page-workspace};
-    --page-reading: #{$page-reading};
-    // The widest column, and the gutter at a page's sides.
-    --page-wide: #{$page-wide};
-    --page-gutter: #{$page-gutter};
-
-    --focus-ring-color: #{$focus-ring-color};
-    --focus-ring-width: #{$focus-ring-width};
-    --focus-ring-offset: #{$focus-ring-offset};
-
-    --layer-sticky: #{$layer-sticky};
-    --layer-host: #{$layer-host};
-    --layer-overlay: #{$layer-overlay};
-    --layer-toast: #{$layer-toast};
-    --layer-tooltip: #{$layer-tooltip};
-
-    --popover-max-width: #{$popover-max-width};
-    --popover-sheet-height: #{$popover-sheet-height};
-    --dialog-width: #{$dialog-width};
-    --dialog-width-wide: #{$dialog-width-wide};
-    --dialog-min-height: #{$dialog-min-height};
-    --dialog-height-tall: #{$dialog-height-tall};
-    --dialog-top: #{$dialog-top};
-    --dialog-sheet-height: #{$dialog-sheet-height};
-    @if emits("tokens.tooltip") {
-        --tooltip-max-width: #{$tooltip-max-width};
-    }
-    @if emits("tokens.toast") {
-        --toast-max-width: #{$toast-max-width};
-    }
-    --menu-width: #{$menu-width};
-    --menu-width-wide: #{$menu-width-wide};
-    --menu-width-wider: #{$menu-width-wider};
-    --menu-width-panel: #{$menu-width-panel};
-    // A seam's divider (its grip, the line drawn in it), and each pane's least length.
-    @if emits("tokens.seam") {
-        --seam-grip: #{$seam-grip};
-        --seam-min: #{$seam-min};
-    }
-    // A manual's columns, its headings' room and its code blocks.
-    @if emits("tokens.manual") {
-        --manual-anchor-room: #{$manual-anchor-room};
-        --manual-nav-width: #{$manual-nav-width};
-        --manual-page-width: #{$manual-page-width};
-        --markdown-pre-bg: #{$markdown-pre-bg};
-        --markdown-pre-text: #{$markdown-pre-text};
-    }
-    // The code face, in every build (`.sockel-mono` reads it).
-    --code-font: #{$code-font};
-    // A code editor's type and highlighting.
-    @if emits("tokens.code-editor") {
-        --code-text: #{$code-text};
-        --code-line-height: #{$code-line-height};
-        --code-tab-size: #{$code-tab-size};
-        --code-keyword: #{$code-keyword};
-        --code-name: #{$code-name};
-        --code-member: #{$code-member};
-        --code-type: #{$code-type};
-        --code-function: #{$code-function};
-        --code-number: #{$code-number};
-        --code-string: #{$code-string};
-        --code-comment: #{$code-comment};
-        --code-operator: #{$code-operator};
-        --code-punctuation: #{$code-punctuation};
-    }
-
-    // Derived from the app's colours on `:root`: an app that sets those on
-    // a narrower element sets these there too. One set to `false` is left
-    // out, for an app whose theme defines it.
-    @if $danger {
-        --danger: #{$danger};
-    }
-    @if $success {
-        --success: #{$success};
-    }
-    @if $warning {
-        --warning: #{$warning};
-    }
-    // Text and icons on an accent background.
-    @if $on-accent {
-        --on-accent: #{$on-accent};
-    }
-    // A menu's, popover's or dialog's surface.
-    @if $surface-raised {
-        --surface-raised: #{$surface-raised};
-    }
-    // What dims the page behind a dialog.
-    @if $scrim {
-        --scrim: #{$scrim};
-    }
-    // A field's edge and fill (inputs, select and picker faces), and the
-    // edge of a checkbox, switch and choice.
-    @if $field-border {
-        --field-border: #{$field-border};
-    }
-    @if $field-bg {
-        --field-bg: #{$field-bg};
-    }
-    // A card's edge and its width (`0` for cards without one).
-    @if $card-border {
-        --card-border: #{$card-border};
-    }
-    @if $card-border-width {
-        --card-border-width: #{$card-border-width};
-    }
-    // A panel's sunken ground, and a tinted panel's.
-    @if emits("tokens.panel") {
-        --panel-ground: #{$panel-ground};
-        --panel-tint: #{$panel-tint};
-        --panel-border: #{$panel-border};
-        --panel-tint-text: #{$panel-tint-text};
-    }
-    @if $menu-item-icon-ink {
-        --menu-item-icon-ink: #{$menu-item-icon-ink};
-    }
-    @if emits("tokens.panel") {
-        --panel-text: #{$panel-text};
-        --panel-space-after: #{$panel-space-after};
-        --panel-tint-space-after: #{$panel-tint-space-after};
-        --panel-tint-radius: #{$panel-tint-radius};
-    }
-    @if emits("layout.toolbar") {
-        --band-chrome-ground: #{$band-chrome-ground};
-        --band-chrome-gap: #{$band-chrome-gap};
-        --band-search-text: #{$band-search-text};
-    }
-    @if emits("tokens.actions") {
-        --action-overlay-radius: #{$action-overlay-radius};
-        --action-overlay-padding: #{$action-overlay-padding};
-    }
-}
-
-@if $glyph-phone-size {
-    @include below("phone") {
-        :root {
-            --glyph-size: #{$glyph-phone-size};
-        }
-    }
 }
 
 //// Page

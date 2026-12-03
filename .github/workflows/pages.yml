@@ -27,7 +27,6 @@ jobs:
     - uses: udoprog/actions@trug
     - run: cargo fetch
     - run: trug build -c showcase/Trug.toml --release --public-url /sockel/
-    - run: sh showcase/scripts/trug-css.sh
     - uses: actions/upload-pages-artifact@v5
       with:
         path: showcase/dist

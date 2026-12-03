@@ -219,25 +219,26 @@
     --label-display: none;
 }
 
+// The title has what the actions leave: on two lines before it is cut.
+@mixin -phone-title {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.15;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+// The actions keep their row: the title, not the actions, gives way.
+@mixin -phone-actions {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: var(--space-0);
+}
+
 // A compact or one-row head on a phone: one row, with or without crumbs.
 @include base.below("phone") {
-    // The title has what the actions leave: on two lines before it is cut.
-    %-phone-title {
-        display: -webkit-box;
-        overflow: hidden;
-        line-height: 1.15;
-        white-space: normal;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-    }
-
-    // The actions keep their row: the title, not the actions, gives way.
-    %-phone-actions {
-        flex-wrap: nowrap;
-        flex-shrink: 0;
-        gap: var(--space-0);
-    }
 
     .sockel-page-head.sockel-compact,
     .sockel-page-head.sockel-one-row {
@@ -248,7 +249,7 @@
             flex: 1 1 auto;
 
             > .sockel-page-head-title {
-                @extend %-phone-title;
+                @include -phone-title;
             }
         }
     }
@@ -259,7 +260,7 @@
         }
 
         > .sockel-page-head-actions {
-            @extend %-phone-actions;
+            @include -phone-actions;
 
             --button-min-width: 2.25rem;
             --button-pad-x: var(--space-2);
@@ -268,7 +269,7 @@
 
     // A crumb head's actions keep their own wrapping, as before.
     .sockel-page-head.sockel-one-row:not(.sockel-crumb) > .sockel-page-head-actions {
-        @extend %-phone-actions;
+        @include -phone-actions;
     }
 
     .sockel-page-head.sockel-compact {
@@ -276,7 +277,7 @@
             flex: 1 1 auto;
 
             > .sockel-page-head-title {
-                @extend %-phone-title;
+                @include -phone-title;
 
                 font-size: var(--text-base);
             }

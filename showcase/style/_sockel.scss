@@ -1,0 +1,5 @@
+// sockel's tokens, mixins and rules, loaded first so its CSS comes before
+// the showcase's. An app configures sockel here: `@forward "pkg:sockel"
+// with ($text-md: 1rem, $omit: (…));`. The showcase keeps the defaults.
+
+@forward "pkg:sockel";

@@ -32,9 +32,10 @@ that checks nothing moves.
 
 ## Getting started
 
-An app depends on `sockel`, and builds one stylesheet (sockel's CSS and its
-own Sass) with `sockel-build` in its `build.rs`. The blocks below are the
-files of a complete app.
+An app depends on `sockel`, and [trug] builds it: trug compiles the app's
+Sass with sockel's into one stylesheet, links it in the page, and writes a
+Rust constant per class of the app's own. The blocks below are the files of
+a complete app.
 
 In `Cargo.toml`, pick the features the app renders (or leave out
 `default-features` and `features` to get all of them):
@@ -42,18 +43,37 @@ In `Cargo.toml`, pick the features the app renders (or leave out
 <!-- check: Cargo.toml -->
 ```toml
 [dependencies]
-sockel = { version = "0.8", default-features = false, features = ["button", "layout", "overlay"] }
+sockel = { version = "0.11", default-features = false, features = ["button", "layout", "overlay"] }
 yew = { version = "0.23", features = ["csr"] }
-
-[build-dependencies]
-sockel-build = "0.8"
-
-[dev-dependencies]
-sockel-build = "0.8"
 ```
 
-The app's Sass lives in `style/`, with an `_index.scss` that loads sockel's
-tokens and mixins as `"sockel"`. It also sets the colours sockel reads:
+`index.html` names the crate and the stylesheet, which trug compiles before
+cargo and links as a hashed asset:
+
+<!-- check: index.html -->
+```html
+<!DOCTYPE html>
+<html>
+    <head>
+        <link data-trug rel="rust" href="Cargo.toml" />
+        <link data-trug rel="scss" href="style/_index.scss" />
+    </head>
+    <body></body>
+</html>
+```
+
+`style/_sockel.scss` is sockel's configuration: it forwards `pkg:sockel`,
+with any settings the app changes (see [Colours and
+configuration](#colours-and-configuration)):
+
+<!-- check: style/_sockel.scss -->
+```scss
+@forward "pkg:sockel" with ($radius-lg: 12px);
+```
+
+The app's `style/_index.scss` loads it first, so sockel's CSS comes before
+the app's own, and its tokens and mixins are `p`. It also sets the colours
+sockel reads:
 
 <!-- check: style/_index.scss -->
 ```scss
@@ -78,47 +98,37 @@ tokens and mixins as `"sockel"`. It also sets the colours sockel reads:
 }
 ```
 
-The build script compiles it, with the prefix every class of the app's own
-starts with:
+`Trug.toml` names the file trug writes the app's class constants to, and the
+prefix every class of the app's own starts with:
 
-<!-- check: build.rs -->
-```rust
-fn main() {
-    sockel_build::Config::new()
-        .local("style/")
-        .prefix("app-")
-        .compile();
-}
+<!-- check: Trug.toml -->
+```toml
+[style]
+classes = "src/style.rs"
+prefix = "app-"
 ```
 
-The build writes `style.css` and `classes.rs` to `OUT_DIR`. The app mounts the
-stylesheet once at its root with
-[`Styles`], and wraps itself in an [`OverlayHost`]
-so menus and dialogs have somewhere to float (an overlay of the app's own
-renders there with [`use_overlays`]`().portal(..)`, and [`place`] or
-[`place_fit`] put it beside its anchor):
+`trug build` writes `src/style.rs`, which is committed. The app uses it as its
+`class` module, and wraps itself in an [`OverlayHost`] so menus and dialogs
+have somewhere to float (an overlay of the app's own renders there with
+[`use_overlays`]`().portal(..)`, and [`place`] or [`place_fit`] put it beside
+its anchor):
 
 <!-- check: src/main.rs -->
 ```rust
 use yew::prelude::*;
 
-mod class {
-    include!(concat!(env!("OUT_DIR"), "/classes.rs"));
-}
-
-const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
+#[path = "style.rs"]
+mod class;
 
 #[function_component]
 fn App() -> Html {
     html! {
-        <>
-            <sockel::Styles css={STYLESHEET} />
-            <sockel::OverlayHost>
-                <sockel::Stack class={classes!(sockel::class::CARD, class::SIDEBAR)}>
-                    <sockel::Button>{ "Save" }</sockel::Button>
-                </sockel::Stack>
-            </sockel::OverlayHost>
-        </>
+        <sockel::OverlayHost>
+            <sockel::Stack class={classes!(sockel::class::CARD, class::SIDEBAR)}>
+                <sockel::Button>{ "Save" }</sockel::Button>
+            </sockel::Stack>
+        </sockel::OverlayHost>
     }
 }
 
@@ -127,37 +137,13 @@ fn main() {
 }
 ```
 
-Finally, a test that fails when the Sass defines a class no Rust code writes:
+Finally, `trug check`, run in CI, fails when the Sass defines a class no Rust
+code writes, when the Rust writes a class the build leaves out, and when a
+class of the app's own lacks its prefix.
 
-<!-- check: tests/style_classes.rs -->
-```rust
-#[test]
-fn every_styled_class_is_written() {
-    sockel_build::assert_clean!();
-}
-```
-
-It checks the stylesheet `build.rs` compiled, against the Rust in `src/`.
-
-No other Sass step runs: `index.html` links no stylesheet, and `Trunk.toml`
-has no `[tools] sass`. An app with no Sass of its own needs none of this; it
-mounts `<sockel::Styles css={sockel::STYLESHEET} />` and uses `sockel::class`.
-
-The stylesheet can also be linked instead of compiled into the wasm, so the
-page is styled before the wasm loads and the browser caches the CSS on its
-own. A bundler that serves build outputs as assets links `OUT_DIR/style.css`
-in `<head>` as `<link rel="stylesheet" id="sockel-styles">`, and the app drops
-its `include_str!` and [`Styles`]. A [`Styles`] still mounted leaves a linked
-stylesheet alone.
-
-To build against a local checkout of sockel, patch both crates in the
-workspace's `Cargo.toml`:
-
-```toml
-[patch.crates-io]
-sockel = { path = "../sockel" }
-sockel-build = { path = "../sockel/sockel-build" }
-```
+An app on sockel 0.10 or earlier built its stylesheet with `sockel-build`;
+the [migrating page](https://udoprog.github.io/sockel/#migrating/trug) says
+what each of its settings becomes.
 
 <br>
 
@@ -196,21 +182,19 @@ its arguments):
 
 ## Your classes, checked by the compiler
 
-`sockel-build` compiles sockel's CSS and the app's Sass into one stylesheet.
-For every class the app defines it writes a constant, named without the
-prefix: `.app-sidebar` becomes `class::SIDEBAR`. sockel's own classes are in
-`sockel::class`. Since markup names classes through constants, a typo or a
-deleted class is a compile error rather than an unstyled element.
+trug compiles sockel's CSS and the app's Sass into one stylesheet. For every
+class the app defines it writes a constant, named without the prefix:
+`.app-sidebar` becomes `class::SIDEBAR`. sockel's own classes are in
+[`class`]. Since markup names classes through constants, a typo or a deleted
+class is a compile error rather than an unstyled element.
 
 Every class the app defines must start with its prefix (`app-`), so it never
 collides with sockel's `sockel-` classes. sockel's classes are stable, so the
 app may also refine them (`.sockel-card.app-sidebar`).
 
-The test from getting started covers the other direction: a class that is
-styled but never written is dead weight, and the test fails on it.
-
-See the [sockel-build](https://docs.rs/sockel-build) documentation for the
-details.
+`trug check` covers the other direction: a class that is styled but never
+written is dead weight, and the check fails on it. So does a sockel class
+the app writes whose rules its features or `$omit` leave out.
 
 <br>
 
@@ -228,26 +212,23 @@ and neither phrasebook nor fluent is built. `manual` renders a manual the app
 already has, as `trug_manual::include!()` gives it; `manual-loading` adds its
 loading, error and retry views, for one fetched at run time.
 
-The stylesheet follows the features: the build (sockel-build, or trug through
-`pkg:sockel/features`) emits only the CSS of the features that are on. So the
-way to leave out a component the app never renders is to leave out its
-feature. Within the features that are on, `$omit` leaves out whole parts the
-app never uses, such as a utility class or a component it styles itself:
+The stylesheet follows the features: trug emits only the CSS of the features
+Cargo enables for the app. So the way to leave out a component the app never
+renders is to leave out its feature. Within the features that are on,
+`$omit` leaves out whole parts the app never uses, such as a utility class or
+a component it styles itself:
 
 ```scss
-@use "sockel" with ($omit: ("utilities.mono", "shell.bottom-nav"));
+@forward "pkg:sockel" with ($omit: ("utilities.mono", "shell.bottom-nav"));
 ```
 
 A style a component's prop turns on is not a part: it is always emitted, so a
 prop never renders unstyled. A part the app reaches through a component
 (`badges.pill` for a [`Pill`]) is not checked, so list only parts the app has
-no use for. sockel-build's
-[`Config::prune`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.prune)
-instead drops every rule the app's sources never reach, with no list to
-keep. The parts `$omit` (and
-[`Config::omit`](https://docs.rs/sockel-build/latest/sockel_build/struct.Config.html#method.omit))
-can name are listed on the
-[configuration reference](https://udoprog.github.io/sockel/#reference/parts-config-omit-can-name).
+no use for. trug's `[style] prune` instead drops every rule the app's sources
+never reach, with no list to keep. The parts `$omit` can name are listed on
+the [configuration
+reference](https://udoprog.github.io/sockel/#reference/parts-omit-can-name).
 
 <br>
 
@@ -269,20 +250,23 @@ part of the page:
 }
 ```
 
-Every value is also a `!default` Sass variable, which the build can set. This
-changes values, never class names:
+Every value is also a `!default` Sass variable, which the app's
+`style/_sockel.scss` sets. This changes values, never class names, and a value
+may name the app's own variables:
 
-<!-- check-variant: build.rs -->
-```rust
-fn main() {
-    sockel_build::Config::new()
-        .local("style/")
-        .prefix("app-")
-        .with("text-md", "1.0625rem")
-        .with("$radius-lg", "12px")
-        .compile();
-}
+```scss
+@use "vars" as v;
+
+@forward "pkg:sockel" with (
+    $text-md: v.$font-md,
+    $radius-lg: 12px,
+    $danger: false,
+);
 ```
+
+`false` leaves out a colour the app's theme defines itself. `$layer: sockel`
+puts sockel's rules in a cascade layer, whose order the app names
+(`@layer reset, sockel, app;`) in a file it loads before `_sockel.scss`.
 
 Every variable, its default and what it sets is listed on the
 [configuration reference](https://udoprog.github.io/sockel/#reference),
@@ -331,8 +315,6 @@ Label props still override them.
 - **Props.** Nearly every props struct implements `Default`, so a struct
   literal ending in `..Default::default()` keeps compiling when a release adds
   a prop.
-- **trug.** sockel's Sass can also be built with [trug], which gives the same
-  stylesheet: `@use "pkg:sockel";` before the app's own Sass.
 
 <br>
 
@@ -353,16 +335,20 @@ A new component lands with its page in `showcase/src/pages/mod.rs`, or
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+trug check
 bash scripts/check-features.sh
 bash scripts/check-packaged.sh
 ```
 
+`trug check` in the repository's root checks [`class`] against sockel's Sass,
+both ways.
+
+[`class`]: https://docs.rs/sockel/latest/sockel/class/index.html
 [`l10n::missing`]: https://docs.rs/sockel/latest/sockel/l10n/fn.missing.html
 [`OverlayHost`]: https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html
 [`Pill`]: https://docs.rs/sockel/latest/sockel/struct.Pill.html
 [`place_fit`]: https://docs.rs/sockel/latest/sockel/fn.place_fit.html
 [`place`]: https://docs.rs/sockel/latest/sockel/fn.place.html
-[`Styles`]: https://docs.rs/sockel/latest/sockel/struct.Styles.html
 [`use_overlays`]: https://docs.rs/sockel/latest/sockel/fn.use_overlays.html
 [Yew]: https://yew.rs
 [phrasebook-catalog]: https://docs.rs/phrasebook-catalog/latest/phrasebook_catalog/index.html

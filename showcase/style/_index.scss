@@ -1,4 +1,4 @@
-// The showcase's own styles, built by sockel-build after sockel's: the
+// The showcase's own styles, after sockel's (`_sockel.scss`): the
 // colours sockel reads (light and dark), the controls an app brings
 // (buttons, fields, chips, help tips), and the showcase's shell and frames.
 // Every class of its own starts `showcase-`.
@@ -338,13 +338,6 @@ body {
     border-radius: var(--radius-pill);
     background: var(--sample);
     font-size: var(--text-sm);
-}
-
-.showcase-stylesheet {
-    max-height: 24rem;
-    margin: 0;
-    overflow: auto;
-    font-size: var(--text-xs);
 }
 
 // The seam page's box (pages/structures.rs): a height for stacked panes.

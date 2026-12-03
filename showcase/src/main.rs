@@ -6,13 +6,9 @@ mod pages;
 mod probe;
 mod route;
 
-/// The showcase's own classes (`style/`), from sockel-build.
-mod class {
-    include!(concat!(env!("OUT_DIR"), "/classes.rs"));
-}
-
-/// The showcase's one stylesheet: sockel's CSS, then `style/`'s.
-const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
+/// The showcase's own classes (`style/`), which `trug build` writes.
+#[path = "style.rs"]
+mod class;
 
 use phrasebook02::{Lang, Phrasebook, Phrases, browser};
 use wasm_bindgen::{JsCast, closure::Closure};
@@ -175,7 +171,6 @@ fn App() -> Html {
         <ContextProvider<Phrases> context={(*phrases).clone()}>
         <OverlayHost>
         <div class={class::SHELL}>
-            <sockel::Styles css={STYLESHEET} />
             <nav class={class::NAV} aria-label="Components">
                 <Stack gap={Gap::Loose}>
                     <strong class={class::NAME}>{ "Sockel documentation" }</strong>

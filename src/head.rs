@@ -334,7 +334,7 @@ mod tests {
     fn a_compact_heads_icons_never_shrink_under_its_title() {
         let sass = include_str!("../style/_heads.scss");
         let actions = sass
-            .split("%-phone-actions {")
+            .split("@mixin -phone-actions {")
             .nth(1)
             .and_then(|rest| rest.split('}').next())
             .expect("the phone actions' rule");
@@ -346,7 +346,7 @@ mod tests {
             .and_then(|rest| rest.split("> .sockel-page-head-actions {").nth(1))
             .and_then(|rest| rest.split('}').next())
             .expect("the compact head's actions on a phone");
-        assert!(compact.contains("@extend %-phone-actions;"), "{compact}");
+        assert!(compact.contains("@include -phone-actions;"), "{compact}");
     }
 
     #[test]
@@ -359,14 +359,14 @@ mod tests {
             .nth(1)
             .and_then(|rest| rest.split('}').next())
             .expect("the one-row head's actions on a phone");
-        assert!(rule.contains("@extend %-phone-actions;"), "{rule}");
+        assert!(rule.contains("@include -phone-actions;"), "{rule}");
         let heading = sass
             .split(".sockel-page-head.sockel-one-row {\n        flex-wrap: nowrap;")
             .nth(1)
             .and_then(|rest| rest.split("> .sockel-page-head-title {").nth(1))
             .and_then(|rest| rest.split('}').next())
             .expect("the one-row head's title on a phone");
-        assert!(heading.contains("@extend %-phone-title;"), "{heading}");
+        assert!(heading.contains("@include -phone-title;"), "{heading}");
     }
 
     #[test]

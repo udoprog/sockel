@@ -1,9 +1,12 @@
 use std::path::Path;
 
 fn main() {
-    let enabled: Vec<_> = sockel_build::FEATURES
+    let manifest = std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+    let manifest = Path::new(&manifest);
+    let features = features(manifest.join("Cargo.toml"));
+    let enabled: Vec<_> = features
         .iter()
-        .map(|(name, _)| *name)
+        .map(String::as_str)
         .filter(|name| {
             let var = format!("CARGO_FEATURE_{}", name.to_uppercase().replace('-', "_"));
             std::env::var_os(var).is_some()
@@ -11,27 +14,25 @@ fn main() {
         .collect();
     // The test-id attribute is read with `option_env!` (see src/testid.rs).
     println!("cargo::rerun-if-env-changed=SOCKEL_TEST_ID_ATTR");
-    let manifest = std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
-    let style = Path::new(&manifest).join("style");
-    // `links` names the breaking version, so two of them can be in one
-    // build graph: a library on sockel need not move with its users.
-    let links = std::env::var("CARGO_MANIFEST_LINKS").unwrap_or_default();
-    assert_eq!(
-        links,
-        sockel_build::LINKS,
-        "Cargo.toml's `links` must follow sockel's version"
-    );
-    // A dependent's build.rs sees these as sockel-build's FEATURES_VAR and
-    // STYLE_VAR, so its stylesheet has the same subset from the same sources.
-    println!("cargo::metadata=features={}", enabled.join(","));
-    println!("cargo::metadata=style={}", style.display());
-    english(Path::new(&manifest).join("locales/en-US.ftl"));
-    ids(Path::new(&manifest).join("src"), &enabled);
-    breakpoints(style.join("_tokens.scss"));
-    sockel_build::Config::new()
-        .style(style)
-        .features(enabled)
-        .compile();
+    english(manifest.join("locales/en-US.ftl"));
+    ids(manifest.join("src"), &enabled);
+    breakpoints(manifest.join("style/_tokens.scss"));
+}
+
+/// The names in Cargo.toml's `[features]`.
+fn features(cargo: std::path::PathBuf) -> Vec<String> {
+    println!("cargo::rerun-if-changed={}", cargo.display());
+    let source = std::fs::read_to_string(&cargo).expect("Cargo.toml");
+    let section = source
+        .split("\n[features]\n")
+        .nth(1)
+        .expect("[features] in Cargo.toml");
+    section
+        .lines()
+        .take_while(|line| !line.starts_with('['))
+        .filter_map(|line| line.split_once(" = "))
+        .map(|(name, _)| name.trim().to_owned())
+        .collect()
 }
 
 /// The English catalog as code, for the components' words without the

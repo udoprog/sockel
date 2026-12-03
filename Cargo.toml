@@ -12,7 +12,6 @@ license = "MIT OR Apache-2.0"
 keywords = ["components", "css", "ui", "wasm", "yew"]
 categories = ["gui", "wasm", "web-programming"]
 include = ["/build.rs", "/locales", "/src", "/style", "/tests", "/README.md"]
-links = "sockel_0_10"
 
 [package.metadata.docs.rs]
 features = ["manual-loading"]
@@ -20,6 +19,8 @@ features = ["manual-loading"]
 [package.metadata.trug]
 dir = "style"
 entry = "_index.scss"
+classes = "src/class.rs"
+unstyled = ["sockel-loading", "sockel-page-head-back", "sockel-trailing"]
 
 [package.metadata.trug.gate]
 actions = "action-group"
@@ -208,20 +209,16 @@ wasm-bindgen = "0.2.100"
 web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollIntoViewOptions", "ScrollLogicalPosition", "WheelEvent", "Window"] }
 yew = "0.23.0"
 
-[build-dependencies]
-sockel-build = { version = "0.10.1", path = "sockel-build" }
-
 [dev-dependencies]
 futures = "0.3"
-sockel-build = { version = "0.10.1", path = "sockel-build" }
+sasso = { version = "=0.21.0", default-features = false }
 trug-manual = { version = "0.3", default-features = false, features = ["json"] }
 yew = { version = "0.23.0", features = ["ssr"] }
 
 [workspace]
 resolver = "3"
-members = [".", "sockel-build", "sockel-build/fixture", "showcase"]
+members = [".", "showcase"]
 exclude = [".claude"]
 
 [patch.crates-io]
 sockel = { path = "." }
-sockel-build = { path = "sockel-build" }

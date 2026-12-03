@@ -209,32 +209,64 @@ const OTHER: &[Change] = &[
         "private now: match on the language yourself",
     ),
     (
-        "`<Styles />` without `css`",
-        "`<Styles css={sockel::STYLESHEET} />`: `Styles` no longer falls back to sockel's own stylesheet",
+        "`Styles`, `STYLESHEET`, `STYLE_ID`",
+        "gone: trug links the stylesheet (see trug below)",
     ),
 ];
 
 const BUILD: &[Change] = &[
-    ("`.with(\"omit\", \"<list>\")`", "`.omit([..])`"),
     (
-        "`.with(\"danger\", \"false\")` and the other tokens the app defines itself",
-        "`.app_defines([..])`, checked against `APP_TOKENS`",
+        "`sockel-build` in `[build-dependencies]` and `[dev-dependencies]`",
+        "gone: trug builds the stylesheet",
     ),
     (
-        "`$omit` or `$features` in a tokens file",
-        "`Config::omit`, `Config::features`",
+        "`sockel_build::Config::new().local(\"style/\").compile()` in `build.rs`",
+        "`<link data-trug rel=\"scss\" href=\"style/_index.scss\">` in `index.html`; `build.rs` goes when nothing else is in it",
     ),
     (
-        "matching `Error` exhaustively",
-        "two new variants, `Error::Build` and `Error::Setting`",
+        "`.with(\"text-md\", \"1rem\")`, `.tokens(..)`",
+        "`@forward \"pkg:sockel\" with ($text-md: 1rem)` in `style/_sockel.scss`, which `_index.scss` loads first with `@use \"sockel\" as p;`",
     ),
     (
-        "a `build.rs` reading `DEP_SOCKEL_STYLE` or `DEP_SOCKEL_FEATURES`",
-        "`sockel_build::STYLE_VAR`, `FEATURES_VAR`: the `links` key is per minor (`sockel_0_11`), so two minors can share a build; a library re-exporting `DEP_SOCKEL_STYLE` can drop it, since `compile()` sets `SOCKEL_STYLE`",
+        "`.with_module(\"style/_vars.scss\", \"v\")`",
+        "`@use \"vars\" as v;` at the top of `_sockel.scss`",
+    ),
+    ("`.omit([..])`", "`$omit: (..)` in the same `with`"),
+    (
+        "`.app_defines([\"danger\"])`",
+        "`$danger: false` in the same `with`",
     ),
     (
-        "a `style.rs` with `include!` in the class test",
-        "optional: `sockel_build::assert_clean!()`",
+        "`.features([..])`",
+        "the features Cargo enables for the app; `$omit` for the rest",
+    ),
+    (
+        "`.layer(\"sockel\")`, `.layer_order(..)`",
+        "`$layer: sockel`, and `@layer ..;` in a file loaded before `_sockel.scss`",
+    ),
+    (
+        "`mod class { include!(concat!(env!(\"OUT_DIR\"), \"/classes.rs\")); }`",
+        "`#[path = \"style.rs\"] mod class;`, with `[style] classes = \"src/style.rs\"` in `Trug.toml`",
+    ),
+    (
+        "`.prefix(..)`, `.foreign(..)`, `Usage::dynamic(..)`",
+        "`[style] prefix`, `foreign`, `dynamic` in `Trug.toml`",
+    ),
+    (
+        "`.prune(Usage::new()..)`, `.css_budget(n)`",
+        "`[style] prune = true`, `[style] budget = n`",
+    ),
+    (
+        "`tests/style_classes.rs` (`assert_clean!()`)",
+        "`trug check`, in CI",
+    ),
+    (
+        "`include_str!(\"…/style.css\")` and `<sockel::Styles css={..} />`",
+        "nothing: trug links the CSS in `<head>`",
+    ),
+    (
+        "a library's `build.rs` reading `DEP_SOCKEL_STYLE`",
+        "`pkg:sockel` in its Sass; sockel has no `links` key",
     ),
 ];
 
@@ -333,12 +365,8 @@ const ADDED: &[Change] = &[
         "The chord that sends, under Send",
     ),
     (
-        "`Config::tokens`, `Config::omit`, `Config::app_defines`, `assert_clean!()`",
-        "sockel-build: the token values in a Sass file of the app's, typed lists for the rest",
-    ),
-    (
-        "`<link rel=\"stylesheet\" id=\"sockel-styles\">`",
-        "A linked stylesheet: `Styles` leaves it alone",
+        "`$layer`",
+        "sockel's rules in a cascade layer the app orders",
     ),
 ];
 
@@ -404,7 +432,7 @@ pub fn MigratingPage() -> Html {
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "Leaving parts out") }
                 <p class={class::PROSE}>
-                    { prose("`$omit` (and sockel-build's `Config::omit`) names whole parts \
+                    { prose("`$omit` names whole parts \
                        only. A style a component's prop turns on is always emitted now, so \
                        a prop never renders unstyled; naming one is an error. Drop these \
                        from the list:") }
@@ -414,14 +442,14 @@ pub fn MigratingPage() -> Html {
                 </Cluster>
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "sockel-build") }
+                { section_head(ID, "trug") }
                 <p class={class::PROSE}>
-                    { prose("sockel-build is being retired in favour of trug, which builds \
-                       the stylesheet from Sass alone. Until then, a `build.rs` on it \
-                       changes as follows. The string forms fail with an error naming \
-                       their replacement.") }
+                    { prose("sockel-build is retired: trug compiles the app's Sass with \
+                       sockel's, and checks its classes. An app on sockel-build moves \
+                       over as follows. The published sockel-build 0.10 keeps working \
+                       with sockel 0.10.") }
                 </p>
-                { table("sockel-build", &["0.10", "0.11"], BUILD) }
+                { table("trug", &["0.10", "0.11"], BUILD) }
             </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "New in 0.11") }

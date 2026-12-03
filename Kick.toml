@@ -1,4 +1,1 @@
 name = "sockel"
-
-[[version_group]]
-crates = ["sockel", "sockel-build"]

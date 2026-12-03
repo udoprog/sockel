@@ -3,22 +3,8 @@ use std::fmt::Write as _;
 use std::{env, fs, path::Path};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    sockel_build::Config::new()
-        .local("style/")
-        .prefix("showcase-")
-        .compile();
-
     let out_dir = env::var("OUT_DIR")?;
-
-    // Where scripts/trug-css.sh finds this build's CSS.
-    let out = Path::new(&out_dir).join("style.css");
-    let known = Path::new("../target/showcase-css/style.css");
-    if let Some(parent) = known.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    fs::copy(out, known)?;
-
-    let style = env::var(sockel_build::STYLE_VAR)?;
+    let style = Path::new(env!("CARGO_MANIFEST_DIR")).join("../style");
     let tokens = Path::new(&style).join("_tokens.scss");
     println!("cargo::rerun-if-changed={}", tokens.display());
     let source = fs::read_to_string(&tokens)?;
@@ -34,7 +20,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let reference = reference(&source, &emitted)?;
     fs::write(Path::new(&out_dir).join("reference.rs"), reference)?;
 
-    let manifest = Path::new(&style).join("../Cargo.toml");
+    let manifest = style.join("../Cargo.toml");
     println!("cargo::rerun-if-changed={}", manifest.display());
     let features = features(&fs::read_to_string(&manifest)?)?;
     fs::write(Path::new(&out_dir).join("features.rs"), features)?;

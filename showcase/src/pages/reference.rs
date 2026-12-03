@@ -8,15 +8,11 @@ use crate::controls::section_head;
 
 const ID: &str = "reference";
 
-const SETUP: &str = r#"// build.rs
-fn main() {
-    sockel_build::Config::new()
-        .local("style/")
-        .prefix("app-")
-        .with("text-md", "1.0625rem")
-        .with("$radius-lg", "12px")
-        .compile();
-}"#;
+const SETUP: &str = r#"// style/_sockel.scss
+@forward "pkg:sockel" with (
+    $text-md: 1.0625rem,
+    $radius-lg: 12px,
+);"#;
 
 pub struct Section {
     pub title: &'static str,
@@ -149,12 +145,11 @@ pub fn ReferencePage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Every token in Sockel's stylesheet is defined as a Sass `!default` \
-                   variable in `style/_tokens.scss`. Override any variable in `build.rs` with \
-                   `sockel_build::Config::with(\"text-md\", \"1.0625rem\")` (the leading `$` is \
-                   optional and the value can be any Sass expression), or pass it through \
-                   `@use \"pkg:sockel/tokens\" with (...)` when building with `trug`. Variables \
-                   that also emit a CSS custom property can be overridden at runtime, while a \
-                   `null` default keeps the fallback noted in its description. Copy the starter \
+                   variable in `style/_tokens.scss`. Override any of them in the app's \
+                   `style/_sockel.scss`, which forwards `pkg:sockel` with them; the value can be \
+                   any Sass expression, including the app's own variables. Variables that also \
+                   emit a CSS custom property can be overridden at runtime, while a `null` \
+                   default keeps the fallback noted in its description. Copy the starter \
                    configuration from the Code panel below.") }
             </p>
             <CodeCard code={SETUP} />
@@ -180,13 +175,13 @@ pub fn ReferencePage() -> Html {
                 </code>
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Parts Config::omit can name") }
+                { section_head(ID, "Parts $omit can name") }
                 <p class={class::PROSE}>
-                    { prose("Name any part below in sockel-build's `Config::omit` to exclude its \
+                    { prose("Name any part below in `$omit` to exclude its \
                        rules from your compiled stylesheet. Each is a whole component or class \
                        your app names itself; a style one of a component's props turns on (a \
-                       Button's `busy`, a Stack's `gap`) is always emitted, and \
-                       `Config::prune` leaves out the rules of components your app never uses. \
+                       Button's `busy`, a Stack's `gap`) is always emitted, and trug's \
+                       `[style] prune` leaves out the rules of components your app never uses. \
                        Parts owned by a Cargo feature are already omitted when that feature is \
                        disabled, so naming them is a build error.") }
                 </p>

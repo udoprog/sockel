@@ -1,6 +1,8 @@
 //! sockel's Rust names classes only through `sockel::class`: no class is
 //! spelt out in a string literal under `src/`.
 
+mod support;
+
 use std::path::Path;
 
 /// A source's string literals (their opening quote's offset and contents),
@@ -137,18 +139,15 @@ fn rust_files(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
         let path = entry.expect("src/ entry").path();
         if path.is_dir() {
             rust_files(&path, files);
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
+        } else if path.extension().is_some_and(|ext| ext == "rs") && !path.ends_with("src/class.rs")
+        {
             files.push(path);
         }
     }
 }
 
 fn known_classes() -> Vec<String> {
-    sockel_build::Config::new()
-        .style(env!("SOCKEL_STYLE"))
-        .build()
-        .expect("sockel's Sass")
-        .sockel_classes
+    support::class_constants().into_values().collect()
 }
 
 #[test]

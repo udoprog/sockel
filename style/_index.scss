@@ -1,59 +1,14 @@
-// Every sockel primitive's rules, in the order they cascade: layout
-// first, so a component's own rules refine it, and the utilities
-// last, so they win over a component's rule of the same weight.
+// sockel's tokens and mixins, and every primitive's rules (`_parts.scss`),
+// in the cascade layer `$layer` names, if any.
 
+@use "sass:meta";
 @forward "tokens";
-@use "layout";
-@use "heads";
-@use "actions";
-@use "buttons";
-@use "fields";
-@use "inputs";
-@use "icons";
-@use "checkbox";
-@use "switch";
-@use "choice";
-@use "chip";
-@use "badges";
-@use "media";
-@use "notices";
-@use "drop";
-@use "skeleton";
-@use "popover";
-@use "tabs";
-@use "pager";
-@use "disclosure";
-@use "panel";
-@use "seam";
-@use "split-view";
-@use "rows";
-@use "reorder";
-@use "lanes";
-@use "stepper";
-@use "quantity";
-@use "card-grid";
-@use "confirm";
-@use "dialog";
-@use "tooltip";
-@use "toasts";
-@use "save-bar";
-@use "time";
-@use "shortcuts";
-@use "property-list";
-@use "lightbox";
-@use "log-view";
-@use "manual";
-@use "composer";
-@use "code-snippet";
-@use "code-editor";
-@use "menu";
-@use "table";
-@use "listbox";
-@use "select";
-@use "color-select";
-@use "search-select";
-@use "filter-picker";
-@use "picker";
-@use "file-browser";
-@use "shell";
-@use "utilities";
+@use "tokens";
+
+@if tokens.$layer {
+    @layer #{tokens.$layer} {
+        @include meta.load-css("parts");
+    }
+} @else {
+    @include meta.load-css("parts");
+}

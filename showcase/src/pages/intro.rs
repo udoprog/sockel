@@ -31,29 +31,29 @@ const STRENGTHS: &[(&str, &str)] = &[
     (
         "Pay for what you use",
         "Each component lives behind a Cargo feature that gates both its Rust code \
-         and its Sass. The companion sockel-build crate compiles only the enabled \
-         components alongside your own stylesheets into a single CSS bundle.",
+         and its Sass. trug compiles only the enabled components alongside your own \
+         stylesheets into a single CSS bundle.",
     ),
 ];
 
 /// Starter setup for a small Yew app using Sockel.
 const GETTING_STARTED: &str = r#"# Cargo.toml
 [dependencies]
-sockel = { version = "0.10", default-features = false, features = ["button", "layout"] }
+sockel = { version = "0.11", default-features = false, features = ["button", "layout"] }
 yew = { version = "0.23", features = ["csr"] }
 
-[build-dependencies]
-sockel-build = "0.10"
+<!-- index.html -->
+<link data-trug rel="rust" href="Cargo.toml" />
+<link data-trug rel="scss" href="style/_index.scss" />
 
-// build.rs: compile Sockel's CSS and your style/ directory into one stylesheet.
-fn main() {
-    sockel_build::Config::new().local("style/").prefix("app-").compile();
-}
+// style/_sockel.scss
+@forward "pkg:sockel";
+
+// style/_index.scss
+@use "sockel" as p;
 
 // src/main.rs
 use yew::prelude::*;
-
-const STYLESHEET: &str = include_str!(concat!(env!("OUT_DIR"), "/style.css"));
 
 #[function_component]
 fn App() -> Html {
@@ -61,12 +61,9 @@ fn App() -> Html {
     let onclick = { let busy = busy.clone(); Callback::from(move |_| busy.set(true)) };
 
     html! {
-        <>
-            <sockel::Styles css={STYLESHEET} />
-            <sockel::Stack>
-                <sockel::Button busy={*busy} {onclick}>{ "Save" }</sockel::Button>
-            </sockel::Stack>
-        </>
+        <sockel::Stack>
+            <sockel::Button busy={*busy} {onclick}>{ "Save" }</sockel::Button>
+        </sockel::Stack>
     }
 }"#;
 
@@ -100,9 +97,9 @@ pub fn IntroPage() -> Html {
             <Playground />
             { section_head("intro", "Getting started") }
             <p class={class::PROSE}>
-                { prose("Add `sockel` with the component features you need, compile the combined \
-                   stylesheet in `build.rs`, and mount `<Styles css={STYLESHEET} />` once at \
-                   the root of your app. Copy the starter template from the Code panel below, \
+                { prose("Add `sockel` with the component features you need, link `style/_index.scss` \
+                   from `index.html` for trug to compile with sockel's Sass, and build with \
+                   `trug build`. Copy the starter template from the Code panel below, \
                    then browse the sidebar for each component's props or visit docs.rs for \
                    full API and theming guides.") }
             </p>

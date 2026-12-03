@@ -13,10 +13,6 @@ wasm-bindgen-futures = "0.4.50"
 web-sys = { version = "0.3.77", features = ["Clipboard", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList", "Element", "Event", "EventInit", "File", "HtmlCollection", "HtmlElement", "HtmlInputElement", "KeyboardEvent", "KeyboardEventInit", "Location", "Navigator", "NodeList", "Window"] }
 yew = { version = "0.23.0", features = ["csr"] }
 
-[build-dependencies]
-sockel-build = "0.10.1"
-
 [dev-dependencies]
 futures = { version = "0.3", default-features = false, features = ["executor"] }
-sockel-build = "0.10.1"
 yew = { version = "0.23.0", features = ["csr", "ssr"] }
