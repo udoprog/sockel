@@ -391,7 +391,7 @@ thread_local! {
 
 impl Registry {
     fn take_id(&mut self) -> u64 {
-        self.next += 1;
+        self.next = self.next.wrapping_add(1);
         self.next
     }
 

@@ -572,7 +572,7 @@ pub fn DataTips() -> Html {
                             return None;
                         }
                         *last = found.map(|element| {
-                            count.set(count.get() + 1);
+                            count.set(count.get().wrapping_add(1));
                             let r = element.get_bounding_client_rect();
                             Tipped {
                                 key: count.get(),

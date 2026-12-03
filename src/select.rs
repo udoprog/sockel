@@ -276,8 +276,11 @@ pub fn picked<T: PartialEq>(
     if !multiple {
         return chosen(options, value).into_iter().collect();
     }
-    (0..options.len())
-        .filter(|&i| values.contains(&options[i].value))
+    options
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| values.contains(&o.value))
+        .map(|(i, _)| i)
         .collect()
 }
 
@@ -286,7 +289,7 @@ pub fn picked<T: PartialEq>(
 fn summarize(first: &str, picked: usize, summary: Option<&AttrValue>) -> Option<AttrValue> {
     (picked > 1).then(|| match summary {
         Some(summary) => summary.clone(),
-        None => format!("{first} +{}", picked - 1).into(),
+        None => format!("{first} +{}", picked.saturating_sub(1)).into(),
     })
 }
 
@@ -395,18 +398,24 @@ where
     let checked = picked(options, multiple, props.value.as_ref(), &props.values);
     // The one on the face, and where the list opens.
     let current = checked.first().copied();
+    let current_label = current
+        .and_then(|i| options.get(i))
+        .map(|o| o.label.as_str());
     let many = summarize(
-        current.map_or("", |i| options[i].label.as_str()),
+        current_label.unwrap_or_default(),
         checked.len(),
         props.summary.as_ref(),
     );
-    let shown: Vec<usize> = (0..options.len())
-        .filter(|&i| !filtering || filter_matches(&options[i], &filter))
+    let shown: Vec<usize> = options
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| !filtering || filter_matches(o, &filter))
+        .map(|(i, _)| i)
         .collect();
     let pickable: Vec<usize> = shown
         .iter()
         .copied()
-        .filter(|&i| !options[i].disabled)
+        .filter(|&i| options.get(i).is_some_and(|o| !o.disabled))
         .collect();
     if *open && filtering {
         // What the filter leaves: the active option one of them.
@@ -418,8 +427,11 @@ where
         let (open, state, filter) = (open.clone(), state.clone(), filter.clone());
         let live = live.clone();
         // Opening clears the filter: every enabled option.
-        let pickable: Vec<usize> = (0..options.len())
-            .filter(|&i| !options[i].disabled)
+        let pickable: Vec<usize> = options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| !o.disabled)
+            .map(|(i, _)| i)
             .collect();
         let disabled = props.disabled;
         move |last: bool| {
@@ -455,9 +467,11 @@ where
             if multiple {
                 // Checked or unchecked, the list kept open.
                 let on = !checked.contains(&i);
-                let next = (0..values.len())
-                    .filter(|&j| if j == i { on } else { checked.contains(&j) })
-                    .map(|j| values[j].0.clone())
+                let next = values
+                    .iter()
+                    .enumerate()
+                    .filter(|&(j, _)| if j == i { on } else { checked.contains(&j) })
+                    .map(|(_, v)| v.0.clone())
                     .collect();
                 on_change_values.emit(next);
                 return;
@@ -617,7 +631,7 @@ where
             let run: Vec<Html> = run
                 .into_iter()
                 .filter(|i| shown.contains(i))
-                .map(|i| option((i, &options[i])))
+                .filter_map(|i| Some(option((i, options.get(i)?))))
                 .collect();
             match group {
                 _ if run.is_empty() => Html::default(),
@@ -790,7 +804,7 @@ where
                 aria-activedescendant={(*open && !filtering).then(|| active.map(|i| option_id(&id, i))).flatten()}
                 aria-label={face_label(
                     props.label.as_ref(),
-                    many.as_deref().or(current.map(|i| options[i].label.as_str())),
+                    many.as_deref().or(current_label),
                 )}
                 aria-describedby={describedby.clone()}
                 aria-invalid={invalid.then_some("true")}

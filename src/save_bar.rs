@@ -22,7 +22,7 @@ pub(crate) struct Held;
 
 impl Held {
     pub(crate) fn take() -> Self {
-        HELD.set(HELD.get() + 1);
+        HELD.set(HELD.get().saturating_add(1));
         Self
     }
 }

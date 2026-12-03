@@ -50,7 +50,7 @@ fn movement(key: &str, arrows: Arrows) -> Option<Move> {
 /// first that is enabled.
 pub(crate) fn stop(disabled: &[bool], selected: Option<usize>) -> Option<usize> {
     selected
-        .filter(|i| !disabled[*i])
+        .filter(|&i| disabled.get(i) == Some(&false))
         .or_else(|| disabled.iter().position(|d| !d))
 }
 
@@ -67,17 +67,17 @@ pub(crate) fn step(
     if len == 0 {
         return None;
     }
-    let enabled = |i: &usize| !disabled[*i];
+    let enabled = |i: &usize| disabled.get(*i) == Some(&false);
     match moved {
         Move::First => (0..len).find(enabled),
         Move::Last => (0..len).rev().find(enabled),
         Move::Next => {
-            let start = from.map_or(0, |f| f + 1);
-            (0..len).map(|n| (start + n) % len).find(enabled)
+            let start = from.map_or(0, |f| f.saturating_add(1)).min(len);
+            (start..len).chain(0..start).find(enabled)
         }
         Move::Previous => {
-            let start = from.map_or(len - 1, |f| f + len - 1);
-            (0..len).map(|n| (start + len - n) % len).find(enabled)
+            let end = from.unwrap_or(len).min(len);
+            (0..end).rev().chain((end..len).rev()).find(enabled)
         }
     }
 }
@@ -127,13 +127,16 @@ pub fn typeahead(labels: &[String], at: Option<usize>, query: &str) -> Option<us
     // A longer query may still match the current item.
     let start = match at {
         Some(at) if query.chars().count() > 1 => at,
-        Some(at) => at + 1,
+        Some(at) => at.saturating_add(1),
         None => 0,
     };
     let count = labels.len();
-    (0..count)
-        .map(|i| (start + i) % count)
-        .find(|&i| labels[i].trim().to_lowercase().starts_with(&query))
+    let start = start.min(count);
+    (start..count).chain(0..start).find(|&i| {
+        labels
+            .get(i)
+            .is_some_and(|l| l.trim().to_lowercase().starts_with(&query))
+    })
 }
 
 /// What has been typed to find an option, and when.

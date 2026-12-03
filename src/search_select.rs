@@ -69,11 +69,11 @@ impl<T> SearchOption<T> {
 pub fn search_matches<T>(options: &[SearchOption<T>], query: &str) -> Vec<usize> {
     let needle = query.trim().to_lowercase();
     let has = |text: &str| text.to_lowercase().contains(&needle);
-    (0..options.len())
-        .filter(|&i| {
-            let o = &options[i];
-            needle.is_empty() || has(&o.label) || o.detail.as_deref().is_some_and(has)
-        })
+    options
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| needle.is_empty() || has(&o.label) || o.detail.as_deref().is_some_and(has))
+        .map(|(i, _)| i)
         .collect()
 }
 
@@ -337,14 +337,14 @@ where
         Listed::Loading => Vec::new(),
     };
     // The rows after the options take the indices past them.
-    let (create_row, more_row) = (options.len(), options.len() + 1);
+    let (create_row, more_row) = (options.len(), options.len().saturating_add(1));
     let loaded = matches!(shown, Listed::Options(_));
     let creating = loaded && props.on_create.is_some() && offers_new(options, &typed);
     let more = loaded && props.more;
     let mut pickable: Vec<usize> = rows
         .iter()
         .copied()
-        .filter(|&i| !options[i].disabled)
+        .filter(|&i| options.get(i).is_some_and(|o| !o.disabled))
         .collect();
     pickable.extend(creating.then_some(create_row));
     pickable.extend((more && !props.busy).then_some(more_row));
@@ -456,9 +456,9 @@ where
     };
 
     let list_id = format!("{}-list", *id);
-    let text = match (&*query, current) {
+    let text = match (&*query, current.and_then(|i| options.get(i))) {
         (Some(typed), _) => AttrValue::from(typed.clone()),
-        (None, Some(i)) => options[i].label.clone(),
+        (None, Some(o)) => o.label.clone(),
         (None, None) => props.text.clone().unwrap_or_default(),
     };
     let glyph = if props.busy {
@@ -484,7 +484,9 @@ where
             (onclick, onmousemove)
         };
         let option = |i: usize| {
-            let o = &options[i];
+            let Some(o) = options.get(i) else {
+                return Html::default();
+            };
             let selected = current == Some(i);
             let (onclick, onmousemove) = handlers(i, o.disabled);
             html! {
@@ -621,7 +623,9 @@ where
 fn groups<T>(options: &[SearchOption<T>], rows: &[usize]) -> Vec<(Option<AttrValue>, Vec<usize>)> {
     let mut runs: Vec<(Option<AttrValue>, Vec<usize>)> = Vec::new();
     for &i in rows {
-        let group = &options[i].group;
+        let Some(SearchOption { group, .. }) = options.get(i) else {
+            continue;
+        };
         match runs.last_mut() {
             Some((g, members)) if g == group => members.push(i),
             _ => runs.push((group.clone(), vec![i])),

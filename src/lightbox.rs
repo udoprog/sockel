@@ -160,16 +160,17 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
         return Html::default();
     }
     let index = props.index.unwrap_or_default();
-    let item = props.items[index].clone();
+    let Some(item) = props.items.get(index).cloned() else {
+        return Html::default();
+    };
     let count = props.items.len();
     let zoomed = *zoom > 0;
 
     let step = {
         let on_index = props.on_index.clone();
         move |by: isize| {
-            let next = index as isize + by;
-            if (0..count as isize).contains(&next) {
-                on_index.emit(next as usize);
+            if let Some(next) = index.checked_add_signed(by).filter(|&next| next < count) {
+                on_index.emit(next);
             }
         }
     };
@@ -181,7 +182,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
             {
                 fitted.set(f64::from(img.client_width()));
             }
-            zoom.set(to.min(LIGHTBOX_ZOOMS.len() - 1));
+            zoom.set(to.min(LIGHTBOX_ZOOMS.len().saturating_sub(1)));
         })
     };
 
@@ -198,7 +199,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
             match action {
                 LightboxKey::Previous => step(-1),
                 LightboxKey::Next => step(1),
-                LightboxKey::ZoomIn => set_zoom.emit(at + 1),
+                LightboxKey::ZoomIn => set_zoom.emit(at.saturating_add(1)),
                 LightboxKey::ZoomOut => set_zoom.emit(at.saturating_sub(1)),
                 LightboxKey::Fit => set_zoom.emit(0),
             }
@@ -257,7 +258,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
     let next = Callback::from(move |_: MouseEvent| step(1));
     let zoom_in = {
         let (set_zoom, at) = (set_zoom.clone(), *zoom);
-        Callback::from(move |_: MouseEvent| set_zoom.emit(at + 1))
+        Callback::from(move |_: MouseEvent| set_zoom.emit(at.saturating_add(1)))
     };
     let zoom_out = {
         let at = *zoom;
@@ -265,12 +266,13 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
     };
 
     let mut args = Args::new();
-    args.set("position", index + 1).set("count", count);
+    args.set("position", index.saturating_add(1))
+        .set("count", count);
     let position = phrases.say_with(id!("sockel-lightbox-place"), &args);
     let width = zoomed.then(|| {
         format!(
             "inline-size: {}px",
-            (fitted.get() * LIGHTBOX_ZOOMS[*zoom]).round()
+            (fitted.get() * LIGHTBOX_ZOOMS.get(*zoom).copied().unwrap_or(1.0)).round()
         )
     });
     let tool = |glyph: Glyph,
@@ -294,7 +296,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
                 <span class={class::LIGHTBOX_POSITION} aria-live="polite">{ position }</span>
                 <span class={class::LIGHTBOX_TOOLS}>
                     { tool(Glyph::Minus, id!("sockel-lightbox-zoom-out"), zoom_out, !zoomed, None) }
-                    { tool(Glyph::Plus, id!("sockel-lightbox-zoom-in"), zoom_in, *zoom + 1 >= LIGHTBOX_ZOOMS.len(), None) }
+                    { tool(Glyph::Plus, id!("sockel-lightbox-zoom-in"), zoom_in, zoom.saturating_add(1) >= LIGHTBOX_ZOOMS.len(), None) }
                     if let Some(href) = item.href.clone() {
                         <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small} {href}
                             icon={html! { <Icon glyph={Glyph::Eye} /> }}
@@ -310,7 +312,7 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
             <div class={class::LIGHTBOX_FOOT}>
                 { tool(Glyph::ChevronRight, id!("sockel-lightbox-previous"), previous, index == 0, Some(class::LIGHTBOX_BACK)) }
                 <span class={class::LIGHTBOX_CAPTION}>{ for item.caption.clone() }</span>
-                { tool(Glyph::ChevronRight, id!("sockel-lightbox-next"), next, index + 1 >= count, None) }
+                { tool(Glyph::ChevronRight, id!("sockel-lightbox-next"), next, index.saturating_add(1) >= count, None) }
             </div>
         </div>
     }, props.testid.clone()))

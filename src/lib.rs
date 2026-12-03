@@ -348,6 +348,17 @@
 #![allow(clippy::needless_doctest_main)]
 // A subset of features leaves some of the shared helpers unused.
 #![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
+// No panics in runtime code; `clippy.toml` exempts tests where clippy can.
+#![deny(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::todo,
+    clippy::unimplemented,
+    clippy::unreachable,
+    clippy::unwrap_used
+)]
+#![cfg_attr(not(test), deny(clippy::arithmetic_side_effects, clippy::string_slice))]
 
 /// A constant per class of [`STYLESHEET`], generated from sockel's Sass by
 /// sockel-build: without the `sockel-` prefix, upper case, `-` as `_`

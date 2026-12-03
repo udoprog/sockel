@@ -27,7 +27,7 @@ impl Reveal {
     pub fn show(self) -> Self {
         Self {
             shown: true,
-            generation: self.generation + 1,
+            generation: self.generation.wrapping_add(1),
         }
     }
 

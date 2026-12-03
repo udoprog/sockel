@@ -32,7 +32,7 @@ const TABBABLE: &str = "input:not(:disabled), textarea:not(:disabled), select:no
 const LONG_PRESS_MS: u32 = 500;
 
 /// How far a touch may move and still be a long press, in pixels.
-const LONG_PRESS_SLOP: i32 = 10;
+const LONG_PRESS_SLOP: u32 = 10;
 
 /// A menu's least width: its token, and the width it opened at, so it
 /// never narrows while open.
@@ -107,13 +107,14 @@ fn across(key: &str) -> Option<HtmlElement> {
     let at = items
         .iter()
         .position(|item| AsRef::<Element>::as_ref(item) == &active)?;
-    let n = items.len();
     let to = if key == "ArrowLeft" {
-        (at + n - 1) % n
+        at.checked_sub(1).unwrap_or(items.len().saturating_sub(1))
     } else {
-        (at + 1) % n
+        at.checked_add(1)
+            .filter(|&to| to < items.len())
+            .unwrap_or(0)
     };
-    (to != at).then(|| items[to].clone())
+    (to != at).then(|| items.get(to).cloned()).flatten()
 }
 
 /// Focuses `element` where the page stands.
@@ -153,7 +154,11 @@ fn tabs_within(list: &NodeRef, back: bool) -> bool {
     let Some(at) = active.and_then(|a| shown.iter().position(|e| *e == a)) else {
         return false;
     };
-    if back { at > 0 } else { at + 1 < shown.len() }
+    if back {
+        at > 0
+    } else {
+        at.saturating_add(1) < shown.len()
+    }
 }
 
 /// Whether focus is in `list`, or nowhere.
@@ -1324,8 +1329,8 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
         let (press, cancel) = (press.clone(), cancel.clone());
         Callback::from(move |e: PointerEvent| {
             let moved = press.borrow().as_ref().is_some_and(|(_, Point(x, y))| {
-                (e.client_x() - *x).abs() > LONG_PRESS_SLOP
-                    || (e.client_y() - *y).abs() > LONG_PRESS_SLOP
+                e.client_x().abs_diff(*x) > LONG_PRESS_SLOP
+                    || e.client_y().abs_diff(*y) > LONG_PRESS_SLOP
             });
             if moved {
                 cancel();

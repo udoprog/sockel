@@ -155,9 +155,11 @@ where
         .map(|c| c.label.as_str())
         .collect();
     let (text, more) = filter_summary(&all, &chosen_labels);
+    // Row 0 is "all"; row `i` past it is `choices[i - 1]`.
+    let choice = |i: usize| choices.get(i.checked_sub(1)?);
     let is_chosen = |i: usize| match i {
         0 => props.chosen.is_empty(),
-        _ => props.chosen.contains(&choices[i - 1].value),
+        _ => choice(i).is_some_and(|c| props.chosen.contains(&c.value)),
     };
 
     let pick = {
@@ -166,7 +168,11 @@ where
         move |i: usize| match i {
             0 if chosen.is_empty() => {}
             0 => on_change.emit(Vec::new()),
-            _ => on_change.emit(toggled(&chosen, &values[i - 1])),
+            _ => {
+                if let Some(value) = i.checked_sub(1).and_then(|i| values.get(i)) {
+                    on_change.emit(toggled(&chosen, value));
+                }
+            }
         }
     };
     let show = {
@@ -263,7 +269,7 @@ where
             });
             let label = match i {
                 0 => all.clone(),
-                _ => choices[i - 1].label.clone(),
+                _ => choice(i).map(|c| c.label.clone()).unwrap_or_default(),
             };
             html! {
                 <div id={option_id(&id, i)} role="option" class={listbox_option(is_active)}

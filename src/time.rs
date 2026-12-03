@@ -67,29 +67,29 @@ pub fn time_text(style: TimeStyle, at: i64, now: i64) -> Option<TimeText> {
     let span = |seconds: i64| {
         let seconds = seconds.max(0);
         let (size, _, id) = unit(seconds);
-        (seconds / size, id)
+        (seconds.checked_div(size).unwrap_or_default(), id)
     };
     Some(match style {
         TimeStyle::Ago => {
-            let delta = (now - at).max(0);
+            let delta = now.saturating_sub(at).max(0);
             if delta < JUST_NOW {
                 TimeText::Said(None, "sockel-time-just-now")
             } else {
                 let (size, id, _) = unit(delta);
-                TimeText::Said(Some(delta / size), id)
+                TimeText::Said(Some(delta.checked_div(size).unwrap_or_default()), id)
             }
         }
         TimeStyle::Since => {
-            let (n, id) = span(now - at);
+            let (n, id) = span(now.saturating_sub(at));
             TimeText::Said(Some(n), id)
         }
         TimeStyle::Until if at <= now => TimeText::Said(None, "sockel-time-due"),
         TimeStyle::Until => {
-            let (n, id) = span(at - now);
+            let (n, id) = span(at.saturating_sub(now));
             TimeText::Said(Some(n), id)
         }
         TimeStyle::Left => {
-            let (n, id) = span(at - now);
+            let (n, id) = span(at.saturating_sub(now));
             TimeText::Within(n, id, "sockel-time-left")
         }
         TimeStyle::At => return None,
@@ -105,25 +105,33 @@ pub fn time_text(style: TimeStyle, at: i64, now: i64) -> Option<TimeText> {
 pub fn time_next(style: TimeStyle, at: i64, now: i64) -> Option<i64> {
     match style {
         TimeStyle::Ago | TimeStyle::Since => {
-            let delta = now - at;
+            let delta = now.saturating_sub(at);
             if delta < 0 {
                 // A moment still to come reads as "just now" until it is
                 // past, then counts up.
                 return Some(at);
             }
             if style == TimeStyle::Ago && delta < JUST_NOW {
-                return Some(at + JUST_NOW);
+                return Some(at.saturating_add(JUST_NOW));
             }
             let (size, _, _) = unit(delta);
-            Some(at + (delta / size + 1) * size)
+            let units = delta
+                .checked_div(size)
+                .unwrap_or_default()
+                .saturating_add(1);
+            Some(at.saturating_add(units.saturating_mul(size)))
         }
         TimeStyle::Until | TimeStyle::Left => {
-            let remaining = at - now;
+            let remaining = at.saturating_sub(now);
             if remaining <= 0 {
                 return None;
             }
             let (size, _, _) = unit(remaining);
-            Some(at - (remaining / size) * size + 1)
+            let units = remaining.checked_div(size).unwrap_or_default();
+            Some(
+                at.saturating_sub(units.saturating_mul(size))
+                    .saturating_add(1),
+            )
         }
         TimeStyle::At => None,
     }
@@ -183,7 +191,7 @@ fn local(at: i64) -> (String, String) {
     let text = format!(
         "{:04}-{:02}-{:02} {:02}:{:02}",
         date.get_full_year(),
-        date.get_month() + 1,
+        date.get_month().saturating_add(1),
         date.get_date(),
         date.get_hours(),
         date.get_minutes()
@@ -285,7 +293,7 @@ impl Wake {
     fn at(due: i64, callback: Callback<()>) -> Self {
         CLOCK.with_borrow_mut(|clock| {
             let id = clock.next;
-            clock.next += 1;
+            clock.next = clock.next.wrapping_add(1);
             clock.wakes.insert(id, (due as f64 * 1000.0, callback));
             clock.rearm();
             Wake(id)
@@ -313,7 +321,12 @@ impl Drop for Wake {
 pub fn use_wake_at(due: Option<i64>) {
     let woken = use_state(|| 0u64);
     use_effect_with((due, *woken), move |&(due, count)| {
-        let wake = due.map(|due| Wake::at(due, Callback::from(move |()| woken.set(count + 1))));
+        let wake = due.map(|due| {
+            Wake::at(
+                due,
+                Callback::from(move |()| woken.set(count.wrapping_add(1))),
+            )
+        });
         move || drop(wake)
     });
 }

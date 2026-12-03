@@ -104,11 +104,11 @@ pub fn textarea(size: InputSize, invalid: bool, busy: bool) -> Classes {
 /// between all of them; a member alone in its run is a whole control.
 pub fn group_classes(detached: &[bool]) -> Vec<Classes> {
     let len = detached.len();
-    let starts = |i: usize| i == 0 || detached[i];
+    let detached_at = |i: usize| detached.get(i).copied().unwrap_or(true);
     (0..len)
         .map(|i| {
-            let first = starts(i);
-            let last = i + 1 == len || detached[i + 1];
+            let first = i == 0 || detached_at(i);
+            let last = detached_at(i.saturating_add(1));
             let position = match (first, last) {
                 (true, true) => None,
                 (true, false) => Some(class::GROUP_FIRST),
@@ -117,7 +117,7 @@ pub fn group_classes(detached: &[bool]) -> Vec<Classes> {
             };
             classes!(
                 position,
-                (i > 0 && detached[i]).then_some(class::GROUP_DETACHED)
+                (i > 0 && detached_at(i)).then_some(class::GROUP_DETACHED)
             )
         })
         .collect()

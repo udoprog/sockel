@@ -60,27 +60,30 @@ pub fn readable_unit(value: i64, units: &[Unit]) -> usize {
     }
     units
         .iter()
-        .rposition(|unit| value % unit.factor == 0)
+        .rposition(|unit| value.checked_rem(unit.factor) == Some(0))
         .unwrap_or(0)
 }
 
 /// The least and greatest whole numbers of `factor` within `min..=max`.
 pub fn unit_bounds(min: i64, max: i64, factor: i64) -> (i64, i64) {
-    (-(-min).div_euclid(factor), max.div_euclid(factor))
+    let factor = factor.max(1);
+    let lo = min.saturating_neg().div_euclid(factor).saturating_neg();
+    (lo, max.div_euclid(factor))
 }
 
 /// The base value after `value` is shown in `factor`: itself when it
 /// divides, else rounded to the nearest whole number of `factor` within
 /// `min..=max` (to the bound when no whole number fits).
 pub fn convert(value: i64, factor: i64, min: i64, max: i64) -> i64 {
-    if value % factor == 0 {
+    let factor = factor.max(1);
+    if value.checked_rem(factor) == Some(0) {
         return value.clamp(min, max.max(min));
     }
     let (lo, hi) = unit_bounds(min, max, factor);
-    let n = (value + factor / 2).div_euclid(factor);
+    let n = value.saturating_add(factor / 2).div_euclid(factor);
 
     if lo <= hi {
-        n.clamp(lo, hi) * factor
+        n.clamp(lo, hi).saturating_mul(factor)
     } else {
         n.saturating_mul(factor).clamp(min, max.max(min))
     }
@@ -159,11 +162,18 @@ pub fn QuantityField(props: &QuantityFieldProps) -> Html {
 
     let current = (*unit).min(last);
     let shown = match props.value {
-        Some(v) if *sent.borrow() == props.value && v % units[current].factor == 0 => current,
+        Some(v)
+            if *sent.borrow() == props.value
+                && units
+                    .get(current)
+                    .is_some_and(|u| v.checked_rem(u.factor) == Some(0)) =>
+        {
+            current
+        }
         Some(v) => readable_unit(v, units),
         None => current,
     };
-    let factor = units[shown].factor;
+    let factor = units.get(shown).map_or(1, |u| u.factor);
     let (lo, hi) = unit_bounds(min, max, factor);
     let chars = units
         .iter()
@@ -193,14 +203,19 @@ pub fn QuantityField(props: &QuantityFieldProps) -> Html {
         let on_commit = props.on_commit.clone();
         let (units, value) = (units.clone(), props.value);
         Callback::from(move |pick: Option<usize>| {
-            let next = pick.map(|i| {
-                unit.set(i);
-                let factor = units[i].factor;
-                match value {
-                    Some(v) => convert(v, factor, min, max),
-                    None => factor.clamp(min, max),
+            let next = match pick {
+                Some(i) => {
+                    let Some(Unit { factor, .. }) = units.get(i) else {
+                        return;
+                    };
+                    unit.set(i);
+                    Some(match value {
+                        Some(v) => convert(v, *factor, min, max),
+                        None => (*factor).clamp(min, max),
+                    })
                 }
-            });
+                None => None,
+            };
             *sent.borrow_mut() = next;
 
             if next != value {
@@ -235,7 +250,7 @@ pub fn QuantityField(props: &QuantityFieldProps) -> Html {
 
     html! {
         <div class={quantity()}>
-            <Stepper value={props.value.map_or(lo, |v| v / factor)} on_change={on_number}
+            <Stepper value={props.value.map_or(lo, |v| v.checked_div(factor).unwrap_or(lo))} on_change={on_number}
                 on_commit={on_settle} commit_delay={props.commit_delay}
                 min={lo} max={hi.max(lo)} label={props.label.clone()} id={props.id.clone()}
                 size={props.size} invalid={props.invalid} disabled={props.disabled || off}

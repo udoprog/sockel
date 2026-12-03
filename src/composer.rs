@@ -213,7 +213,10 @@ pub fn composed(text: &str) -> String {
 fn fit(area: &HtmlTextAreaElement) {
     let style = area.style();
     _ = style.set_property("height", "auto");
-    _ = style.set_property("height", &format!("{}px", area.scroll_height() + 2));
+    _ = style.set_property(
+        "height",
+        &format!("{}px", area.scroll_height().saturating_add(2)),
+    );
 }
 
 /// A growing textarea (from one line to `--composer-max-height`) with Send

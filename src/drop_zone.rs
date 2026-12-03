@@ -367,7 +367,7 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
                             if let Some(event) = event.dyn_ref::<web_sys::DragEvent>()
                                 && carries_files(event)
                             {
-                                depth.set(depth.get() + 1);
+                                depth.set(depth.get().saturating_add(1));
                                 page_drag.set(true);
                             }
                         }
@@ -381,7 +381,7 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
                             if let Some(event) = event.dyn_ref::<web_sys::DragEvent>()
                                 && carries_files(event)
                             {
-                                depth.set((depth.get() - 1).max(0));
+                                depth.set(depth.get().saturating_sub(1).max(0));
 
                                 if depth.get() == 0 {
                                     page_drag.set(false);

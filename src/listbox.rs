@@ -84,14 +84,14 @@ impl Listbox {
     /// none, to the first (or the last, stepping back).
     pub fn step(&mut self, pickable: &[usize], step: isize) {
         let next = roving::clamped(self.position(pickable), pickable.len(), step);
-        self.set(next.map(|i| pickable[i]));
+        self.set(next.and_then(|i| pickable.get(i).copied()));
     }
 
     /// Move `step` places among `pickable` as in a grid: a step past either
     /// end stays put.
     pub(crate) fn step_within(&mut self, pickable: &[usize], step: isize) {
         let next = roving::within(self.position(pickable), pickable.len(), step);
-        self.set(next.map(|i| pickable[i]));
+        self.set(next.and_then(|i| pickable.get(i).copied()));
     }
 
     /// Make the first (or `last`) of `pickable` active.
@@ -120,8 +120,8 @@ impl Listbox {
             .iter()
             .map(|&i| labels.get(i).copied().unwrap_or_default().to_owned())
             .collect();
-        if let Some(found) = typeahead(&names, position, query) {
-            self.set(Some(pickable[found]));
+        if let Some(&found) = typeahead(&names, position, query).and_then(|i| pickable.get(i)) {
+            self.set(Some(found));
         }
     }
 
@@ -135,7 +135,7 @@ impl Listbox {
             "ArrowUp" if alt => return self.active.map_or(ListKey::Moved, ListKey::Pick),
             "ArrowUp" => self.step(pickable, -1),
             "PageDown" => self.step(pickable, page),
-            "PageUp" => self.step(pickable, -page),
+            "PageUp" => self.step(pickable, page.saturating_neg()),
             "Home" | "End" => self.go_to_end(pickable, key == "End"),
             " " if self.typed.typing(now) => return ListKey::Ignored,
             "Enter" | " " => return self.active.map_or(ListKey::Moved, ListKey::Pick),

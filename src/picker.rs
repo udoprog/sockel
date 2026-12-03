@@ -308,8 +308,11 @@ where
 
     let options = &props.options;
     let is_chosen = |i: usize| {
-        let value = &options[i].value;
-        if options[i].marked {
+        let Some(o) = options.get(i) else {
+            return false;
+        };
+        let value = &o.value;
+        if o.marked {
             true
         } else if props.multi {
             props.chosen.contains(value)
@@ -325,15 +328,15 @@ where
         matches
             .iter()
             .position(|&i| is_chosen(i))
-            .map_or(0, |at| at / size)
+            .map_or(0, |at| at.checked_div(size).unwrap_or(0))
     });
     let (shown, pages) = match props.page_size {
         Some(size) => {
             let size = size.max(1);
             let pages = page_count(matches.len(), size);
-            let start = (*page).min(pages - 1) * size;
-            let end = (start + size).min(matches.len());
-            (matches[start..end].to_vec(), pages)
+            let start = (*page).min(pages.saturating_sub(1)).saturating_mul(size);
+            let shown = matches.iter().skip(start).take(size).copied().collect();
+            (shown, pages)
         }
         None => (matches.clone(), 1),
     };
@@ -344,7 +347,7 @@ where
     let pickable: Vec<usize> = shown
         .iter()
         .copied()
-        .filter(|&i| !options[i].disabled)
+        .filter(|&i| options.get(i).is_some_and(|o| !o.disabled))
         .collect();
     {
         let mut state = state.borrow_mut();
@@ -428,10 +431,12 @@ where
                 } else {
                     "ArrowDown"
                 };
-                if let Some(next) = menu_step(arrow, at, pickable.len()) {
+                if let Some(&next) =
+                    menu_step(arrow, at, pickable.len()).and_then(|next| pickable.get(next))
+                {
                     e.prevent_default();
                     e.stop_propagation();
-                    state.borrow_mut().set(Some(pickable[next]));
+                    state.borrow_mut().set(Some(next));
                     redraw.force_update();
                 }
                 return;
@@ -494,7 +499,9 @@ where
         .as_ref()
         .map(|t| AttrValue::from(format!("{t}-option")));
     let option = |i: usize| {
-        let o = &options[i];
+        let Some(o) = options.get(i) else {
+            return Html::default();
+        };
         let selected = is_chosen(i);
         let is_active = active == Some(i);
         let onclick = {
@@ -590,7 +597,7 @@ where
                 </div>
                 if pages > 1 {
                     <div class={class::CHOICE_LIST_PAGER} onmousedown={onmousedown.clone()}>
-                        <Pager page={(*page).min(pages - 1)} {pages} {on_page} slots={5} edges={false}
+                        <Pager page={(*page).min(pages.saturating_sub(1))} {pages} {on_page} slots={5} edges={false}
                             testid={props.testid.as_ref().map(|t| AttrValue::from(format!("{t}-pager")))} />
                     </div>
                 }

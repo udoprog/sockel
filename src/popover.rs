@@ -703,7 +703,8 @@ fn use_placement(
                         }
                         // Its natural height, whatever max-height cuts it to,
                         // with its border (scroll_height leaves it out).
-                        let border = f64::from(pop.offset_height() - pop.client_height());
+                        let border =
+                            f64::from(pop.offset_height().saturating_sub(pop.client_height()));
                         let size = (
                             f64::from(pop.offset_width()),
                             f64::from(pop.scroll_height()) + border,

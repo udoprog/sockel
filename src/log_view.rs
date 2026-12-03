@@ -120,7 +120,7 @@ pub fn LogView(props: &LogViewProps) -> Html {
         use_effect_with(props.count, move |&count| {
             let before = std::mem::replace(&mut *seen.borrow_mut(), count);
             if !stuck.get() && count > before {
-                unseen.set(*unseen + (count - before));
+                unseen.set(unseen.saturating_add(count.saturating_sub(before)));
             }
         });
     }

@@ -26,11 +26,11 @@ pub fn step_from(value: i64, dir: i64, count: i64, step: i64, min: i64, max: i64
     let mut next = value;
     for _ in 0..count.max(1) {
         next = if dir > 0 {
-            (next.div_euclid(step) + 1) * step
+            next.div_euclid(step).saturating_add(1).saturating_mul(step)
         } else if next.rem_euclid(step) == 0 {
-            next - step
+            next.saturating_sub(step)
         } else {
-            next.div_euclid(step) * step
+            next.div_euclid(step).saturating_mul(step)
         };
     }
     next.clamp(min, max.max(min))
@@ -54,7 +54,7 @@ pub fn parse_decimal(text: &str, decimals: u8) -> Option<i64> {
 
     if whole.is_empty() && part.is_empty()
         || part.len() > usize::from(decimals)
-        || digits.len() != whole.len() + part.len() && decimals == 0
+        || digits.len() != whole.len().saturating_add(part.len()) && decimals == 0
         || !whole
             .chars()
             .chain(part.chars())
@@ -63,7 +63,7 @@ pub fn parse_decimal(text: &str, decimals: u8) -> Option<i64> {
         return None;
     }
 
-    let scale = 10_i64.pow(u32::from(decimals));
+    let scale = 10_i64.checked_pow(u32::from(decimals))?;
     let whole = if whole.is_empty() {
         0
     } else {
@@ -76,15 +76,21 @@ pub fn parse_decimal(text: &str, decimals: u8) -> Option<i64> {
         part.parse::<i64>().ok()?
     };
     let value = whole.checked_mul(scale)?.checked_add(part)?;
-    Some(if negative { -value } else { value })
+    if negative {
+        value.checked_neg()
+    } else {
+        Some(value)
+    }
 }
 
 /// `value` as a stepper writes it: its last `decimals` digits after the
 /// point, trailing zeros left out, and at least `pad` digits before it.
 pub fn format_number(value: i64, decimals: u8, pad: u8) -> String {
-    let scale = 10_i64.pow(u32::from(decimals));
+    let scale = 10_u64.saturating_pow(u32::from(decimals));
     let sign = if value < 0 { "-" } else { "" };
-    let (whole, part) = (value.abs() / scale, value.abs() % scale);
+    let abs = value.unsigned_abs();
+    let whole = abs.checked_div(scale).unwrap_or_default();
+    let part = abs.checked_rem(scale).unwrap_or_default();
     let whole = format!("{sign}{whole:0pad$}", pad = usize::from(pad));
 
     if part == 0 {
@@ -101,29 +107,35 @@ pub fn format_number(value: i64, decimals: u8, pad: u8) -> String {
 /// zeros `format_number` leaves out. With no decimals, the longest of the
 /// two as `format_number` writes them.
 pub fn number_width(min: i64, max: i64, decimals: u8, pad: u8) -> usize {
-    let scale = 10_i64.pow(u32::from(decimals));
+    let scale = 10_i64.saturating_pow(u32::from(decimals));
     let one = |n: i64| {
-        let whole = (n / scale) * scale;
+        let whole = n
+            .checked_div(scale)
+            .unwrap_or_default()
+            .saturating_mul(scale);
         let sign = usize::from(n < 0 && whole == 0);
-        sign + format_number(whole, decimals, pad).len()
+        sign.saturating_add(format_number(whole, decimals, pad).len())
     };
     let places = if decimals == 0 {
         0
     } else {
-        1 + usize::from(decimals)
+        usize::from(decimals).saturating_add(1)
     };
-    one(min).max(one(max)) + places
+    one(min).max(one(max)).saturating_add(places)
 }
 
 /// `value` moved by `delta` onto the nearest multiple of `snap` in that
 /// direction, within `min..=max`: from 7, +5 onto 5s is 10 and -5 is 5.
 pub fn step_by(value: i64, delta: i64, snap: i64, min: i64, max: i64) -> i64 {
     let snap = snap.max(1);
-    let next = value + delta;
+    let next = value.saturating_add(delta);
     let next = if delta >= 0 {
-        next.div_euclid(snap) * snap
+        next.div_euclid(snap).saturating_mul(snap)
     } else {
-        -(-next).div_euclid(snap) * snap
+        next.saturating_neg()
+            .div_euclid(snap)
+            .saturating_mul(snap)
+            .saturating_neg()
     };
     next.clamp(min, max.max(min))
 }
@@ -160,9 +172,9 @@ pub fn key_step(key: &str, step: i64, snap: i64, arrow: Option<i64>) -> Option<(
 
     Some(match key {
         "ArrowUp" => (by, snap),
-        "ArrowDown" => (-by, snap),
-        "PageUp" => (by * 10, snap),
-        "PageDown" => (-by * 10, snap),
+        "ArrowDown" => (by.saturating_neg(), snap),
+        "PageUp" => (by.saturating_mul(10), snap),
+        "PageDown" => (by.saturating_mul(10).saturating_neg(), snap),
         _ => return None,
     })
 }
@@ -597,7 +609,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
     // Outside its bounds it steps back onto the nearest.
     let button = |dir: i64, glyph: Glyph, label: &AttrValue, suffix: &str, may: bool| {
         let step = step.clone();
-        let by = dir * props.step;
+        let by = dir.saturating_mul(props.step);
         let can = !props.disabled
             && base.is_some_and(|n| if dir < 0 { n > min } else { n < max })
             && (may || !typed_ok);

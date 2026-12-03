@@ -84,15 +84,18 @@ pub fn color_index(options: &[ColorOption], value: Option<&str>) -> Option<usize
 /// What `value` is called on the face: its option's label, else the value
 /// itself (a custom colour).
 pub fn color_name<'a>(options: &'a [ColorOption], value: &'a str) -> &'a str {
-    color_index(options, Some(value)).map_or(value, |i| options[i].label.as_str())
+    color_index(options, Some(value))
+        .and_then(|i| options.get(i))
+        .map_or(value, |o| o.label.as_str())
 }
 
 /// The value a native colour input holds for `value`: itself if it is
 /// `#rrggbb`, else black.
 pub fn color_input_value(value: &str) -> String {
     let hex = value.len() == 7
-        && value.starts_with('#')
-        && value[1..].chars().all(|c| c.is_ascii_hexdigit());
+        && value
+            .strip_prefix('#')
+            .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_hexdigit()));
     if hex { value } else { "#000000" }.to_owned()
 }
 
@@ -112,7 +115,7 @@ pub fn color_key(
         "ArrowRight" => list.step(pickable, 1),
         "ArrowLeft" => list.step(pickable, -1),
         "ArrowDown" if !alt => list.step_within(pickable, columns),
-        "ArrowUp" if !alt => list.step_within(pickable, -columns),
+        "ArrowUp" if !alt => list.step_within(pickable, columns.saturating_neg()),
         _ => return list.key(key, alt, pickable, now),
     }
     ListKey::Moved
@@ -467,8 +470,8 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
         })
     });
 
-    let (face_swatch, face_label) = match (value, current) {
-        (Some(v), Some(i)) => (swatch(v, v.is_empty()), Some(options[i].label.clone())),
+    let (face_swatch, face_label) = match (value, current.and_then(|i| options.get(i))) {
+        (Some(v), Some(o)) => (swatch(v, v.is_empty()), Some(o.label.clone())),
         (Some(v), None) if !v.is_empty() => (swatch(v, false), Some(AttrValue::from(v.to_owned()))),
         _ => (swatch("", true), None),
     };

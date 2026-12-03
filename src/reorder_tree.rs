@@ -52,12 +52,13 @@ struct Aim {
 
 impl Aim {
     fn stays(&self, from: &ReorderSpot) -> bool {
-        self.list == from.list && (self.slot == from.index || self.slot == from.index + 1)
+        self.list == from.list
+            && (self.slot == from.index || Some(self.slot) == from.index.checked_add(1))
     }
 
     fn landing(&self, from: &ReorderSpot) -> ReorderSpot {
         let index = if self.list == from.list && self.slot > from.index {
-            self.slot - 1
+            self.slot.saturating_sub(1)
         } else {
             self.slot
         };
@@ -81,7 +82,10 @@ pub struct TreeList {
 /// after it, so the arrows step into a nested list and back out of it.
 pub fn tree_slots(lists: &[TreeList]) -> Vec<(usize, usize)> {
     fn walk(lists: &[TreeList], at: usize, out: &mut Vec<(usize, usize)>) {
-        for row in 0..lists[at].len {
+        let Some(&TreeList { len, .. }) = lists.get(at) else {
+            return;
+        };
+        for row in 0..len {
             out.push((at, row));
             for (inner, list) in lists.iter().enumerate() {
                 if list.parent == Some((at, row)) {
@@ -89,7 +93,7 @@ pub fn tree_slots(lists: &[TreeList]) -> Vec<(usize, usize)> {
                 }
             }
         }
-        out.push((at, lists[at].len));
+        out.push((at, len));
     }
 
     let mut out = Vec::new();
@@ -367,7 +371,7 @@ pub fn ReorderList(props: &ReorderListProps) -> Html {
             }
             if aim == Some(index) {
                 classes.push(class::DROP_BEFORE);
-            } else if aim == Some(len) && index + 1 == len {
+            } else if aim == Some(len) && index.checked_add(1) == Some(len) {
                 classes.push(class::DROP_AFTER);
             }
             let grip = TreeGrip {
@@ -589,7 +593,7 @@ impl TreeGrip {
         let (position, count) = tree_place(&stays, same, &self.spot, aim);
         let from = if same { self.spot.index } else { usize::MAX };
         let next = beside(&stays, from, aim.landing(&self.spot).index)
-            .and_then(|i| fixed[i].clone())
+            .and_then(|i| fixed.get(i).cloned().flatten())
             .map(AttrValue::from);
         (position, count, next)
     }
@@ -907,13 +911,15 @@ impl TreeGrip {
         let shape: Vec<TreeList> = lists.iter().map(|(_, _, l)| *l).collect();
         let mut out: Vec<Aim> = Vec::new();
         for (list, slot) in tree_slots(&shape) {
-            let (el, id, _) = &lists[list];
+            let Some((el, id, _)) = lists.get(list) else {
+                continue;
+            };
             let step = Aim {
                 list: id.clone(),
                 slot,
             };
             // The gaps either side of the row are the one place it stays.
-            if step.list == self.spot.list && step.slot == self.spot.index + 1 {
+            if step.list == self.spot.list && Some(step.slot) == self.spot.index.checked_add(1) {
                 continue;
             }
             if self.allows(&step, el) {
@@ -939,8 +945,8 @@ impl TreeGrip {
             return lane_step(&steps, at, key);
         }
         match key {
-            "ArrowUp" | "ArrowLeft" => at.checked_sub(1).map(|i| steps[i].clone()),
-            "ArrowDown" | "ArrowRight" => steps.get(at + 1).cloned(),
+            "ArrowUp" | "ArrowLeft" => steps.get(at.checked_sub(1)?).cloned(),
+            "ArrowDown" | "ArrowRight" => steps.get(at.checked_add(1)?).cloned(),
             "Home" => steps.iter().find(|a| a.list == aim.list).cloned(),
             "End" => steps.iter().rev().find(|a| a.list == aim.list).cloned(),
             _ => None,
@@ -1032,7 +1038,7 @@ fn tree_place(stays: &[bool], same: bool, from: &ReorderSpot, aim: &Aim) -> (usi
         place(stays, from.index, to)
     } else {
         let (position, count) = place(stays, usize::MAX, to);
-        (position, count + 1)
+        (position, count.saturating_add(1))
     }
 }
 
@@ -1040,7 +1046,7 @@ fn tree_place(stays: &[bool], same: bool, from: &ReorderSpot, aim: &Aim) -> (usi
 /// End within the list aimed at, Left and Right to the list beside it
 /// that takes the row, at the same position or that list's end.
 fn lane_step(steps: &[Aim], at: usize, key: &str) -> Option<Aim> {
-    let aim = &steps[at];
+    let aim = steps.get(at)?;
     let within: Vec<&Aim> = steps.iter().filter(|a| a.list == aim.list).collect();
     let here = within.iter().position(|a| *a == aim)?;
     let across = |forward: bool| {
@@ -1052,7 +1058,7 @@ fn lane_step(steps: &[Aim], at: usize, key: &str) -> Option<Aim> {
         }
         let index = lists.iter().position(|l| **l == aim.list)?;
         let next = if forward {
-            lists.get(index + 1)?
+            lists.get(index.checked_add(1)?)?
         } else {
             lists.get(index.checked_sub(1)?)?
         };
@@ -1062,8 +1068,8 @@ fn lane_step(steps: &[Aim], at: usize, key: &str) -> Option<Aim> {
             .map(|a| (*a).clone())
     };
     match key {
-        "ArrowUp" => here.checked_sub(1).map(|i| within[i].clone()),
-        "ArrowDown" => within.get(here + 1).map(|a| (*a).clone()),
+        "ArrowUp" => within.get(here.checked_sub(1)?).map(|a| (*a).clone()),
+        "ArrowDown" => within.get(here.checked_add(1)?).map(|a| (*a).clone()),
         "Home" => within.first().map(|a| (*a).clone()),
         "End" => within.last().map(|a| (*a).clone()),
         "ArrowLeft" => across(false),

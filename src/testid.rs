@@ -19,19 +19,20 @@ pub(crate) const ATTR: &str = match option_env!("SOCKEL_TEST_ID_ATTR") {
 /// non-empty, ASCII, starting with a letter, `_` or `:`, then letters,
 /// digits, `_`, `:`, `.` or `-`.
 const fn valid(name: &str) -> bool {
-    let bytes = name.as_bytes();
+    let mut bytes = name.as_bytes();
     if bytes.is_empty() {
         return false;
     }
-    let mut i = 0;
-    while i < bytes.len() {
-        let b = bytes[i];
+    let mut first = true;
+    while let [b, tail @ ..] = bytes {
+        let b = *b;
         let head = b.is_ascii_alphabetic() || b == b'_' || b == b':';
         let rest = b.is_ascii_digit() || b == b'.' || b == b'-';
-        if !(head || (i > 0 && rest)) {
+        if !(head || (!first && rest)) {
             return false;
         }
-        i += 1;
+        first = false;
+        bytes = tail;
     }
     true
 }

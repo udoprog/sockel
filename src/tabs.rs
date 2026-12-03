@@ -233,8 +233,10 @@ fn render(props: &TabsProps, small: bool) -> Html {
         let tabs = props.tabs.clone();
         Callback::from(move |e: KeyboardEvent| {
             let off = disabled(&tabs);
-            if let Some(next) = roving::keydown(&e, "tab", &off, stop, Arrows::Horizontal) {
-                on_change.emit(tabs[next].value.clone());
+            if let Some(tab) = roving::keydown(&e, "tab", &off, stop, Arrows::Horizontal)
+                .and_then(|next| tabs.get(next))
+            {
+                on_change.emit(tab.value.clone());
             }
         })
     };

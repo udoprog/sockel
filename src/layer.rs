@@ -14,7 +14,7 @@ impl Layers {
     /// A transient layer (a tip) is topmost only while nothing else opened
     /// after it, and never keeps the layers below it from being topmost.
     pub(crate) fn push(&mut self, transient: bool) -> u32 {
-        self.next += 1;
+        self.next = self.next.wrapping_add(1);
         self.open.push((self.next, transient));
         self.next
     }
@@ -85,7 +85,7 @@ pub(crate) struct ScrollLock;
 
 impl ScrollLock {
     pub(crate) fn take() -> Self {
-        if LOCKS.replace(LOCKS.get() + 1) == 0
+        if LOCKS.replace(LOCKS.get().saturating_add(1)) == 0
             && let Some(root) = root()
         {
             let classes = root.class_list();

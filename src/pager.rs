@@ -39,25 +39,25 @@ pub fn pager_slots(pages: usize, page: usize, slots: usize) -> Vec<Slot> {
         return (0..pages).map(Slot::Page).collect();
     }
 
-    let last = pages - 1;
+    let last = pages.saturating_sub(1);
     // The numbers in the middle layout, between two gaps and the edges.
-    let middle = slots - 4;
+    let middle = slots.saturating_sub(4);
 
-    if page + 3 < slots {
-        (0..slots - 2)
+    if page.saturating_add(3) < slots {
+        (0..slots.saturating_sub(2))
             .map(Slot::Page)
             .chain([Slot::Gap, Slot::Page(last)])
             .collect()
-    } else if page + slots - 3 > last {
+    } else if page.saturating_add(slots).saturating_sub(3) > last {
         [Slot::Page(0), Slot::Gap]
             .into_iter()
-            .chain((pages - (slots - 2)..pages).map(Slot::Page))
+            .chain((pages.saturating_sub(slots.saturating_sub(2))..pages).map(Slot::Page))
             .collect()
     } else {
-        let start = page - (middle - 1) / 2;
+        let start = page.saturating_sub(middle.saturating_sub(1) / 2);
         [Slot::Page(0), Slot::Gap]
             .into_iter()
-            .chain((start..start + middle).map(Slot::Page))
+            .chain((start..start.saturating_add(middle)).map(Slot::Page))
             .chain([Slot::Gap, Slot::Page(last)])
             .collect()
     }
@@ -243,8 +243,8 @@ pub fn Pager(props: &PagerProps) -> Html {
     if let Some(counts) = props.counts {
         let size = counts.size.max(1);
         let total = counts.total;
-        let start = (props.page * size + 1).min(total);
-        let end = ((props.page + 1) * size).min(total);
+        let start = props.page.saturating_mul(size).saturating_add(1).min(total);
+        let end = props.page.saturating_add(1).saturating_mul(size).min(total);
         let summary = PagerSummary::new(
             phrases.say_with(
                 id!("sockel-pager-counts-shown"),
@@ -252,14 +252,17 @@ pub fn Pager(props: &PagerProps) -> Html {
             ),
             phrases.say_with(
                 id!("sockel-pager-counts-position"),
-                &args([("page", props.page + 1), ("pages", props.pages.max(1))]),
+                &args([
+                    ("page", props.page.saturating_add(1)),
+                    ("pages", props.pages.max(1)),
+                ]),
             ),
         );
         return summary_pager(props, &summary, &nav_label, &previous_label, &next_label);
     }
 
     let pages = props.pages.max(1);
-    let page = props.page.min(pages - 1);
+    let page = props.page.min(pages.saturating_sub(1));
     let blocked = props.disabled || props.busy;
 
     let go = |to: usize| {
@@ -293,7 +296,7 @@ pub fn Pager(props: &PagerProps) -> Html {
             Slot::Gap => html! { <span class={class::PAGER_GAP} aria-hidden="true">{ "…" }</span> },
             Slot::Page(n) => {
                 let current = n == page;
-                let label = page_label(n + 1);
+                let label = page_label(n.saturating_add(1));
                 html! {
                     <button type="button" class={class::PAGER_BUTTON}
                         title={props.titles.then(|| label.clone())}
@@ -302,7 +305,7 @@ pub fn Pager(props: &PagerProps) -> Html {
                         data-sort-page={props.drop_page.as_ref().filter(|_| !current).map(|f| f.emit(n))}
                         disabled={blocked}
                         onclick={if current { Callback::noop() } else { go(n) }}>
-                        { n + 1 }
+                        { n.saturating_add(1) }
                     </button>
                 }
             }
@@ -310,7 +313,7 @@ pub fn Pager(props: &PagerProps) -> Html {
 
     let at = props.compact.as_ref().map(|name| {
         html! {
-            <span class={class::PAGER_AT} aria-label={name.clone()}>{ format!("{} / {pages}", page + 1) }</span>
+            <span class={class::PAGER_AT} aria-label={name.clone()}>{ format!("{} / {pages}", page.saturating_add(1)) }</span>
         }
     });
     let edges = props.edges && at.is_none();
@@ -322,9 +325,9 @@ pub fn Pager(props: &PagerProps) -> Html {
             { step(&previous_label, false, page.saturating_sub(1), page == 0, false) }
             { for at }
             { for numbers }
-            { step(&next_label, true, (page + 1).min(pages - 1), page + 1 >= pages, false) }
+            { step(&next_label, true, page.saturating_add(1).min(pages.saturating_sub(1)), page.saturating_add(1) >= pages, false) }
             if edges {
-                { step(&last_label, true, pages - 1, page + 1 >= pages, true) }
+                { step(&last_label, true, pages.saturating_sub(1), page.saturating_add(1) >= pages, true) }
             }
         </>
     };
@@ -384,8 +387,8 @@ fn summary_pager(
                     <span class={class::PAGER_POSITION}>{ summary.position.clone() }</span>
                 </span>
                 <span class={class::PAGER_STEPS}>
-                    { step(previous_label, false, page.saturating_sub(1).min(pages - 1), page == 0) }
-                    { step(next_label, true, page + 1, page + 1 >= pages) }
+                    { step(previous_label, false, page.saturating_sub(1).min(pages.saturating_sub(1)), page == 0) }
+                    { step(next_label, true, page.saturating_add(1), page.saturating_add(1) >= pages) }
                 </span>
             </nav>
         },

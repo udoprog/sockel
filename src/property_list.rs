@@ -310,7 +310,12 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
     if *editing {
         let text = draft.borrow().clone();
         if multiline {
-            let rows = (text.lines().count() + 1).clamp(3, 12).to_string();
+            let rows = text
+                .lines()
+                .count()
+                .saturating_add(1)
+                .clamp(3, 12)
+                .to_string();
             let save = {
                 let end = end.clone();
                 Callback::from(move |_: MouseEvent| end.emit((true, true)))

@@ -305,7 +305,11 @@ fn phrase_args(text: &ReorderText) -> Args<'_> {
 /// The index a row lifted from `from` lands at when dropped in `slot` (the
 /// gap before row `slot`, `0..=len`): an index in the list without it.
 pub fn landing(from: usize, slot: usize) -> usize {
-    if slot > from { slot - 1 } else { slot }
+    if slot > from {
+        slot.saturating_sub(1)
+    } else {
+        slot
+    }
 }
 
 /// The slot a lifted row's middle at `y` falls in, among the rows' middles
@@ -320,12 +324,15 @@ pub fn slot_at(middles: &[f64], y: f64) -> usize {
 /// drag kept within the list reaches either end whatever the rows'
 /// heights. An index in the list without the row, as [`landing`] gives.
 pub fn drag_target(middles: &[f64], from: usize, top: f64, bottom: f64) -> usize {
-    if from >= middles.len() {
+    let Some((before, rest)) = middles.split_at_checked(from) else {
         return from;
-    }
-    let up = middles[..from].iter().filter(|m| **m > top).count();
-    let down = middles[from + 1..].iter().filter(|m| **m < bottom).count();
-    from - up + down
+    };
+    let Some((_, after)) = rest.split_first() else {
+        return from;
+    };
+    let up = before.iter().filter(|m| **m > top).count();
+    let down = after.iter().filter(|m| **m < bottom).count();
+    from.saturating_sub(up).saturating_add(down)
 }
 
 /// The index a row lifted from `from` lands at in a wrapping layout while
@@ -364,9 +371,12 @@ pub(crate) fn place(stays: &[bool], from: usize, to: usize) -> (usize, usize) {
     let before = (0..stays.len())
         .filter(|i| *i != from)
         .take(to)
-        .filter(|i| !stays[*i])
+        .filter(|i| stays.get(*i) == Some(&false))
         .count();
-    (before + 1, stays.iter().filter(|s| !**s).count())
+    (
+        before.saturating_add(1),
+        stays.iter().filter(|s| !**s).count(),
+    )
 }
 
 /// The fixed row (`stays`) a row lifted from `from` lands next to at `to`:
@@ -378,7 +388,7 @@ pub(crate) fn beside(stays: &[bool], from: usize, to: usize) -> Option<usize> {
         .into_iter()
         .chain(rest.get(to))
         .copied()
-        .find(|i| stays[*i])
+        .find(|i| stays.get(*i) == Some(&true))
 }
 
 /// Moves `list[from]` to `to`, as [`Reorder`]'s `on_move` reports it.
@@ -415,16 +425,27 @@ fn carried_landing(carried: &[bool], from: usize, to: usize) -> usize {
     (0..carried.len())
         .filter(|i| *i != from)
         .take(to)
-        .filter(|i| !carried[*i])
+        .filter(|i| carried.get(*i) == Some(&false))
         .count()
 }
 
 /// Whether the rows `carried` landing at `to` (an index in the list without
 /// them) change the order: not when they already lie together there.
 fn carried_moves(carried: &[bool], to: usize) -> bool {
-    let rows: Vec<usize> = (0..carried.len()).filter(|i| carried[*i]).collect();
-    let together = rows.windows(2).all(|w| w[1] == w[0] + 1);
+    let rows: Vec<usize> = carried_rows(carried).collect();
+    let together = rows
+        .windows(2)
+        .all(|w| matches!(w, [a, b] if a.checked_add(1) == Some(*b)));
     !(together && rows.first() == Some(&to))
+}
+
+/// The indices of the rows `carried`.
+fn carried_rows(carried: &[bool]) -> impl Iterator<Item = usize> + '_ {
+    carried
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| **c)
+        .map(|(i, _)| i)
 }
 
 /// Where `key` aims a row lifted from `from` that carries the rows `carried`
@@ -473,7 +494,7 @@ pub fn key_target(key: &str, to: usize, count: usize) -> Option<usize> {
     let last = count.checked_sub(1)?;
     match key {
         "ArrowUp" => Some(to.saturating_sub(1)),
-        "ArrowDown" => Some((to + 1).min(last)),
+        "ArrowDown" => Some(to.saturating_add(1).min(last)),
         "Home" => Some(0),
         "End" => Some(last),
         _ => None,
@@ -951,9 +972,13 @@ fn remeasure(live: &mut Live, list: &Element, count: usize, grid: bool) {
         return;
     };
     let from = drag.from;
-    drag.start.1 += layout.middles[from] - drag.layout.middles[from];
-    if grid {
-        drag.start.0 += layout.centers[from].0 - drag.layout.centers[from].0;
+    if let (Some(now), Some(then)) = (layout.middles.get(from), drag.layout.middles.get(from)) {
+        drag.start.1 += now - then;
+    }
+    if grid
+        && let (Some(now), Some(then)) = (layout.centers.get(from), drag.layout.centers.get(from))
+    {
+        drag.start.0 += now.0 - then.0;
     }
     // Once: a row the app keeps without a box stays without a middle.
     layout.unshown = false;
@@ -1131,7 +1156,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
             names: names.clone(),
             carried: carried.clone(),
             name,
-            key: keys[index].clone(),
+            key: keys.get(index).cloned().unwrap_or_default(),
             quick: props.quick_keys,
             body: props.body_drag,
             auto: props.auto_scroll,
@@ -1146,10 +1171,11 @@ pub fn Reorder(props: &ReorderProps) -> Html {
         tips: props.tips,
     };
     let marks = |index: usize, still: bool| {
-        let carries = lift.is_some_and(|l| l.from != index && carried[l.from]);
+        let picked = |i: usize| carried.get(i) == Some(&true);
+        let carries = lift.is_some_and(|l| l.from != index && picked(l.from));
         classes!(
             reorder_row(index, lift.map(|l| (l.from, l.to))),
-            (carries && carried[index]).then_some(class::CARRIED),
+            (carries && picked(index)).then_some(class::CARRIED),
             (props.body_drag && !still).then_some(class::REORDER_GRAB),
             props.grid.then_some(class::REORDER_TILED)
         )
@@ -1335,15 +1361,24 @@ impl Ctx {
     /// The rows carried with this one, lifted: none unless it is picked
     /// with others.
     fn carrying(&self) -> usize {
-        if self.carried[self.index] {
-            self.carried.iter().filter(|c| **c).count() - 1
+        if self.picked() {
+            self.carried
+                .iter()
+                .filter(|c| **c)
+                .count()
+                .saturating_sub(1)
         } else {
             0
         }
     }
 
+    /// Whether this row is picked.
+    fn picked(&self) -> bool {
+        self.carried.get(self.index) == Some(&true)
+    }
+
     fn fixed_beside(&self, at: usize) -> Option<AttrValue> {
-        beside(&self.stays, self.index, at).map(|i| self.names[i].clone())
+        beside(&self.stays, self.index, at).and_then(|i| self.names.get(i).cloned())
     }
 
     fn lifted(&self, at: usize) -> ReorderText {
@@ -1422,7 +1457,9 @@ impl Ctx {
         let carried = self.carrying();
         if carried > 0 {
             if let Some(on) = &self.on_drop_page_picked {
-                let rows = (0..self.count).filter(|i| self.carried[*i]).collect();
+                let rows = carried_rows(&self.carried)
+                    .filter(|&i| i < self.count)
+                    .collect();
                 on.emit((rows, value.clone()));
             }
         } else if let Some(on) = &self.on_drop_page {
@@ -1448,10 +1485,12 @@ impl Ctx {
     /// Ends a lift at `to`: the one place the order changes.
     fn drop_at(&self, to: usize) {
         let before = self.live.borrow().keys.clone();
-        if self.carried[self.index] {
+        if self.picked() {
             let at = carried_landing(&self.carried, self.index, to);
             if carried_moves(&self.carried, at) {
-                let rows = (0..self.count).filter(|i| self.carried[*i]).collect();
+                let rows = carried_rows(&self.carried)
+                    .filter(|&i| i < self.count)
+                    .collect();
                 self.on_move_picked.emit((rows, at));
                 self.live.borrow_mut().focus = Some((self.key.clone(), before, at));
             }
@@ -1626,7 +1665,7 @@ impl Ctx {
         let by = edge_step(at.1, top, bottom);
         if by != 0.0 {
             let before = scroller.scroll_top();
-            scroller.set_scroll_top(before + by.round() as i32);
+            scroller.set_scroll_top(before.saturating_add(by.round() as i32));
             if scroller.scroll_top() != before {
                 self.drag_to(at);
             }
@@ -1688,10 +1727,14 @@ impl Ctx {
             // among the rows.
             drag.from
         } else if self.grid {
-            let (cx, cy) = layout.centers[drag.from];
+            let (cx, cy) = layout
+                .centers
+                .get(drag.from)
+                .copied()
+                .unwrap_or((f64::NAN, f64::NAN));
             grid_target(&layout.centers, drag.from, cx + dx, cy + dy)
         } else {
-            let middle = layout.middles[drag.from] + dy;
+            let middle = layout.middles.get(drag.from).copied().unwrap_or(f64::NAN) + dy;
             drag_target(
                 &layout.middles,
                 drag.from,
