@@ -37,17 +37,6 @@ impl Tone {
     }
 }
 
-/// A [`Pill`]'s classes: `pill`, its tone, `plain` without the dot and
-/// `pill-button` when it is a button.
-pub fn pill(tone: Tone, plain: bool, button: bool) -> Classes {
-    classes!(
-        class::PILL,
-        tone.class(),
-        plain.then_some(class::PLAIN),
-        button.then_some(class::PILL_BUTTON)
-    )
-}
-
 #[derive(Properties, Default, PartialEq)]
 pub struct PillProps {
     #[prop_or_default]
@@ -73,18 +62,25 @@ pub struct PillProps {
     pub children: Html,
 }
 
+impl PillProps {
+    /// Its classes, for markup that is not a [`Pill`]: `pill`, its tone,
+    /// `plain` without the dot (or with an `icon`) and `pill-button` with an
+    /// `onclick`.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::PILL,
+            self.tone.class(),
+            (self.plain || self.icon.is_some()).then_some(class::PLAIN),
+            self.onclick.is_some().then_some(class::PILL_BUTTON)
+        )
+    }
+}
+
 /// A tinted label of one height, led by a dot in its tone. Its box does not
 /// change with its tone or hover.
 #[function_component]
 pub fn Pill(props: &PillProps) -> Html {
-    let class = classes!(
-        pill(
-            props.tone,
-            props.plain || props.icon.is_some(),
-            props.onclick.is_some()
-        ),
-        props.class.clone()
-    );
+    let class = classes!(props.classes(), props.class.clone());
     let label = html! {
         <>
             if let Some(icon) = &props.icon {
@@ -112,16 +108,6 @@ pub fn Pill(props: &PillProps) -> Html {
     }
 }
 
-/// A [`Badge`]'s classes: `badge`, its tone, `solid` and `corner`.
-pub fn badge(tone: Tone, solid: bool, corner: bool) -> Classes {
-    classes!(
-        class::BADGE,
-        solid.then_some(class::SOLID),
-        corner.then_some(class::CORNER),
-        tone.class()
-    )
-}
-
 #[derive(Properties, Default, PartialEq)]
 pub struct BadgeProps {
     #[prop_or_default]
@@ -140,12 +126,25 @@ pub struct BadgeProps {
     pub children: Html,
 }
 
+impl BadgeProps {
+    /// Its classes, for markup that is not a [`Badge`]: `badge`, `solid`,
+    /// `corner` and its tone.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::BADGE,
+            self.solid.then_some(class::SOLID),
+            self.corner.then_some(class::CORNER),
+            self.tone.class()
+        )
+    }
+}
+
 /// A short text or figure in a bordered pill, as wide as tall at least.
 #[function_component]
 pub fn Badge(props: &BadgeProps) -> Html {
     with_testid(
         html! {
-            <span class={classes!(badge(props.tone, props.solid, props.corner), props.class.clone())}>
+            <span class={classes!(props.classes(), props.class.clone())}>
                 { props.children.clone() }
             </span>
         },
@@ -282,6 +281,26 @@ mod tests {
 
     fn names(c: Classes) -> Vec<String> {
         c.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    fn pill(tone: Tone, plain: bool, button: bool) -> Classes {
+        PillProps {
+            tone,
+            plain,
+            onclick: button.then(Callback::noop),
+            ..Default::default()
+        }
+        .classes()
+    }
+
+    fn badge(tone: Tone, solid: bool, corner: bool) -> Classes {
+        BadgeProps {
+            tone,
+            solid,
+            corner,
+            ..Default::default()
+        }
+        .classes()
     }
 
     fn render<C: BaseComponent>(props: C::Properties) -> String {

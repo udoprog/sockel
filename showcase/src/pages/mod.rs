@@ -343,7 +343,7 @@ pub const PAGES: &[Page] = &[
         title: "Chip",
         group: Group::Inputs,
         about: "A compact chip for displaying a tag, person, link, button, or removable item with an optional leading avatar or icon. Every variant shares the same height so rows stay aligned.",
-        covers: &["Chip", "ChipProps", "chip"],
+        covers: &["Chip", "ChipProps"],
         render: || html! { <toggles::ChipItemPage /> },
         holds: &[hold(sockel::class::CHIP, Size::Height, Across::All)],
     },
@@ -409,7 +409,7 @@ pub const PAGES: &[Page] = &[
         title: "Pill",
         group: Group::Feedback,
         about: "A tinted status or category tag with a leading tone dot or icon, or an interactive button when onclick is set. It keeps the same height and box across tones and hover states.",
-        covers: &["Pill", "PillProps", "Tone", "pill"],
+        covers: &["Pill", "PillProps", "Tone"],
         render: || html! { <badges::PillPage /> },
         holds: &[
             hold(sockel::class::PILL, Size::Height, Across::All),
@@ -466,7 +466,7 @@ pub const PAGES: &[Page] = &[
         title: "Badge",
         group: Group::Feedback,
         about: "A compact bordered badge for short counts or labels (with solid and corner-anchored styles), paired with Dot for minimal filled or hollow status indicators.",
-        covers: &["Badge", "BadgeProps", "badge", "Dot", "DotProps", "dot"],
+        covers: &["Badge", "BadgeProps", "Dot", "DotProps", "dot"],
         render: || html! { <badges::BadgePage /> },
         holds: &[
             hold(

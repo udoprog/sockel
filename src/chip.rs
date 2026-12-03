@@ -7,18 +7,6 @@ use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
 use yew::prelude::*;
 
-/// A [`Chip`]'s classes: `chip`, `static` for one that is neither a link
-/// nor a button, `lead-media` and `lead-icon` for one led by an avatar or an
-/// icon.
-pub fn chip(still: bool, media: bool, icon: bool) -> Classes {
-    classes!(
-        class::CHIP,
-        still.then_some(class::STATIC),
-        media.then_some(class::LEAD_MEDIA),
-        (icon && !media).then_some(class::LEAD_ICON)
-    )
-}
-
 #[derive(Properties, Default, PartialEq)]
 pub struct ChipProps {
     #[prop_or_default]
@@ -73,6 +61,24 @@ pub struct ChipProps {
     pub children: Html,
 }
 
+impl ChipProps {
+    /// Its classes, for markup that is not a [`Chip`]: `chip`, `static`
+    /// without an `href` or `onclick`, `lead-media` with `media`,
+    /// `lead-icon` with an `icon` and no `media`, and `trim`.
+    pub fn classes(&self) -> Classes {
+        let still = self.href.is_none() && self.onclick.is_none();
+        let media = self.media.is_some();
+
+        classes!(
+            class::CHIP,
+            still.then_some(class::STATIC),
+            media.then_some(class::LEAD_MEDIA),
+            (self.icon.is_some() && !media).then_some(class::LEAD_ICON),
+            self.trim.then_some(class::TRIM)
+        )
+    }
+}
+
 /// A chip that is not a toggle: a link, a button or an item, led by an
 /// avatar or an icon, an item removable by a cross. One height whatever it
 /// holds, as a [`ChipToggle`]'s.
@@ -80,11 +86,7 @@ pub struct ChipProps {
 pub fn Chip(props: &ChipProps) -> Html {
     let phrases = use_phrases_with(&L10N);
     let still = props.href.is_none() && props.onclick.is_none();
-    let class = classes!(
-        chip(still, props.media.is_some(), props.icon.is_some()),
-        props.trim.then_some(class::TRIM),
-        props.class.clone()
-    );
+    let class = classes!(props.classes(), props.class.clone());
 
     let remove = props.on_remove.as_ref().filter(|_| still).map(|on_remove| {
         let name = label(&phrases, &props.remove_label, id!("sockel-chip-remove-label"));
@@ -237,15 +239,39 @@ mod tests {
 
     #[test]
     fn an_item_chip_is_static_and_a_link_is_not() {
-        let names = |c: Classes| c.into_iter().map(|c| c.to_string()).collect::<Vec<_>>();
+        let names = |p: ChipProps| {
+            p.classes()
+                .into_iter()
+                .map(|c| c.to_string())
+                .collect::<Vec<_>>()
+        };
+        let href = || Some(AttrValue::from("/x"));
+        let lead = || Some(Html::default());
+        assert_eq!(names(ChipProps::default()), [class::CHIP, class::STATIC]);
         assert_eq!(
-            names(chip(true, false, false)),
-            [class::CHIP, class::STATIC]
+            names(ChipProps {
+                href: href(),
+                ..Default::default()
+            }),
+            [class::CHIP]
         );
-        assert_eq!(names(chip(false, false, false)), [class::CHIP]);
         assert_eq!(
-            names(chip(false, true, true)),
+            names(ChipProps {
+                href: href(),
+                media: lead(),
+                icon: lead(),
+                ..Default::default()
+            }),
             [class::CHIP, class::LEAD_MEDIA]
+        );
+        assert_eq!(
+            names(ChipProps {
+                onclick: Some(Callback::noop()),
+                icon: lead(),
+                trim: true,
+                ..Default::default()
+            }),
+            [class::CHIP, class::LEAD_ICON, class::TRIM]
         );
 
         let link = render(yew::props!(ChipProps {

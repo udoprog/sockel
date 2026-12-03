@@ -4,9 +4,9 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Avatar, Checkbox, Chip, ChipList, ChipToggle, Choice, ChoiceFit, ChoiceOption, Cluster,
-    DataTips, Gap, Glyph, Icon, OptionCard, OptionCardKind, Stack, Switch, Table, TableCell,
-    TableRow, checkbox, chip, chip_count, choice, option_card, switch,
+    Avatar, Checkbox, Chip, ChipList, ChipProps, ChipToggle, Choice, ChoiceFit, ChoiceOption,
+    Cluster, DataTips, Gap, Glyph, Icon, OptionCard, OptionCardKind, Stack, Switch, Table,
+    TableCell, TableRow, checkbox, chip_count, choice, option_card, switch,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -465,7 +465,15 @@ pub fn ChipItemPage() -> Html {
         Callback::from(move |_: MouseEvent| removed.set(*removed + 1))
     });
 
-    let (still, led, iconed) = (*form == Form::Item, media.is_some(), icon.is_some());
+    let classes = ChipProps {
+        href: href.clone(),
+        onclick: onclick.clone(),
+        media: media.clone(),
+        icon: icon.clone(),
+        trim: *trim,
+        ..Default::default()
+    }
+    .classes();
     let code = El::new("Chip")
         .text_if(*form == Form::Link, "href", "#chip-item")
         .expr_if(*form == Form::Button, "onclick", "onclick")
@@ -499,9 +507,8 @@ pub fn ChipItemPage() -> Html {
                 <Stack>
                     <code class={class::CLASS_CALL}>
                         { format!(
-                            "chip({}, {}, {}) → \"{}\"",
-                            still, led, iconed,
-                            chip(still, led, iconed).to_string()
+                            "ChipProps {{ href, onclick, media, icon, trim, .. }}.classes() → \"{}\"",
+                            classes.to_string()
                         ) }
                     </code>
                     { match *place {

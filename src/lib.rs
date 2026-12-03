@@ -532,8 +532,8 @@ mod tooltip;
 pub use action_group::{ActionGroup, ActionGroupProps, action_group};
 #[cfg(feature = "badge")]
 pub use badge::{
-    Badge, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillProps, Tone, badge, count,
-    count_text, dot, pill,
+    Badge, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillProps, Tone, count, count_text,
+    dot,
 };
 #[cfg(feature = "button")]
 pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant, button};
@@ -542,9 +542,7 @@ pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
 #[cfg(feature = "checkbox")]
 pub use checkbox::{Checkbox, CheckboxProps, checkbox};
 #[cfg(feature = "chip")]
-pub use chip::{
-    Chip, ChipList, ChipListProps, ChipProps, ChipToggle, ChipToggleProps, chip, chip_count,
-};
+pub use chip::{Chip, ChipList, ChipListProps, ChipProps, ChipToggle, ChipToggleProps, chip_count};
 #[cfg(feature = "chip-select")]
 pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 #[cfg(feature = "choice")]
