@@ -640,7 +640,8 @@ pub use listbox::{LISTBOX_PAGE, ListKey, Listbox, listbox, listbox_option, optio
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "log-view")]
 pub use log_view::{
-    LOG_END_SLOP, LogGroup, LogGroupProps, LogView, LogViewProps, at_end, log_group, log_view,
+    LOG_END_SLOP, LOG_ROW_KEY, LogGroup, LogGroupProps, LogRow, LogRowProps, LogView, LogViewProps,
+    at_end, follows, log_group, log_view,
 };
 #[cfg(feature = "manual")]
 pub use manual::{Manual, ManualProps, ManualRef, manual, manual_title};

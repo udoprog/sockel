@@ -5,9 +5,9 @@ use yew::prelude::*;
 
 use sockel::{
     Button, ComposeKey, Composer, ComposerMessage, Gap, Glyph, Icon, Image, LIGHTBOX_ZOOMS,
-    LOG_END_SLOP, Lightbox, LightboxItem, LightboxKey, LogGroup, LogView, Ratio, Stack, at_end,
-    compose_key, composed, composer, composer_draft, lightbox, lightbox_key, log_group, log_view,
-    set_composer_draft, swipe_step,
+    LOG_END_SLOP, Lightbox, LightboxItem, LightboxKey, LogGroup, LogRow, LogView, Ratio, Stack,
+    at_end, compose_key, composed, composer, composer_draft, follows, lightbox, lightbox_key,
+    log_group, log_view, set_composer_draft, swipe_step,
 };
 
 use super::reference::prose;
@@ -144,6 +144,9 @@ const TOOLS: [&str; 4] = [
 #[function_component]
 pub fn LogViewPage() -> Html {
     let rows = use_state(|| 12usize);
+    // The oldest row still shown: dropping the oldest moves the rows above
+    // the reader, which the view keeps in place by their keys.
+    let first = use_state(|| 1usize);
     let grouped = use_state(|| true);
     let following = use_state(|| true);
 
@@ -151,11 +154,16 @@ pub fn LogViewPage() -> Html {
         let rows = rows.clone();
         Callback::from(move |_: MouseEvent| rows.set(*rows + n))
     };
+    let drop_oldest = {
+        let (first, rows) = (first.clone(), rows.clone());
+        Callback::from(move |_: MouseEvent| first.set((*first + 5).min(*rows)))
+    };
     let controls = html! {
         <>
             <Toggle label="Grouped" value={*grouped} on_change={bind(&grouped)} />
             <Button onclick={add(1)}>{ "Add a row" }</Button>
             <Button onclick={add(10)}>{ "Add 10" }</Button>
+            <Button onclick={drop_oldest}>{ "Drop 5 oldest" }</Button>
         </>
     };
     let code = snippet(
@@ -164,7 +172,12 @@ pub fn LogViewPage() -> Html {
             .expr("count", "rows.len()")
             .text("label", "Transcript")
             .expr("on_follow", "set_following")
-            .line("{ for rows.iter().map(row) }")
+            .child(
+                El::new("LogRow")
+                    .expr("key", "row.id")
+                    .expr("row", "row.id")
+                    .line("{ row.view() }"),
+            )
             .child(
                 El::new("LogGroup")
                     .expr("summary", "html! { \"4 tool calls\" }")
@@ -176,7 +189,13 @@ pub fn LogViewPage() -> Html {
         let following = following.clone();
         Callback::from(move |on: bool| following.set(on))
     };
-    let row = |n: usize| html! { <p class={class::LOG_ROW}>{ format!("{n}. A message in the log, as the app renders it.") }</p> };
+    let row = |n: usize| {
+        html! {
+            <LogRow key={n} row={n.to_string()}>
+                <p class={class::LOG_ROW}>{ format!("{n}. A message in the log, as the app renders it.") }</p>
+            </LogRow>
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -187,7 +206,11 @@ pub fn LogViewPage() -> Html {
                    the floating Jump to latest button, `label` for the accessible name, optional \
                    `on_follow` to observe follow state, `jump_label` to customise the button \
                    text, and `live=true` only if screen readers should announce every new row \
-                   (`aria-live=\"polite\"`). Wrap noisy runs of rows in `LogGroup` with a \
+                   (`aria-live=\"polite\"`). It follows the end until the reader scrolls up, \
+                   however little, and takes it back when they scroll to the end or press the \
+                   button. Wrap each row in `LogRow` with a stable `row` key (or put a \
+                   `data-log-row` attribute on it) so that, while the user reads above the end, \
+                   rows added, removed, or folded above them do not move what they read. Wrap noisy runs of rows in `LogGroup` with a \
                    `summary`, optional `count`, and either uncontrolled (`default_open`) or \
                    controlled (`open` and `on_toggle`) expansion. Try adding rows and scrolling \
                    up below, then copy the generated Yew markup from the Code panel.") }
@@ -195,12 +218,14 @@ pub fn LogViewPage() -> Html {
             <Demo {controls} {code}>
                 <div class={class::LOG_BOX}>
                     <LogView count={*rows} label="Transcript" {on_follow}>
-                        { for (1..=*rows).map(|n| {
+                        { for (*first..=*rows).map(|n| {
                             if *grouped && n % 5 == 0 {
                                 html! {
-                                    <LogGroup key={n} summary={html! { format!("{} tool calls", TOOLS.len()) }} count={Some(TOOLS.len())}>
+                                    <LogRow key={n} row={n.to_string()}>
+                                    <LogGroup summary={html! { format!("{} tool calls", TOOLS.len()) }} count={Some(TOOLS.len())}>
                                         { for TOOLS.iter().map(|t| html! { <p class={class::LOG_ROW}>{ *t }</p> }) }
                                     </LogGroup>
+                                    </LogRow>
                                 }
                             } else {
                                 row(n)
@@ -210,17 +235,18 @@ pub fn LogViewPage() -> Html {
                 </div>
                 <span class={class::CONTROL_LABEL}>
                     { format!(
-                        "{} rows ({}). Scroll up and add rows to pause auto-follow and see the unread counter, then click Jump to latest to return.",
-                        *rows,
+                        "{} rows ({}). Scroll up and add rows to pause auto-follow and see the unread counter, drop the oldest to see the rows in view stay put, then click Jump to latest to return.",
+                        *rows + 1 - *first,
                         if *following { "following" } else { "paused" },
                     ) }
                 </span>
                 <code class={class::CLASS_CALL}>
                     { format!(
-                        "log_view(true) → \"{}\" · log_group(true) → \"{}\" · at_end within {LOG_END_SLOP} px → {}",
+                        "log_view(true) → \"{}\" · log_group(true) → \"{}\" · at_end within {LOG_END_SLOP} px → {} · follows after 1 px up → {}",
                         log_view(true).to_string(),
                         log_group(true).to_string(),
                         at_end(980.0, 1000.0, 0.0),
+                        follows(true, 480.0, 479.0, 1000.0, 500.0),
                     ) }
                 </code>
             </Demo>

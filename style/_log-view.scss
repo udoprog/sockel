@@ -4,7 +4,8 @@
 // - `.sockel-log-view`: fills its container's height; its scroll
 //   (`-scroll`) holds the rows (`-rows`), and the jump to the latest
 //   (`-jump`) floats over its foot, so its coming moves no row.
-//   `.sockel-following` while it keeps to its end.
+//   `.sockel-following` while it keeps to its end. A keyed row (`-row`,
+//   LogRow) takes no box of its own, so its children lay out as rows.
 // - `.sockel-log-group`: a head (`-head`: its mark, `-mark`, turned while
 //   `.sockel-open`; `-summary`; `-count`) and its rows (`-rows`) while open.
 
@@ -37,6 +38,10 @@
 .sockel-log-view-rows {
     display: flow-root;
     min-width: 0;
+}
+
+.sockel-log-view-row {
+    display: contents;
 }
 
 .sockel-log-view-jump {
