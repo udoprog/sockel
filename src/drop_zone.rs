@@ -205,6 +205,17 @@ fn typing(event: &web_sys::Event) -> bool {
     ) || target.is_content_editable()
 }
 
+/// Whether an event's target is inside the element `zone` holds.
+fn inside(zone: &NodeRef, event: &web_sys::Event) -> bool {
+    let Some(zone) = zone.get() else {
+        return false;
+    };
+    event
+        .target()
+        .and_then(|t| t.dyn_into::<web_sys::Node>().ok())
+        .is_some_and(|target| zone.contains(Some(&target)))
+}
+
 /// A listener on the window, removed when dropped. Not passive, since these
 /// listeners cancel the drop's and paste's defaults.
 struct WindowListener {
@@ -269,6 +280,11 @@ pub struct DropZoneProps {
     /// Takes files pasted outside a text field as if dropped.
     #[prop_or_default]
     pub paste: bool,
+    /// With `paste`, also takes files pasted into a text field inside the
+    /// zone (a composer's own field); a paste there that carries no files
+    /// stays the field's text.
+    #[prop_or_default]
+    pub paste_in_fields: bool,
     /// The zone may be taller than the screen: its label, larger, is kept
     /// on screen while the zone scrolls (`.sockel-tall` on the overlay and
     /// the label).
@@ -351,10 +367,11 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
         let page_drag = page_drag.clone();
         let over = over.clone();
         let take = take.clone();
+        let zone = zone.clone();
 
         use_effect_with(
-            (props.disabled, props.paste, idle),
-            move |&(disabled, paste, idle)| {
+            (props.disabled, props.paste, props.paste_in_fields, idle),
+            move |&(disabled, paste, paste_in_fields, idle)| {
                 let mut listeners = Vec::new();
 
                 if !disabled {
@@ -427,7 +444,7 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
 
                     if paste && !idle {
                         listeners.extend(WindowListener::new("paste", move |event| {
-                            if typing(&event) {
+                            if typing(&event) && !(paste_in_fields && inside(&zone, &event)) {
                                 return;
                             }
 

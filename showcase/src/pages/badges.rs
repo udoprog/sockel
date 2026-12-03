@@ -66,17 +66,17 @@ pub fn PillPage() -> Html {
                    or `Unset`) to colour the tint and leading dot, pass `plain` to omit the dot, \
                    or pass `icon` to replace the dot with an icon. Add `onclick` (and optionally \
                    `disabled`) to render the pill as an interactive button without changing its \
-                   size, or call `PillProps { tone, plain, .. }.classes()` if you need the classes \
+                   size, or call `PillProps { tone, plain, button, .. }.classes()` if you need the classes \
                    on your own element. \
                    Try the controls below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("PillProps {{ tone, plain, icon, onclick, .. }}.classes() → \"{}\"", PillProps {
+                    { format!("PillProps {{ tone, plain, icon, button, .. }}.classes() → \"{}\"", PillProps {
                         tone: *tone,
                         plain: *plain,
                         icon: icon.then(Html::default),
-                        onclick: button.then(Callback::noop),
+                        button: *button,
                         ..Default::default()
                     }.classes().to_string()) }
                 </code>

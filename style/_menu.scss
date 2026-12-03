@@ -171,6 +171,12 @@
     color: var(--menu-item-icon-ink);
 }
 
+.sockel-menu-item-lead {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+}
+
 .sockel-menu-item-text {
     display: flex;
     flex: 1 1 auto;

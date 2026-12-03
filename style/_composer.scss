@@ -7,6 +7,8 @@
 //   `-send`) at the bar's end, at the foot of a field that grows. With
 //   `send_attached` the field and Send are one `-joined` pair, joined by the
 //   `.sockel-group-first` and `-last` classes, after the actions.
+// - `.sockel-composer-hint`: the chord that sends, under the bar at its
+//   end, in `--text-xs` and `--muted`.
 
 @use "tokens" as base;
 
@@ -80,4 +82,11 @@
 
 .sockel-composer-send {
     flex: none;
+}
+
+.sockel-composer-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    text-align: end;
 }

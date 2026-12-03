@@ -358,6 +358,11 @@ pub struct TextareaProps {
     pub onkeydown: Callback<KeyboardEvent>,
     #[prop_or_default]
     pub onpaste: Callback<Event>,
+    /// Called as something is dragged over it. A drop of files lands only
+    /// where this cancels the default (`prevent_default`), as an `ondrop`
+    /// taking them needs.
+    #[prop_or_default]
+    pub ondragover: Callback<DragEvent>,
     #[prop_or_default]
     pub ondrop: Callback<DragEvent>,
 }
@@ -385,6 +390,7 @@ impl Default for TextareaProps {
             node_ref: Default::default(),
             onkeydown: Default::default(),
             onpaste: Default::default(),
+            ondragover: Default::default(),
             ondrop: Default::default(),
         }
     }
@@ -433,7 +439,8 @@ pub fn Textarea(props: &TextareaProps) -> Html {
                 aria-busy={props.busy.then_some("true")}
                 disabled={props.disabled} readonly={props.readonly} required={props.required} ref={props.node_ref.clone()}
                 {oninput} {onchange} onkeydown={props.onkeydown.clone()}
-                onpaste={props.onpaste.clone()} ondrop={props.ondrop.clone()} />
+                onpaste={props.onpaste.clone()} ondragover={props.ondragover.clone()}
+                ondrop={props.ondrop.clone()} />
         },
         props.testid.clone(),
     )
@@ -763,6 +770,7 @@ mod tests {
         });
         let html = render::<Textarea>(TextareaProps {
             onpaste: Callback::from(|_: Event| ()),
+            ondragover: Callback::from(|_: DragEvent| ()),
             ondrop: Callback::from(|_: DragEvent| ()),
             ..props
         });

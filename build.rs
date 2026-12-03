@@ -27,6 +27,7 @@ fn main() {
     println!("cargo::metadata=style={}", style.display());
     english(Path::new(&manifest).join("locales/en-US.ftl"));
     ids(Path::new(&manifest).join("src"), &enabled);
+    breakpoints(style.join("_tokens.scss"));
     sockel_build::Config::new()
         .style(style)
         .features(enabled)
@@ -184,4 +185,34 @@ fn ids(src: std::path::PathBuf, enabled: &[&str]) {
     ));
     let dir = std::env::var_os("OUT_DIR").expect("OUT_DIR");
     std::fs::write(Path::new(&dir).join("feature_ids.rs"), out).expect("feature_ids.rs");
+}
+
+/// `$OUT_DIR/breakpoints.rs`: `BREAKPOINTS`, sockel's default breakpoints
+/// from `$-default-breakpoints` in `style/_tokens.scss`, by name and width.
+fn breakpoints(tokens: std::path::PathBuf) {
+    println!("cargo::rerun-if-changed={}", tokens.display());
+    let source = std::fs::read_to_string(&tokens).expect("style/_tokens.scss");
+    let start = source
+        .find("$-default-breakpoints: (")
+        .expect("$-default-breakpoints in _tokens.scss");
+    let mut out = String::from(
+        "/// sockel's breakpoints by name and width, as `style/_tokens.scss`\n\
+         /// sets them. An app's `$breakpoints` may move or add some: read the\n\
+         /// one in force with [`breakpoint`].\n\
+         pub const BREAKPOINTS: &[(&str, &str)] = &[\n",
+    );
+    for line in source[start..].lines().skip(1) {
+        let line = line.trim();
+        if line.starts_with(')') {
+            break;
+        }
+        let (name, width) = line
+            .trim_end_matches(',')
+            .split_once(": ")
+            .unwrap_or_else(|| panic!("_tokens.scss: not a breakpoint: {line}"));
+        out.push_str(&format!("    ({:?}, {width:?}),\n", name.trim_matches('"')));
+    }
+    out.push_str("];\n");
+    let dir = std::env::var_os("OUT_DIR").expect("OUT_DIR");
+    std::fs::write(Path::new(&dir).join("breakpoints.rs"), out).expect("breakpoints.rs");
 }

@@ -620,6 +620,10 @@ pub struct MenuItemProps {
     /// Its icon, which the app supplies, in a fixed box.
     #[prop_or_default]
     pub icon: Option<Html>,
+    /// Markup leading the row after any icon, at its own width and read
+    /// out (`.sockel-menu-item-lead`): a colour swatch, an avatar.
+    #[prop_or_default]
+    pub lead: Option<Html>,
     /// A second line under the label (an option's detail).
     #[prop_or_default]
     pub detail: Option<AttrValue>,
@@ -738,6 +742,9 @@ impl Row<'_> {
         let icon = p.icon.clone().map(|icon| {
             html! { <span class={class::MENU_ITEM_ICON} aria-hidden="true">{ icon }</span> }
         });
+        let lead = p.lead.clone().map(|lead| {
+            html! { <span class={class::MENU_ITEM_LEAD}>{ lead }</span> }
+        });
         let detail = (p.detail.is_some() || p.detail_html.is_some()).then(|| {
             html! {
                 <span class={class::MENU_ITEM_DETAIL}>
@@ -790,6 +797,7 @@ impl Row<'_> {
         let keys_none = true;
         let glyph_only = mark.is_none()
             && icon.is_some()
+            && lead.is_none()
             && text.is_none()
             && p.hint.is_none()
             && keys_none
@@ -798,6 +806,7 @@ impl Row<'_> {
             <>
                 { for mark }
                 { for icon }
+                { for lead }
                 { for text }
                 { for hint }
                 { for end }
@@ -906,6 +915,7 @@ fn item_props(
     MenuItemProps {
         icon: icon.clone(),
         detail: detail.clone(),
+        lead: None,
         detail_html: None,
         hint: hint.clone(),
         #[cfg(feature = "shortcuts")]
@@ -1862,6 +1872,30 @@ mod tests {
             children: html! { "Save" },
         }));
         assert!(!html.contains(class::MENU_ITEM_END), "{html}");
+    }
+
+    #[test]
+    fn an_item_leads_with_the_apps_markup() {
+        let html = render::<MenuItem>(yew::props!(MenuItemProps {
+            icon: Some(html! { <svg /> }),
+            lead: Some(html! { <i>{ "swatch" }</i> }),
+            children: html! { "Red" },
+        }));
+        let icon = html.find(class::MENU_ITEM_ICON).unwrap();
+        let lead = html
+            .find(&format!(
+                "<span class=\"{}\"><i>swatch</i></span>",
+                class::MENU_ITEM_LEAD
+            ))
+            .unwrap_or_else(|| panic!("{html}"));
+        let label = html.find(class::MENU_ITEM_LABEL).unwrap();
+        assert!(icon < lead && lead < label, "{html}");
+
+        let html = render::<MenuItem>(yew::props!(MenuItemProps {
+            icon: Some(html! { <svg /> }),
+            lead: Some(html! { <i /> }),
+        }));
+        assert!(!html.contains(class::GLYPH_ONLY), "{html}");
     }
 
     #[test]

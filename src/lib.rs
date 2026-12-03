@@ -377,12 +377,14 @@ pub mod class {
 
 pub mod l10n;
 
+mod breakpoint;
 mod field_context;
 mod ids;
 mod navigate;
 #[allow(dead_code)]
 mod testid;
 
+pub use breakpoint::{BREAKPOINTS, above_query, breakpoint, use_breakpoint};
 pub use field_context::{FieldContext, use_field};
 pub use navigate::{Navigate, NavigateRequest, plain_click, use_navigate};
 
@@ -567,7 +569,7 @@ pub use color_select::{
 #[cfg(feature = "composer")]
 pub use composer::{
     ComposeKey, Composer, ComposerMessage, ComposerProps, compose_key, composed, composer,
-    composer_draft, set_composer_draft,
+    composer_draft, send_chord, set_composer_draft,
 };
 #[cfg(feature = "confirm")]
 pub use confirm::{

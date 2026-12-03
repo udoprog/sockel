@@ -13,8 +13,17 @@ pub struct DisclosureProps {
     /// Controls at the row's end, outside the toggle.
     #[prop_or_default]
     pub actions: Html,
+    /// Whether the body shows, held by the caller (who sets it from
+    /// `on_toggle`). Ignored with `default_open`.
+    #[prop_or_default]
     pub open: bool,
+    /// Holds its own state, starting open or shut as given: a section the
+    /// app need not track. `open` is then ignored; `on_toggle` still hears
+    /// each change.
+    #[prop_or_default]
+    pub default_open: Option<bool>,
     /// Called with the state a press asks for.
+    #[prop_or_default]
     pub on_toggle: Callback<bool>,
     /// The body's id, which the toggle's `aria-controls` names.
     #[prop_or_default]
@@ -48,22 +57,30 @@ pub fn disclosure(open: bool) -> Classes {
 /// is cut to one line, so only the body adds height.
 #[function_component]
 pub fn Disclosure(props: &DisclosureProps) -> Html {
+    let held = use_state(|| props.default_open.unwrap_or_default());
+    let own = props.default_open.is_some();
+    let open = if own { *held } else { props.open };
+
     let onclick = {
         let on_toggle = props.on_toggle.clone();
-        let open = props.open;
-        Callback::from(move |_: MouseEvent| on_toggle.emit(!open))
+        Callback::from(move |_: MouseEvent| {
+            if own {
+                held.set(!open);
+            }
+            on_toggle.emit(!open)
+        })
     };
     let detail =
-        props.summary.as_ref().filter(|_| !props.open).map(
+        props.summary.as_ref().filter(|_| !open).map(
             |summary| html! { <span class={class::DISCLOSURE_DETAIL}>{ summary.clone() }</span> },
         );
 
     let summary = html! {
         <button type="button" class={disclosure_summary(props.level.is_some())}
-            aria-expanded={props.open.to_string()}
-            aria-controls={props.open.then(|| props.id.clone()).flatten()}
+            aria-expanded={open.to_string()}
+            aria-controls={open.then(|| props.id.clone()).flatten()}
             disabled={props.disabled} {onclick}>
-            <span class={classes!(class::DISCLOSURE_MARK, props.open.then_some(class::OPEN))} aria-hidden="true">
+            <span class={classes!(class::DISCLOSURE_MARK, open.then_some(class::OPEN))} aria-hidden="true">
                 <Icon glyph={Glyph::ChevronRight} />
             </span>
             <span class={class::DISCLOSURE_TITLE}>{ props.title.clone() }</span>
@@ -79,12 +96,12 @@ pub fn Disclosure(props: &DisclosureProps) -> Html {
 
     with_testid(
         html! {
-            <div class={classes!(disclosure(props.open), props.class.clone())}>
+            <div class={classes!(disclosure(open), props.class.clone())}>
                 <div class={class::DISCLOSURE_HEAD}>
                     { heading }
                     <span class={class::DISCLOSURE_ACTIONS}>{ props.actions.clone() }</span>
                 </div>
-                if props.open {
+                if open {
                     <div class={class::DISCLOSURE_BODY} id={props.id.clone()}>{ props.children.clone() }</div>
                 }
             </div>
@@ -111,6 +128,40 @@ mod tests {
             names(disclosure_summary(true)),
             [class::DISCLOSURE_SUMMARY, class::HEADING]
         );
+    }
+
+    fn render(props: DisclosureProps) -> String {
+        futures::executor::block_on(
+            yew::LocalServerRenderer::<Disclosure>::with_props(props)
+                .hydratable(false)
+                .render(),
+        )
+    }
+
+    #[test]
+    fn default_open_overrides_open() {
+        let html = render(yew::props!(DisclosureProps {
+            title: html! { "Title" },
+            default_open: Some(true),
+            children: html! { "Body" }
+        }));
+        assert!(html.contains("Body"), "{html}");
+        assert!(html.contains("aria-expanded=\"true\""), "{html}");
+
+        let html = render(yew::props!(DisclosureProps {
+            title: html! { "Title" },
+            open: true,
+            default_open: Some(false),
+            children: html! { "Body" }
+        }));
+        assert!(!html.contains("Body"), "{html}");
+
+        let html = render(yew::props!(DisclosureProps {
+            title: html! { "Title" },
+            open: true,
+            children: html! { "Body" }
+        }));
+        assert!(html.contains("Body"), "{html}");
     }
 
     #[test]

@@ -68,6 +68,12 @@ pub fn compose_key(
     }
 }
 
+/// The chord that sends, as [`Chord::parse`](crate::Chord::parse) reads it:
+/// `Enter` with `enter_sends`, else `Mod+Enter`.
+pub fn send_chord(enter_sends: bool) -> &'static str {
+    if enter_sends { "Enter" } else { "Mod+Enter" }
+}
+
 /// What a composer sends: its text, trimmed of its ends' blank lines, and
 /// the files attached.
 #[derive(Clone, Debug, PartialEq)]
@@ -145,6 +151,16 @@ pub struct ComposerProps {
     /// for a hint too long for the label.
     #[prop_or_default]
     pub send_tip: Option<AttrValue>,
+    /// Shows the chord that sends (Enter, or Ctrl or Cmd+Enter without
+    /// `enter_sends`) as keycaps under Send (`.sockel-composer-hint`), so a
+    /// placeholder need not say it.
+    #[cfg(feature = "shortcuts")]
+    #[prop_or_default]
+    pub send_hint: bool,
+    /// The hint's words after the keys, else the catalog's ("to send").
+    #[cfg(feature = "shortcuts")]
+    #[prop_or_default]
+    pub send_hint_label: Option<AttrValue>,
     #[prop_or_default]
     pub attach_label: Option<AttrValue>,
     /// Controls before Send (a Comment or Note choice).
@@ -187,6 +203,10 @@ impl Default for ComposerProps {
             send_attached: Default::default(),
             send_label: Default::default(),
             send_tip: Default::default(),
+            #[cfg(feature = "shortcuts")]
+            send_hint: Default::default(),
+            #[cfg(feature = "shortcuts")]
+            send_hint_label: Default::default(),
             attach_label: Default::default(),
             actions: Default::default(),
             busy: Default::default(),
@@ -408,6 +428,22 @@ pub fn Composer(props: &ComposerProps) -> Html {
         }
     };
 
+    #[cfg(feature = "shortcuts")]
+    let bar = if props.send_hint {
+        html! {
+            <>
+                { bar }
+                <p class={class::COMPOSER_HINT}>
+                    <crate::Kbd keys={send_chord(props.enter_sends)} />
+                    { " " }
+                    { label(&phrases, &props.send_hint_label, id!("sockel-composer-send-hint")) }
+                </p>
+            </>
+        }
+    } else {
+        bar
+    };
+
     let body = if props.attachments {
         html! {
             <DropZone accept={props.accept.clone()} max_size={props.max_size} multiple=true
@@ -511,11 +547,35 @@ mod tests {
                 send_attached: props.send_attached,
                 field_testid: props.field_testid.clone(),
                 send_testid: props.send_testid.clone(),
+                enter_sends: props.enter_sends,
+                #[cfg(feature = "shortcuts")]
+                send_hint: props.send_hint,
                 ..Default::default()
             };
             html! { <Composer ..props /> }
         }
         futures::executor::block_on(yew::LocalServerRenderer::<Shown>::with_props(props).render())
+    }
+
+    #[cfg(feature = "shortcuts")]
+    #[test]
+    fn the_send_hint_shows_the_chord_that_sends() {
+        let html = render(ComposerProps::default());
+        assert!(!html.contains(class::COMPOSER_HINT), "{html}");
+        let html = render(ComposerProps {
+            send_hint: true,
+            ..Default::default()
+        });
+        assert!(html.contains(class::COMPOSER_HINT), "{html}");
+        assert!(html.contains(">Enter<"), "{html}");
+        assert!(!html.contains(">Ctrl<"), "{html}");
+        let html = render(ComposerProps {
+            send_hint: true,
+            enter_sends: false,
+            ..Default::default()
+        });
+        assert!(html.contains(">Ctrl<"), "{html}");
+        assert!(html.contains("to send"), "{html}");
     }
 
     #[test]

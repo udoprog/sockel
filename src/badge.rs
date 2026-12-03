@@ -55,6 +55,17 @@ pub struct PillProps {
     /// Only for a pill with `onclick`.
     #[prop_or_default]
     pub disabled: bool,
+    /// `pill-button` in [`PillProps::classes`] without an `onclick`, for a
+    /// `<button>` of the app's own that wears a pill's classes. A [`Pill`]
+    /// is a button only with `onclick`.
+    #[prop_or_default]
+    pub button: bool,
+    /// A native `title`: the full text of a cut label, or what it means.
+    #[prop_or_default]
+    pub title: Option<AttrValue>,
+    /// A `data-tip`.
+    #[prop_or_default]
+    pub tip: Option<AttrValue>,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
     /// The label, cut with an ellipsis when the pill is out of room.
@@ -64,14 +75,14 @@ pub struct PillProps {
 
 impl PillProps {
     /// Its classes, for markup that is not a [`Pill`]: `pill`, its tone,
-    /// `plain` without the dot (or with an `icon`) and `pill-button` with an
-    /// `onclick`.
+    /// `plain` without the dot (or with an `icon`) and `pill-button` with
+    /// `button` or an `onclick`.
     pub fn classes(&self) -> Classes {
         classes!(
             class::PILL,
             self.tone.class(),
             (self.plain || self.icon.is_some()).then_some(class::PLAIN),
-            self.onclick.is_some().then_some(class::PILL_BUTTON)
+            (self.button || self.onclick.is_some()).then_some(class::PILL_BUTTON)
         )
     }
 }
@@ -81,6 +92,7 @@ impl PillProps {
 #[function_component]
 pub fn Pill(props: &PillProps) -> Html {
     let class = classes!(props.classes(), props.class.clone());
+    let (title, tip) = (props.title.clone(), props.tip.clone());
     let label = html! {
         <>
             if let Some(icon) = &props.icon {
@@ -93,7 +105,8 @@ pub fn Pill(props: &PillProps) -> Html {
     match &props.onclick {
         Some(onclick) => with_testid(
             html! {
-                <button type="button" {class} disabled={props.disabled} onclick={onclick.clone()}>
+                <button type="button" {class} {title} data-tip={tip}
+                    disabled={props.disabled} onclick={onclick.clone()}>
                     { label }
                 </button>
             },
@@ -101,7 +114,7 @@ pub fn Pill(props: &PillProps) -> Html {
         ),
         None => with_testid(
             html! {
-                <span {class}>{ label }</span>
+                <span {class} {title} data-tip={tip}>{ label }</span>
             },
             props.testid.clone(),
         ),
@@ -120,6 +133,12 @@ pub struct BadgeProps {
     /// Over the top end corner of its positioned parent.
     #[prop_or_default]
     pub corner: bool,
+    /// A native `title`: what the figure or text stands for.
+    #[prop_or_default]
+    pub title: Option<AttrValue>,
+    /// A `data-tip`.
+    #[prop_or_default]
+    pub tip: Option<AttrValue>,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
     #[prop_or_default]
@@ -144,7 +163,8 @@ impl BadgeProps {
 pub fn Badge(props: &BadgeProps) -> Html {
     with_testid(
         html! {
-            <span class={classes!(props.classes(), props.class.clone())}>
+            <span class={classes!(props.classes(), props.class.clone())}
+                title={props.title.clone()} data-tip={props.tip.clone()}>
                 { props.children.clone() }
             </span>
         },
@@ -169,6 +189,12 @@ pub struct DotProps {
     /// What it says to a screen reader; without one the dot is decoration.
     #[prop_or_default]
     pub label: Option<AttrValue>,
+    /// A native `title`, for a pointer resting on it.
+    #[prop_or_default]
+    pub title: Option<AttrValue>,
+    /// A `data-tip`.
+    #[prop_or_default]
+    pub tip: Option<AttrValue>,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
 }
@@ -180,6 +206,8 @@ impl Default for DotProps {
             tone: Default::default(),
             on: ::yew::html::IntoPropValue::into_prop_value(true),
             label: Default::default(),
+            title: Default::default(),
+            tip: Default::default(),
             testid: Default::default(),
         }
     }
@@ -193,7 +221,8 @@ pub fn Dot(props: &DotProps) -> Html {
             <span class={classes!(dot(props.tone, props.on), props.class.clone())}
                 role={props.label.is_some().then_some("img")}
                 aria-label={props.label.clone()}
-                aria-hidden={props.label.is_none().then_some("true")} />
+                aria-hidden={props.label.is_none().then_some("true")}
+                title={props.title.clone()} data-tip={props.tip.clone()} />
         },
         props.testid.clone(),
     )
@@ -236,6 +265,12 @@ pub struct CountProps {
     /// so the figure keeps the control's own contrast.
     #[prop_or_default]
     pub inherit: bool,
+    /// A native `title`: what is counted.
+    #[prop_or_default]
+    pub title: Option<AttrValue>,
+    /// A `data-tip`.
+    #[prop_or_default]
+    pub tip: Option<AttrValue>,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
 }
@@ -248,6 +283,8 @@ impl Default for CountProps {
             max: ::yew::html::IntoPropValue::into_prop_value(99),
             hide_zero: Default::default(),
             inherit: Default::default(),
+            title: Default::default(),
+            tip: Default::default(),
             testid: Default::default(),
         }
     }
@@ -267,7 +304,8 @@ pub fn Count(props: &CountProps) -> Html {
                     props.class.clone()
                 )}
                 style={format!("--count-digits: {digits}")}
-                aria-hidden={hidden.then_some("true")}>
+                aria-hidden={hidden.then_some("true")}
+                title={props.title.clone()} data-tip={props.tip.clone()}>
                 { count_text(props.value, props.max) }
             </span>
         },
@@ -287,7 +325,7 @@ mod tests {
         PillProps {
             tone,
             plain,
-            onclick: button.then(Callback::noop),
+            button,
             ..Default::default()
         }
         .classes()
@@ -431,6 +469,57 @@ mod tests {
         assert!(html.contains("--count-digits: 4"), "{html}");
         assert!(html.contains(class::HIDDEN), "{html}");
         assert!(html.contains(">0<"), "{html}");
+    }
+
+    #[test]
+    fn marks_carry_a_title_and_a_tip() {
+        let title = || Some(AttrValue::from("Full text"));
+        let tip = || Some(AttrValue::from("A tip"));
+        let pages = [
+            render::<Pill>(yew::props!(PillProps {
+                title: title(),
+                tip: tip()
+            })),
+            render::<Pill>(yew::props!(PillProps {
+                title: title(),
+                tip: tip(),
+                onclick: Some(Callback::noop())
+            })),
+            render::<Badge>(yew::props!(BadgeProps {
+                title: title(),
+                tip: tip()
+            })),
+            render::<Dot>(yew::props!(DotProps {
+                title: title(),
+                tip: tip()
+            })),
+            render::<Count>(yew::props!(CountProps {
+                value: 1,
+                title: title(),
+                tip: tip()
+            })),
+        ];
+        for html in pages {
+            assert!(html.contains("title=\"Full text\""), "{html}");
+            assert!(html.contains("data-tip=\"A tip\""), "{html}");
+        }
+        let html = render::<Badge>(BadgeProps::default());
+        assert!(!html.contains("title="), "{html}");
+    }
+
+    #[test]
+    fn a_button_pill_has_its_class_without_on_click() {
+        let classes = names(
+            PillProps {
+                button: true,
+                ..Default::default()
+            }
+            .classes(),
+        );
+        assert!(
+            classes.contains(&class::PILL_BUTTON.to_string()),
+            "{classes:?}"
+        );
     }
 
     #[test]

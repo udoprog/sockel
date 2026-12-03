@@ -136,6 +136,7 @@ sockel-composer-label = Message
 sockel-composer-send-label = Send
 sockel-composer-attach = Attach
 sockel-composer-remove = Remove
+sockel-composer-send-hint = to send
 sockel-stepper-decrease = Decrease
 sockel-stepper-increase = Increase
 sockel-quantity-unit = Unit

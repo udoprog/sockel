@@ -1122,6 +1122,11 @@ $-feature-parts: (
     --space-8: #{$space-8};
     --space-9: #{$space-9};
 
+    // The breakpoints, for code that asks where it is (`sockel::use_breakpoint`).
+    @each $name, $width in $breakpoints {
+        --breakpoint-#{$name}: #{$width};
+    }
+
     // Controls take the small radius; cards, panels and dialogs the large.
     --radius-xs: #{$radius-xs};
     --radius-sm: #{$radius-sm};

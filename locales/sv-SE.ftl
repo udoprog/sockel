@@ -136,6 +136,7 @@ sockel-composer-label = Meddelande
 sockel-composer-send-label = Skicka
 sockel-composer-attach = Bifoga
 sockel-composer-remove = Ta bort
+sockel-composer-send-hint = för att skicka
 sockel-stepper-decrease = Minska
 sockel-stepper-increase = Öka
 sockel-quantity-unit = Enhet
