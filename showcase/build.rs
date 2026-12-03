@@ -196,16 +196,6 @@ fn reference(source: &str, emitted: &str) -> Result<String, Box<dyn Error>> {
     }
     writeln!(out, "];")?;
 
-    let breakpoints = block(source, "$-default-breakpoints: (")?;
-    writeln!(out, "pub const BREAKPOINTS: &[(&str, &str)] = &[")?;
-    for line in breakpoints {
-        let Some((name, width)) = line.trim().trim_end_matches(',').split_once(": ") else {
-            continue;
-        };
-        writeln!(out, "    ({:?}, {width:?}),", name.trim_matches('"'))?;
-    }
-    writeln!(out, "];")?;
-
     let owners = block(source, "$-feature-parts: (")?;
     writeln!(out, "pub const PARTS: &[(&str, &[&str])] = &[")?;
     for part in block(source, "$-parts: (")?.iter().flat_map(|l| quoted(l)) {

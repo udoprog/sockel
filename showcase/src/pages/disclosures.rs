@@ -23,6 +23,7 @@ pub fn DisclosurePage() -> Html {
     let disabled = use_state(|| false);
     let heading = use_state(|| false);
     let wrap = use_state(|| false);
+    let own = use_state(|| false);
 
     let controls = html! {
         <>
@@ -34,6 +35,7 @@ pub fn DisclosurePage() -> Html {
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
             <Toggle label="heading" value={*heading} on_change={bind(&heading)} />
             <Toggle label="wrap" value={*wrap} on_change={bind(&wrap)} />
+            <Toggle label="default_open" value={*own} on_change={bind(&own)} />
         </>
     };
     let title_text = title.of("Advanced");
@@ -52,8 +54,9 @@ pub fn DisclosurePage() -> Html {
                 "actions",
                 "html! { <Button>{ \"Edit\" }</Button> }",
             )
-            .expr("open", "open")
-            .expr("on_toggle", "on_toggle.clone()")
+            .expr_if(!*own, "open", "open")
+            .expr_if(!*own, "on_toggle", "on_toggle.clone()")
+            .expr_if(*own, "default_open", format!("Some({})", *open))
             .flag("disabled", *disabled)
             .expr_if(*heading, "level", "Some(HeadLevel::H3)")
             .expr_if(*wrap, "class", "classes!(sockel::class::WRAP)")
@@ -65,7 +68,8 @@ pub fn DisclosurePage() -> Html {
             <p class={class::PROSE}>
                 { prose("Use `Disclosure` when you want a collapsible detail section whose header \
                    keeps a steady height whether open or closed. Pass the header in `title`, \
-                   control expansion with `open` and `on_toggle`, and place the revealed content as \
+                   control expansion with `open` and `on_toggle` (or let it hold its own state from \
+                   `default_open`), and place the revealed content as \
                    children. You can add an optional one-line `summary` beside the title, trailing \
                    `actions` buttons that do not trigger the toggle, a heading `level` \
                    (`HeadLevel`) for document outlines, and an `id` to wire up `aria-controls`. \
@@ -73,14 +77,16 @@ pub fn DisclosurePage() -> Html {
                    panel.") }
             </p>
             <Demo {controls} {code}>
-                <Disclosure title={html! { { title_text } }}
+                <Disclosure key={if *own { "own" } else { "held" }} title={html! { { title_text } }}
                     summary={(!summary_text.is_empty()).then(|| html! { { summary_text } })}
                     actions={if *actions {
                         html! { <Button size={ButtonSize::Small}>{ "Edit" }</Button> }
                     } else {
                         html! {}
                     }}
-                    open={*open} on_toggle={bind(&open)} id="disclosure-body" disabled={*disabled}
+                    open={*open} default_open={own.then_some(*open)}
+                    on_toggle={if *own { Callback::noop() } else { bind(&open) }}
+                    id="disclosure-body" disabled={*disabled}
                     level={heading.then_some(HeadLevel::H3)}
                     class={classes!(wrap.then_some(sockel::class::WRAP))}>
                     { for (1..=*body).map(|n| html! { <p>{ format!("Line {n} of the section") }</p> }) }

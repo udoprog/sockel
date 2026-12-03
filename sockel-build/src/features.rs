@@ -331,8 +331,10 @@ fn feature_sizes() {
 /// when sticky or framed, a pill's icon and an inline time (0.1 KB), and by
 /// Manual's 1.9 KB, which builds without the opt-in `manual` feature leave
 /// out, and by a picker popup fitting its options (0.1 KB), and by a
-/// library toolbar's Filters toggle and filter row (0.7 KB).
-const BUDGET: usize = 130_000;
+/// library toolbar's Filters toggle and filter row (0.7 KB), and by the
+/// breakpoints as `--breakpoint-*` on `:root` for `use_breakpoint`, a menu
+/// item's lead and a composer's send hint (0.5 KB).
+const BUDGET: usize = 130_500;
 
 /// The stylesheet `@use "sockel/index"` gives, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

@@ -22,6 +22,8 @@ const NOT_TEXT: &[&str] = &[
     "KiB",
     "Meta",
     "MiB",
+    // A chord, as `Chord::parse` reads it.
+    "Mod+Enter",
     "PageDown",
     "PageUp",
     "Shift",

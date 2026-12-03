@@ -4,8 +4,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Cluster, ContextMenu, DataTips, Dialog, Gap, Glyph, Icon,
-    Menu, MenuCheck, MenuHeading, MenuItem, MenuNote, MenuPopup, MenuRadio, MenuSeparator,
+    Button, ButtonSize, ButtonVariant, Cluster, ContextMenu, DataTips, Dialog, Dot, Gap, Glyph,
+    Icon, Menu, MenuCheck, MenuHeading, MenuItem, MenuNote, MenuPopup, MenuRadio, MenuSeparator,
     MenuWidth, RowAction, RowActions, SplitButton, Stack, TextInput,
 };
 
@@ -80,6 +80,9 @@ fn SampleItems(props: &ItemsProps) -> Html {
                 <MenuItem onclick={pick("copy")}>{ "Copy link" }</MenuItem>
                 <MenuItem aria_label="Copy the file's full path" onclick={pick("copy-path")}>
                     { "Copy path" }
+                </MenuItem>
+                <MenuItem lead={html! { <Dot tone={sockel::Tone::Danger} /> }} onclick={pick("red")}>
+                    { "Mark red" }
                 </MenuItem>
                 <MenuItem hint="G" end={html! { <Icon glyph={Glyph::Check} /> }} onclick={pick("grid")}>
                     { "Show grid" }
@@ -258,7 +261,7 @@ pub fn MenuPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Use `Menu` to group secondary actions, view options, or navigation links \
-                   behind a button. Compose its contents from `MenuItem` (with optional `icon`, \
+                   behind a button. Compose its contents from `MenuItem` (with optional `icon`, `lead`, `end`, \
                    `detail`, `hint`, `keys`, `href`, `danger`, and `disabled` props), `MenuCheck`, \
                    `MenuRadio`, `MenuHeading`, `MenuSeparator`, and `MenuNote`. Configure the \
                    trigger with `text`, `icon`, `label`, `variant`, and `size`, and size the popup \

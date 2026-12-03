@@ -110,7 +110,10 @@ fn section(section: &Section) -> Html {
 /// Every variable sockel's Sass can be configured with, from `style/_tokens.scss`.
 #[function_component]
 pub fn ReferencePage() -> Html {
-    let breakpoints: Html = BREAKPOINTS
+    let phone = sockel::use_breakpoint("phone");
+    let tablet = sockel::use_breakpoint("tablet");
+    let wide = sockel::use_breakpoint("wide");
+    let breakpoints: Html = sockel::BREAKPOINTS
         .iter()
         .map(|(name, width)| {
             html! {
@@ -161,11 +164,20 @@ pub fn ReferencePage() -> Html {
                 <p class={class::PROSE}>
                     { prose("Your `$breakpoints` map is merged on top of these defaults, so you \
                        can adjust or add a single breakpoint without repeating the rest, for \
-                       example `$breakpoints: (\"phone\": 42rem)`.") }
+                       example `$breakpoints: (\"phone\": 42rem)`. In Rust, `sockel::BREAKPOINTS` lists \
+                       these defaults; `breakpoint(name)` reads the width your stylesheet uses \
+                       (its `--breakpoint-<name>` on `:root`), and `use_breakpoint(name)` is true \
+                       from that width up, re-rendering when the window crosses it.") }
                 </p>
                 <Table head={head(&["Name", "Width"])} columns={2} framed=true label="Breakpoint widths">
                     { breakpoints }
                 </Table>
+                <code class={class::CLASS_CALL} data-testid="breakpoints-now">
+                    { format!(
+                        "use_breakpoint(\"phone\") → {phone}, (\"tablet\") → {tablet}, (\"wide\") → {wide}; breakpoint(\"tablet\") → {:?}",
+                        sockel::breakpoint("tablet").unwrap_or_default(),
+                    ) }
+                </code>
             </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "Parts Config::omit can name") }
