@@ -103,21 +103,19 @@
     overflow-wrap: anywhere;
 }
 
-@if base.emits("drop.tall") {
-    // The overlay clips without being a scroll container, so the label
-    // sticks to the viewport.
-    .sockel-drop-zone-overlay.sockel-tall {
-        padding: var(--space-4);
-        overflow: clip;
-    }
+// The overlay clips without being a scroll container, so the label
+// sticks to the viewport.
+.sockel-drop-zone-overlay.sockel-tall {
+    padding: var(--space-4);
+    overflow: clip;
+}
 
-    .sockel-drop-zone-label.sockel-tall {
-        position: sticky;
-        top: base.$drop-tall-label-offset;
-        bottom: base.$drop-tall-label-offset;
-        padding: var(--space-2) var(--space-4);
-        font-size: var(--text-base);
-    }
+.sockel-drop-zone-label.sockel-tall {
+    position: sticky;
+    top: base.$drop-tall-label-offset;
+    bottom: base.$drop-tall-label-offset;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-base);
 }
 
 @if base.$drop-busy-pulse != null {

@@ -31,11 +31,8 @@
 //   `.sockel-group-detached` to stand apart after a gap; a lone member needs
 //   none. `group_classes` gives them, so no rule looks at a sibling.
 // - Parts an app may leave out (`$omit`): `inputs.input` (`.sockel-input`),
-//   `inputs.textarea`, `inputs.mark` (`-mark` and `-unit`), `inputs.group`
-//   (the group and its members' classes), `inputs.native-select`,
-//   `inputs.small`, `inputs.touch`, `inputs.busy`, `inputs.invalid` (with
-//   `aria-invalid`) and `inputs.disabled` (a box's `.sockel-disabled`; a bare
-//   input's `:disabled` is always kept).
+//   `inputs.textarea`, `inputs.group` (the group and its members' classes)
+//   and `inputs.native-select`.
 
 @use "tokens" as base;
 
@@ -85,10 +82,8 @@
             opacity: 1;
         }
 
-        @if base.emits("inputs.invalid") {
-            &[aria-invalid="true"] {
-                --input-edge: var(--danger);
-            }
+        &[aria-invalid="true"] {
+            --input-edge: var(--danger);
         }
 
         &:disabled {
@@ -113,17 +108,13 @@
     padding-block: 0;
     padding-inline: base.$input-padding-inline;
 
-    @if base.emits("inputs.invalid") {
-        &.sockel-invalid {
-            --input-edge: var(--danger);
-        }
+    &.sockel-invalid {
+        --input-edge: var(--danger);
     }
 
-    @if base.emits("inputs.disabled") {
-        &.sockel-disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+    &.sockel-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 
     &:focus-within {
@@ -163,19 +154,17 @@
     }
 }
 
-@if base.emits("inputs.mark") {
-    .sockel-input-mark {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        color: var(--muted);
-        pointer-events: none;
-    }
+.sockel-input-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    color: var(--muted);
+    pointer-events: none;
+}
 
-    .sockel-input-unit {
-        font-size: var(--text-sm);
-        @include base.numeric;
-    }
+.sockel-input-unit {
+    font-size: var(--text-sm);
+    @include base.numeric;
 }
 
 .sockel-input-clear,

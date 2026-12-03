@@ -161,15 +161,16 @@ sockel_build::Config::new()
     .local("style/")
     .prefix("app-")
     .tokens("style/_sockel.scss")
-    .omit(["buttons.busy", "tabs.segmented"])
+    .omit(["tabs.nav", "badges.status"])
     .app_defines(["danger", "success"])
     .compile();
 ```
 
 [`Config::with`] sets one variable from Rust, over the file's
-(`.with("radius-lg", "12px")`). [`Config::omit`] leaves out parts the app
-never uses, and [`Config::app_defines`] the custom properties
-([`APP_TOKENS`]) the app's theme defines itself. Every variable, its default
+(`.with("radius-lg", "12px")`). [`Config::omit`] leaves out whole parts
+the app never uses (a component, a utility class), and
+[`Config::app_defines`] the custom properties ([`APP_TOKENS`]) the app's
+theme defines itself. Every variable, its default
 and what it sets is on the
 [configuration reference](https://udoprog.github.io/sockel/#reference).
 

@@ -75,11 +75,9 @@
         }
     }
 
-    @if base.emits("skeleton.row") {
-        &.sockel-row {
-            --skeleton-height: var(--control-height);
-            --skeleton-inset: var(--space-1);
-        }
+    &.sockel-row {
+        --skeleton-height: var(--control-height);
+        --skeleton-inset: var(--space-1);
     }
 
     &.sockel-poster,
@@ -105,10 +103,8 @@
         --ratio: 21 / 4;
     }
 
-    @if base.emits("skeleton.short") {
-        &.sockel-short {
-            width: 60%;
-        }
+    &.sockel-short {
+        width: 60%;
     }
 }
 

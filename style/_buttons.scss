@@ -50,10 +50,8 @@
         @include base.button-variant(primary);
     }
 
-    @if base.emits("buttons.ghost") {
-        &.sockel-ghost {
-            @include base.button-variant(ghost);
-        }
+    &.sockel-ghost {
+        @include base.button-variant(ghost);
     }
 
     &.sockel-quiet {
@@ -68,10 +66,8 @@
         @include base.button-variant(success);
     }
 
-    @if base.emits("buttons.ghost") {
-        &.sockel-ghost.sockel-danger {
-            @include base.button-variant(ghost-danger);
-        }
+    &.sockel-ghost.sockel-danger {
+        @include base.button-variant(ghost-danger);
     }
 
     &.sockel-small {
@@ -82,12 +78,10 @@
         font-size: base.$button-text-small;
     }
 
-    @if base.emits("buttons.touch") {
-        &.sockel-touch {
-            --button-height: var(--touch-height);
-            height: var(--button-height);
-            padding-inline: var(--button-pad-x, var(--space-4));
-        }
+    &.sockel-touch {
+        --button-height: var(--touch-height);
+        height: var(--button-height);
+        padding-inline: var(--button-pad-x, var(--space-4));
     }
 
     // The size is a least height: nested controls an app shrinks stay shrunk,
@@ -97,18 +91,16 @@
         min-height: var(--button-height);
     }
 
-    @if base.emits("buttons.bare") {
-        &.sockel-bare {
-            --button-fill: transparent;
-            --button-hover-fill: transparent;
-            --button-pressed-fill: transparent;
-            --button-ink: currentcolor;
-            --button-hover-ink: currentcolor;
-            --button-pressed-ink: currentcolor;
-            height: auto;
-            padding-inline: 0;
-            border-width: 0;
-        }
+    &.sockel-bare {
+        --button-fill: transparent;
+        --button-hover-fill: transparent;
+        --button-pressed-fill: transparent;
+        --button-ink: currentcolor;
+        --button-hover-ink: currentcolor;
+        --button-pressed-ink: currentcolor;
+        height: auto;
+        padding-inline: 0;
+        border-width: 0;
     }
 
     &.sockel-link {
@@ -164,23 +156,19 @@
         }
     }
 
-    @if base.emits("buttons.fold") {
-        &.sockel-fold {
-            @include base.below("phone") {
-                flex: none;
-                aspect-ratio: 1;
-                padding-inline: 0;
-            }
+    &.sockel-fold {
+        @include base.below("phone") {
+            flex: none;
+            aspect-ratio: 1;
+            padding-inline: 0;
         }
     }
 
-    @if base.emits("buttons.fold-wide") {
-        &.sockel-fold-wide {
-            @include base.above("phone") {
-                flex: none;
-                aspect-ratio: 1;
-                padding-inline: 0;
-            }
+    &.sockel-fold-wide {
+        @include base.above("phone") {
+            flex: none;
+            aspect-ratio: 1;
+            padding-inline: 0;
         }
     }
 }
@@ -216,10 +204,8 @@
     gap: base.$button-content-gap;
     min-width: 0;
 
-    @if base.emits("buttons.busy") {
-        &.sockel-busy {
-            visibility: hidden;
-        }
+    &.sockel-busy {
+        visibility: hidden;
     }
 }
 
@@ -234,19 +220,15 @@
         margin-inline-start: base.$button-icon-offset;
     }
 
-    @if base.emits("buttons.fold") {
-        @include base.below("phone") {
-            .sockel-button.sockel-fold .sockel-button-icon:first-child:not(:last-child) {
-                margin-inline-start: 0;
-            }
+    @include base.below("phone") {
+        .sockel-button.sockel-fold .sockel-button-icon:first-child:not(:last-child) {
+            margin-inline-start: 0;
         }
     }
 
-    @if base.emits("buttons.fold-wide") {
-        @include base.above("phone") {
-            .sockel-button.sockel-fold-wide .sockel-button-icon:first-child:not(:last-child) {
-                margin-inline-start: 0;
-            }
+    @include base.above("phone") {
+        .sockel-button.sockel-fold-wide .sockel-button-icon:first-child:not(:last-child) {
+            margin-inline-start: 0;
         }
     }
 }
@@ -260,30 +242,24 @@
 .sockel-button-label {
     @include base.truncate;
 
-    @if base.emits("buttons.fold") {
-        &.sockel-fold {
-            @include base.below("phone") {
-                @include base.visually-hidden;
-            }
+    &.sockel-fold {
+        @include base.below("phone") {
+            @include base.visually-hidden;
         }
     }
 
-    @if base.emits("buttons.fold-wide") {
-        &.sockel-fold-wide {
-            @include base.above("phone") {
-                @include base.visually-hidden;
-            }
+    &.sockel-fold-wide {
+        @include base.above("phone") {
+            @include base.visually-hidden;
         }
     }
 }
 
-@if base.emits("buttons.busy") {
-    .sockel-button-spinner {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-    }
+.sockel-button-spinner {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
 }
 
 button:where(.sockel-iconed:not([hidden])) {

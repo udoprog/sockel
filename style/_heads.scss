@@ -89,57 +89,47 @@
 }
 
 // Whole rows of the head: the trail above the title, the subtitle under it.
-@if base.emits("heads.trail") {
-    .sockel-head-trail,
-    .sockel-head-subtitle {
-        flex: 0 0 100%;
-        min-width: 0;
-        margin: 0;
-    }
-} @else {
-    .sockel-head-subtitle {
-        flex: 0 0 100%;
-        min-width: 0;
-        margin: 0;
-    }
+.sockel-head-trail,
+.sockel-head-subtitle {
+    flex: 0 0 100%;
+    min-width: 0;
+    margin: 0;
 }
 
-@if base.emits("heads.trail") {
-    .sockel-head-trail-list {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        font-size: var(--text-sm);
+.sockel-head-trail-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+}
+
+.sockel-head-trail-item {
+    display: inline-flex;
+    align-items: center;
+
+    &::after {
+        margin-inline: var(--space-1);
+        color: var(--muted);
+
+        @if not base.$head-trail-mark {
+            content: base.$head-trail-separator;
+        } @else {
+            content: "";
+            width: base.$head-trail-mark-size;
+            height: base.$head-trail-mark-size;
+            background: currentcolor;
+            mask: base.$head-trail-mark center / contain no-repeat;
+        }
     }
 
-    .sockel-head-trail-item {
-        display: inline-flex;
-        align-items: center;
+    a {
+        color: var(--muted);
 
-        &::after {
-            margin-inline: var(--space-1);
-            color: var(--muted);
-
-            @if not base.$head-trail-mark {
-                content: base.$head-trail-separator;
-            } @else {
-                content: "";
-                width: base.$head-trail-mark-size;
-                height: base.$head-trail-mark-size;
-                background: currentcolor;
-                mask: base.$head-trail-mark center / contain no-repeat;
-            }
-        }
-
-        a {
-            color: var(--muted);
-
-            &:hover {
-                color: var(--text);
-            }
+        &:hover {
+            color: var(--text);
         }
     }
 }
@@ -200,29 +190,27 @@
     margin-left: auto;
 }
 
-@if base.emits("heads.crumbs") {
-    .sockel-page-head-crumbs {
-        display: flex;
-        align-items: var(--page-head-crumbs-align, baseline);
-        gap: var(--space-2);
-        min-width: 0;
+.sockel-page-head-crumbs {
+    display: flex;
+    align-items: var(--page-head-crumbs-align, baseline);
+    gap: var(--space-2);
+    min-width: 0;
 
-        > .sockel-page-head-title {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
+    > .sockel-page-head-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
+}
 
-    .sockel-page-head-sep {
-        color: var(--muted);
-    }
+.sockel-page-head-sep {
+    color: var(--muted);
+}
 
-    .sockel-page-head-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1) var(--space-2);
-    }
+.sockel-page-head-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
 }
 
 // The compact head's actions are icons: their words (the label text) hide,
@@ -283,33 +271,31 @@
         @extend %-phone-actions;
     }
 
-    @if base.emits("heads.crumbs") {
-        .sockel-page-head.sockel-compact {
-            > .sockel-page-head-crumbs {
-                flex: 1 1 auto;
+    .sockel-page-head.sockel-compact {
+        > .sockel-page-head-crumbs {
+            flex: 1 1 auto;
 
-                > .sockel-page-head-title {
-                    @extend %-phone-title;
+            > .sockel-page-head-title {
+                @extend %-phone-title;
 
-                    font-size: var(--text-base);
-                }
-            }
-
-            .sockel-page-head-back-label,
-            .sockel-page-head-sep,
-            .sockel-page-head-meta {
-                display: none;
+                font-size: var(--text-base);
             }
         }
 
-        .sockel-page-head.sockel-one-row {
-            > .sockel-page-head-crumbs {
-                flex: 1 1 auto;
-            }
+        .sockel-page-head-back-label,
+        .sockel-page-head-sep,
+        .sockel-page-head-meta {
+            display: none;
+        }
+    }
 
-            .sockel-page-head-back-label {
-                display: none;
-            }
+    .sockel-page-head.sockel-one-row {
+        > .sockel-page-head-crumbs {
+            flex: 1 1 auto;
+        }
+
+        .sockel-page-head-back-label {
+            display: none;
         }
     }
 }

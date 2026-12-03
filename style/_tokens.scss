@@ -992,39 +992,27 @@ $toast-max-width: 28rem !default;
 $tooltip-max-width: 24rem !default;
 
 //// Leaving parts out
-/// The optional parts an app leaves out of its CSS, by name (empty: every part is emitted).
+/// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted.
 $omit: () !default;
 $-parts: (
     "badges.count", "badges.dot", "badges.pill", "badges.status",
-    "buttons.bare", "buttons.busy", "buttons.fold", "buttons.fold-wide", "buttons.ghost", "buttons.touch",
     "confirm.inline",
-    "disclosure.detail", "disclosure.heading",
-    "drop.tall",
-    "fields.busy", "fields.check", "fields.disabled", "fields.error", "fields.field",
-    "fields.fieldset", "fields.help", "fields.inputs", "fields.required",
-    "heads.crumbs", "heads.label", "heads.list", "heads.trail",
-    "inputs.busy", "inputs.disabled", "inputs.group", "inputs.input", "inputs.invalid", "inputs.mark",
-    "inputs.native-select", "inputs.small", "inputs.textarea", "inputs.touch",
-    "layout.card-compact", "layout.card-dense", "layout.card-link", "layout.flush",
-    "layout.gap-hair", "layout.gap-loose", "layout.gap-medium", "layout.gap-none",
-    "layout.gap-snug", "layout.gap-tight", "layout.gap-wide", "layout.grow", "layout.lines",
-    "layout.pages", "layout.plain-list", "layout.toolbar",
-    "menu.context", "menu.current", "menu.danger", "menu.detail", "menu.disabled", "menu.heading",
-    "menu.marks", "menu.note",
-    "menu.row-actions", "menu.separator", "menu.split-button", "menu.tight", "menu.widths",
-    "notices.causes", "notices.empty-state", "notices.flanked", "notices.notice",
-    "pager.compact", "pager.drop", "pager.edges", "pager.ranged", "pager.states", "pager.summary",
-    "popover.match-anchor",
-    "property-list.inline-edit",
+    "fields.check", "fields.field", "fields.fieldset",
+    "heads.label", "heads.list",
+    "inputs.group", "inputs.input", "inputs.native-select", "inputs.textarea",
+    "layout.grow", "layout.pages", "layout.toolbar",
+    "menu.context", "menu.heading", "menu.note", "menu.row-actions", "menu.separator",
+    "menu.split-button",
+    "notices.empty-state", "notices.notice",
     "rows.action-row", "rows.pick-row", "rows.selection-bar",
-    "select.filter", "select.sheet",
     "shell.bottom-nav",
-    "skeleton.group", "skeleton.loadable", "skeleton.row", "skeleton.short", "skeleton.spinner",
+    "skeleton.group", "skeleton.loadable", "skeleton.spinner",
     "table.sort-header",
-    "tabs.fill", "tabs.nav", "tabs.segmented", "tabs.stacked",
-    "tokens.actions", "tokens.card-grid", "tokens.code-editor", "tokens.color-select", "tokens.drop", "tokens.fields",
-    "tokens.filter-picker", "tokens.manual", "tokens.media", "tokens.panel", "tokens.picker", "tokens.seam",
-    "tokens.table", "tokens.toast", "tokens.toggles", "tokens.tooltip",
+    "tabs.nav",
+    "tokens.actions", "tokens.card-grid", "tokens.code-editor", "tokens.color-select",
+    "tokens.drop", "tokens.fields", "tokens.filter-picker", "tokens.manual", "tokens.media",
+    "tokens.panel", "tokens.picker", "tokens.seam", "tokens.table", "tokens.toast",
+    "tokens.toggles", "tokens.tooltip",
     "utilities.clamp", "utilities.desktop-only", "utilities.focus-ring", "utilities.mono",
     "utilities.numeric", "utilities.phone-only", "utilities.reserve-ch", "utilities.scroll-area",
     "utilities.truncate",
@@ -1246,10 +1234,8 @@ $-feature-parts: (
     }
     --menu-width: #{$menu-width};
     --menu-width-wide: #{$menu-width-wide};
-    @if emits("menu.widths") {
-        --menu-width-wider: #{$menu-width-wider};
-        --menu-width-panel: #{$menu-width-panel};
-    }
+    --menu-width-wider: #{$menu-width-wider};
+    --menu-width-panel: #{$menu-width-panel};
     // A seam's divider (its grip, the line drawn in it), and each pane's least length.
     @if emits("tokens.seam") {
         --seam-grip: #{$seam-grip};
@@ -1786,10 +1772,8 @@ $-button-variants: (
         color: var(--button-pressed-ink, var(--button-ink));
     }
 
-    @if emits("buttons.busy") {
-        &[aria-busy="true"] {
-            cursor: progress;
-        }
+    &[aria-busy="true"] {
+        cursor: progress;
     }
 
     &:disabled,
@@ -1835,23 +1819,17 @@ $-button-variants: (
         }
     }
 
-    @if emits("inputs.small") {
-        &.sockel-small {
-            --input-height: var(--control-height-small);
-            font-size: var(--text-sm);
-        }
+    &.sockel-small {
+        --input-height: var(--control-height-small);
+        font-size: var(--text-sm);
     }
 
-    @if emits("inputs.touch") {
-        &.sockel-touch {
-            --input-height: var(--touch-height);
-        }
+    &.sockel-touch {
+        --input-height: var(--touch-height);
     }
 
-    @if emits("inputs.busy") {
-        &.sockel-busy {
-            cursor: progress;
-        }
+    &.sockel-busy {
+        cursor: progress;
     }
 }
 
@@ -1874,10 +1852,8 @@ $-button-variants: (
         opacity: 1;
     }
 
-    @if emits("inputs.invalid") {
-        &[aria-invalid="true"] {
-            --input-edge: var(--danger);
-        }
+    &[aria-invalid="true"] {
+        --input-edge: var(--danger);
     }
 
     &:disabled {

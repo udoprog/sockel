@@ -60,10 +60,8 @@
         outline: none;
     }
 
-    @if base.emits("popover.match-anchor") {
-        &.sockel-match-anchor {
-            min-width: min(var(--popover-anchor-width, 0px), calc(100vw - 2 * var(--space-2)));
-        }
+    &.sockel-match-anchor {
+        min-width: min(var(--popover-anchor-width, 0px), calc(100vw - 2 * var(--space-2)));
     }
 }
 

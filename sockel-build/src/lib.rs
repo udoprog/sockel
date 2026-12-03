@@ -158,15 +158,16 @@
 //!     .local("style/")
 //!     .prefix("app-")
 //!     .tokens("style/_sockel.scss")
-//!     .omit(["buttons.busy", "tabs.segmented"])
+//!     .omit(["tabs.nav", "badges.status"])
 //!     .app_defines(["danger", "success"])
 //!     .compile();
 //! ```
 //!
 //! [`Config::with`] sets one variable from Rust, over the file's
-//! (`.with("radius-lg", "12px")`). [`Config::omit`] leaves out parts the app
-//! never uses, and [`Config::app_defines`] the custom properties
-//! ([`APP_TOKENS`]) the app's theme defines itself. Every variable, its default
+//! (`.with("radius-lg", "12px")`). [`Config::omit`] leaves out whole parts
+//! the app never uses (a component, a utility class), and
+//! [`Config::app_defines`] the custom properties ([`APP_TOKENS`]) the app's
+//! theme defines itself. Every variable, its default
 //! and what it sets is on the
 //! [configuration reference](https://udoprog.github.io/sockel/#reference).
 
@@ -287,6 +288,73 @@ pub const FEATURE_PARTS: &[(&str, &[&str])] = &[
     ("tokens.toast", &["toasts"]),
     ("tokens.toggles", &["checkbox", "chip", "choice", "switch"]),
     ("tokens.tooltip", &["tooltip"]),
+];
+
+/// The parts `$omit` could name until 0.10 that a component's prop turns on
+/// (`buttons.busy`: a Button's `busy`). They are always emitted: leaving one
+/// out unstyled what a prop still asked for, and no test could tell.
+/// [`Config::omit`] naming one is an [`Error::Setting`] saying so.
+const PROP_PARTS: &[&str] = &[
+    "buttons.bare",
+    "buttons.busy",
+    "buttons.fold",
+    "buttons.fold-wide",
+    "buttons.ghost",
+    "buttons.touch",
+    "disclosure.detail",
+    "disclosure.heading",
+    "drop.tall",
+    "fields.busy",
+    "fields.disabled",
+    "fields.error",
+    "fields.help",
+    "fields.inputs",
+    "fields.required",
+    "heads.crumbs",
+    "heads.trail",
+    "inputs.busy",
+    "inputs.disabled",
+    "inputs.invalid",
+    "inputs.mark",
+    "inputs.small",
+    "inputs.touch",
+    "layout.card-compact",
+    "layout.card-dense",
+    "layout.card-link",
+    "layout.flush",
+    "layout.gap-hair",
+    "layout.gap-loose",
+    "layout.gap-medium",
+    "layout.gap-none",
+    "layout.gap-snug",
+    "layout.gap-tight",
+    "layout.gap-wide",
+    "layout.lines",
+    "layout.plain-list",
+    "menu.current",
+    "menu.danger",
+    "menu.detail",
+    "menu.disabled",
+    "menu.marks",
+    "menu.tight",
+    "menu.widths",
+    "notices.causes",
+    "notices.flanked",
+    "pager.compact",
+    "pager.drop",
+    "pager.edges",
+    "pager.ranged",
+    "pager.states",
+    "pager.summary",
+    "popover.match-anchor",
+    "property-list.inline-edit",
+    "select.filter",
+    "select.sheet",
+    "skeleton.row",
+    "skeleton.short",
+    "tabs.fill",
+    "tabs.segmented",
+    "tabs.stacked",
 ];
 
 /// The tokens whose custom property sockel leaves out when set to `false`,
@@ -636,11 +704,16 @@ impl Config {
         self
     }
 
-    /// Leaves these optional parts out of sockel's CSS (`"buttons.busy"`),
-    /// the parts the
+    /// Leaves these optional parts out of sockel's CSS (`"tabs.nav"`), the
+    /// parts the
     /// [configuration reference](https://udoprog.github.io/sockel/#reference/parts-config-omit-can-name)
-    /// lists. An unknown part, or one its feature already leaves out, is a
+    /// lists. Each is a whole component or class the app names itself, never
+    /// a style one of a component's props turns on: those are always
+    /// emitted. An unknown part, or one its feature already leaves out, is a
     /// build error.
+    ///
+    /// To drop every rule the app's sources never reach, without naming
+    /// them, use [`Config::prune`] instead.
     pub fn omit<S: Into<String>>(mut self, parts: impl IntoIterator<Item = S>) -> Self {
         self.omit.extend(parts.into_iter().map(Into::into));
         self
@@ -809,6 +882,13 @@ impl Config {
                 |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-';
             if part.is_empty() || !part.chars().all(name) {
                 return setting(format!("Config::omit: no part {part:?}"));
+            }
+            if PROP_PARTS.contains(&part.as_str()) {
+                return setting(format!(
+                    "Config::omit: {part} is a style a component's prop turns on, so it is \
+                     always emitted; drop it from the list, and use Config::prune to leave \
+                     out the rules of components the app never uses"
+                ));
             }
             if folded.contains(&part.as_str()) {
                 return setting(format!(
@@ -2385,6 +2465,17 @@ mod tests {
     }
 
     #[test]
+    fn a_part_a_prop_turns_on_cannot_be_omitted() {
+        for part in PROP_PARTS {
+            let error = sockel().omit([*part]).build().unwrap_err();
+            assert!(matches!(error, Error::Setting(_)), "{part}: {error}");
+            let message = error.to_string();
+            assert!(message.contains(part), "{message}");
+            assert!(message.contains("Config::prune"), "{message}");
+        }
+    }
+
+    #[test]
     fn an_omit_of_a_part_its_feature_left_out_is_an_error() {
         let config = sockel().features(["button"]).omit(["tokens.seam"]);
         let error = config.build().unwrap_err();
@@ -2432,7 +2523,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sockel-build-omit-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("_sockel.scss");
-        std::fs::write(&file, "$omit: (\"buttons.busy\",);\n").unwrap();
+        std::fs::write(&file, "$omit: (\"tabs.nav\",);\n").unwrap();
         let error = sockel().tokens(&file).build().unwrap_err().to_string();
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(error.contains("Config::omit"), "{error}");
@@ -2516,7 +2607,7 @@ mod tests {
             .with("text-md", "\n\tv.$text-md")
             .with_module(fixture("tests/module/_vars.scss"), "v")
             .tokens(fixture("tests/tokens/_sockel.scss"))
-            .omit(["buttons.busy", "layout.toolbar"])
+            .omit(["tabs.nav", "layout.toolbar"])
             .app_defines(["scrim"])
             .foreign(["auth-*"])
             .layer("sockel")

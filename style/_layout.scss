@@ -131,12 +131,10 @@
     }
 }
 
-@if base.emits("layout.plain-list") {
-    .sockel-plain-list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
+.sockel-plain-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .sockel-cluster {
@@ -191,17 +189,13 @@ $-gaps: (
 );
 @mixin -gap-scale {
     @each $name, $gap in $-gaps {
-        @if base.emits("layout.gap-#{$name}") {
-            &.sockel-#{$name} {
-                gap: $gap;
-            }
+        &.sockel-#{$name} {
+            gap: $gap;
         }
     }
 
-    @if base.emits("layout.flush") {
-        &.sockel-flush > * {
-            margin-block: 0;
-        }
+    &.sockel-flush > * {
+        margin-block: 0;
     }
 }
 
@@ -218,13 +212,11 @@ $-gaps: (
     }
 }
 
-@if base.emits("layout.lines") {
-        .sockel-cluster.sockel-lines {
-            row-gap: var(--space-1);
-        }
-    }
+.sockel-cluster.sockel-lines {
+    row-gap: var(--space-1);
+}
 
-    @if base.emits("layout.toolbar") {
+@if base.emits("layout.toolbar") {
     @property --sockel-fade-start {
         syntax: "<length>";
         inherits: false;
@@ -375,10 +367,8 @@ $-gaps: (
 .sockel-card {
     @include base.card;
 
-    @if base.emits("layout.card-compact") {
-        &.sockel-compact {
-            padding: var(--space-3);
-        }
+    &.sockel-compact {
+        padding: var(--space-3);
     }
 
     // A bordered row or panel inside a page: the small radius, no lift.
@@ -387,11 +377,9 @@ $-gaps: (
         box-shadow: none;
     }
 
-    @if base.emits("layout.card-dense") {
-        // As tight as a row of controls.
-        &.sockel-dense {
-            padding: var(--space-1) var(--space-2);
-        }
+    // As tight as a row of controls.
+    &.sockel-dense {
+        padding: var(--space-1) var(--space-2);
     }
 
     &.sockel-flush {
@@ -399,27 +387,23 @@ $-gaps: (
         overflow: hidden;
     }
 
-    @if base.emits("layout.card-link") {
-        &.sockel-link {
-            text-decoration: none;
-            cursor: pointer;
+    &.sockel-link {
+        text-decoration: none;
+        cursor: pointer;
 
-            &:hover,
-            &:focus-visible {
-                border-color: var(--accent);
-            }
-
-            @include base.focus-ring;
+        &:hover,
+        &:focus-visible {
+            border-color: var(--accent);
         }
+
+        @include base.focus-ring;
     }
 }
 
-@if base.emits("layout.card-link") {
-    // A link card is a block (a link is inline) at no weight, so a layout
-    // primitive or a component's own display on the same element wins.
-    :where(.sockel-card.sockel-link) {
-        display: block;
-    }
+// A link card is a block (a link is inline) at no weight, so a layout
+// primitive or a component's own display on the same element wins.
+:where(.sockel-card.sockel-link) {
+    display: block;
 }
 
 @if base.$card-padding-phone {

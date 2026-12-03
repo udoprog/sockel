@@ -23,10 +23,8 @@
     .sockel-field {
         @include base.field;
 
-        @if base.emits("fields.busy") {
-            &.sockel-busy {
-                cursor: progress;
-            }
+        &.sockel-busy {
+            cursor: progress;
         }
     }
 
@@ -42,19 +40,15 @@
     @include base.field-label;
 }
 
-@if base.emits("fields.required") {
-    .sockel-field-required {
-        color: var(--danger);
-        font-size: var(--text-sm);
-    }
+.sockel-field-required {
+    color: var(--danger);
+    font-size: var(--text-sm);
 }
 
-@if base.emits("fields.help") {
-    .sockel-field-help {
-        flex: none;
-        font-size: var(--text-sm);
-        margin-inline-start: auto;
-    }
+.sockel-field-help {
+    flex: none;
+    font-size: var(--text-sm);
+    margin-inline-start: auto;
 }
 
 @mixin -message {
@@ -64,41 +58,31 @@
     overflow-wrap: anywhere;
 }
 
-@if base.emits("fields.error") {
-    .sockel-field-hint,
-    .sockel-field-error {
-        @include -message;
-    }
-} @else {
-    .sockel-field-hint {
-        @include -message;
-    }
+.sockel-field-hint,
+.sockel-field-error {
+    @include -message;
 }
 
 .sockel-field-hint {
     color: var(--muted);
 }
 
-@if base.emits("fields.error") {
-    .sockel-field-error {
-        color: var(--danger);
+.sockel-field-error {
+    color: var(--danger);
 
-        &.sockel-reserve {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: var(--field-error-lines);
-            min-height: calc(var(--field-error-lines) * var(--field-message-line));
-            overflow: hidden;
-        }
+    &.sockel-reserve {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--field-error-lines);
+        min-height: calc(var(--field-error-lines) * var(--field-message-line));
+        overflow: hidden;
     }
 }
 
-@if base.emits("fields.disabled") {
-    .sockel-field.sockel-disabled,
-    .sockel-form-row.sockel-disabled,
-    .sockel-field-check.sockel-disabled {
-        opacity: 0.5;
-    }
+.sockel-field.sockel-disabled,
+.sockel-form-row.sockel-disabled,
+.sockel-field-check.sockel-disabled {
+    opacity: 0.5;
 }
 
 .sockel-form-rows {
@@ -125,10 +109,8 @@
     grid-template-columns: subgrid;
     align-items: start;
 
-    @if base.emits("fields.busy") {
-        &.sockel-busy {
-            cursor: progress;
-        }
+    &.sockel-busy {
+        cursor: progress;
     }
 
     @include base.below("phone") {
@@ -156,19 +138,17 @@
     min-width: 0;
 }
 
-@if base.emits("fields.inputs") {
-    .sockel-field-inputs {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2);
-        min-width: 0;
-        min-height: var(--control-height);
+.sockel-field-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--control-height);
 
-        &.sockel-stacked {
-            flex-direction: column;
-            align-items: stretch;
-        }
+    &.sockel-stacked {
+        flex-direction: column;
+        align-items: stretch;
     }
 }
 

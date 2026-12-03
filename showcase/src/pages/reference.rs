@@ -171,9 +171,12 @@ pub fn ReferencePage() -> Html {
                 { section_head(ID, "Parts Config::omit can name") }
                 <p class={class::PROSE}>
                     { prose("Name any part below in sockel-build's `Config::omit` to exclude its \
-                       rules from your compiled stylesheet. Parts owned by a Cargo feature are \
-                       already omitted when that feature is disabled, so naming them is a build \
-                       error.") }
+                       rules from your compiled stylesheet. Each is a whole component or class \
+                       your app names itself; a style one of a component's props turns on (a \
+                       Button's `busy`, a Stack's `gap`) is always emitted, and \
+                       `Config::prune` leaves out the rules of components your app never uses. \
+                       Parts owned by a Cargo feature are already omitted when that feature is \
+                       disabled, so naming them is a build error.") }
                 </p>
                 <Table head={head(&["Part", "Enabled by feature"])} columns={2} cards=true framed=true label="Parts">
                     { parts }
