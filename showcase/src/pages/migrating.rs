@@ -2,7 +2,7 @@ use yew::prelude::*;
 
 use sockel::{Cluster, Gap, Stack, Table, TableCell, TableRow};
 
-use super::reference::{head, prose};
+use super::reference::{PROP_PARTS, head, prose};
 use crate::class;
 use crate::code::CodeCard;
 use crate::controls::section_head;
@@ -231,7 +231,10 @@ const BUILD: &[Change] = &[
         "`.with_module(\"style/_vars.scss\", \"v\")`",
         "`@use \"vars\" as v;` at the top of `_sockel.scss`",
     ),
-    ("`.omit([..])`", "`$omit: (..)` in the same `with`"),
+    (
+        "`.omit([..])`",
+        "`$omit: (..)` in the same `with`; drop the parts that are prop styles now (see Leaving parts out), from a list older than 0.10 too: they warn",
+    ),
     (
         "`.app_defines([\"danger\"])`",
         "`$danger: false` in the same `with`",
@@ -268,70 +271,6 @@ const BUILD: &[Change] = &[
         "a library's `build.rs` reading `DEP_SOCKEL_STYLE`",
         "`pkg:sockel` in its Sass; sockel has no `links` key",
     ),
-];
-
-/// Styles a component's prop turns on, which are no longer parts.
-const PROP_PARTS: &[&str] = &[
-    "buttons.bare",
-    "buttons.busy",
-    "buttons.fold",
-    "buttons.fold-wide",
-    "buttons.ghost",
-    "buttons.touch",
-    "disclosure.detail",
-    "disclosure.heading",
-    "drop.tall",
-    "fields.busy",
-    "fields.disabled",
-    "fields.error",
-    "fields.help",
-    "fields.inputs",
-    "fields.required",
-    "heads.crumbs",
-    "heads.trail",
-    "inputs.busy",
-    "inputs.disabled",
-    "inputs.invalid",
-    "inputs.mark",
-    "inputs.small",
-    "inputs.touch",
-    "layout.card-compact",
-    "layout.card-dense",
-    "layout.card-link",
-    "layout.flush",
-    "layout.gap-hair",
-    "layout.gap-loose",
-    "layout.gap-medium",
-    "layout.gap-none",
-    "layout.gap-snug",
-    "layout.gap-tight",
-    "layout.gap-wide",
-    "layout.lines",
-    "layout.plain-list",
-    "menu.current",
-    "menu.danger",
-    "menu.detail",
-    "menu.disabled",
-    "menu.marks",
-    "menu.tight",
-    "menu.widths",
-    "notices.causes",
-    "notices.flanked",
-    "pager.compact",
-    "pager.drop",
-    "pager.edges",
-    "pager.ranged",
-    "pager.states",
-    "pager.summary",
-    "popover.match-anchor",
-    "property-list.inline-edit",
-    "select.filter",
-    "select.sheet",
-    "skeleton.row",
-    "skeleton.short",
-    "tabs.fill",
-    "tabs.segmented",
-    "tabs.stacked",
 ];
 
 const ADDED: &[Change] = &[
@@ -434,8 +373,8 @@ pub fn MigratingPage() -> Html {
                 <p class={class::PROSE}>
                     { prose("`$omit` names whole parts \
                        only. A style a component's prop turns on is always emitted now, so \
-                       a prop never renders unstyled; naming one is an error. Drop these \
-                       from the list:") }
+                       a prop never renders unstyled; naming one warns and is otherwise \
+                       ignored. Drop these from the list:") }
                 </p>
                 <Cluster gap={Gap::Tight}>
                     { for PROP_PARTS.iter().map(|part| html! { <code>{ *part }</code> }) }

@@ -997,7 +997,7 @@ $tooltip-max-width: 24rem !default;
 $layer: null !default;
 
 //// Leaving parts out
-/// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted.
+/// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted, and naming a former part for one only warns.
 $omit: () !default;
 $-parts: (
     "badges.count", "badges.dot", "badges.pill", "badges.status",
@@ -1023,8 +1023,37 @@ $-parts: (
     "utilities.truncate",
 );
 
+// Former parts, now styles a component's prop turns on.
+$-prop-parts: (
+    "buttons.bare", "buttons.busy", "buttons.fold", "buttons.fold-wide", "buttons.ghost",
+    "buttons.touch",
+    "disclosure.detail", "disclosure.heading",
+    "drop.tall",
+    "fields.busy", "fields.disabled", "fields.error", "fields.help", "fields.inputs",
+    "fields.required",
+    "heads.crumbs", "heads.trail",
+    "inputs.busy", "inputs.disabled", "inputs.invalid", "inputs.mark", "inputs.small",
+    "inputs.touch",
+    "layout.card-compact", "layout.card-dense", "layout.card-link", "layout.flush",
+    "layout.gap-hair", "layout.gap-loose", "layout.gap-medium", "layout.gap-none",
+    "layout.gap-snug", "layout.gap-tight", "layout.gap-wide", "layout.lines",
+    "layout.plain-list",
+    "menu.current", "menu.danger", "menu.detail", "menu.disabled", "menu.marks", "menu.tight",
+    "menu.widths",
+    "notices.causes", "notices.flanked",
+    "pager.compact", "pager.drop", "pager.edges", "pager.ranged", "pager.states",
+    "pager.summary",
+    "popover.match-anchor",
+    "property-list.inline-edit",
+    "select.filter", "select.sheet",
+    "skeleton.row", "skeleton.short",
+    "tabs.fill", "tabs.segmented", "tabs.stacked",
+);
+
 @each $part in $omit {
-    @if not list.index($-parts, $part) {
+    @if list.index($-prop-parts, $part) {
+        @warn "$omit: #{$part} is no longer a part: it is always emitted, and its component's prop turns it on. Drop it from $omit.";
+    } @else if not list.index($-parts, $part) {
         @error "$omit: no part #{$part}";
     }
 }

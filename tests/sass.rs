@@ -1,5 +1,8 @@
 mod support;
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use support::{Sockel, cargo_features};
 
 /// Every feature on, so every partial and part is in.
@@ -316,6 +319,32 @@ fn omitted_parts_are_left_out() {
 #[test]
 fn an_unknown_part_is_an_error() {
     assert!(fails("tests/fixtures/omit_unknown.scss").contains("no part layout.toolbars"));
+}
+
+#[test]
+fn a_former_part_warns_and_is_ignored() {
+    let all = sockel();
+    let warnings = Rc::new(RefCell::new(Vec::new()));
+    let seen = warnings.clone();
+    let handler = Rc::new(move |event: &sasso::WarnEvent<'_>| {
+        seen.borrow_mut().push(event.message.to_owned());
+    });
+    let url = format!("{}/tests/probe.scss", support::ROOT);
+    let options = sasso::Options::new()
+        .with_importer(&all)
+        .with_url(&url)
+        .with_warn_handler(handler);
+    let css = sasso::compile(
+        "@use \"pkg:sockel\" as p with ($omit: (\"buttons.busy\",));\n",
+        &options,
+    )
+    .unwrap();
+    assert_eq!(css, all.css());
+    let warnings = warnings.borrow();
+    assert!(
+        matches!(&warnings[..], [w] if w.starts_with("$omit: buttons.busy is no longer a part")),
+        "{warnings:?}"
+    );
 }
 
 #[test]

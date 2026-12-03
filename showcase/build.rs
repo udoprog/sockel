@@ -60,7 +60,7 @@ impl<'a, T> Groups<'a, T> {
 
 /// The reference pages' data from `_tokens.scss`: every `!default` variable
 /// and public mixin with the `///` lines above it, grouped by the `////`
-/// headings, and the private lists of breakpoints and omittable parts.
+/// headings, and the private lists of breakpoints, omittable and former parts.
 fn reference(source: &str, emitted: &str) -> Result<String, Box<dyn Error>> {
     let mut sections = Groups::<Var>(Vec::new());
     let mut mixins = Groups::<Mixin>(Vec::new());
@@ -195,6 +195,12 @@ fn reference(source: &str, emitted: &str) -> Result<String, Box<dyn Error>> {
         writeln!(out, "    ({part:?}, &{features:?}),")?;
     }
     writeln!(out, "];")?;
+
+    let former: Vec<_> = block(source, "$-prop-parts: (")?
+        .iter()
+        .flat_map(|l| quoted(l))
+        .collect();
+    writeln!(out, "pub const PROP_PARTS: &[&str] = &{former:?};")?;
     Ok(out)
 }
 
