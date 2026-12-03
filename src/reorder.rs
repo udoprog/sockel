@@ -12,7 +12,7 @@ use wasm_bindgen::closure::Closure;
 use web_sys::{DomRect, Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::L10N;
+use crate::l10n::CATALOG;
 use crate::timer::Ticker;
 use crate::tooltip::next_id;
 use crate::{Glyph, Icon, RowListItem, class, row_list};
@@ -142,7 +142,7 @@ pub enum ReorderText {
 /// The catalog's English text of a [`ReorderText`], whatever language the app
 /// is in. In a component use [`use_reorder_text`] for the app's own.
 pub fn reorder_text(text: &ReorderText) -> String {
-    phrase(&Phrases::from_catalog(&L10N), text)
+    phrase(&Phrases::from_catalog(&CATALOG), text)
 }
 
 /// The text of a [`ReorderText`] in the app's language, as [`Reorder`] says it
@@ -159,7 +159,7 @@ pub fn reorder_text(text: &ReorderText) -> String {
 /// ```
 #[hook]
 pub fn use_reorder_text() -> Callback<ReorderText, String> {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     Callback::from(move |t: ReorderText| phrase(&phrases, &t))
 }
 
@@ -1038,7 +1038,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
     } else {
         props.rows.len()
     };
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let say: Rc<dyn Fn(ReorderText) -> String> = match &props.text {
         Some(text) => {
             let text = text.clone();
@@ -2117,7 +2117,7 @@ mod tests {
             }),
             "Moved Alpha and 1 more to page 3"
         );
-        let phrases = Phrases::from_catalog(&L10N);
+        let phrases = Phrases::from_catalog(&CATALOG);
         let text = ReorderText::DroppedBeside {
             name,
             fixed: "Done".into(),
@@ -2185,7 +2185,7 @@ mod tests {
         let book = Phrasebook::builder()
             .language(Lang::EN_US, "English")
             .language(sv, "Svenska")
-            .catalog(&L10N)
+            .catalog(&CATALOG)
             .build();
         let text = said(Some(book.phrases(sv)));
         assert!(text.contains("Alfa tillbaka på plats 2 av 5"), "{text}");
@@ -2209,7 +2209,7 @@ mod tests {
         let book = Phrasebook::builder()
             .language(Lang::EN_US, "English")
             .language(sv, "Svenska")
-            .catalog(&L10N)
+            .catalog(&CATALOG)
             .build();
         let text = ReorderText::Cancelled {
             name: "Alfa".into(),

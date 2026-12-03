@@ -7,7 +7,7 @@ use crate::testid::with_testid;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 use crate::picker::{ChoiceList, ChoicePopup, PickerOption, SEARCH_FROM};
 use crate::roving::printable;
@@ -104,7 +104,7 @@ pub fn FilterPicker<T>(props: &FilterPickerProps<T>) -> Html
 where
     T: PartialEq + Clone + 'static,
 {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let all = label(&phrases, &props.all, id!("sockel-filter-picker-all"));
     let id = use_state(|| crate::tooltip::next_id("filter-picker"));
     let overlays = use_overlays();

@@ -2,7 +2,7 @@
 
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
 use yew::prelude::*;
@@ -84,7 +84,7 @@ impl ChipProps {
 /// holds, as a [`ChipToggle`]'s.
 #[function_component]
 pub fn Chip(props: &ChipProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let still = props.href.is_none() && props.onclick.is_none();
     let class = classes!(props.classes(), props.class.clone());
 

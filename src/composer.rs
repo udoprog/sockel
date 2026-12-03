@@ -12,7 +12,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{File, HtmlTextAreaElement};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, Refusal, class};
 
 thread_local! {
@@ -223,7 +223,7 @@ fn fit(area: &HtmlTextAreaElement) {
 /// removable, and go with the message. Its draft is kept per `draft_key`.
 #[function_component]
 pub fn Composer(props: &ComposerProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let key = props.draft_key.clone();
     let own = use_state(|| key.as_deref().and_then(composer_draft).unwrap_or_default());
     let controlled = props.value.is_some();

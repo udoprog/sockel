@@ -9,7 +9,7 @@ use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::listbox::{ListKey, Listbox, face_label, listbox, listbox_option, option_id};
 use crate::roving::printable;
 use crate::{
@@ -314,7 +314,7 @@ where
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let filter_label = label(
         &phrases,
         &props.filter_label,

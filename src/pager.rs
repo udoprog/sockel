@@ -4,7 +4,7 @@ use crate::l10n::Say;
 use crate::l10n::args;
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
 use yew::prelude::*;
@@ -223,7 +223,7 @@ pub fn pager_button(edge: bool) -> Classes {
 /// its colour and background, never its weight.
 #[function_component]
 pub fn Pager(props: &PagerProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let nav_label = label(&phrases, &props.label, id!("sockel-pager-pages"));
     let first_label = label(&phrases, &props.first_label, id!("sockel-pager-first"));
     let previous_label = label(

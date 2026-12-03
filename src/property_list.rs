@@ -13,7 +13,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonSize, ButtonVariant, class};
 
 /// A property list's classes: `property-list`, `boxed` when its fields show
@@ -195,7 +195,7 @@ fn focus(node: &NodeRef) {
 /// it. Long text (`multiline`) opens a textarea with Save and Cancel.
 #[function_component]
 pub fn InlineEdit(props: &InlineEditProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let editing = use_state(|| false);
     let draft = use_mut_ref(String::new);
     // Whether the open edit is still to end: Enter then the field's blur

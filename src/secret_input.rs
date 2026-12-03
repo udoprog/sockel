@@ -6,7 +6,7 @@ use std::rc::Rc;
 use crate::input::{InputBox, InputSize};
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::timer::use_timeout;
 use crate::{Glyph, Icon, class, use_field};
 use web_sys::HtmlInputElement;
@@ -160,7 +160,7 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
         use_field()
             .unwrap_or_default()
             .control(&props.id, &None, props.invalid);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let show_label = label(&phrases, &props.show_label, id!("sockel-secret-input-show"));
     let hide_label = label(&phrases, &props.hide_label, id!("sockel-secret-input-hide"));
     let copy_label = label(&phrases, &props.copy_label, id!("sockel-secret-input-copy"));

@@ -19,7 +19,7 @@ use wasm_bindgen::closure::Closure;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::timer::Timer;
 use crate::{Dialog, Dismiss, Overlays, class, use_overlays};
 
@@ -623,7 +623,7 @@ pub struct KbdProps {
 /// (Ctrl, Shift).
 #[function_component]
 pub fn Kbd(props: &KbdProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let caps = Chord::parse(&props.keys).caps(&phrases, is_apple());
     with_testid(
         html! {
@@ -671,7 +671,7 @@ fn grouped(list: Vec<Shortcut>) -> Vec<(Option<AttrValue>, Vec<Shortcut>)> {
 /// does, under its group's heading.
 #[function_component]
 pub fn ShortcutHelp(props: &ShortcutHelpProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let list = use_shortcut_list();
     let title = label(&phrases, &props.title, id!("sockel-shortcut-help-title"));
     let body = if list.is_empty() {
@@ -781,7 +781,7 @@ mod tests {
 
     #[test]
     fn caps_are_symbols_on_apple_and_words_elsewhere() {
-        let phrases = Phrases::from_catalog(&L10N);
+        let phrases = Phrases::from_catalog(&CATALOG);
         assert_eq!(
             Chord::parse("Mod+Enter").caps(&phrases, false),
             ["Ctrl", "Enter"]

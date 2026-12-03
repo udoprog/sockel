@@ -11,7 +11,7 @@ use wasm_bindgen::closure::Closure;
 use web_sys::{Element, HtmlElement, Node};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlays};
 
 /// Between the anchor and the popover, in pixels.
@@ -1026,7 +1026,7 @@ pub fn popover(sheet: bool, placed: bool) -> Classes {
 /// anchor; dismissed by a press outside or Escape; a sheet on a phone.
 #[function_component]
 pub fn Popover(props: &PopoverProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let node = use_node_ref();
     let overlays = use_overlays();
     let anchor = Anchor::new(props.anchor.clone(), props.anchor_element.clone());

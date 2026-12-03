@@ -27,7 +27,7 @@ use yew::prelude::*;
 
 use crate::code::{CodeSpan, Diagnostic, Piece, Severity, floor, pieces};
 use crate::input::size_class;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::tooltip::next_id;
 use crate::{
     Dismiss, InputSize, PopoverAlign, Side, class, listbox, listbox_option, option_id,
@@ -182,7 +182,7 @@ pub struct CodeEditorProps {
 /// ```
 #[function_component]
 pub fn CodeEditor(props: &CodeEditorProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let field = use_field().unwrap_or_default();
     let ids = use_state(|| (next_id("code-editor-list"), next_id("code-editor-notes")));
     let (list_id, notes_id) = (ids.0.clone(), ids.1.clone());

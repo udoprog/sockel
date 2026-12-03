@@ -20,7 +20,7 @@ let book = Phrasebook::builder()
     .language(Lang::EN_US, "English")
     .language(SV_SE, "Svenska")
     .catalog(&APP)
-    .catalog(&sockel::phrasebookcatalog01::L10N)
+    .catalog(&sockel::l10n::CATALOG)
     .build();
 let phrases = use_state(|| browser::initial(&book));
 
@@ -50,17 +50,18 @@ pub fn TranslationsPage() -> Html {
             <p class={class::PROSE}>
                 { prose("Built-in component labels—such as Close, Cancel, pager buttons, \
                    stepper controls, and screen-reader announcements—live in \
-                   `sockel::phrasebookcatalog01::L10N`. This `phrasebook-catalog` 0.1 catalog \
+                   `sockel::l10n::CATALOG`. This `phrasebook-catalog` 0.1 catalog \
                    ships with `en-US` and `sv-SE` translations, with every message ID prefixed \
                    by `sockel-`. Components read strings from the `phrasebook` 0.2 `Phrases` \
                    context supplied via `ContextProvider<Phrases>`; if no provider or catalog \
                    is present, Sockel falls back to English and logs a single warning.") }
             </p>
             <p class={class::PROSE}>
-                { prose("Register `L10N` after your app's own catalog so any `sockel-` message \
+                { prose("Register `CATALOG` after your app's own catalog so any `sockel-` message \
                    ID defined in your `.ftl` files takes precedence. This lets you translate \
                    Sockel into additional languages or customise individual strings, and you \
-                   can verify full coverage with `phrasebook::check::parity_with`. Explicit \
+                   can list what a language still lacks with `sockel::l10n::missing(lang, &[&APP])`, \
+                   which checks the ids your build's features say. Explicit \
                    label props on a component (such as `close_label` or `less_label`) always \
                    override the catalog.") }
             </p>

@@ -6,7 +6,7 @@ use crate::testid::with_testid;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::timer::Timer;
 use crate::{EmptyState, ErrorBox, Skeleton, SkeletonShape, class};
 
@@ -135,7 +135,7 @@ pub fn Loadable(props: &LoadableProps) -> Html {
     let phase = phase(props.state, waited);
     let root = use_node_ref();
     let kept = use_mut_ref(|| 0.0_f64);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
 
     {
         let root = root.clone();

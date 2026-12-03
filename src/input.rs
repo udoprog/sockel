@@ -2,7 +2,7 @@
 
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class, use_field};
 use web_sys::HtmlInputElement;
@@ -541,7 +541,7 @@ impl Default for SearchFieldProps {
 /// text.
 #[function_component]
 pub fn SearchField(props: &SearchFieldProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let own = use_node_ref();
     let input = props.input_ref.clone().unwrap_or(own);
     let empty = props.value.is_empty();

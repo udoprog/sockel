@@ -10,7 +10,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::roving::{Typeahead, menu_step, printable, typeahead};
 use crate::timer::Timer;
 use crate::{
@@ -1118,7 +1118,7 @@ pub struct RowActionsProps {
 /// danger ones last, then its overflow menu.
 #[function_component]
 pub fn RowActions(props: &RowActionsProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let more_label = label(&phrases, &props.more_label, id!("sockel-row-actions-more"));
     let tips = props.tips;
     let button = |action: &RowAction| {
@@ -1211,7 +1211,7 @@ impl Default for SplitButtonProps {
 /// parts sharing a height and a border.
 #[function_component]
 pub fn SplitButton(props: &SplitButtonProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     html! {
         <span class={classes!(class::SPLIT_BUTTON, props.class.clone())}>
             <Button variant={props.variant} size={props.size} class={class::SPLIT_BUTTON_MAIN}

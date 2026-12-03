@@ -7,7 +7,7 @@ use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::class;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::size::Framed;
 
 /// Which way a seam divides its box.
@@ -164,7 +164,7 @@ fn along(e: &PointerEvent, axis: SeamAxis) -> f64 {
 /// `--seam-min` long, so neither collapses and the divider keeps its box.
 #[function_component]
 pub fn Seam(props: &SeamProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let root = use_node_ref();
     let grip = use_node_ref();
     let start = use_node_ref();

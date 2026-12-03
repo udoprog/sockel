@@ -11,7 +11,7 @@ use wasm_bindgen::closure::Closure;
 use web_sys::File;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonSize, class};
 
 /// Why a file was not taken.
@@ -317,7 +317,7 @@ enum Over {
 /// that carries no files passes through untouched.
 #[function_component]
 pub fn DropZone(props: &DropZoneProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let drop_label = label(&phrases, &props.label, id!("sockel-drop-zone-drop"));
     let reject = label(&phrases, &props.reject, id!("sockel-drop-zone-reject"));
     let page_drag = use_state_eq(|| false);

@@ -14,7 +14,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::L10N;
+use crate::l10n::CATALOG;
 use crate::{
     Button, ButtonSize, ButtonVariant, Cluster, Confirm, Dialog, DialogSize, Field, Gap, Glyph,
     Icon, NavItem, NavList, Notice, PickRow, RowList, SearchField, Stack, TextInput, Tone, class,
@@ -463,7 +463,7 @@ pub fn file_browser_body() -> Classes {
 /// replaces a file and asks before replacing it.
 #[function_component]
 pub fn FileBrowser(props: &FileBrowserProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let state = use_reducer(State::default);
     let location_ref = use_node_ref();
     let segments_ref = use_node_ref();

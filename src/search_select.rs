@@ -8,7 +8,7 @@ use crate::use_field;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
@@ -279,7 +279,7 @@ where
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let id = use_state(|| crate::tooltip::next_id("search-select"));
     let overlays = use_overlays();
     let field = use_node_ref();

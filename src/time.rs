@@ -19,7 +19,7 @@ use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
 use crate::class;
-use crate::l10n::L10N;
+use crate::l10n::CATALOG;
 
 /// How a [`Time`] says its moment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -376,7 +376,7 @@ pub struct TimeProps {
 /// else, at the instant its text next changes.
 #[function_component]
 pub fn Time(props: &TimeProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let now = props.now.unwrap_or_else(now_seconds);
     let next = match props.now {
         Some(_) => None,
@@ -413,7 +413,7 @@ mod tests {
     }
 
     fn english(style: TimeStyle, at: i64, now: i64) -> String {
-        let phrases = Phrases::from_catalog(&L10N);
+        let phrases = Phrases::from_catalog(&CATALOG);
         match time_text(style, at, now) {
             Some(text) => say(&phrases, &text),
             None => String::new(),

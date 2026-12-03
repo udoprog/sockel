@@ -5,7 +5,7 @@ use crate::l10n::use_phrases_with;
 use crate::testid::with_testid;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 
 #[derive(Properties, Default, PartialEq)]
@@ -62,7 +62,7 @@ pub fn error_box(flanked: bool) -> Classes {
 /// alert; a retry in progress keeps the button's box.
 #[function_component]
 pub fn ErrorBox(props: &ErrorBoxProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let text = html! {
         <>
             if let Some(title) = &props.title {

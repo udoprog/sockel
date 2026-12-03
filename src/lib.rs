@@ -275,7 +275,7 @@
 //!
 //! With the `l10n` feature (in `full`), every word a component shows or announces
 //! is a message in a [phrasebook-catalog] catalog,
-//! `sockel::phrasebookcatalog01::L10N`, in English and Swedish. The app adds it
+//! `sockel::l10n::CATALOG`, in English and Swedish. The app adds it
 //! after its own catalog, and can reword any of sockel's messages by defining the
 //! same id itself:
 //!
@@ -287,14 +287,17 @@
 //!     .language(Lang::EN_US, "English")
 //!     .language(Lang::new("sv-SE"), "Svenska")
 //!     .catalog(&APP)
-//!     .catalog(&sockel::phrasebookcatalog01::L10N)
+//!     .catalog(&sockel::l10n::CATALOG)
 //!     .build();
 //! ```
 //!
 //! Components read the `Phrases` provided with `ContextProvider<Phrases>`. Label
 //! props (`close_label` and the like) override a single use. A library built on
-//! sockel ships its own catalog the same way; see
-//! [`phrasebookcatalog01`].
+//! sockel ships its own catalog the same way.
+//!
+//! An app in another language translates sockel's ids in its own catalog.
+//! [`l10n::missing`] lists the ids the app's features say that it lacks, for a
+//! test.
 //!
 //! Without `l10n`, the components say the same English messages, compiled in from
 //! the catalog's `en-US.ftl`, and a `ContextProvider<Phrases>` changes nothing.
@@ -338,6 +341,7 @@
 //!
 //! [Yew]: https://yew.rs
 //! [phrasebook-catalog]: ::phrasebookcatalog01
+//! [`sockel::l10n::CATALOG`]: crate::l10n::CATALOG
 //! [trug]: https://crates.io/crates/trug
 
 // The build.rs examples are whole files, `fn main` included.
@@ -370,9 +374,6 @@
 pub mod class {
     include!(concat!(env!("OUT_DIR"), "/classes.rs"));
 }
-
-#[cfg(feature = "l10n")]
-pub mod phrasebookcatalog01;
 
 pub mod l10n;
 

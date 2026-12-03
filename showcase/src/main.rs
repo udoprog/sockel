@@ -48,7 +48,7 @@ fn phrasebook() -> Phrasebook {
     for &(name, lang) in LANGUAGES {
         builder = builder.language(lang, name);
     }
-    builder.catalog(&sockel::phrasebookcatalog01::L10N).build()
+    builder.catalog(&sockel::l10n::CATALOG).build()
 }
 
 fn apply(theme: Theme) {

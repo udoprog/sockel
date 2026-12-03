@@ -184,7 +184,7 @@ pub fn ReorderPage() -> Html {
             order.set(reshown(&order, &shown_at, shown));
         })
     };
-    let phrases = use_phrases_with(&sockel::phrasebookcatalog01::L10N);
+    let phrases = use_phrases_with(&sockel::l10n::CATALOG);
     let fallback = use_reorder_text();
     let text_cb = {
         let said = said.clone();

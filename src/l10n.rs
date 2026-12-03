@@ -1,30 +1,133 @@
-//! The components' words.
+//! The components' words, and sockel's catalog of them.
 //!
-//! With the `l10n` feature they are read from the app's phrasebook (see
-//! [`phrasebookcatalog01`](crate::phrasebookcatalog01)) and [`Phrases`] is
-//! phrasebook 0.2's. Without it they are sockel's English messages, compiled
-//! in, and neither phrasebook nor fluent is built; [`Phrases`] is then a
-//! stand-in holding nothing, for the functions that take one:
+//! With the `l10n` feature they are read from the app's phrasebook, which
+//! adds [`CATALOG`], and [`Phrases`] is phrasebook 0.2's. Without it they are
+//! sockel's English messages, compiled in, and neither phrasebook nor fluent
+//! is built; [`Phrases`] is then a stand-in holding nothing, for the
+//! functions that take one:
 //!
 //! ```
 //! # #[cfg(not(feature = "l10n"))]
 //! assert_eq!(&*sockel::l10n::Phrases::default().text("sockel-pager-next"), "Next page");
 //! ```
+//!
+//! ## Another language
+//!
+//! sockel ships English and Swedish. An app in another language translates
+//! the `sockel-*` ids its components say in its own catalog, which it adds
+//! before [`CATALOG`]. [`ids`] lists the ids this build's features say (cargo
+//! builds sockel once, with every feature any dependent turns on), and
+//! [`missing`] those a language lacks, for a test:
+//!
+//! ```
+//! # #[cfg(feature = "l10n")] {
+//! use phrasebook02::{Catalog, Lang, Source};
+//!
+//! static APP: Catalog = Catalog::new("app", &[
+//!     Source::new(Lang::new("ja"), "sockel-pager-next = 次のページ\n"),
+//! ]);
+//!
+//! let missing = sockel::l10n::missing(Lang::new("ja"), &[&APP]);
+//! assert!(!missing.contains(&"sockel-pager-next"));
+//! # }
+//! ```
+//!
+//! An id missing in the app's language falls back to the phrasebook's
+//! fallback language without a word. [`IDS`] groups every id by the feature
+//! whose components say it.
 
-#[cfg(feature = "l10n")]
-pub(crate) use crate::phrasebookcatalog01::{L10N, label};
 /// The handle components read their words from: phrasebook's.
 #[cfg(feature = "l10n")]
 pub use phrasebook02::Phrases;
 #[cfg(feature = "l10n")]
+use phrasebook02::check;
+#[cfg(feature = "l10n")]
 pub(crate) use phrasebook02::yew023::use_phrases_with;
 #[cfg(feature = "l10n")]
 pub(crate) use phrasebook02::{Args, args};
+#[cfg(feature = "l10n")]
+use phrasebookcatalog01::{Catalog, Lang, Source};
+#[cfg(feature = "l10n")]
+use yew::AttrValue;
 
 #[cfg(not(feature = "l10n"))]
 pub use english::Phrases;
 #[cfg(not(feature = "l10n"))]
-pub(crate) use english::{Args, L10N, Msg, Part, args, label, use_phrases_with};
+pub(crate) use english::{Args, CATALOG, Msg, Part, args, label, use_phrases_with};
+
+#[cfg(feature = "l10n")]
+const SV_SE: Lang = Lang::new("sv-SE");
+
+/// sockel's messages, in English and Swedish, with every id under the
+/// `sockel-` prefix.
+///
+/// sockel's components look their words up in the `Phrases` the app provides
+/// with `ContextProvider<Phrases>`, and fall back to these messages for any
+/// id the app's phrasebook lacks, or when nothing is provided. A label prop
+/// (`close_label`, `save_label`, ...) given on a use wins over both. An app
+/// adds this catalog after its own, so its own `sockel-*` translations win:
+///
+/// ```
+/// use phrasebook02::{Lang, Phrasebook};
+/// use phrasebookcatalog01::{Catalog, Source};
+///
+/// const SV_SE: Lang = Lang::new("sv-SE");
+///
+/// static APP: Catalog = Catalog::new("app", &[
+///     Source::new(Lang::EN_US, "title = Hello\n"),
+///     Source::new(SV_SE, "title = Hej\n"),
+/// ]);
+///
+/// let book = Phrasebook::builder()
+///     .language(Lang::EN_US, "English")
+///     .language(SV_SE, "Svenska")
+///     .catalog(&APP)
+///     .catalog(&sockel::l10n::CATALOG)
+///     .build();
+/// ```
+#[cfg(feature = "l10n")]
+pub static CATALOG: Catalog = Catalog::new(
+    "sockel",
+    &[
+        Source::new(Lang::EN_US, include_str!("../locales/en-US.ftl")),
+        Source::new(SV_SE, include_str!("../locales/sv-SE.ftl")),
+    ],
+)
+.with_prefix("sockel-");
+
+include!(concat!(env!("OUT_DIR"), "/feature_ids.rs"));
+
+/// The catalog ids the components of this build's features say, sorted.
+pub fn ids() -> &'static [&'static str] {
+    BUILT
+}
+
+/// The ids of [`ids`] that neither `catalogs` nor [`CATALOG`] define in
+/// `lang`: what an app in `lang` has left to translate.
+#[cfg(feature = "l10n")]
+pub fn missing(lang: Lang, catalogs: &[&Catalog]) -> Vec<&'static str> {
+    let defined = catalogs
+        .iter()
+        .copied()
+        .chain([&CATALOG])
+        .flat_map(|catalog| check::ids(catalog, lang))
+        .collect::<std::collections::HashSet<_>>();
+    BUILT
+        .iter()
+        .copied()
+        .filter(|id| !defined.contains(*id))
+        .collect()
+}
+
+/// The label given on a use, else `id`'s message from `phrases`: how a
+/// component honours an `Option<AttrValue>` label prop.
+#[cfg(feature = "l10n")]
+pub(crate) fn label(phrases: &Phrases, given: &Option<AttrValue>, id: &str) -> AttrValue {
+    match given {
+        Some(given) => given.clone(),
+        None => AttrValue::from(phrases.text(id)),
+    }
+}
 
 // `id!("sockel-..")`: a message of the catalog, for `Say` and `label`. With
 // `l10n` it is the id, which the app's phrasebook looks up; without, the
@@ -116,7 +219,7 @@ mod english {
     /// Stands in for sockel's catalog: there is only the one.
     pub(crate) struct Catalog;
 
-    pub(crate) static L10N: Catalog = Catalog;
+    pub(crate) static CATALOG: Catalog = Catalog;
 
     /// sockel's English messages, without the `l10n` feature.
     #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -243,8 +346,8 @@ mod english {
 mod tests {
     use phrasebook02::{Lang, Phrasebook, check};
 
+    use super::CATALOG;
     use super::english;
-    use crate::phrasebookcatalog01::L10N;
 
     /// Every English message renders the same through the generated code as
     /// through phrasebook, its variables filled in.
@@ -252,7 +355,7 @@ mod tests {
     fn the_generated_english_is_the_catalog_s() {
         let phrases = Phrasebook::builder()
             .language(Lang::EN_US, "English")
-            .catalog(&L10N)
+            .catalog(&CATALOG)
             .build()
             .phrases(Lang::EN_US);
         let names = [
@@ -268,7 +371,7 @@ mod tests {
         ours.set("name", "Ada");
         theirs.set("name", "Ada");
 
-        let ids = check::ids(&L10N, Lang::EN_US);
+        let ids = check::ids(&CATALOG, Lang::EN_US);
         assert!(ids.len() > 100, "{}", ids.len());
         for id in &ids {
             let expected = phrases.msg(id, &theirs);
@@ -279,6 +382,174 @@ mod tests {
             &*english::Phrases::default().text("sockel-nope"),
             "sockel-nope"
         );
+    }
+}
+
+#[cfg(test)]
+#[cfg(feature = "l10n")]
+mod catalog_tests {
+    use phrasebook02::{Lang, Phrasebook, Phrases, check};
+    use yew::prelude::*;
+
+    use super::{CATALOG, SV_SE};
+    use crate::{Pager, SaveBar};
+
+    #[derive(Properties, PartialEq)]
+    struct Shown {
+        phrases: Option<Phrases>,
+        label: Option<AttrValue>,
+    }
+
+    #[function_component]
+    fn Show(props: &Shown) -> Html {
+        let bar = html! { <SaveBar dirty=true guard=false label={props.label.clone()} /> };
+        match &props.phrases {
+            Some(phrases) => html! {
+                <ContextProvider<Phrases> context={phrases.clone()}>{ bar }</ContextProvider<Phrases>>
+            },
+            None => bar,
+        }
+    }
+
+    fn render(phrases: Option<Phrases>, label: Option<&'static str>) -> String {
+        let label = label.map(AttrValue::from);
+        futures::executor::block_on(
+            yew::LocalServerRenderer::<Show>::with_props(Shown { phrases, label })
+                .hydratable(false)
+                .render(),
+        )
+    }
+
+    #[test]
+    fn components_read_the_provided_language_else_english() {
+        let book = Phrasebook::builder()
+            .language(Lang::EN_US, "English")
+            .language(SV_SE, "Svenska")
+            .catalog(&CATALOG)
+            .build();
+
+        let en = render(None, None);
+        assert!(
+            en.contains(">Unsaved changes<") && en.contains(">Save<"),
+            "{en}"
+        );
+        let sv = render(Some(book.phrases(SV_SE)), None);
+        assert!(
+            sv.contains(">Osparade ändringar<") && sv.contains(">Spara<"),
+            "{sv}"
+        );
+        let given = render(Some(book.phrases(SV_SE)), Some("Changed"));
+        assert!(
+            given.contains(">Changed<") && given.contains(">Spara<"),
+            "{given}"
+        );
+    }
+
+    #[derive(Properties, PartialEq)]
+    struct Paged {
+        phrases: Option<Phrases>,
+        page_label: Option<AttrValue>,
+    }
+
+    #[function_component]
+    fn ShowPager(props: &Paged) -> Html {
+        let pager = html! {
+            <Pager page={0} pages={3} on_page={Callback::noop()}
+                page_label={props.page_label.clone()} />
+        };
+        match &props.phrases {
+            Some(phrases) => html! {
+                <ContextProvider<Phrases> context={phrases.clone()}>{ pager }</ContextProvider<Phrases>>
+            },
+            None => pager,
+        }
+    }
+
+    #[test]
+    fn a_numbered_page_is_named_in_the_language() {
+        let render = |phrases, page_label: Option<&'static str>| {
+            let page_label = page_label.map(AttrValue::from);
+            futures::executor::block_on(
+                yew::LocalServerRenderer::<ShowPager>::with_props(Paged {
+                    phrases,
+                    page_label,
+                })
+                .hydratable(false)
+                .render(),
+            )
+        };
+        let book = Phrasebook::builder()
+            .language(Lang::EN_US, "English")
+            .language(SV_SE, "Svenska")
+            .catalog(&CATALOG)
+            .build();
+
+        let en = render(None, None);
+        assert!(
+            en.contains("aria-label=\"Page 2\"") && en.contains("aria-label=\"Next page\""),
+            "{en}"
+        );
+        let sv = render(Some(book.phrases(SV_SE)), None);
+        assert!(
+            sv.contains("aria-label=\"Sida 2\"") && sv.contains("aria-label=\"Nästa sida\""),
+            "{sv}"
+        );
+        let given = render(Some(book.phrases(SV_SE)), Some("Blad"));
+        assert!(given.contains("aria-label=\"Blad 2\""), "{given}");
+    }
+
+    #[test]
+    fn catalog() {
+        check::catalog(&CATALOG).unwrap();
+    }
+
+    #[test]
+    fn swedish_has_every_english_id() {
+        check::parity(&CATALOG, SV_SE).unwrap();
+    }
+
+    /// Every id the components name with `id!` (which fails to compile on
+    /// one the catalog lacks) is in the catalog, and every message in it is
+    /// named by a feature.
+    #[test]
+    fn catalog_matches_the_code() {
+        let asked = super::IDS.iter().flat_map(|(_, ids)| ids.iter().copied());
+        check::coverage(&CATALOG, Lang::EN_US, asked, &[]).unwrap();
+    }
+
+    #[test]
+    fn ids_are_grouped_by_feature() {
+        let ids = |feature| {
+            super::IDS
+                .iter()
+                .find(|(f, _)| *f == feature)
+                .map(|(_, ids)| *ids)
+                .unwrap()
+        };
+        assert!(ids("pager").contains(&"sockel-pager-next"));
+        assert!(ids("overlay").contains(&"sockel-dialog-close"));
+        assert!(!ids("pager").contains(&"sockel-dialog-close"));
+    }
+
+    #[cfg(all(feature = "pager", feature = "save-bar"))]
+    #[test]
+    fn missing_lists_what_a_language_lacks() {
+        use phrasebookcatalog01::{Catalog, Lang, Source};
+
+        static APP: Catalog = Catalog::new(
+            "app",
+            &[Source::new(
+                Lang::new("ja"),
+                "sockel-pager-next = 次のページ\n",
+            )],
+        );
+
+        assert!(super::missing(SV_SE, &[]).is_empty());
+        let ja = super::missing(Lang::new("ja"), &[&APP]);
+        assert!(!ja.contains(&"sockel-pager-next"), "{ja:?}");
+        assert!(ja.contains(&"sockel-pager-previous"), "{ja:?}");
+        assert!(ja.contains(&"sockel-save-bar-save"), "{ja:?}");
+        assert_eq!(ja.len() + 1, super::ids().len());
     }
 }
 

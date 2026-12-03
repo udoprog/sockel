@@ -3,7 +3,7 @@
 use crate::testid::with_testid;
 use std::cell::Cell;
 
-use crate::l10n::L10N;
+use crate::l10n::CATALOG;
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::timer::use_timeout;
@@ -214,7 +214,7 @@ impl Drop for UndoKey {
 /// maximum width.
 #[function_component]
 pub fn Toast(props: &ToastProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let holds = use_state(Holds::default);
     let once = use_memo((), |()| Once::default());
 

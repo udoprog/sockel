@@ -13,7 +13,7 @@ use crate::l10n::use_phrases_with;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::popover::focus_lost;
 use crate::{
     ActionGroup, Button, ButtonSize, ButtonVariant, Dialog, DialogDismiss, Dismiss, Glyph, Icon,
@@ -157,7 +157,7 @@ impl Default for ConfirmProps {
 /// it is busy; the owner sets `open` to false.
 #[function_component]
 pub fn Confirm(props: &ConfirmProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let cancel_label = label(&phrases, &props.cancel_label, id!("sockel-confirm-cancel"));
     let (cancel_ref, accept_ref) = (use_node_ref(), use_node_ref());
     {
@@ -319,7 +319,7 @@ fn compact(
 /// to the anchor. A sheet on a phone.
 #[function_component]
 pub fn ConfirmPopover(props: &ConfirmPopoverProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let cancel_label = label(&phrases, &props.cancel_label, id!("sockel-confirm-cancel"));
     let (cancel_ref, accept_ref) = (use_node_ref(), use_node_ref());
     let on_dismiss = {
@@ -541,7 +541,7 @@ pub fn confirm_inline(part: &'static str, away: bool) -> Classes {
 /// returns to the button.
 #[function_component]
 pub fn ConfirmInline(props: &ConfirmInlineProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let own = use_state(|| false);
     let asking = props.asking.unwrap_or(*own);
     let set = {
@@ -740,7 +740,7 @@ pub fn ask(request: ConfirmRequest) -> Answer {
 /// replaces it, the first answered `false`.
 #[function_component]
 pub fn ConfirmHost() -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let shown = use_state(|| None::<ConfirmRequest>);
     let showing = use_mut_ref(Showing::default);
 

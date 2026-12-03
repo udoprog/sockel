@@ -10,7 +10,7 @@ use trug_manual::Item;
 use yew::html::{ImplicitClone, IntoPropValue};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::testid::with_testid;
 use crate::{Gap, NavItem, NavList, PageHead, SectionHead, Stack, class};
 #[cfg(feature = "manual-loading")]
@@ -177,7 +177,7 @@ pub fn manual_title(
 /// in the site's `<main>`, such as an [`AppShell`](crate::AppShell)'s.
 #[function_component]
 pub fn Manual(props: &ManualProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let manual = props.manual.get();
     #[cfg(feature = "manual-loading")]
     let state = props.state.unwrap_or(match manual {
@@ -462,7 +462,7 @@ mod tests {
 
     #[test]
     fn the_title_names_the_page_the_site_and_a_missing_page() {
-        let phrases = crate::l10n::Phrases::from_catalog(&L10N);
+        let phrases = crate::l10n::Phrases::from_catalog(&CATALOG);
         let manual = sample();
         let title = |route| manual_title(&phrases, Some(&manual), route, "kick");
         assert_eq!(title("guide"), "Guide · kick manual");

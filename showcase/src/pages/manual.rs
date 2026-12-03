@@ -8,7 +8,7 @@ use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
 use phrasebook02::yew023::use_phrases_with;
-use sockel::phrasebookcatalog01::L10N;
+use sockel::l10n::CATALOG;
 use sockel::{Gap, LoadState, Manual, Stack, manual, manual_title};
 
 use super::reference::prose;
@@ -82,7 +82,7 @@ fn hash_route() -> String {
 #[function_component]
 pub fn ManualPage() -> Html {
     let state = use_state(|| LoadState::Ready);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let route = use_state(hash_route);
     {
         let route = route.clone();

@@ -33,7 +33,7 @@ use web_sys::{
 };
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 
 /// How near its end, in pixels, a log still counts as at it: a row's
@@ -206,7 +206,7 @@ fn to_end(scroll: &NodeRef, last_top: &Cell<f64>) {
 /// its container's height.
 #[function_component]
 pub fn LogView(props: &LogViewProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let scroll = use_node_ref();
     let content = use_node_ref();
     let following = use_state(|| true);

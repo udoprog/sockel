@@ -3,7 +3,7 @@
 use crate::input::{InputBox, InputSize};
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::testid::with_testid;
 use crate::timer::Timer;
 use crate::{Glyph, Icon, class, use_field};
@@ -390,7 +390,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
         use_field()
             .unwrap_or_default()
             .control(&props.id, &None, props.invalid);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let less_label = label(&phrases, &props.less_label, id!("sockel-stepper-decrease"));
     let more_label = label(&phrases, &props.more_label, id!("sockel-stepper-increase"));
     let draft = use_state(|| None::<String>);

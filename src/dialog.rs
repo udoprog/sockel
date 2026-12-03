@@ -9,7 +9,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::layer::Layer;
 use crate::popover::{Listener, focus_lost};
 use crate::timer::Timer;
@@ -275,7 +275,7 @@ fn from_elsewhere(layer: &NodeRef, e: &web_sys::KeyboardEvent) -> bool {
 /// overlay only, as `dismiss` allows; focus returns where it was.
 #[function_component]
 pub fn Dialog(props: &DialogProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let layer_ref = use_node_ref();
     let panel_ref = use_node_ref();
     let overlays = use_overlays();

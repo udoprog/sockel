@@ -26,6 +26,7 @@ fn main() {
     println!("cargo::metadata=features={}", enabled.join(","));
     println!("cargo::metadata=style={}", style.display());
     english(Path::new(&manifest).join("locales/en-US.ftl"));
+    ids(Path::new(&manifest).join("src"), &enabled);
     sockel_build::Config::new()
         .style(style)
         .features(enabled)
@@ -106,4 +107,81 @@ fn english(ftl: std::path::PathBuf) {
          #[cfg(not(feature = \"l10n\"))]\nmacro_rules! id {{\n{messages}}}\n"
     );
     std::fs::write(Path::new(&dir).join("id.rs"), id).expect("id.rs");
+}
+
+/// `$OUT_DIR/feature_ids.rs`: the catalog ids each feature's components name with
+/// `id!`, from the modules `src/lib.rs` gates on that feature, as `IDS`;
+/// and `BUILT`, those of the features enabled in this build.
+fn ids(src: std::path::PathBuf, enabled: &[&str]) {
+    println!("cargo::rerun-if-changed={}", src.display());
+    let lib = std::fs::read_to_string(src.join("lib.rs")).expect("src/lib.rs");
+    let mut gates = std::collections::HashMap::new();
+    let mut feature = None;
+
+    for line in lib.lines().map(str::trim) {
+        if let Some(rest) = line.strip_prefix("#[cfg(feature = \"") {
+            feature = rest.strip_suffix("\")]");
+            continue;
+        }
+        let module = line.strip_prefix("pub ").unwrap_or(line);
+        if let (Some(f), Some(module)) = (feature, module.strip_prefix("mod "))
+            && let Some(module) = module.strip_suffix(';')
+        {
+            gates.insert(module.to_owned(), f);
+        }
+        feature = None;
+    }
+
+    let mut by_feature =
+        std::collections::BTreeMap::<&str, std::collections::BTreeSet<String>>::new();
+    let mut files = std::fs::read_dir(&src)
+        .expect("src")
+        .map(|entry| entry.expect("src entry").path())
+        .filter(|path| path.extension().is_some_and(|e| e == "rs"))
+        .collect::<Vec<_>>();
+    files.sort();
+
+    for path in files {
+        let source = std::fs::read_to_string(&path).expect("source");
+        // Tests ask for ids that are not there on purpose.
+        let source = source.split("#[cfg(test)]").next().unwrap_or_default();
+        let module = path.file_stem().expect("stem").to_string_lossy();
+
+        for (start, _) in source.match_indices("id!(\"") {
+            let line = source[..start].rsplit('\n').next().unwrap_or_default();
+            if line.trim_start().starts_with("//") {
+                continue;
+            }
+            let rest = &source[start + "id!(\"".len()..];
+            let id = &rest[..rest.find('"').expect("closing quote")];
+            let feature = gates.get(&*module).unwrap_or_else(|| {
+                panic!("src/{module}.rs names `{id}` but lib.rs gates it on no feature")
+            });
+            by_feature.entry(feature).or_default().insert(id.to_owned());
+        }
+    }
+
+    let mut out = String::from(
+        "/// Every catalog id by the feature whose components say it, for an app\n\
+         /// picking what to translate. A feature also says the ids of the\n\
+         /// features it turns on.\n\
+         pub const IDS: &[(&str, &[&str])] = &[\n",
+    );
+    let mut built = std::collections::BTreeSet::new();
+    for (feature, ids) in &by_feature {
+        out.push_str(&format!(
+            "    ({feature:?}, &{:?}),\n",
+            ids.iter().collect::<Vec<_>>()
+        ));
+        if enabled.contains(feature) {
+            built.extend(ids);
+        }
+    }
+    out.push_str("];\n\n");
+    out.push_str(&format!(
+        "const BUILT: &[&str] = &{:?};\n",
+        built.into_iter().collect::<Vec<_>>()
+    ));
+    let dir = std::env::var_os("OUT_DIR").expect("OUT_DIR");
+    std::fs::write(Path::new(&dir).join("feature_ids.rs"), out).expect("feature_ids.rs");
 }

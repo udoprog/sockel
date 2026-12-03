@@ -9,7 +9,7 @@ use crate::use_field;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::listbox::{ListKey, Listbox, listbox_option, option_id};
 use crate::roving::{menu_step, printable};
 use crate::select::scroll_to;
@@ -314,7 +314,7 @@ pub fn ChoiceList<T>(props: &ChoiceListProps<T>) -> Html
 where
     T: PartialEq + Clone + 'static,
 {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let search_label = label(&phrases, &props.search_label, id!("sockel-picker-search"));
     let id = use_state(|| crate::tooltip::next_id("choice-list"));
     let query = use_state_eq(String::new);
@@ -666,7 +666,7 @@ pub struct ChoicePopupProps {
 /// focused once placed, and Tab closes it and moves on from `anchor`.
 #[function_component]
 pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let overlays = use_overlays();
     let popup = use_node_ref();
     let head = use_node_ref();

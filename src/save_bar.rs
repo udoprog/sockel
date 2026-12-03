@@ -10,7 +10,7 @@ use wasm_bindgen::closure::Closure;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{L10N, label};
+use crate::l10n::{CATALOG, label};
 use crate::{Button, ButtonVariant, class};
 
 thread_local! {
@@ -306,7 +306,7 @@ pub fn save_bar(idle: bool, sticky: bool) -> Classes {
 #[function_component]
 pub fn SaveBar(props: &SaveBarProps) -> Html {
     use_unload_guard(props.guard && props.dirty);
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let bar = use_node_ref();
     use_effect_with(
         (props.sticky && props.dirty, bar.clone()),

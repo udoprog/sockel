@@ -10,7 +10,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::L10N;
+use crate::l10n::CATALOG;
 use crate::reorder::{
     CONTROLS, ReorderItem, ReorderText, SURFACE, beside, phrase, phrase_in, place, scrolled,
     scroller_of, with_data,
@@ -222,7 +222,7 @@ pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
     let version = use_state(|| 0u32);
     let root = use_node_ref();
     let hint = use_state(|| next_id("reorder-hint"));
-    let phrases = use_phrases_with(&L10N);
+    let phrases = use_phrases_with(&CATALOG);
     let say_in: Option<SayIn> = match &props.text {
         Some(_) => None,
         None => {
