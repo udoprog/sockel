@@ -315,6 +315,9 @@
 //! - **Props.** Nearly every props struct implements `Default`, so a struct
 //!   literal ending in `..Default::default()` keeps compiling when a release adds
 //!   a prop.
+//! - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
+//!   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
+//!   renders each with [`MaskIcon`], in the text's colour.
 //!
 //! <br>
 //!
@@ -347,6 +350,7 @@
 //! [phrasebook-catalog]: ::phrasebookcatalog01
 //! [`sockel::l10n::CATALOG`]: crate::l10n::CATALOG
 //! [trug]: https://crates.io/crates/trug
+//! [trug-icons]: https://docs.rs/trug-icons
 
 // A subset of features leaves some of the shared helpers unused.
 #![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
@@ -449,6 +453,8 @@ mod loadable;
 mod log_view;
 #[cfg(feature = "manual")]
 mod manual;
+#[cfg(feature = "mask-icon")]
+mod mask_icon;
 #[cfg(feature = "menu")]
 mod menu;
 #[cfg(feature = "tabs")]
@@ -629,6 +635,8 @@ pub use log_view::{
 };
 #[cfg(feature = "manual")]
 pub use manual::{Manual, ManualProps, ManualRef, manual, manual_title};
+#[cfg(feature = "mask-icon")]
+pub use mask_icon::{MaskIcon, MaskIconProps, mask_icon_style};
 #[cfg(feature = "menu")]
 pub use menu::{
     ContextMenu, ContextMenuProps, Menu, MenuCheck, MenuCheckProps, MenuHeading, MenuItem,

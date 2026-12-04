@@ -98,6 +98,17 @@ fn icon_keeps_a_passed_class() {
 }
 
 #[test]
+fn mask_icon_keeps_a_passed_class() {
+    keeps(
+        render::<MaskIcon>(yew::props!(MaskIconProps {
+            url: "icons/check.svg",
+            class: classes!(MINE)
+        })),
+        &format!("{} {MINE}", class::MASK_ICON),
+    );
+}
+
+#[test]
 fn media_keeps_a_passed_class() {
     let mine = || classes!(MINE);
     keeps(

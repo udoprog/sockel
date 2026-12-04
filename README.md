@@ -315,6 +315,9 @@ Label props still override them.
 - **Props.** Nearly every props struct implements `Default`, so a struct
   literal ending in `..Default::default()` keeps compiling when a release adds
   a prop.
+- **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
+  the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
+  renders each with [`MaskIcon`], in the text's colour.
 
 <br>
 
@@ -345,6 +348,7 @@ both ways.
 
 [`class`]: https://docs.rs/sockel/latest/sockel/class/index.html
 [`l10n::missing`]: https://docs.rs/sockel/latest/sockel/l10n/fn.missing.html
+[`MaskIcon`]: https://docs.rs/sockel/latest/sockel/struct.MaskIcon.html
 [`OverlayHost`]: https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html
 [`Pill`]: https://docs.rs/sockel/latest/sockel/struct.Pill.html
 [`place_fit`]: https://docs.rs/sockel/latest/sockel/fn.place_fit.html
@@ -354,3 +358,4 @@ both ways.
 [phrasebook-catalog]: https://docs.rs/phrasebook-catalog/latest/phrasebook_catalog/index.html
 [`sockel::l10n::CATALOG`]: https://docs.rs/sockel/latest/sockel/l10n/static.CATALOG.html
 [trug]: https://crates.io/crates/trug
+[trug-icons]: https://docs.rs/trug-icons

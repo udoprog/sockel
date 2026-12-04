@@ -702,6 +702,8 @@ pub const MANUAL_PAGE: &str = "sockel-manual-page";
 pub const MANUAL_SOURCE: &str = "sockel-manual-source";
 /// `.sockel-markdown`
 pub const MARKDOWN: &str = "sockel-markdown";
+/// `.sockel-mask-icon`
+pub const MASK_ICON: &str = "sockel-mask-icon";
 /// `.sockel-match-anchor`
 pub const MATCH_ANCHOR: &str = "sockel-match-anchor";
 /// `.sockel-medium`

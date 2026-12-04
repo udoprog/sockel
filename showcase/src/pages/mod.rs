@@ -22,6 +22,7 @@ mod layout;
 mod library;
 mod loading;
 mod manual;
+mod mask_icon;
 mod media;
 mod menus;
 mod migrating;
@@ -990,6 +991,19 @@ pub const PAGES: &[Page] = &[
                 Across::Only(&["Icon set", "icon", "disabled", "focus", "click"]),
             ),
         ],
+    },
+    Page {
+        id: "mask-icon",
+        title: "MaskIcon",
+        group: Group::Media,
+        about: "Draws an SVG from a URL, such as one of sockel's icon set bundled by trug-icons, as a mask in the text's colour inside the same fixed 1em box as Icon. The box never changes with the icon, its size or its label.",
+        covers: &["MaskIcon", "MaskIconProps", "mask_icon_style"],
+        render: || html! { <mask_icon::MaskIconPage /> },
+        holds: &[hold(
+            sockel::class::MASK_ICON,
+            Size::Both,
+            Across::Only(&["icon", "label", "focus", "click"]),
+        )],
     },
     Page {
         id: "image",

@@ -320,9 +320,9 @@ fn feature_sizes() {
 
 /// The most bytes the full stylesheet may compress to: 115,773 when the
 /// budget was set, and about 5% over; raised since by CodeEditor, CodeSnippet,
-/// Manual and smaller rules (see git history), which builds without their
-/// features leave out.
-const BUDGET: usize = 130_500;
+/// Manual, MaskIcon and smaller rules (see git history), which builds without
+/// their features leave out.
+const BUDGET: usize = 131_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
