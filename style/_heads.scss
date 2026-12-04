@@ -219,6 +219,12 @@
     --label-display: none;
 }
 
+// These two are mixins rather than private placeholders (`%-phone-title`
+// with `@extend`) to work around a sasso bug through 0.22.1: a module loaded
+// with `meta.load-css` (as `_index.scss` loads this one) loses its extends of
+// its own private placeholders, and with them the rules. Once a sasso
+// release fixes it (trug card 4a292177), these can go back to placeholders.
+
 // The title has what the actions leave: on two lines before it is cut.
 @mixin -phone-title {
     display: -webkit-box;
