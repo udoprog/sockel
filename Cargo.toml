@@ -219,6 +219,3 @@ yew = { version = "0.23.0", features = ["ssr"] }
 resolver = "3"
 members = [".", "showcase"]
 exclude = [".claude"]
-
-[patch.crates-io]
-sockel = { path = "." }
