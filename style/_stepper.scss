@@ -58,7 +58,7 @@
 .sockel-stepper-control {
     flex: none;
     box-sizing: content-box;
-    width: calc(var(--stepper-chars) * 1ch);
+    width: calc(var(--stepper-chars, 1) * 1ch);
     padding-inline: base.$stepper-number-padding;
     min-height: 0;
     text-align: center;

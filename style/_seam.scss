@@ -13,7 +13,7 @@
 
 .sockel-seam {
     --sockel-seam-track: min(
-        calc((100% - var(--seam-grip)) * var(--sockel-seam-at)),
+        calc((100% - var(--seam-grip)) * var(--sockel-seam-at, 0.5)),
         calc(100% - var(--seam-grip) - var(--seam-min))
     );
 

@@ -31,7 +31,7 @@
 .sockel-pager {
     --pager-button-width: max(
         #{base.$pager-button-height},
-        calc(var(--pager-chars) * 1ch + 2 * #{base.$pager-button-padding} + 2 * var(--space-px))
+        calc(var(--pager-chars, 1) * 1ch + 2 * #{base.$pager-button-padding} + 2 * var(--space-px))
     );
 
     display: flex;
