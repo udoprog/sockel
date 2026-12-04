@@ -1,6 +1,6 @@
 [package]
 name = "sockel"
-version = "0.11.0"
+version = "0.11.1"
 authors = ["John-John Tedro <udoprog@tedro.se>"]
 edition = "2024"
 description = "Yew components that keep their size as their content and state change, each shipped with its Sass, so an app's pages never jitter."
