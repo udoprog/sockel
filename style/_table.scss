@@ -14,6 +14,10 @@
 //   its scrollbar's room; otherwise the head is over the page like the rows.
 // - `.sockel-table`: the table. `.sockel-fixed` sizes columns by the first
 //   row alone, so cells are cut rather than widening a column.
+//   `.sockel-grid` (with `--table-columns` set to its column sizes) lays it
+//   out from the phone breakpoint up as a grid of those columns, each row a
+//   subgrid of them and the head held by its row; a cell's `colspan` is a
+//   span of columns (`grid-column`) and the empty state spans them all.
 // - `.sockel-table-row`: a row, tinted on hover. `.sockel-table-head-cell`
 //   and `.sockel-table-cell`, a row high; `.sockel-numeric` on a cell sets
 //   figures of one width, to the end. `.sockel-table-empty` holds the empty
@@ -114,6 +118,55 @@
 
     &.sockel-top .sockel-table-cell {
         vertical-align: top;
+    }
+
+    @include base.above("phone") {
+        &.sockel-grid {
+            display: grid;
+            grid-template-columns: var(--table-columns);
+
+            > thead,
+            > tbody {
+                display: contents;
+            }
+
+            > thead > tr,
+            > tbody > tr {
+                display: grid;
+                grid-column: 1 / -1;
+                grid-template-columns: subgrid;
+            }
+
+            // A cell can't leave its row, so the row holds the head.
+            > thead > tr {
+                position: sticky;
+                top: 0;
+                z-index: var(--layer-sticky);
+            }
+
+            .sockel-table-head-cell,
+            .sockel-sort-header,
+            .sockel-table-cell,
+            .sockel-table-empty {
+                display: block;
+                align-content: center;
+            }
+
+            // At least a row high, as a table cell is: a wrapping one grows.
+            .sockel-table-cell,
+            .sockel-table-empty {
+                height: auto;
+                min-height: var(--control-height);
+            }
+
+            .sockel-table-empty {
+                grid-column: 1 / -1;
+            }
+
+            &.sockel-top .sockel-table-cell {
+                align-content: start;
+            }
+        }
     }
 
     @include base.below("phone") {

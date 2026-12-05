@@ -1,18 +1,164 @@
 //! Table, TableRow and TableCell (`style/_table.scss`).
 
+use std::rc::Rc;
+
 use crate::class;
 use crate::testid::with_testid;
+use yew::html::IntoPropValue;
 use yew::prelude::*;
 
-#[derive(Properties, PartialEq)]
+/// How a [`Table`]'s column is sized, one of its [`Columns`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Col(Size);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Size {
+    Fill(Option<AttrValue>),
+    Auto,
+    Fit,
+    Fixed(AttrValue),
+}
+
+impl Col {
+    /// Takes the free space, shared with the other `fill` columns.
+    pub fn fill() -> Self {
+        Self(Size::Fill(None))
+    }
+
+    /// Takes the free space, but never narrower than `min` (a CSS length).
+    pub fn fill_min(min: impl Into<AttrValue>) -> Self {
+        Self(Size::Fill(Some(min.into())))
+    }
+
+    /// Sized by its content, giving room when the table is narrow. In a
+    /// `fixed` table, an equal share of the free space instead.
+    pub fn auto() -> Self {
+        Self(Size::Auto)
+    }
+
+    /// Hugs its content (actions, figures, dates).
+    pub fn fit() -> Self {
+        Self(Size::Fit)
+    }
+
+    /// Exactly `width` (a CSS length).
+    pub fn fixed(width: impl Into<AttrValue>) -> Self {
+        Self(Size::Fixed(width.into()))
+    }
+
+    fn track(&self, fixed: bool) -> String {
+        match &self.0 {
+            Size::Fill(min) => format!("minmax({}, 1fr)", min.as_deref().unwrap_or("0")),
+            Size::Auto if fixed => "minmax(0, 1fr)".to_owned(),
+            Size::Auto => "auto".to_owned(),
+            Size::Fit => "max-content".to_owned(),
+            Size::Fixed(width) => width.to_string(),
+        }
+    }
+}
+
+/// A [`Table`]'s columns: a count (`columns=3`), which keeps the table's own
+/// layout, or their sizes (`columns={[Col::fill(), Col::fit()]}`), which lay
+/// the table out as a grid of them from the phone breakpoint up.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Columns(Kind);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Kind {
+    Count(usize),
+    Sized(Rc<[Col]>),
+}
+
+impl Columns {
+    /// How many columns there are.
+    pub fn len(&self) -> usize {
+        match &self.0 {
+            Kind::Count(n) => *n,
+            Kind::Sized(cols) => cols.len(),
+        }
+    }
+
+    /// Whether there are none.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The `grid-template-columns` of sized columns; none for a count.
+    pub fn template(&self, fixed: bool) -> Option<String> {
+        let Kind::Sized(cols) = &self.0 else {
+            return None;
+        };
+
+        let tracks: Vec<String> = cols.iter().map(|c| c.track(fixed)).collect();
+        Some(tracks.join(" "))
+    }
+}
+
+impl Default for Columns {
+    fn default() -> Self {
+        Self(Kind::Count(1))
+    }
+}
+
+impl From<usize> for Columns {
+    fn from(n: usize) -> Self {
+        Self(Kind::Count(n))
+    }
+}
+
+impl From<Vec<Col>> for Columns {
+    fn from(cols: Vec<Col>) -> Self {
+        Self(Kind::Sized(cols.into()))
+    }
+}
+
+impl From<&[Col]> for Columns {
+    fn from(cols: &[Col]) -> Self {
+        Self(Kind::Sized(cols.into()))
+    }
+}
+
+impl<const N: usize> From<[Col; N]> for Columns {
+    fn from(cols: [Col; N]) -> Self {
+        Self(Kind::Sized(Rc::from(cols)))
+    }
+}
+
+impl IntoPropValue<Columns> for usize {
+    fn into_prop_value(self) -> Columns {
+        self.into()
+    }
+}
+
+impl IntoPropValue<Columns> for Vec<Col> {
+    fn into_prop_value(self) -> Columns {
+        self.into()
+    }
+}
+
+impl IntoPropValue<Columns> for &[Col] {
+    fn into_prop_value(self) -> Columns {
+        self.into()
+    }
+}
+
+impl<const N: usize> IntoPropValue<Columns> for [Col; N] {
+    fn into_prop_value(self) -> Columns {
+        self.into()
+    }
+}
+
+#[derive(Properties, Default, PartialEq)]
 pub struct TableProps {
     /// The heading cells ([`TableCell`] with `head`, or a [`SortHeader`](crate::SortHeader)).
     pub head: Html,
-    /// How many columns there are, for the empty row to span.
-    #[prop_or(1)]
-    pub columns: usize,
+    /// The columns: how many, for the empty row to span, or how each is
+    /// sized ([`Col`]), which lays the table out as a grid of them.
+    #[prop_or_default]
+    pub columns: Columns,
     /// Sizes the columns by the first row alone, so cells are cut (`cut`)
-    /// instead of widening a column as data arrives or a sort changes.
+    /// instead of widening a column as data arrives or a sort changes. With
+    /// sized columns, an `auto` column takes an equal share of the free space.
     #[prop_or_default]
     pub fixed: bool,
     /// Holds the head while the rows scroll, past `--table-max-height`.
@@ -59,29 +205,6 @@ pub struct TableProps {
     pub children: Html,
 }
 
-impl Default for TableProps {
-    fn default() -> Self {
-        Self {
-            head: Default::default(),
-            columns: ::yew::html::IntoPropValue::into_prop_value(1),
-            fixed: Default::default(),
-            sticky: Default::default(),
-            cards: Default::default(),
-            foot: Default::default(),
-            stacked: Default::default(),
-            top: Default::default(),
-            framed: Default::default(),
-            bulk: Default::default(),
-            bulk_active: Default::default(),
-            empty: Default::default(),
-            label: Default::default(),
-            class: Default::default(),
-            testid: Default::default(),
-            children: Default::default(),
-        }
-    }
-}
-
 /// A table's classes: `fixed` for columns sized by the first row.
 pub fn table(fixed: bool) -> Classes {
     classes!(class::TABLE, fixed.then_some(class::FIXED))
@@ -89,15 +212,28 @@ pub fn table(fixed: bool) -> Classes {
 
 impl TableProps {
     /// The classes of its `<table>` element, for markup that is not a
-    /// [`Table`]: `fixed`, and `cards`, `foot`, `stacked` and `top`.
+    /// [`Table`]: `fixed`, `grid` for sized columns, and `cards`, `foot`,
+    /// `stacked` and `top`. Pair it with [`table_style`](Self::table_style).
     pub fn table_classes(&self) -> Classes {
         classes!(
             table(self.fixed),
+            self.template().is_some().then_some(class::GRID),
             self.cards.then_some(class::CARDS),
             self.foot.then_some(class::FOOT),
             self.top.then_some(class::TOP),
             self.stacked.then_some(class::STACKED)
         )
+    }
+
+    /// The style of its `<table>` element with sized columns, for markup that
+    /// is not a [`Table`]: their `--table-columns`.
+    pub fn table_style(&self) -> Option<String> {
+        self.template()
+            .map(|template| format!("--table-columns: {template}"))
+    }
+
+    fn template(&self) -> Option<String> {
+        self.columns.template(self.fixed)
     }
 }
 
@@ -124,7 +260,7 @@ pub fn table_bulk(idle: bool) -> Classes {
 pub fn Table(props: &TableProps) -> Html {
     let rows = match &props.empty {
         Some(empty) => html! {
-            <tr><td colspan={props.columns.to_string()} class={class::TABLE_EMPTY}>{ empty.clone() }</td></tr>
+            <tr role="row"><td role="cell" colspan={props.columns.len().to_string()} class={class::TABLE_EMPTY}>{ empty.clone() }</td></tr>
         },
         None => props.children.clone(),
     };
@@ -136,9 +272,10 @@ pub fn Table(props: &TableProps) -> Html {
                     <div class={table_bulk(!props.bulk_active)} role="status">{ bulk.clone() }</div>
                 }
                 <div class={table_wrap(props.sticky)}>
-                    <table class={props.table_classes()} aria-label={props.label.clone()}>
-                        <thead><tr>{ props.head.clone() }</tr></thead>
-                        <tbody>{ rows }</tbody>
+                    <table class={props.table_classes()} style={props.table_style()}
+                        role="table" aria-label={props.label.clone()}>
+                        <thead role="rowgroup"><tr role="row">{ props.head.clone() }</tr></thead>
+                        <tbody role="rowgroup">{ rows }</tbody>
                     </table>
                 </div>
             </div>
@@ -169,7 +306,7 @@ pub struct TableRowProps {
 pub fn TableRow(props: &TableRowProps) -> Html {
     with_testid(
         html! {
-            <tr class={classes!(
+            <tr role="row" class={classes!(
                 class::TABLE_ROW,
                 props.flagged.then_some(class::FLAGGED),
                 props.class.clone()
@@ -206,7 +343,7 @@ pub struct TableCellProps {
     /// its children go in a visually hidden span.
     #[prop_or_default]
     pub hidden: bool,
-    /// The cells it spans.
+    /// The cells it spans (a span of grid columns, with sized columns).
     #[prop_or_default]
     pub colspan: Option<usize>,
     /// What a heading heads (`col` by default). Given on a cell that is not a
@@ -218,6 +355,7 @@ pub struct TableCellProps {
     #[prop_or_default]
     pub cut: bool,
     /// The column's width (any CSS length), for a `fixed` table's first row.
+    /// With sized columns, size the column with [`Col::fixed`] instead.
     #[prop_or_default]
     pub width: Option<AttrValue>,
     /// Its tooltip, shown by [`DataTips`](crate::DataTips) (`data-tip`).
@@ -257,8 +395,7 @@ impl TableCellProps {
 #[function_component]
 pub fn TableCell(props: &TableCellProps) -> Html {
     let class = classes!(props.classes(), props.class.clone());
-    let style = props.width.as_ref().map(|w| format!("width: {w}"));
-
+    let style = cell_style(props.width.as_deref(), props.colspan);
     let colspan = props.colspan.map(|n| n.to_string());
 
     // Hidden content, never a hidden cell: a cell must not leave its row.
@@ -268,28 +405,48 @@ pub fn TableCell(props: &TableCellProps) -> Html {
         props.children.clone()
     };
 
-    if props.head {
-        let scope = props.scope.clone().unwrap_or(AttrValue::Static("col"));
+    let scope = match &props.scope {
+        Some(scope) => Some(scope.clone()),
+        None if props.head => Some(AttrValue::Static("col")),
+        None => None,
+    };
+
+    if let Some(scope) = scope {
+        let role = header_role(&scope);
         with_testid(
             html! {
-                <th {class} {style} {scope} {colspan} data-tip={props.tip.clone()}>{ children }</th>
-            },
-            props.testid.clone(),
-        )
-    } else if let Some(scope) = props.scope.clone() {
-        with_testid(
-            html! {
-                <th {class} {style} {scope} {colspan} data-tip={props.tip.clone()}>{ children }</th>
+                <th {class} {style} {scope} {role} {colspan} data-tip={props.tip.clone()}>{ children }</th>
             },
             props.testid.clone(),
         )
     } else {
         with_testid(
             html! {
-                <td {class} {style} {colspan} data-tip={props.tip.clone()}>{ children }</td>
+                <td {class} {style} role="cell" {colspan} data-tip={props.tip.clone()}>{ children }</td>
             },
             props.testid.clone(),
         )
+    }
+}
+
+/// A heading's role by its scope, explicit since a grid table's cells may
+/// lose their table semantics.
+fn header_role(scope: &str) -> &'static str {
+    match scope {
+        "row" | "rowgroup" => "rowheader",
+        _ => "columnheader",
+    }
+}
+
+/// A cell's style: its `width`, and its `colspan` as a span of grid columns
+/// (which a table that is not a grid ignores).
+fn cell_style(width: Option<&str>, colspan: Option<usize>) -> Option<String> {
+    let width = width.map(|w| format!("width: {w}"));
+    let span = colspan.map(|n| format!("grid-column: span {n}"));
+
+    match (width, span) {
+        (Some(width), Some(span)) => Some(format!("{width}; {span}")),
+        (width, span) => width.or(span),
     }
 }
 
@@ -354,6 +511,76 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_count_keeps_the_table_layout() {
+        let columns = Columns::from(3);
+        assert_eq!(columns.len(), 3);
+        assert_eq!(columns.template(false), None);
+        assert_eq!(Columns::default().len(), 1);
+
+        let props = TableProps {
+            columns,
+            ..Default::default()
+        };
+        assert_eq!(names(props.table_classes()), [class::TABLE]);
+        assert_eq!(props.table_style(), None);
+    }
+
+    #[test]
+    fn sized_columns_are_a_grid_of_them() {
+        let columns = Columns::from([
+            Col::fill(),
+            Col::fill_min("8rem"),
+            Col::auto(),
+            Col::fit(),
+            Col::fixed("6rem"),
+        ]);
+        assert_eq!(columns.len(), 5);
+        assert_eq!(
+            columns.template(false).as_deref(),
+            Some("minmax(0, 1fr) minmax(8rem, 1fr) auto max-content 6rem")
+        );
+        assert_eq!(
+            columns.template(true).as_deref(),
+            Some("minmax(0, 1fr) minmax(8rem, 1fr) minmax(0, 1fr) max-content 6rem")
+        );
+
+        let props = TableProps {
+            columns: vec![Col::fill(), Col::fit()].into(),
+            ..Default::default()
+        };
+        assert_eq!(names(props.table_classes()), [class::TABLE, class::GRID]);
+        assert_eq!(
+            props.table_style().as_deref(),
+            Some("--table-columns: minmax(0, 1fr) max-content")
+        );
+    }
+
+    #[test]
+    fn a_span_is_a_span_of_grid_columns() {
+        assert_eq!(cell_style(None, None), None);
+        assert_eq!(
+            cell_style(Some("6rem"), None).as_deref(),
+            Some("width: 6rem")
+        );
+        assert_eq!(
+            cell_style(None, Some(2)).as_deref(),
+            Some("grid-column: span 2")
+        );
+        assert_eq!(
+            cell_style(Some("6rem"), Some(2)).as_deref(),
+            Some("width: 6rem; grid-column: span 2")
+        );
+    }
+
+    #[test]
+    fn a_heading_has_the_role_of_its_scope() {
+        assert_eq!(header_role("col"), "columnheader");
+        assert_eq!(header_role("colgroup"), "columnheader");
+        assert_eq!(header_role("row"), "rowheader");
+        assert_eq!(header_role("rowgroup"), "rowheader");
+    }
+
     fn render(head: bool) -> String {
         #[function_component]
         fn Hidden(props: &HiddenProps) -> Html {
@@ -378,13 +605,16 @@ mod tests {
         assert_eq!(
             render(true),
             format!(
-                "<th scope=\"col\" class=\"{}\">{span}</th>",
+                "<th scope=\"col\" role=\"columnheader\" class=\"{}\">{span}</th>",
                 class::TABLE_HEAD_CELL
             )
         );
         assert_eq!(
             render(false),
-            format!("<td class=\"{}\">{span}</td>", class::TABLE_CELL)
+            format!(
+                "<td role=\"cell\" class=\"{}\">{span}</td>",
+                class::TABLE_CELL
+            )
         );
     }
 

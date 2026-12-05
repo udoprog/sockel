@@ -4,9 +4,9 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, EmptyState, ErrorBox, Gap, Glyph, Icon, SortDirection,
-    SortHeader, Stack, Table, TableCell, TableCellProps, TableProps, TableRow, next_sort,
-    sort_header, sort_mark, table, table_bulk, table_frame, table_wrap,
+    Button, ButtonSize, ButtonVariant, Col, Columns, EmptyState, ErrorBox, Gap, Glyph, Icon,
+    SortDirection, SortHeader, Stack, Table, TableCell, TableCellProps, TableProps, TableRow,
+    next_sort, sort_header, sort_mark, table, table_bulk, table_frame, table_wrap,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -138,6 +138,7 @@ pub fn TablePage() -> Html {
     let top = use_state(|| false);
     let flagged = use_state(|| true);
     let charted = use_state(|| false);
+    let sized = use_state(|| true);
     let sort = use_state(|| None::<(Column, SortDirection)>);
 
     let controls = html! {
@@ -158,6 +159,7 @@ pub fn TablePage() -> Html {
             <Toggle label="framed" value={*framed} on_change={bind(&framed)} />
             <Toggle label="flagged" value={*flagged} on_change={bind(&flagged)} />
             <Toggle label="Chart (full)" value={*charted} on_change={bind(&charted)} />
+            <Toggle label="Sized columns" value={*sized} on_change={bind(&sized)} />
         </>
     };
 
@@ -170,7 +172,7 @@ pub fn TablePage() -> Html {
                 direction={direction_of(*sort, Column::Size)} disabled={*disabled}
                 on_sort={press(&sort, Column::Size)} />
             if *charted {
-                <TableCell head=true width="12rem">{ "Parts" }</TableCell>
+                <TableCell head=true width={(!*sized).then_some("12rem")}>{ "Parts" }</TableCell>
             }
             <TableCell head=true hidden=true>{ "Actions" }</TableCell>
         </>
@@ -188,7 +190,7 @@ pub fn TablePage() -> Html {
                     if *charted {
                         <TableCell full=true>{ chart(size) }</TableCell>
                     }
-                    <TableCell actions=true width="6rem">
+                    <TableCell actions=true width={(!*sized).then_some("6rem")}>
                         <Button size={ButtonSize::Small}>{ "Open" }</Button>
                     </TableCell>
                 </TableRow>
@@ -217,11 +219,38 @@ pub fn TablePage() -> Html {
         }
     });
 
+    let columns: Columns = match (*sized, *charted) {
+        (true, true) => [
+            Col::fill(),
+            Col::auto(),
+            Col::fit(),
+            Col::fixed("12rem"),
+            Col::fit(),
+        ]
+        .into(),
+        (true, false) => [Col::fill(), Col::auto(), Col::fit(), Col::fit()].into(),
+        (false, true) => 5.into(),
+        (false, false) => 4.into(),
+    };
+
     let code = snippet(
         &[],
         El::new("Table")
             .expr("head", "html! { <>{ headings }</> }")
-            .expr_if(*count == 0 || *shown_state != Shown::Rows, "columns", "4")
+            .expr_if(
+                *sized,
+                "columns",
+                if *charted {
+                    "[Col::fill(), Col::auto(), Col::fit(), Col::fixed(\"12rem\"), Col::fit()]"
+                } else {
+                    "[Col::fill(), Col::auto(), Col::fit(), Col::fit()]"
+                },
+            )
+            .expr_if(
+                !*sized && (*count == 0 || *shown_state != Shown::Rows),
+                "columns",
+                if *charted { "5" } else { "4" },
+            )
             .expr_if(
                 *count == 0 || *shown_state != Shown::Rows,
                 "empty",
@@ -254,8 +283,12 @@ pub fn TablePage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Use `Table` with `TableRow`, `TableCell`, and `SortHeader` for \
-                   structured tabular data. Pass header cells in `head`, set `columns` so `empty` \
-                   or error placeholders span the full width, and enable `fixed=true` to lock \
+                   structured tabular data. Pass header cells in `head` and declare `columns`: \
+                   either a count (`columns=4`), so `empty` or error placeholders span the full \
+                   width, or each column's size, which lays the table out as a grid of them from \
+                   the phone breakpoint up: `Col::fill()` takes the free space, `Col::auto()` is \
+                   sized by its content, `Col::fit()` hugs it (actions, figures, dates) and \
+                   `Col::fixed(\"8rem\")` is exactly that wide. Enable `fixed=true` to lock \
                    column widths from the first row so `cut=true` cells truncate cleanly instead \
                    of resizing columns on sort. Enable `sticky=true` for scrollable tables with \
                    pinned headers, `framed=true` for a card border, `bulk` and `bulk_active` for \
@@ -266,7 +299,7 @@ pub fn TablePage() -> Html {
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Table head={head} columns={if *charted { 5 } else { 4 }} fixed={*fixed} sticky={*sticky}
+                <Table head={head} {columns} fixed={*fixed} sticky={*sticky}
                     cards={*cards} foot={*foot} stacked={*stacked} top={*top} framed={*framed}
                     bulk={bulk_bar} bulk_active={*bulk && *picked} {empty} label="Items">
                     { rows }

@@ -1627,6 +1627,8 @@ pub const PAGES: &[Page] = &[
             "TableRowProps",
             "TableCell",
             "TableCellProps",
+            "Col",
+            "Columns",
             "table",
             "table_frame",
             "table_wrap",

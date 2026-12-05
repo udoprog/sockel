@@ -482,6 +482,8 @@ pub const GHOST: &str = "sockel-ghost";
 pub const GLYPH: &str = "sockel-glyph";
 /// `.sockel-glyph-only`
 pub const GLYPH_ONLY: &str = "sockel-glyph-only";
+/// `.sockel-grid`
+pub const GRID: &str = "sockel-grid";
 /// `.sockel-group-detached`
 pub const GROUP_DETACHED: &str = "sockel-group-detached";
 /// `.sockel-group-first`

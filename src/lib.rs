@@ -752,8 +752,8 @@ pub use stepper::{
 pub use switch::{Switch, SwitchProps};
 #[cfg(feature = "table")]
 pub use table::{
-    Table, TableCell, TableCellProps, TableProps, TableRow, TableRowProps, table, table_bulk,
-    table_frame, table_wrap,
+    Col, Columns, Table, TableCell, TableCellProps, TableProps, TableRow, TableRowProps, table,
+    table_bulk, table_frame, table_wrap,
 };
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};

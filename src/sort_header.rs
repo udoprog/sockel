@@ -90,7 +90,7 @@ pub fn SortHeader(props: &SortHeaderProps) -> Html {
     with_testid(
         html! {
             <th class={classes!(sort_header(props.numeric), props.class.clone())} scope="col"
-                aria-sort={props.direction.map_or("none", SortDirection::aria)}>
+                role="columnheader" aria-sort={props.direction.map_or("none", SortDirection::aria)}>
                 <button type="button" class={classes!(class::SORT_HEADER_BUTTON, props.numeric.then_some(class::NUMERIC))}
                     disabled={props.disabled} {onclick}>
                     <span class={class::SORT_HEADER_LABEL}>{ props.label.clone() }</span>
