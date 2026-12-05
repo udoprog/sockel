@@ -8,6 +8,7 @@
 //   or `.sockel-ratio` with `--ratio` set. None of the states changes the box.
 // - `.sockel-avatar`: a round portrait of one fixed size, its initials
 //   behind the picture; `-small`, `-large` and `-huge` set the other sizes.
+//   A slot that sizes its media (a chip's) sets `--media-size`, which wins.
 
 .sockel-picture {
     position: absolute;
@@ -66,7 +67,7 @@
 }
 
 .sockel-avatar {
-    --size: var(--avatar-md);
+    --size: var(--media-size, var(--avatar-md));
     position: relative;
     display: inline-grid;
     flex: none;
@@ -85,15 +86,15 @@
     user-select: none;
 
     &.sockel-avatar-small {
-        --size: var(--avatar-sm);
+        --size: var(--media-size, var(--avatar-sm));
     }
 
     &.sockel-avatar-large {
-        --size: var(--avatar-lg);
+        --size: var(--media-size, var(--avatar-lg));
     }
 
     &.sockel-avatar-huge {
-        --size: var(--avatar-xl);
+        --size: var(--media-size, var(--avatar-xl));
     }
 }
 

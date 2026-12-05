@@ -367,8 +367,13 @@ $chip-gap: var(--space-2) !default;
 $chip-font-size: var(--text-sm) !default;
 /// A chip's line height.
 $chip-line-height: 1 !default;
-/// How far a chip's avatar sits from its start edge.
+/// The ring between a chip's avatar and its outer edge, border included, on
+/// the top, bottom and start, so the avatar shares the round start's centre.
 $chip-media-inset: var(--space-1) !default;
+/// A chip's avatar size, read by its media as `--media-size` (`null`: the
+/// chip's height less twice `$chip-media-inset`; with `$chip-height: auto`,
+/// the media's own size, and the chip grows around it by the inset).
+$chip-media-size: null !default;
 /// How far a chip's icon sits from its start edge (`null`: at the padding).
 $chip-icon-inset: null !default;
 /// An on toggle chip's edge.

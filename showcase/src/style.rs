@@ -27,9 +27,6 @@ pub const BY_UNDERLINE: &str = "showcase-by-underline";
 /// `.showcase-chip`
 pub const CHIP: &str = "showcase-chip";
 
-/// `.showcase-chip-avatar`
-pub const CHIP_AVATAR: &str = "showcase-chip-avatar";
-
 /// `.showcase-class-call`
 pub const CLASS_CALL: &str = "showcase-class-call";
 

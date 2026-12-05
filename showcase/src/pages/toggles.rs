@@ -459,8 +459,7 @@ pub fn ChipItemPage() -> Html {
     };
 
     let label = text.of("Ada Lovelace");
-    let media = (*lead == Lead::Media)
-        .then(|| html! { <Avatar name="Ada Lovelace" class={class::CHIP_AVATAR} /> });
+    let media = (*lead == Lead::Media).then(|| html! { <Avatar name="Ada Lovelace" /> });
     let icon = (*lead == Lead::Icon).then(|| html! { <Icon glyph={Glyph::Search} /> });
     let href = (*form == Form::Link).then(|| AttrValue::from("#chip-item"));
     let onclick = (*form == Form::Button).then(|| Callback::from(|_: MouseEvent| ()));

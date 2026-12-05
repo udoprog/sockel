@@ -161,11 +161,6 @@ body {
     font-size: var(--text-sm);
 }
 
-// An avatar sized to a chip's media: its height less twice the inset.
-.showcase-chip-avatar {
-    --size: calc(var(--control-height-small) - 2 * var(--space-1));
-}
-
 // An option's boxed tile icon, as large as a row: what a picker's field
 // must fit into its glyph box.
 .showcase-tile-icon {

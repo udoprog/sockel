@@ -403,3 +403,25 @@ fn stepper_settings() {
     assert!(css.contains("::placeholder {\n  font-style: italic;"));
     assert!(css.contains(".sockel-stepper.sockel-stepper {\n  font-size: inherit;"));
 }
+
+/// A lead avatar has an even ring of `$chip-media-inset`, border included,
+/// so it shares the round start's centre.
+#[test]
+fn a_chip_rings_its_avatar_evenly() {
+    let ring = "max(0px, var(--space-1) - var(--space-px))";
+    let defaults = compile("style/_index.scss");
+    assert!(defaults.contains(&format!(
+        ".sockel-chip.sockel-lead-media {{\n  padding-inline-start: {ring};\n}}"
+    )));
+    assert!(defaults.contains(
+        "--media-size: calc(var(--control-height-small) - 2 * var(--space-1));\n  \
+         width: var(--media-size);\n  height: var(--media-size);"
+    ));
+    assert!(defaults.contains(".sockel-chip-media > * {\n  max-width: 100%;\n  max-height: 100%;"));
+    assert!(defaults.contains("--size: var(--media-size, var(--avatar-md));"));
+    let css = compile("tests/fixtures/chip_auto_height.scss");
+    assert!(css.contains(&format!(
+        ".sockel-chip.sockel-lead-media {{\n  padding-inline-start: {ring};\n  padding-block: {ring};\n}}"
+    )));
+    assert!(!css.contains("--media-size: calc("));
+}

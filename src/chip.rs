@@ -23,7 +23,8 @@ pub struct ChipProps {
     #[prop_or_default]
     pub disabled: bool,
     /// Leads the chip in its round start (`lead-media`): an avatar or a
-    /// portrait, `$chip-media-inset` from the edge.
+    /// portrait, sized by the chip (`--media-size`, which an `Avatar`
+    /// takes) with an even `$chip-media-inset` ring.
     #[prop_or_default]
     pub media: Option<Html>,
     /// Leads the label (`lead-icon`): an icon in the muted ink,

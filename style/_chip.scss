@@ -4,7 +4,8 @@
 // - `.sockel-chip`: a filter toggle (`aria-pressed`) of a label and an
 //   optional count (`-count`, two figures wide, `.sockel-zero` dims it);
 //   also a link, button or item (`.sockel-static`, no pointer or hover) led by an
-//   avatar (`-media`, in the round start: `.sockel-lead-media`) or an icon
+//   avatar (`-media`, in the round start: `.sockel-lead-media`, sized by the
+//   chip and ringed evenly by `$chip-media-inset`) or an icon
 //   (`-icon`, `.sockel-lead-icon`), an item removable by a cross
 //   (`-remove`). `--chip-media-display: none` on the chip hides its media.
 //   `.sockel-chip-list` wraps chips and keeps one row's height when empty.
@@ -14,6 +15,13 @@
 //   of widening the column.
 
 @use "tokens" as base;
+
+$media-padding: max(0px, calc(#{base.$chip-media-inset} - var(--space-px)));
+$media-size: base.$chip-media-size;
+
+@if $media-size == null and base.$chip-height != auto {
+    $media-size: calc(#{base.$chip-height} - 2 * #{base.$chip-media-inset});
+}
 
 .sockel-chip-list {
     display: flex;
@@ -69,8 +77,14 @@
         cursor: auto;
     }
 
+    // The media's ring is `$chip-media-inset` from the outer edge, so the
+    // padding is what the border leaves of it.
     &.sockel-lead-media {
-        padding-inline-start: base.$chip-media-inset;
+        padding-inline-start: $media-padding;
+
+        @if base.$chip-height == auto {
+            padding-block: $media-padding;
+        }
     }
 
     &.sockel-lead-icon {
@@ -98,10 +112,24 @@
 }
 
 // `--chip-media-display: none` on a chip (an app's modifier, perhaps in a
-// container query) takes its media away.
+// container query) takes its media away. The slot is the avatar's size and
+// hands it on as `--media-size` (an Avatar takes it); larger content is
+// fitted to it, so it never covers the chip's border.
 .sockel-chip-media {
-    display: var(--chip-media-display, inline-flex);
+    display: var(--chip-media-display, inline-grid);
     flex: none;
+    place-items: center;
+
+    @if $media-size != null {
+        --media-size: #{$media-size};
+        width: var(--media-size);
+        height: var(--media-size);
+
+        > * {
+            max-width: 100%;
+            max-height: 100%;
+        }
+    }
 }
 
 .sockel-chip-icon {
