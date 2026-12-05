@@ -4,8 +4,9 @@
 //   button showing the current option, `--menu-width-wide` wide (small:
 //   `--menu-width`) whatever it shows, `.sockel-fill` its container's; in a
 //   row it gives way to the items beside it rather than overflowing. Parts:
-//   `-icon`, `-text` (cut with an ellipsis), `-placeholder` (muted),
-//   `-chevron`; `-text.sockel-fold`, hidden below the phone breakpoint.
+//   `-icon` (a glyph box that fits and clips what it holds, so an icon
+//   larger than a glyph never paints over the field's border), `-text`
+//   (cut with an ellipsis), `-placeholder` (muted), `-chevron`; `-text.sockel-fold`, hidden below the phone breakpoint.
 // - `.sockel-picker-popup`: the menu's surface (_menu.scss) below its
 //   opener in the overlay layer, `--menu-width-wide` or the opener's width
 //   if wider (`$picker-popup-width`), hidden until `.sockel-placed`.
@@ -57,12 +58,14 @@
 }
 
 .sockel-picker-icon {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--glyph-size);
-    height: var(--glyph-size);
+    @include menu.glyph-box;
+    overflow: hidden;
+
+    > * {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
 }
 
 .sockel-picker-text,

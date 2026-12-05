@@ -30,6 +30,9 @@ pub struct PickerOption<T> {
     pub detail: Option<AttrValue>,
     /// Before the label: an icon, flag or swatch the app supplies.
     pub icon: Option<Html>,
+    /// In a [`Picker`]'s field instead of `icon`, such as a bare glyph
+    /// where `icon` is a list tile.
+    pub field_icon: Option<Html>,
     /// At the row's end: a tag or badge the app supplies.
     pub badge: Option<Html>,
     /// At the row's end before the badge, muted, sharing the room with the
@@ -54,6 +57,7 @@ impl<T> PickerOption<T> {
             label: label.into(),
             detail: None,
             icon: None,
+            field_icon: None,
             badge: None,
             trailing: None,
             keywords: None,
@@ -74,6 +78,13 @@ impl<T> PickerOption<T> {
     pub fn icon(self, icon: Html) -> Self {
         Self {
             icon: Some(icon),
+            ..self
+        }
+    }
+
+    pub fn field_icon(self, icon: Html) -> Self {
+        Self {
+            field_icon: Some(icon),
             ..self
         }
     }
@@ -965,16 +976,19 @@ where
         .as_ref()
         .and_then(|v| props.options.iter().find(|o| &o.value == v));
     let text = match current {
-        Some(o) => html! {
+        Some(o) => {
+            let icon = o.field_icon.as_ref().or(o.icon.as_ref());
+            html! {
             <>
-                if let Some(icon) = &o.icon {
+                if let Some(icon) = icon {
                     <span class={class::PICKER_ICON} aria-hidden="true">{ icon.clone() }</span>
                 }
-                <span class={classes!(class::PICKER_TEXT, (props.fold && o.icon.is_some()).then_some(class::FOLD))}>
+                <span class={classes!(class::PICKER_TEXT, (props.fold && icon.is_some()).then_some(class::FOLD))}>
                     { o.label.clone() }
                 </span>
             </>
-        },
+            }
+        }
         None => html! {
             <span class={class::PICKER_PLACEHOLDER}>{ props.placeholder.clone() }</span>
         },
@@ -1581,6 +1595,27 @@ mod tests {
         assert!(closed.contains("data-tip=\"Pick languages\""), "{closed}");
         let open = render(Some(true));
         assert!(open.contains("aria-expanded=\"true\""), "{open}");
+    }
+
+    #[test]
+    fn a_pickers_field_shows_the_field_icon_over_the_icon() {
+        let render = |option: PickerOption<u32>| {
+            futures::executor::block_on(
+                yew::LocalServerRenderer::<Picker<u32>>::with_props(yew::props!(PickerProps<u32> {
+                    options: vec![option],
+                    value: Some(0),
+                    label: AttrValue::Static("Owner"),
+                }))
+                .hydratable(false)
+                .render(),
+            )
+        };
+        let tile = PickerOption::new(0, "Fay").icon(html! { <i title="tile" /> });
+        let html = render(tile.clone());
+        assert!(html.contains("<i title=\"tile\">"), "{html}");
+        let html = render(tile.field_icon(html! { <i title="glyph" /> }));
+        assert!(html.contains("<i title=\"glyph\">"), "{html}");
+        assert!(!html.contains("tile"), "{html}");
     }
 
     #[test]

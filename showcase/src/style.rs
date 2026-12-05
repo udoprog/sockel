@@ -225,6 +225,9 @@ pub const THUMB: &str = "showcase-thumb";
 /// `.showcase-thumbs`
 pub const THUMBS: &str = "showcase-thumbs";
 
+/// `.showcase-tile-icon`
+pub const TILE_ICON: &str = "showcase-tile-icon";
+
 /// `.showcase-wide`
 pub const WIDE: &str = "showcase-wide";
 

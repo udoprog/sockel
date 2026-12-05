@@ -166,6 +166,19 @@ body {
     --size: calc(var(--control-height-small) - 2 * var(--space-1));
 }
 
+// An option's boxed tile icon, as large as a row: what a picker's field
+// must fit into its glyph box.
+.showcase-tile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--accent);
+}
+
 // The component shown twice: the narrow frame can be dragged wider at
 // its corner, so a layout's wrapping can be watched as it happens.
 .showcase-frames {

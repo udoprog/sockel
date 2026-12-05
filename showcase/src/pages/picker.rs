@@ -24,6 +24,24 @@ const TEXTS: &[(&str, Text)] = &[
     ("Long, unbroken", Text::Unbroken),
 ];
 
+/// What an option carries before its label.
+#[derive(Clone, Copy, PartialEq)]
+enum Icons {
+    None,
+    Glyph,
+    /// A boxed tile, as large as a row.
+    Tile,
+    /// A boxed tile in the list and a bare glyph in the field.
+    TileAndField,
+}
+
+const ICONS: &[(&str, Icons)] = &[
+    ("None", Icons::None),
+    ("Glyph", Icons::Glyph),
+    ("Tile", Icons::Tile),
+    ("Tile, field_icon glyph", Icons::TileAndField),
+];
+
 /// How many options a picker offers.
 const COUNTS: &[(&str, usize)] = &[("5 (no search)", 5), ("24 (searches)", 24), ("0", 0)];
 
@@ -57,7 +75,7 @@ const LANGUAGES: [(&str, &str, &str); 24] = [
 fn languages(
     count: usize,
     text: Text,
-    icons: bool,
+    icons: Icons,
     badge: bool,
     marked: bool,
 ) -> Vec<PickerOption<usize>> {
@@ -72,9 +90,13 @@ fn languages(
                 name.to_owned()
             };
             let mut option = PickerOption::new(i, label).detail(code).keywords(native);
-            if icons {
-                option = option.icon(html! { <Icon glyph={Glyph::Search} /> });
-            }
+            let glyph = html! { <Icon glyph={Glyph::Search} /> };
+            option = match icons {
+                Icons::None => option,
+                Icons::Glyph => option.icon(glyph),
+                Icons::Tile => option.icon(tile(glyph)),
+                Icons::TileAndField => option.icon(tile(glyph.clone())).field_icon(glyph),
+            };
             if badge && i == 1 {
                 option = option.badge(html! { <Badge>{ "New" }</Badge> });
             }
@@ -83,12 +105,16 @@ fn languages(
         .collect()
 }
 
+fn tile(glyph: Html) -> Html {
+    html! { <span class={class::TILE_ICON}>{ glyph }</span> }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 struct Settings {
     count: usize,
     text: Text,
     variant: PickerVariant,
-    icons: bool,
+    icons: Icons,
     fill: bool,
     invalid: bool,
     disabled: bool,
@@ -195,7 +221,10 @@ fn settings_controls(settings: &UseStateHandle<Settings>) -> Html {
                 let settings = settings.clone();
                 Callback::from(move |variant| settings.set(Settings { variant, ..*settings }))
             }} />
-            <Toggle label="icons" value={s.icons} on_change={set(|s, on| s.icons = on)} />
+            <Control<Icons> label="icons" options={ICONS} value={s.icons} on_change={{
+                let settings = settings.clone();
+                Callback::from(move |icons| settings.set(Settings { icons, ..*settings }))
+            }} />
             <Toggle label="always_search" value={s.always_search} on_change={set(|s, on| s.always_search = on)} />
             <Toggle label="page_size 10" value={s.paged} on_change={set(|s, on| s.paged = on)} />
             <Toggle label="marked (English (Sweden))" value={s.marked} on_change={set(|s, on| s.marked = on)} />
@@ -218,7 +247,7 @@ fn initial() -> Settings {
         count: 24,
         text: Text::Short,
         variant: PickerVariant::Field,
-        icons: false,
+        icons: Icons::None,
         fill: false,
         invalid: false,
         disabled: false,
@@ -278,7 +307,9 @@ pub fn PickerPage() -> Html {
                    with `PickerOption::new(value, label)` (plus `.detail(...)`, `.keywords(...)`, \
                    `.icon(...)`, `.badge(...)`, `.trailing(...)`, `.marked(...)`, and \
                    `.disabled(...)`), then pass `options`, `value`, `on_change`, `label`, and \
-                   `placeholder`. Past `SEARCH_FROM` (8) options—or when `always_search` is \
+                   `placeholder`. The field fits an option's icon into a glyph's box; give \
+                   `.field_icon(...)` to show another there, such as a bare glyph where \
+                   `.icon(...)` is a list tile. Past `SEARCH_FROM` (8) options—or when `always_search` is \
                    set—a search field appears with prefix matches ranked first, while the popup \
                    holds a fixed `--picker-rows` height. Use `variant` (`PickerVariant::Field` or \
                    `Small`), `detail_below`, `page_size`, `filter`, `busy`, `fit`, or `sheet` to \
@@ -480,7 +511,7 @@ pub fn ChoicePopupPage() -> Html {
     let opener = use_node_ref();
     let open = use_state_eq(|| false);
     let chosen = use_state(Vec::<usize>::new);
-    let options = languages(12, Text::Short, false, true, false);
+    let options = languages(12, Text::Short, Icons::None, true, false);
     let close = {
         let open = open.clone();
         Callback::from(move |_: Dismiss| open.set(false))
