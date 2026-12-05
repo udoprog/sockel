@@ -176,7 +176,9 @@ pub struct TableProps {
     /// value, two to a line.
     #[prop_or_default]
     pub stacked: bool,
-    /// Tops the cells, for rows whose text runs on.
+    /// Tops the cells, for rows whose text runs on: each first line sits
+    /// where a centred single line would, and the actions' small buttons
+    /// where centred ones would.
     #[prop_or_default]
     pub top: bool,
     /// Draws the table as a card: bordered, rounded and raised on the

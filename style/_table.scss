@@ -22,7 +22,8 @@
 //   and `.sockel-table-cell`, a row high; `.sockel-numeric` on a cell sets
 //   figures of one width, to the end. `.sockel-table-empty` holds the empty
 //   or failed state, one row high.
-// - `.sockel-top` on the table tops the cells (a row whose text runs on).
+// - `.sockel-top` on the table tops the cells (a row whose text runs on),
+//   each first line where a centred single line would sit.
 //   On a cell: `.sockel-wrap` wraps its text (and has room for it);
 //   `.sockel-actions` holds a row's actions, to the end; `.sockel-title` is a
 //   row's heading, bold (a card's first line, in cards); `.sockel-full` takes
@@ -116,8 +117,20 @@
         table-layout: fixed;
     }
 
+    // Topped, a cell's first line sits where a centred single line would:
+    // half the room a row high leaves beside a line (less the row's line)
+    // over it. The actions' small buttons sit where centred ones would, so
+    // their middles meet the text's.
     &.sockel-top .sockel-table-cell {
+        padding-top: max(0px, calc((var(--control-height) - var(--space-px) - 1lh) / 2));
         vertical-align: top;
+
+        &.sockel-actions {
+            padding-top: max(
+                0px,
+                calc((var(--control-height) - var(--space-px) - var(--control-height-small)) / 2)
+            );
+        }
     }
 
     @include base.above("phone") {
@@ -240,6 +253,8 @@
                 &.sockel-actions {
                     flex: none;
                     order: 1;
+                    // Over `top`'s room for a centred button, as specific.
+                    padding: 0;
                     margin-block-start: 0;
                     text-align: start;
                 }
