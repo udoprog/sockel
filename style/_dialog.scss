@@ -46,7 +46,7 @@
     box-sizing: border-box;
     padding: var(--dialog-top) var(--space-4) var(--space-4);
     background: var(--scrim);
-    overscroll-behavior: contain;
+    @include base.contain-overscroll;
 }
 
 @if base.$dialog-centred {

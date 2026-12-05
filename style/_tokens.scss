@@ -10,8 +10,9 @@
 // - `below($name)` / `above($name)`: media queries at the breakpoints.
 // - `page($width)`, `nests($radius, $border)`.
 // - Against jitter: `focus-ring`, `reserved-border`, `numeric`,
-//   `scroll-area`, `truncate`, `clamp($lines)`, `visually-hidden`,
-//   `phone-only`, `desktop-only`, `current($by)`, `scroll-fade`.
+//   `scroll-area`, `contain-overscroll`, `truncate`, `clamp($lines)`,
+//   `visually-hidden`, `phone-only`, `desktop-only`, `current($by)`,
+//   `scroll-fade`.
 // - Tables, for markup sockel does not render: `table-base`,
 //   `table-head-cell`, `table-cell`, `table-row-hover`.
 // - `tones`: the `--tone` modifiers (accent, busy, success, warning, danger).
@@ -1242,12 +1243,25 @@ $-feature-parts: (
     font-family: var(--code-font);
 }
 
+/// Keeps a scroll that reaches the box's end from carrying on behind it, on
+/// each axis only while the box overflows there, as Chrome otherwise holds
+/// the wheel over a box that fits. It takes the box's `animation`; without
+/// scroll timelines nothing is contained, the animations, with no duration
+/// or fill, never holding (keyframes are in `_layout.scss`).
+@mixin contain-overscroll {
+    animation:
+        sockel-contain-x linear,
+        sockel-contain-y linear;
+    animation-timeline: scroll(self x), scroll(self y);
+}
+
 /// A scrolling container whose scrollbar's room is kept whether it scrolls
-/// or not, so its content does not jump when it starts to.
+/// or not, so its content does not jump when it starts to, and whose scroll
+/// stays in it while it overflows (`contain-overscroll`).
 @mixin scroll-area {
     min-height: 0;
     overflow: auto;
-    overscroll-behavior: contain;
+    @include contain-overscroll;
     scrollbar-gutter: stable;
 }
 

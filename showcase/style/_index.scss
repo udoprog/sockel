@@ -86,7 +86,7 @@ body {
     height: 100vh;
     height: 100dvh;
     overflow-y: auto;
-    overscroll-behavior: contain;
+    @include p.contain-overscroll;
     padding: var(--space-5) var(--space-4);
     border-right: 1px solid var(--border);
     background: var(--surface);

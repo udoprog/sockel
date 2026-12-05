@@ -216,6 +216,22 @@ $-gaps: (
     row-gap: var(--space-1);
 }
 
+// `contain-overscroll`'s: a scroll timeline is inactive while its box does
+// not overflow on that axis, so these hold only while it does.
+@keyframes sockel-contain-x {
+    from,
+    to {
+        overscroll-behavior-x: contain;
+    }
+}
+
+@keyframes sockel-contain-y {
+    from,
+    to {
+        overscroll-behavior-y: contain;
+    }
+}
+
 @if base.emits("layout.toolbar") {
     @property --sockel-fade-start {
         syntax: "<length>";

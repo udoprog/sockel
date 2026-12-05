@@ -48,7 +48,7 @@
     min-width: var(--seam-min);
     min-height: 0;
     overflow: auto;
-    overscroll-behavior: contain;
+    @include base.contain-overscroll;
 }
 
 .sockel-seam.sockel-rows > .sockel-seam-pane {

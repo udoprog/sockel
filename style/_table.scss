@@ -89,7 +89,7 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    overscroll-behavior: contain;
+    @include base.contain-overscroll;
 
     // Only a sticky wrap scrolls down, so only it keeps its scrollbar's
     // room; the head paints the surface it hides the rows under.

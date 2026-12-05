@@ -95,6 +95,11 @@ fn the_jitter_mixins_emit_their_rules() {
     );
     assert!(declarations(probe, ".x-scroll").contains(&"scrollbar-gutter: stable".to_owned()));
     assert!(declarations(probe, ".x-scroll").contains(&"overflow: auto".to_owned()));
+    // Contained only through the scroll timelines, never on a box that fits.
+    assert!(!probe.contains("overscroll-behavior: contain"));
+    assert!(probe.contains("animation-timeline: scroll(self x), scroll(self y);"));
+    assert!(css.contains("@keyframes sockel-contain-x"));
+    assert!(css.contains("@keyframes sockel-contain-y"));
     assert!(declarations(probe, ".x-truncate").contains(&"text-overflow: ellipsis".to_owned()));
     assert!(declarations(probe, ".x-clamp").contains(&"-webkit-line-clamp: 3".to_owned()));
     assert!(declarations(probe, ".x-hidden").contains(&"clip-path: inset(50%)".to_owned()));
