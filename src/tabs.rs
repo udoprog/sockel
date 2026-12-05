@@ -226,7 +226,52 @@ fn selected(tabs: &[TabItem], value: Option<&AttrValue>) -> Option<usize> {
     tabs.iter().position(|t| Some(&t.value) == value)
 }
 
-fn render(props: &TabsProps, small: bool) -> Html {
+/// Where to set a scroll offset `scroll` of a bar `view` wide so that the
+/// span from `start` to `end` (in the bar's content) shows, or none when it
+/// already does. A span wider than the bar shows its start.
+fn reveal(start: f64, end: f64, scroll: f64, view: f64) -> Option<f64> {
+    if start < scroll || end - start > view {
+        Some(start)
+    } else if end > scroll + view {
+        Some(end - view)
+    } else {
+        None
+    }
+}
+
+/// Scrolls the list's own bar, never the page, to the selected tab (marked by
+/// `selector`) when it first draws and whenever `selected` changes.
+#[hook]
+fn use_reveal_selected(selected: Option<usize>, selector: &'static str) -> NodeRef {
+    let list = use_node_ref();
+
+    {
+        let list = list.clone();
+
+        use_effect_with(selected, move |selected| {
+            if selected.is_some()
+                && let Some(list) = list.cast::<web_sys::Element>()
+                && let Ok(Some(tab)) = list.query_selector(selector)
+            {
+                let bar = list.get_bounding_client_rect();
+                let rect = tab.get_bounding_client_rect();
+                let scroll = f64::from(list.scroll_left());
+                let start = rect.left() - bar.left() - f64::from(list.client_left()) + scroll;
+                let view = f64::from(list.client_width());
+
+                if let Some(to) = reveal(start, start + rect.width(), scroll, view) {
+                    list.set_scroll_left(to.round() as i32);
+                }
+            }
+        });
+    }
+
+    list
+}
+
+const SELECTED_TAB: &str = "[role=tab][aria-selected=true]";
+
+fn render(props: &TabsProps, small: bool, list_ref: NodeRef) -> Html {
     let off = disabled(&props.tabs);
     let stop = roving::stop(&off, selected(&props.tabs, props.value.as_ref()));
 
@@ -245,7 +290,7 @@ fn render(props: &TabsProps, small: bool) -> Html {
 
     with_testid(
         html! {
-            <div role="tablist" class={list(small, props.segmented, props.fill, props.stacked, &props.class)}
+            <div ref={list_ref} role="tablist" class={list(small, props.segmented, props.fill, props.stacked, &props.class)}
                 aria-label={props.label.clone()}
                 {onkeydown}>
                 { for props.tabs.iter().enumerate().map(|(i, tab)| {
@@ -284,13 +329,15 @@ fn render(props: &TabsProps, small: bool) -> Html {
 /// width scroll sideways, none is hidden.
 #[function_component]
 pub fn Tabs(props: &TabsProps) -> Html {
-    render(props, false)
+    let list_ref = use_reveal_selected(selected(&props.tabs, props.value.as_ref()), SELECTED_TAB);
+    render(props, false, list_ref)
 }
 
 /// [`Tabs`] at the small control height, for tabs inside a panel.
 #[function_component]
 pub fn SubTabs(props: &TabsProps) -> Html {
-    render(props, true)
+    let list_ref = use_reveal_selected(selected(&props.tabs, props.value.as_ref()), SELECTED_TAB);
+    render(props, true, list_ref)
 }
 
 /// Tabs that are links to pages, drawn as [`Tabs`]: a `nav` of links, the
@@ -300,9 +347,13 @@ pub fn SubTabs(props: &TabsProps) -> Html {
 #[function_component]
 pub fn LinkTabs(props: &LinkTabsProps) -> Html {
     let navigate = crate::use_navigate();
+    let list_ref = use_reveal_selected(
+        selected(&props.tabs, props.value.as_ref()),
+        "[aria-current=page]",
+    );
     with_testid(
         html! {
-            <nav class={list(props.small, props.segmented, props.fill, props.stacked, &props.class)}
+            <nav ref={list_ref} class={list(props.small, props.segmented, props.fill, props.stacked, &props.class)}
                 aria-label={props.label.clone()}>
                 { for props.tabs.iter().map(|tab| {
                     let current = props.value.as_ref() == Some(&tab.value);
@@ -365,6 +416,18 @@ mod tests {
                 .hydratable(false)
                 .render(),
         )
+    }
+
+    #[test]
+    fn reveal_scrolls_only_as_far_as_the_span_needs() {
+        // Already in view.
+        assert_eq!(reveal(10.0, 50.0, 0.0, 100.0), None);
+        // Past the end: its end meets the bar's.
+        assert_eq!(reveal(593.0, 637.0, 0.0, 292.0), Some(345.0));
+        // Before the start: its start meets the bar's.
+        assert_eq!(reveal(20.0, 60.0, 100.0, 100.0), Some(20.0));
+        // Wider than the bar: its start shows.
+        assert_eq!(reveal(50.0, 250.0, 0.0, 100.0), Some(50.0));
     }
 
     #[test]
