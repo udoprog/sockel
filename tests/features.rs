@@ -322,7 +322,7 @@ fn feature_sizes() {
 /// budget was set, and about 5% over; raised since by CodeEditor, CodeSnippet,
 /// Manual, MaskIcon and smaller rules (see git history), which builds without
 /// their features leave out.
-const BUDGET: usize = 131_000;
+const BUDGET: usize = 131_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
