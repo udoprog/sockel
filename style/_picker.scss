@@ -6,7 +6,8 @@
 //   row it gives way to the items beside it rather than overflowing. Parts:
 //   `-icon` (a glyph box that fits and clips what it holds, so an icon
 //   larger than a glyph never paints over the field's border), `-text`
-//   (cut with an ellipsis), `-placeholder` (muted), `-chevron`; `-text.sockel-fold`, hidden below the phone breakpoint.
+//   (cut with an ellipsis), `-placeholder` (muted), `-chevron`;
+//   `-text.sockel-fold`, hidden below the phone breakpoint.
 // - `.sockel-picker-popup`: the menu's surface (_menu.scss) below its
 //   opener in the overlay layer, `--menu-width-wide` or the opener's width
 //   if wider (`$picker-popup-width`), hidden until `.sockel-placed`.
