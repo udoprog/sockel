@@ -161,8 +161,8 @@ body {
     font-size: var(--text-sm);
 }
 
-// An option's boxed tile icon, as large as a row: what a picker's field
-// must fit into its glyph box.
+// An option's boxed tile icon, as large as a row: whole in the list, and
+// fitted into the glyph box of a picker's field.
 .showcase-tile-icon {
     display: inline-flex;
     align-items: center;

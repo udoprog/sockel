@@ -64,14 +64,20 @@
     background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
-// A row's glyph box, a check's or an icon's.
-@mixin glyph-box {
+// A row's glyph box, a check's or an icon's. With `$grows` it is the least
+// size, and larger content keeps its own.
+@mixin glyph-box($grows: false) {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: var(--glyph-size);
-    height: var(--glyph-size);
+    @if $grows {
+        min-width: var(--glyph-size);
+        min-height: var(--glyph-size);
+    } @else {
+        width: var(--glyph-size);
+        height: var(--glyph-size);
+    }
 }
 
 // A check's ink, its box kept when off (`.sockel-off`).

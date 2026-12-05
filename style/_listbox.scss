@@ -9,7 +9,8 @@
 // - `.sockel-listbox-option`: a row at `--control-height`, its border
 //   reserved. `.sockel-active` (under the keyboard or pointer) changes its
 //   fill only; `[aria-disabled="true"]` mutes it. Parts: `-mark` (the
-//   selected one's check, its box kept when off, `.sockel-off`), `-icon`,
+//   selected one's check, its box kept when off, `.sockel-off`), `-icon`
+//   (a glyph's box at least; a larger tile keeps its own size),
 //   `-label` (one line, cut with an ellipsis), and with a description
 //   `-text` holding `-label` and `-description` (muted, under it, wrapping).
 // - `.sockel-listbox-group` (`role="group"`): a run of options under its
@@ -46,13 +47,12 @@
     }
 }
 
-.sockel-listbox-option-mark,
-.sockel-listbox-option-icon {
-    @include menu.glyph-box;
+.sockel-listbox-option-mark {
+    @include menu.mark;
 }
 
-.sockel-listbox-option-mark {
-    @include menu.mark-ink;
+.sockel-listbox-option-icon {
+    @include menu.glyph-box($grows: true);
 }
 
 .sockel-listbox-option-label {

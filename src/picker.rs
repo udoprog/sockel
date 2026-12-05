@@ -28,7 +28,8 @@ pub struct PickerOption<T> {
     pub label: AttrValue,
     /// Muted after the label, and searched too.
     pub detail: Option<AttrValue>,
-    /// Before the label: an icon, flag or swatch the app supplies.
+    /// Before the label: an icon, flag or swatch the app supplies. In the
+    /// list one larger than a glyph, such as a tile, keeps its size.
     pub icon: Option<Html>,
     /// In a [`Picker`]'s field instead of `icon`, such as a bare glyph
     /// where `icon` is a list tile.
