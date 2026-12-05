@@ -321,9 +321,9 @@ fn feature_sizes() {
 /// The most bytes the full stylesheet may compress to: 115,773 when the
 /// budget was set, and about 5% over; raised since by CodeEditor, CodeSnippet,
 /// Manual, MaskIcon and smaller rules (see git history), which builds without
-/// their features leave out, by `contain-overscroll` on every scroll area, and
-/// by the table's grid of sized columns.
-const BUDGET: usize = 133_000;
+/// their features leave out, by `contain-overscroll` on every scroll area (and
+/// its range past the scroll's end), and by the table's grid of sized columns.
+const BUDGET: usize = 133_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

@@ -98,6 +98,8 @@ fn the_jitter_mixins_emit_their_rules() {
     // Contained only through the scroll timelines, never on a box that fits.
     assert!(!probe.contains("overscroll-behavior: contain"));
     assert!(probe.contains("animation-timeline: scroll(self x), scroll(self y);"));
+    // Never finishing at the scroll's end, which would hold it once it fits.
+    assert!(probe.contains("animation-range-end: 101%;"));
     assert!(css.contains("@keyframes sockel-contain-x"));
     assert!(css.contains("@keyframes sockel-contain-y"));
     assert!(declarations(probe, ".x-truncate").contains(&"text-overflow: ellipsis".to_owned()));

@@ -1247,12 +1247,15 @@ $-feature-parts: (
 /// each axis only while the box overflows there, as Chrome otherwise holds
 /// the wheel over a box that fits. It takes the box's `animation`; without
 /// scroll timelines nothing is contained, the animations, with no duration
-/// or fill, never holding (keyframes are in `_layout.scss`).
+/// or fill, never holding (keyframes are in `_layout.scss`). Their range ends
+/// past the scroll's end, so one scrolled to its end never finishes: a
+/// finished animation keeps its last frame once the box stops overflowing.
 @mixin contain-overscroll {
     animation:
         sockel-contain-x linear,
         sockel-contain-y linear;
     animation-timeline: scroll(self x), scroll(self y);
+    animation-range-end: 101%;
 }
 
 /// A scrolling container whose scrollbar's room is kept whether it scrolls
