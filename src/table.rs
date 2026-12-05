@@ -201,7 +201,9 @@ pub struct TableCellProps {
     /// Takes its card's whole line (with `cards`), as a chart needs.
     #[prop_or_default]
     pub full: bool,
-    /// A heading for a screen reader only.
+    /// Its content for a screen reader only, as an actions column's heading
+    /// needs: the cell keeps its box, so its row still spans the column, and
+    /// its children go in a visually hidden span.
     #[prop_or_default]
     pub hidden: bool,
     /// The cells it spans.
@@ -231,8 +233,9 @@ pub struct TableCellProps {
 
 impl TableCellProps {
     /// Its classes, for markup that is not a [`TableCell`]: a heading's or a
-    /// cell's, `numeric`, `cut`, `wrap`, `title`, `actions`, `full`, and
-    /// `hidden` (a heading for a screen reader only).
+    /// cell's, `numeric`, `cut`, `wrap`, `title`, `actions` and `full`. Not
+    /// `hidden`, which is not on the cell: wrap its content in a span of
+    /// `sockel-visually-hidden` instead.
     pub fn classes(&self) -> Classes {
         classes!(
             if self.head {
@@ -245,8 +248,7 @@ impl TableCellProps {
             self.wrap.then_some(class::WRAP),
             self.title.then_some(class::TITLE),
             self.actions.then_some(class::ACTIONS),
-            self.full.then_some(class::FULL),
-            self.hidden.then_some(class::VISUALLY_HIDDEN)
+            self.full.then_some(class::FULL)
         )
     }
 }
@@ -259,25 +261,32 @@ pub fn TableCell(props: &TableCellProps) -> Html {
 
     let colspan = props.colspan.map(|n| n.to_string());
 
+    // Hidden content, never a hidden cell: a cell must not leave its row.
+    let children = if props.hidden {
+        html! { <span class={class::VISUALLY_HIDDEN}>{ props.children.clone() }</span> }
+    } else {
+        props.children.clone()
+    };
+
     if props.head {
         let scope = props.scope.clone().unwrap_or(AttrValue::Static("col"));
         with_testid(
             html! {
-                <th {class} {style} {scope} {colspan} data-tip={props.tip.clone()}>{ props.children.clone() }</th>
+                <th {class} {style} {scope} {colspan} data-tip={props.tip.clone()}>{ children }</th>
             },
             props.testid.clone(),
         )
     } else if let Some(scope) = props.scope.clone() {
         with_testid(
             html! {
-                <th {class} {style} {scope} {colspan} data-tip={props.tip.clone()}>{ props.children.clone() }</th>
+                <th {class} {style} {scope} {colspan} data-tip={props.tip.clone()}>{ children }</th>
             },
             props.testid.clone(),
         )
     } else {
         with_testid(
             html! {
-                <td {class} {style} {colspan} data-tip={props.tip.clone()}>{ props.children.clone() }</td>
+                <td {class} {style} {colspan} data-tip={props.tip.clone()}>{ children }</td>
             },
             props.testid.clone(),
         )
@@ -345,6 +354,40 @@ mod tests {
         );
     }
 
+    fn render(head: bool) -> String {
+        #[function_component]
+        fn Hidden(props: &HiddenProps) -> Html {
+            html! { <TableCell head={props.head} hidden=true>{ "Actions" }</TableCell> }
+        }
+
+        #[derive(Properties, PartialEq)]
+        struct HiddenProps {
+            head: bool,
+        }
+
+        futures::executor::block_on(
+            yew::LocalServerRenderer::<Hidden>::with_props(HiddenProps { head })
+                .hydratable(false)
+                .render(),
+        )
+    }
+
+    #[test]
+    fn a_hidden_cell_keeps_its_box_and_hides_its_content() {
+        let span = format!("<span class=\"{}\">Actions</span>", class::VISUALLY_HIDDEN);
+        assert_eq!(
+            render(true),
+            format!(
+                "<th scope=\"col\" class=\"{}\">{span}</th>",
+                class::TABLE_HEAD_CELL
+            )
+        );
+        assert_eq!(
+            render(false),
+            format!("<td class=\"{}\">{span}</td>", class::TABLE_CELL)
+        );
+    }
+
     #[test]
     fn a_cell_has_its_parts_by_modifier() {
         assert_eq!(
@@ -373,8 +416,7 @@ mod tests {
                 class::WRAP,
                 class::TITLE,
                 class::ACTIONS,
-                class::FULL,
-                class::VISUALLY_HIDDEN
+                class::FULL
             ]
         );
         assert_eq!(

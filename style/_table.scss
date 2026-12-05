@@ -22,9 +22,10 @@
 //   On a cell: `.sockel-wrap` wraps its text (and has room for it);
 //   `.sockel-actions` holds a row's actions, to the end; `.sockel-title` is a
 //   row's heading, bold (a card's first line, in cards); `.sockel-full` takes
-//   its card's whole line (in cards); `.sockel-visually-hidden` on a heading
-//   keeps it for a screen reader only. `.sockel-flagged` on a row marks its start edge
-//   in `--danger`.
+//   its card's whole line (in cards). A heading for a screen reader only
+//   keeps its cell (a cell never leaves its row, or a framed head band stops
+//   short) and wraps its text in a `.sockel-visually-hidden` span.
+//   `.sockel-flagged` on a row marks its start edge in `--danger`.
 // - `.sockel-table.sockel-cards`: below the phone breakpoint a row is a card,
 //   not a row scrolled sideways: the head is for a screen reader only, the
 //   first cell takes a line of its own, the others follow wrapped, empty
@@ -228,10 +229,6 @@
 
     &.sockel-numeric {
         text-align: end;
-    }
-
-    &.sockel-visually-hidden {
-        @include base.visually-hidden;
     }
 }
 
