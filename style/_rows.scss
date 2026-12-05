@@ -162,7 +162,7 @@ $name-break: normal;
 
         &:disabled {
             opacity: 0.5;
-            cursor: not-allowed;
+            @include base.inert-cursor;
         }
 
         @include base.current;

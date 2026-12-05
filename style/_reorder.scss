@@ -124,7 +124,7 @@
 
     &:disabled {
         opacity: 0.5;
-        cursor: not-allowed;
+        @include base.inert-cursor;
     }
 
     &.sockel-lifted {

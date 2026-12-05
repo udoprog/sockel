@@ -54,7 +54,7 @@
     }
 
     &.sockel-disabled {
-        cursor: not-allowed;
+        @include base.inert-cursor;
     }
 }
 

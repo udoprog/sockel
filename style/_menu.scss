@@ -141,7 +141,7 @@
 
     &[aria-disabled="true"] {
         color: var(--muted);
-        cursor: default;
+        @include base.inert-cursor;
 
         &:hover {
             background: none;

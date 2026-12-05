@@ -88,7 +88,7 @@
 
         &:disabled {
             opacity: 0.5;
-            cursor: not-allowed;
+            @include base.inert-cursor;
         }
 
         @include base.focus-ring;
@@ -114,7 +114,7 @@
 
     &.sockel-disabled {
         opacity: 0.5;
-        cursor: not-allowed;
+        @include base.inert-cursor;
     }
 
     &:focus-within {
@@ -150,7 +150,7 @@
     }
 
     &:disabled {
-        cursor: not-allowed;
+        @include base.inert-cursor;
     }
 }
 
@@ -202,7 +202,7 @@
     @if base.$input-clear-disabled-opacity or base.$input-clear-disabled-cursor {
         &:disabled {
             opacity: base.$input-clear-disabled-opacity;
-            cursor: base.$input-clear-disabled-cursor;
+            @include base.inert-cursor(base.$input-clear-disabled-cursor);
         }
     }
 

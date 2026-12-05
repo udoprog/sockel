@@ -205,7 +205,7 @@ pub struct TextInputProps {
     pub readonly: bool,
     #[prop_or_default]
     pub required: bool,
-    /// Waiting on something (`aria-busy`, a progress cursor).
+    /// Waiting on something (`aria-busy`).
     #[prop_or_default]
     pub busy: bool,
     /// Takes the focus on mount; inside a dialog or popover

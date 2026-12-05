@@ -275,7 +275,7 @@ body {
 
     &:disabled {
         opacity: 0.5;
-        cursor: not-allowed;
+        @include p.inert-cursor;
     }
 }
 

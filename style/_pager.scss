@@ -55,10 +55,6 @@
     &.sockel-busy {
         opacity: 0.6;
     }
-
-    &.sockel-busy {
-        cursor: progress;
-    }
 }
 
 // A button's box, and the gap's: one slot of the row.
@@ -97,7 +93,7 @@
     &[aria-current]:not([aria-current="false"]) {
         background: base.$pager-current-fill;
         color: base.$pager-current-ink;
-        cursor: default;
+        @include base.inert-cursor;
 
         @if base.$pager-current-edge {
             border-color: base.$pager-current-edge;
@@ -106,7 +102,7 @@
 
     &:disabled {
         opacity: 0.5;
-        cursor: base.$button-disabled-cursor;
+        @include base.inert-cursor(base.$button-disabled-cursor);
     }
 
     &.sockel-pager-edge {

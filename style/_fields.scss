@@ -2,8 +2,7 @@
 //
 // - `.sockel-field`: a label, the control, a hint and an error, one under
 //   the other. Parts: `-head` (label row), `-label`, `-required`, `-help`,
-//   `-hint`, `-error`. `.sockel-disabled` mutes it; `.sockel-busy` shows a
-//   progress cursor.
+//   `-hint`, `-error`. `.sockel-disabled` mutes it.
 // - `.sockel-field-error.sockel-reserve`: the error line keeps its room
 //   (`--field-error-lines` lines of `--field-message-line`, longer text
 //   cut), so an error appearing moves nothing below it.
@@ -22,10 +21,6 @@
 @if base.emits("fields.field") {
     .sockel-field {
         @include base.field;
-
-        &.sockel-busy {
-            cursor: progress;
-        }
     }
 
     .sockel-field-head {
@@ -109,10 +104,6 @@
     grid-template-columns: subgrid;
     align-items: start;
 
-    &.sockel-busy {
-        cursor: progress;
-    }
-
     @include base.below("phone") {
         row-gap: var(--space-1);
     }
@@ -181,7 +172,7 @@
         cursor: pointer;
 
         &.sockel-disabled {
-            cursor: not-allowed;
+            @include base.inert-cursor;
         }
     }
 }

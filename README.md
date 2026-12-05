@@ -309,6 +309,9 @@ Label props still override them.
 
 - **Upgrading.** What a breaking release changes, and what to write instead,
   is on the [migrating page](https://udoprog.github.io/sockel/#migrating).
+- **Cursors.** A disabled control, or a busy one ignoring clicks, shows the
+  plain arrow: its dimmed look or spinner is the signal. App markup gets the
+  same from the `inert-cursor` mixin.
 - **Test ids.** Every component takes a `testid` prop, written to
   `data-testid`. Set `SOCKEL_TEST_ID_ATTR` in the build environment to use
   another attribute name.

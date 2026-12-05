@@ -106,12 +106,12 @@
     }
 
     &.sockel-busy {
-        cursor: progress;
         opacity: 0.7;
+        @include base.inert-cursor;
     }
 
     &:disabled {
-        cursor: default;
+        @include base.inert-cursor;
     }
 
     &.sockel-multiline {

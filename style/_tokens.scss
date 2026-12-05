@@ -313,8 +313,8 @@ $button-content-gap: var(--space-2) !default;
 $button-icon-offset: null !default;
 /// Every size's height but touch below the phone breakpoint, a small button there taking the regular type (`null`: its size's).
 $button-phone-height: null !default;
-/// A disabled button's cursor.
-$button-disabled-cursor: not-allowed !default;
+/// A disabled button's cursor (`pointer` or another, for an app that wants a signal).
+$button-disabled-cursor: default !default;
 /// A button's least width, under `--button-min-width` (`auto`: its content's).
 $button-min-width: auto !default;
 /// A small button's least width (`var(--button-height)`: at least a square; `auto`: its content's).
@@ -568,8 +568,8 @@ $input-phone-height: null !default;
 $input-clear-min-height: null !default;
 /// Their opacity when disabled (`null`: none).
 $input-clear-disabled-opacity: null !default;
-/// Their cursor when disabled (`null`: none).
-$input-clear-disabled-cursor: null !default;
+/// Their cursor when disabled (`null`: the enabled one).
+$input-clear-disabled-cursor: default !default;
 
 //// Listbox and select
 /// A listbox's widest, a Select's list included.
@@ -1170,6 +1170,13 @@ $-feature-parts: (
     }
 }
 
+//// Cursor
+/// The cursor of what will not act, disabled or busy and ignoring clicks:
+/// the plain arrow. Its look is the signal.
+@mixin inert-cursor($cursor: default) {
+    cursor: $cursor;
+}
+
 //// Against jitter
 /// The focus ring, on keyboard focus only: an outline, never a border, so
 /// it adds nothing to the box.
@@ -1558,14 +1565,14 @@ $-button-variants: (
     }
 
     &[aria-busy="true"] {
-        cursor: progress;
+        @include inert-cursor;
     }
 
     &:disabled,
     &[aria-disabled="true"] {
         border-color: var(--button-edge);
         opacity: 0.5;
-        cursor: $button-disabled-cursor;
+        @include inert-cursor($button-disabled-cursor);
     }
 }
 
@@ -1612,10 +1619,6 @@ $-button-variants: (
     &.sockel-touch {
         --input-height: var(--touch-height);
     }
-
-    &.sockel-busy {
-        cursor: progress;
-    }
 }
 
 /// `.sockel-input`: a bare text input.
@@ -1643,7 +1646,7 @@ $-button-variants: (
 
     &:disabled {
         opacity: 0.5;
-        cursor: not-allowed;
+        @include inert-cursor;
     }
 
     @include focus-ring;
@@ -1679,7 +1682,7 @@ $-button-variants: (
     }
 
     &:disabled {
-        cursor: not-allowed;
+        @include inert-cursor;
     }
 
     > option {

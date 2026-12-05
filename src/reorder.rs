@@ -1176,7 +1176,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
         classes!(
             reorder_row(index, lift.map(|l| (l.from, l.to))),
             (carries && picked(index)).then_some(class::CARRIED),
-            (props.body_drag && !still).then_some(class::REORDER_GRAB),
+            (props.body_drag && !still && !props.disabled).then_some(class::REORDER_GRAB),
             props.grid.then_some(class::REORDER_TILED)
         )
     };

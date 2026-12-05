@@ -173,7 +173,9 @@ fn button_part_settings() {
     let defaults = compile("style/_index.scss");
     assert!(defaults.contains("min-width: var(--button-min-width, auto);"));
     assert!(!defaults.contains("min-width: var(--button-min-width, 0)"));
-    assert!(!defaults.contains(".sockel-input-clear:disabled"));
+    assert!(defaults.contains(
+        ".sockel-input-clear:disabled,\n.sockel-input-action:disabled {\n  cursor: default;"
+    ));
     let css = compile("tests/fixtures/button_parts.scss");
     assert!(css.contains("min-width: var(--button-min-width, 0);"));
     assert!(css.contains(".sockel-menu-item:where(button) {\n  justify-content: center;"));

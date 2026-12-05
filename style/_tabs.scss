@@ -101,7 +101,7 @@
     &:disabled,
     &[aria-disabled="true"] {
         opacity: 0.5;
-        cursor: not-allowed;
+        @include base.inert-cursor;
     }
 }
 
@@ -258,7 +258,7 @@
 
         &:disabled {
             opacity: 0.5;
-            cursor: not-allowed;
+            @include base.inert-cursor;
         }
     }
 
