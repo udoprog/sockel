@@ -332,8 +332,9 @@ fn feature_sizes() {
 /// its range past the scroll's end), by the table's grid of sized columns, and
 /// by the focus ring's halo and the shadow scale's sheet shadows, and by the
 /// motion tokens' entrances, exits and hovers (about 1.9 kB; `$omit:
-/// ("tokens.motion",)` leaves them out).
-const BUDGET: usize = 136_000;
+/// ("tokens.motion",)` leaves them out), and by the segmented look Tabs and
+/// Choice share, its sliding thumb part of `tokens.motion`.
+const BUDGET: usize = 137_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
