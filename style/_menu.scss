@@ -23,6 +23,8 @@
 // - `.sockel-menu-separator`, `.sockel-menu-heading`, `.sockel-menu-note`.
 // - `.sockel-row-actions`: a row's icon buttons and its overflow menu, one
 //   size; `.sockel-row-action-danger` is muted until hovered or focused.
+//   `.sockel-spread`: on a phone it fills its line, the first danger action
+//   (`.sockel-end`) and what follows it at the far end.
 // - `.sockel-split-button`: a main action (`-main`) and its menu's opener
 //   (`-toggle`), one control sharing a border.
 // - `.sockel-context-target`: what a context menu opens on (and a tool
@@ -254,6 +256,13 @@
         flex: none;
         align-items: center;
         gap: var(--space-1);
+
+        &.sockel-spread {
+            @include base.below("phone") {
+                display: flex;
+                flex: 1 1 auto;
+            }
+        }
     }
 
     .sockel-row-action-danger {
@@ -263,6 +272,12 @@
         &:focus-visible {
             --button-ink: var(--danger);
             --button-hover-ink: var(--danger);
+        }
+
+        &.sockel-end {
+            @include base.below("phone") {
+                margin-inline-start: auto;
+            }
         }
     }
 }

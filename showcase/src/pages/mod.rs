@@ -2200,7 +2200,7 @@ pub const PAGES: &[Page] = &[
             hold(
                 sockel::class::ROW_ACTIONS,
                 Size::Width,
-                Across::Except(&["more (a menu)"]),
+                Across::Except(&["more (a menu)", "spread"]),
             ),
         ],
     },

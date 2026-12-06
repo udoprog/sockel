@@ -1146,6 +1146,10 @@ pub struct RowActionsProps {
     /// (`data-tip`, for [`DataTips`](crate::DataTips)) instead of `title`.
     #[prop_or_default]
     pub tips: bool,
+    /// On a phone, fill the line with the danger actions and the menu at its
+    /// far end.
+    #[prop_or_default]
+    pub spread: bool,
     #[prop_or_default]
     pub disabled: bool,
     /// The overflow menu open, for a row that also opens it on a
@@ -1170,7 +1174,7 @@ pub fn RowActions(props: &RowActionsProps) -> Html {
     let phrases = use_phrases_with(&CATALOG);
     let more_label = label(&phrases, &props.more_label, id!("sockel-row-actions-more"));
     let tips = props.tips;
-    let button = |action: &RowAction| {
+    let button = |action: &RowAction, end: bool| {
         let (title, tip) = if tips {
             (None, Some(action.label.clone()))
         } else {
@@ -1178,18 +1182,20 @@ pub fn RowActions(props: &RowActionsProps) -> Html {
         };
         html! {
             <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small}
-                class={classes!(action.danger.then_some(class::ROW_ACTION_DANGER))}
+                class={classes!(action.danger.then_some(class::ROW_ACTION_DANGER), end.then_some(class::END))}
                 icon={action.icon.clone()} label={action.label.clone()} {title} {tip}
                 pressed={action.pressed} disabled={props.disabled || action.disabled}
                 testid={action.testid.clone()} onclick={action.onclick.clone()} />
         }
     };
-    let plain = props.actions.iter().filter(|a| !a.danger).map(button);
-    let danger = props.actions.iter().filter(|a| a.danger).map(button);
+    let plain = props.actions.iter().filter(|a| !a.danger);
+    let plain = plain.map(|action| button(action, false));
+    let danger = props.actions.iter().filter(|a| a.danger).enumerate();
+    let danger = danger.map(|(at, action)| button(action, props.spread && at == 0));
 
     with_testid(
         html! {
-            <span class={classes!(class::ROW_ACTIONS, props.class.clone())}>
+            <span class={classes!(class::ROW_ACTIONS, props.spread.then_some(class::SPREAD), props.class.clone())}>
                 { for plain }
                 { props.children.clone() }
                 { for danger }
@@ -2085,6 +2091,32 @@ mod tests {
         assert!(edit < delete && delete < more, "{html}");
         assert!(html.contains(class::ROW_ACTION_DANGER), "{html}");
         assert!(html.contains(class::SMALL), "{html}");
+    }
+
+    #[test]
+    fn spread_row_actions_end_with_the_danger_ones() {
+        let action =
+            |label: &'static str| RowAction::new(html! { <svg /> }, label, Callback::noop());
+        let render = |spread| {
+            render::<RowActions>(yew::props!(RowActionsProps {
+                actions: vec![
+                    action("Edit"),
+                    action("Remove").danger(),
+                    action("Delete").danger(),
+                ],
+                spread,
+            }))
+        };
+        let end = format!("{} {}", class::ROW_ACTION_DANGER, class::END);
+        let on = render(true);
+        assert!(
+            on.contains(&format!("{} {}", class::ROW_ACTIONS, class::SPREAD)),
+            "{on}"
+        );
+        assert_eq!(on.matches(&end).count(), 1, "{on}");
+        let off = render(false);
+        assert!(!off.contains(class::SPREAD), "{off}");
+        assert!(!off.contains(&end), "{off}");
     }
 
     #[test]

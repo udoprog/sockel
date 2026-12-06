@@ -316,6 +316,7 @@ pub fn RowActionsPage() -> Html {
     let disabled = use_state(|| false);
     let more_disabled = use_state(|| false);
     let tips = use_state(|| false);
+    let spread = use_state(|| false);
     let pressed = use_state(|| false);
 
     let controls = html! {
@@ -324,6 +325,7 @@ pub fn RowActionsPage() -> Html {
             <Toggle label="more (a menu)" value={*more} on_change={bind(&more)} />
             <Toggle label="more_disabled" value={*more_disabled} on_change={bind(&more_disabled)} />
             <Toggle label="tips" value={*tips} on_change={bind(&tips)} />
+            <Toggle label="spread" value={*spread} on_change={bind(&spread)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
         </>
     };
@@ -363,6 +365,7 @@ pub fn RowActionsPage() -> Html {
             )
             .flag("more_disabled", *more_disabled)
             .flag("tips", *tips)
+            .flag("spread", *spread)
             .flag("disabled", *disabled),
     );
 
@@ -376,14 +379,16 @@ pub fn RowActionsPage() -> Html {
                    to render an ellipsis menu button at the end. Destructive actions are sorted \
                    last and stay visually muted until hovered, while `tips=true` adds `data-tip` \
                    tooltips (requiring `DataTips` on the page) and `disabled` or `more_disabled` \
-                   locks controls without changing row width. Configure the controls below and \
-                   copy the generated Yew markup from the Code panel.") }
+                   locks controls without changing row width. On a phone, `spread` fills the line \
+                   with the destructive actions and the menu at its far end. Configure the \
+                   controls below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Cluster justify={sockel::Justify::Between}>
                     <span class={class::SAMPLE}>{ text.of("A row") }</span>
                     <DataTips />
                     <RowActions {actions} disabled={*disabled} more_disabled={*more_disabled} tips={*tips}
+                        spread={*spread}
                         more={more.then(|| html! {
                             <>
                                 <MenuItem>{ "Rename" }</MenuItem>
