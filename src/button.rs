@@ -52,7 +52,8 @@ pub struct ButtonProps {
     #[prop_or_default]
     pub chevron: bool,
     /// The icon alone below the phone breakpoint, the label kept for a
-    /// screen reader (`.sockel-fold`).
+    /// screen reader and the chevron not drawn (`.sockel-fold`). At another
+    /// breakpoint, the app's own class includes the `button-folded` mixin.
     #[prop_or_default]
     pub fold: bool,
     /// The icon alone from the phone breakpoint up, the label kept for a
@@ -294,7 +295,14 @@ pub fn Button(props: &ButtonProps) -> Html {
         .map(|after| html! { <span class={class::BUTTON_AFTER}>{ after }</span> });
     let chevron = props.chevron.then(|| {
         html! {
-            <span class={class::BUTTON_ICON} aria-hidden="true"><Icon glyph={Glyph::ChevronDown} /></span>
+            <span class={classes!(
+                class::BUTTON_ICON,
+                class::BUTTON_CHEVRON,
+                fold.then_some(class::FOLD),
+                fold_wide.then_some(class::FOLD_WIDE)
+            )} aria-hidden="true">
+                <Icon glyph={Glyph::ChevronDown} />
+            </span>
         }
     });
     let content = html! {
@@ -579,8 +587,10 @@ mod tests {
             ..props()
         });
         let icon = format!("class=\"{}\"", class::BUTTON_ICON);
-        assert_eq!(html.matches(&icon).count(), 2, "{html}");
-        assert!(html.find("Presets") < html.rfind(&icon), "{html}");
+        let chevron = format!("class=\"{} {}\"", class::BUTTON_ICON, class::BUTTON_CHEVRON);
+        assert_eq!(html.matches(&icon).count(), 1, "{html}");
+        assert_eq!(html.matches(&chevron).count(), 1, "{html}");
+        assert!(html.find("Presets") < html.find(&chevron), "{html}");
     }
 
     #[test]

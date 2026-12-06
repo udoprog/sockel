@@ -92,6 +92,8 @@ pub const BUSY: &str = "sockel-busy";
 pub const BUTTON: &str = "sockel-button";
 /// `.sockel-button-after`
 pub const BUTTON_AFTER: &str = "sockel-button-after";
+/// `.sockel-button-chevron`
+pub const BUTTON_CHEVRON: &str = "sockel-button-chevron";
 /// `.sockel-button-content`
 pub const BUTTON_CONTENT: &str = "sockel-button-content";
 /// `.sockel-button-icon`

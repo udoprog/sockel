@@ -408,6 +408,14 @@ pub struct MenuProps {
     /// without one.
     #[prop_or_default]
     pub chevron: bool,
+    /// The opener is its icon alone below the phone breakpoint
+    /// ([`ButtonProps::fold`](crate::ButtonProps::fold)).
+    #[prop_or_default]
+    pub fold: bool,
+    /// The opener is its icon alone from the phone breakpoint up
+    /// ([`ButtonProps::fold_wide`](crate::ButtonProps::fold_wide)).
+    #[prop_or_default]
+    pub fold_wide: bool,
     /// The accessible name of the opener and the menu (`aria-label`).
     #[prop_or_default]
     pub label: Option<AttrValue>,
@@ -489,6 +497,8 @@ impl Default for MenuProps {
             text: Default::default(),
             icon: Default::default(),
             chevron: Default::default(),
+            fold: Default::default(),
+            fold_wide: Default::default(),
             label: Default::default(),
             variant: Default::default(),
             size: Default::default(),
@@ -581,6 +591,7 @@ pub fn Menu(props: &MenuProps) -> Html {
     let button = html! {
         <Button node_ref={opener.clone()} variant={props.variant} size={props.size}
             class={props.opener_class.clone()} {icon} {trailing} chevron={props.chevron && props.icon.is_some()}
+            fold={props.fold} fold_wide={props.fold_wide}
             label={props.label.clone()} tip={props.tip.clone()} title={props.title.clone()}
             disabled={props.disabled}
             pressed={props.pressed}
@@ -1651,6 +1662,22 @@ mod tests {
         };
         assert_eq!(icons(false), 1);
         assert_eq!(icons(true), 2);
+    }
+
+    #[test]
+    fn an_opener_folds_to_its_icon() {
+        let of = |fold, fold_wide| {
+            render::<Menu>(yew::props!(MenuProps {
+                text: html! { "Account" },
+                icon: Some(html! { <svg /> }),
+                fold,
+                fold_wide,
+            }))
+        };
+        let label = |fold| format!("\"{} {fold}\"", class::BUTTON_LABEL);
+        assert!(!of(false, false).contains(class::FOLD));
+        assert!(of(true, false).contains(&label(class::FOLD)));
+        assert!(of(false, true).contains(&label(class::FOLD_WIDE)));
     }
 
     #[test]

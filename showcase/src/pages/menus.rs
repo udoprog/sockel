@@ -209,6 +209,10 @@ pub fn MenuPage() -> Html {
     let items = use_state(|| Items::Actions);
     let text = use_state(|| Text::Short);
     let icon_only = use_state(|| false);
+    let icon = use_state(|| false);
+    let chevron = use_state(|| false);
+    let fold = use_state(|| false);
+    let fold_wide = use_state(|| false);
     let tight = use_state(|| false);
     let sheet = use_state(|| false);
     let keep_mounted = use_state(|| false);
@@ -223,6 +227,10 @@ pub fn MenuPage() -> Html {
             <Select<Items> label="Items" options={ITEMS} value={*items} on_change={bind(&items)} />
             <Select<Text> label="Item text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Toggle label="icon only" value={*icon_only} on_change={bind(&icon_only)} />
+            <Toggle label="icon" value={*icon} on_change={bind(&icon)} />
+            <Toggle label="chevron (with an icon)" value={*chevron} on_change={bind(&chevron)} />
+            <Toggle label="fold (icon-only on phones)" value={*fold} on_change={bind(&fold)} />
+            <Toggle label="fold_wide (icon-only on desktop)" value={*fold_wide} on_change={bind(&fold_wide)} />
             <Toggle label="tight" value={*tight} on_change={bind(&tight)} />
             <Toggle label="sheet (on a phone)" value={*sheet} on_change={bind(&sheet)} />
             <Toggle label="keep_mounted" value={*keep_mounted} on_change={bind(&keep_mounted)} />
@@ -235,6 +243,10 @@ pub fn MenuPage() -> Html {
         &[],
         El::new("Menu")
             .expr_if(!*icon_only, "text", "html! { \"Actions\" }")
+            .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Plus} /> }")
+            .flag("chevron", *chevron)
+            .flag("fold", *fold)
+            .flag("fold_wide", *fold_wide)
             .text("label", "Actions")
             .variant("variant", *variant)
             .variant("size", *size)
@@ -264,7 +276,7 @@ pub fn MenuPage() -> Html {
                    behind a button. Compose its contents from `MenuItem` (with optional `icon`, `lead`, `end`, \
                    `detail`, `hint`, `keys`, `href`, `danger`, and `disabled` props), `MenuCheck`, \
                    `MenuRadio`, `MenuHeading`, `MenuSeparator`, and `MenuNote`. Configure the \
-                   trigger with `text`, `icon`, `label`, `variant`, and `size`, and size the popup \
+                   trigger with `text`, `icon`, `label`, `variant`, `size`, and `fold`, and size the popup \
                    with `width` (`MenuWidth::Regular`, `Wide`, `Wider`, or `Panel`), `tight`, \
                    `sheet`, or `keep_mounted`. Arrow keys, Home, End, and type-ahead navigate the \
                    list, and Escape closes it while returning focus to the opener. Try the \
@@ -275,6 +287,8 @@ pub fn MenuPage() -> Html {
                 <Stack>
                     <Cluster>
                         <Menu text={if *icon_only { Html::default() } else { html! { "Actions" } }}
+                            icon={icon.then(|| html! { <Icon glyph={Glyph::Plus} /> })}
+                            chevron={*chevron} fold={*fold} fold_wide={*fold_wide}
                             label="Actions" variant={*variant} size={*size} width={*width}
                             tight={*tight} sheet={*sheet} keep_mounted={*keep_mounted} disabled={*disabled}>
                             <SampleItems items={*items} text={*text} disabled={*item_disabled} />

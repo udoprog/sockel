@@ -4,7 +4,10 @@
 //   per size, its label on one line and cut with an ellipsis. Its border is
 //   reserved, so hover, pressed and the variants change colours only; focus
 //   is an outline. Parts: `-content` (icon and label), `-icon`, `-label`,
-//   and `-spinner`, laid over the content while busy.
+//   `-chevron` (an `-icon` too) and `-spinner`, laid over the content while
+//   busy. `--button-icon-size`, set by an app on a button or around it, is
+//   the type size its icon is drawn at, the chevron aside (unset: the
+//   button's).
 // - Variants: plain (secondary), `.sockel-primary`, `.sockel-ghost`,
 //   `.sockel-quiet`, `.sockel-danger`, `.sockel-success`; `.sockel-ghost` with
 //   `.sockel-danger` is the quiet destructive button (no edge, red ink); `.sockel-bare`, no
@@ -15,7 +18,8 @@
 //   the button and an app's own rule that shrinks a nested control still works.
 // - `.sockel-icon`: the icon alone, square. `.sockel-fold`: the icon alone
 //   below the phone breakpoint, the label kept for a screen reader;
-//   `.sockel-fold-wide` the same from the phone breakpoint up.
+//   `.sockel-fold-wide` the same from the phone breakpoint up. At another
+//   breakpoint, an app's own class on the button includes `button-folded`.
 // - `.sockel-menu-row`: a row of a dropdown of buttons: spans its container,
 //   the icon and the label at the start.
 // - `.sockel-justify`: the icon and the label at the two ends, no width of its
@@ -212,6 +216,11 @@
 .sockel-button-icon {
     display: inline-flex;
     flex: none;
+    font-size: var(--button-icon-size, inherit);
+}
+
+.sockel-button-chevron {
+    font-size: inherit;
 }
 
 // Beside a label only: an icon alone, or folded to, keeps the centre.
@@ -241,14 +250,17 @@
 
 .sockel-button-label {
     @include base.truncate;
+}
 
-    &.sockel-fold {
+// The label and the chevron of a folded button.
+.sockel-button-content {
+    > .sockel-fold {
         @include base.below("phone") {
             @include base.visually-hidden;
         }
     }
 
-    &.sockel-fold-wide {
+    > .sockel-fold-wide {
         @include base.above("phone") {
             @include base.visually-hidden;
         }

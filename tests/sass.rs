@@ -318,6 +318,20 @@ fn omitted_parts_are_left_out() {
     }
 }
 
+/// An app's own class folds a button at a breakpoint of its choosing.
+#[test]
+fn an_apps_class_folds_a_button() {
+    let css = compile("tests/fixtures/button_folded.scss");
+    for rule in [
+        ".app-nav.sockel-button {\n    flex: none;",
+        ".app-nav.sockel-button .sockel-button-label {\n    position: absolute;",
+        ".app-nav.sockel-button .sockel-button-chevron {\n    display: none;",
+        ".app-nav.sockel-button .sockel-button-icon:first-child:not(:last-child) {\n    margin-inline-start: 0;",
+    ] {
+        assert!(css.contains(rule), "{rule} in {css}");
+    }
+}
+
 #[test]
 fn an_unknown_part_is_an_error() {
     assert!(fails("tests/fixtures/omit_unknown.scss").contains("no part layout.toolbars"));

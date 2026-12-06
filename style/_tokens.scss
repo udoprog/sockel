@@ -15,6 +15,8 @@
 //   `scroll-area`, `contain-overscroll`, `truncate`, `clamp($lines)`,
 //   `visually-hidden`, `phone-only`, `desktop-only`, `current($by)`,
 //   `scroll-fade`.
+// - `button-folded`: a `.sockel-button` as its icon alone, at a breakpoint of
+//   the app's.
 // - Tables, for markup sockel does not render: `table-base`,
 //   `table-head-cell`, `table-cell`, `table-row-hover`.
 // - `tones`: the `--tone` modifiers (accent, busy, success, warning, danger).
@@ -1648,6 +1650,32 @@ $-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill press
     }
     @if $variant == primary {
         font-weight: $button-primary-weight;
+    }
+}
+
+/// A `.sockel-button` with an icon and a label as its icon alone, square, the
+/// label kept for a screen reader: what `fold` does below the phone
+/// breakpoint, for an app's own class on a button or a menu's opener, inside
+/// `below` or `above` of another one.
+@mixin button-folded {
+    &.sockel-button {
+        flex: none;
+        aspect-ratio: 1;
+        padding-inline: 0;
+
+        .sockel-button-label {
+            @include visually-hidden;
+        }
+
+        .sockel-button-chevron {
+            display: none;
+        }
+
+        @if $button-icon-offset {
+            .sockel-button-icon:first-child:not(:last-child) {
+                margin-inline-start: 0;
+            }
+        }
     }
 }
 

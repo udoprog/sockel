@@ -1,0 +1,9 @@
+@use "pkg:sockel" as base with (
+    $button-icon-offset: -2px
+);
+
+.app-nav {
+    @include base.below("tablet") {
+        @include base.button-folded;
+    }
+}
