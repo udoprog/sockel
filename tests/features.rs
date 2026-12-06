@@ -323,7 +323,7 @@ fn feature_sizes() {
 /// Manual, MaskIcon and smaller rules (see git history), which builds without
 /// their features leave out, by `contain-overscroll` on every scroll area (and
 /// its range past the scroll's end), and by the table's grid of sized columns.
-const BUDGET: usize = 133_500;
+const BUDGET: usize = 134_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

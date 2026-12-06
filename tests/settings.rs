@@ -295,6 +295,7 @@ fn a_dialog_head_and_body_take_their_padding_rule_and_title_from_settings() {
     assert!(
         head.contains(&"padding: var(--space-3) var(--space-3) 0 var(--dialog-pad)".to_owned())
     );
+    assert!(head.contains(&"flex-wrap: nowrap".to_owned()));
     assert!(
         !head
             .iter()
@@ -303,7 +304,7 @@ fn a_dialog_head_and_body_take_their_padding_rule_and_title_from_settings() {
     assert!(
         !plain
             .css
-            .contains(".sockel-dialog-head > .sockel-head-heading")
+            .contains(".sockel-dialog-head > .sockel-head-heading > .sockel-section-head-title")
     );
     let tuned = sockel()
         .with("dialog-head-padding", "var(--space-3) var(--space-4)")

@@ -7,7 +7,8 @@
 // - `.sockel-dialog`: `--dialog-width` wide (`.sockel-wide`:
 //   `--dialog-width-wide`), from `--dialog-min-height` up to the window's
 //   room; `.sockel-tall` is `--dialog-height-tall` whatever it holds. Parts:
-//   `-head` (a section head: icon, title, close), `-body` (what scrolls, its
+//   `-head` (a section head: icon, title, close; one row, a long title
+//   wrapping beside the close), `-body` (what scrolls, its
 //   scrollbar's room kept) and `-foot` (its actions, pinned below the body).
 // - `.sockel-sheet`: below `$sheet-breakpoint`, a sheet from the bottom,
 //   up to `--dialog-sheet-height`.
@@ -97,6 +98,22 @@
     }
     @if base.$dialog-title-size {
         --section-title-size: #{base.$dialog-title-size};
+    }
+
+    // One row whatever the title's length: the title wraps in what the
+    // actions leave, and the actions stay level with its first line.
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    // Stretched to the row, so a one-line title is still centred on it.
+    > .sockel-head-heading {
+        flex: 1 1 0;
+        align-self: stretch;
+    }
+
+    // A first line's height, so the close sits on the title's first line.
+    > .sockel-section-head-actions {
+        min-height: var(--control-height);
     }
 }
 
