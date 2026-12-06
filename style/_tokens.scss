@@ -595,6 +595,8 @@ $dialog-body-padding: var(--space-3) var(--dialog-pad) var(--dialog-pad) !defaul
 $dialog-title-size: null !default;
 /// The title's weight (`null`: a section head's).
 $dialog-title-weight: null !default;
+/// The foot's fill, down to the dialog's bottom edge (`null`: none).
+$dialog-foot-fill: null !default;
 /// Whether a dialog is centred in the window instead of hung from `--dialog-top`.
 $dialog-centred: false !default;
 /// A dialog's tallest above `$sheet-breakpoint` (`null`: the window's room).

@@ -1037,6 +1037,49 @@ fn a_tight_label_is_cut_along_its_line_only() {
 }
 
 #[test]
+fn a_dialog_foot_takes_its_fill_from_settings() {
+    let sheet = ".sockel-dialog.sockel-sheet > .sockel-dialog-foot";
+    let plain = sockel().build().unwrap().css;
+    assert!(
+        !declarations(&plain, ".sockel-dialog-foot")
+            .iter()
+            .any(|d| d.starts_with("background") || d.starts_with("border-radius"))
+    );
+    assert!(!plain.contains(sheet));
+
+    // Over the sheet's bottom border too, where it has one.
+    for (edge, margin) in [
+        (
+            "all",
+            "margin-bottom: calc(-1 * (env(safe-area-inset-bottom) + var(--space-px)))",
+        ),
+        (
+            "top",
+            "margin-bottom: calc(-1 * env(safe-area-inset-bottom))",
+        ),
+    ] {
+        let filled = sockel()
+            .with("dialog-foot-fill", "var(--surface-2)")
+            .with("dialog-sheet-edge", edge)
+            .build()
+            .unwrap()
+            .css;
+        assert!(
+            declarations(&filled, ".sockel-dialog-foot")
+                .contains(&"background: var(--surface-2)".to_owned())
+        );
+        assert_eq!(
+            declarations(&filled, sheet),
+            [
+                margin,
+                "border-radius: 0",
+                "padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom))",
+            ]
+        );
+    }
+}
+
+#[test]
 fn a_segmented_thumb_takes_its_fill_from_settings() {
     for thumb in ["surface", "accent"] {
         let css = sockel()

@@ -21,7 +21,8 @@
 //   `$sheet-breakpoint`) as `--dialog-pad`, `$dialog-body-gap` (a column
 //   with that gap when set, its paragraphs without margins), `$dialog-shadow`, `$dialog-head-padding`,
 //   `$dialog-head-rule` (a border under the head), `$dialog-body-padding`,
-//   `$dialog-title-size` and `$dialog-title-weight`; `$dialog-centred`
+//   `$dialog-title-size` and `$dialog-title-weight`; `$dialog-foot-fill`
+//   (the foot's background, following the dialog's corners); `$dialog-centred`
 //   (centred in the window, not hung from `--dialog-top`),
 //   `$dialog-max-height` (its tallest above `$sheet-breakpoint`),
 //   `$dialog-scroll-gutter` (the body's `scrollbar-gutter`) and
@@ -164,6 +165,13 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--dialog-pad);
     border-top: var(--space-px) solid var(--border);
+    @if base.$dialog-foot-fill {
+        // Inside the dialog's border; not clipped by the dialog, which would
+        // cut what hangs out of it.
+        $corner: calc(var(--radius-lg) - var(--space-px));
+        border-radius: 0 0 $corner $corner;
+        background: base.$dialog-foot-fill;
+    }
 }
 
 @include base.below(base.$sheet-breakpoint) {
@@ -187,5 +195,19 @@
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;
         padding-bottom: env(safe-area-inset-bottom);
         --pop: sockel-sheet;
+    }
+
+    @if base.$dialog-foot-fill {
+        // Square, and over the sheet's safe-area padding and the transparent
+        // border below it.
+        .sockel-dialog.sockel-sheet > .sockel-dialog-foot {
+            @if base.$dialog-sheet-edge == top {
+                margin-bottom: calc(-1 * env(safe-area-inset-bottom));
+            } @else {
+                margin-bottom: calc(-1 * (env(safe-area-inset-bottom) + var(--space-px)));
+            }
+            border-radius: 0;
+            padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+        }
     }
 }
