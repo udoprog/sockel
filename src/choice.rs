@@ -190,9 +190,9 @@ fn roving(options: &[ChoiceOption], value: Option<&AttrValue>) -> Option<usize> 
 }
 
 /// A segmented pick-one group (`role="radiogroup"`): options of one width
-/// whatever is selected, the selected one marked by its background alone.
-/// One tab stop; arrows, Home and End move the selection and focus. With
-/// `multiple`, a group of checkboxes, each its own tab stop.
+/// whatever is selected, the selected one a thumb on a sunken track, as on
+/// Tabs `segmented`. One tab stop; arrows, Home and End move the selection
+/// and focus. With `multiple`, a group of checkboxes, each its own tab stop.
 #[function_component]
 pub fn Choice(props: &ChoiceProps) -> Html {
     let stop = roving(&props.options, props.value.as_ref());

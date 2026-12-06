@@ -130,8 +130,8 @@ pub struct TabsProps {
     pub label: AttrValue,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
-    /// Segmented: the tabs sit in a tinted pill and the selected one is a
-    /// raised segment, instead of an underline.
+    /// Segmented: the tabs sit on a sunken track and the selected one is its
+    /// thumb, instead of an underline; the look Choice has.
     #[prop_or_default]
     pub segmented: bool,
     /// The list spans its container and the tabs share its width equally.

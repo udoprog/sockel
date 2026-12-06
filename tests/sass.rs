@@ -367,17 +367,23 @@ fn badge_settings() {
 #[test]
 fn choice_settings() {
     let defaults = compile("style/_index.scss");
-    assert!(defaults.contains("background: var(--accent);"));
+    assert!(!defaults.contains("--segmented-fill:"));
+    assert!(!defaults.contains("--segmented-track:"));
     assert!(!defaults.contains("border-inline-start-color: var(--border);"));
     let css = compile("tests/fixtures/choice_settings.scss");
     assert!(css.contains("border-inline-start-color: var(--border);"));
     assert!(css.contains("color: var(--muted);"));
-    assert!(css.contains("background: color-mix(in srgb, var(--accent) 22%, transparent);"));
+    assert!(css.contains("--segmented-track: var(--bg);"));
+    assert!(css.contains("--segmented-fill: color-mix(in srgb, var(--accent) 22%, transparent);\n  --segmented-shadow: none;"));
+    assert!(css.contains("--segmented-ink: var(--accent);"));
+    assert!(
+        css.contains("--segmented-hover-fill: color-mix(in srgb, var(--text) 7%, transparent);")
+    );
+    assert!(!css.contains("--segmented-hover-ink:"));
     assert!(css.contains("padding: 0;"));
     assert!(defaults.contains("--choice-height: var(--control-height);\n  display: inline-grid;"));
     assert!(!defaults.contains("border-block-start-color: var(--border);"));
     assert!(css.contains("--choice-height: var(--control-height-small);\n  display: inline-grid;"));
-    assert!(css.contains("transparent);\n  color: var(--text);"));
     assert!(css.contains("border-block-start-color: var(--border);"));
     assert!(css.contains("@media (width < 48rem) {\n  .sockel-choice.sockel-stack-narrow {"));
     assert!(!defaults.contains(":where(.sockel-choice)"));
@@ -385,6 +391,33 @@ fn choice_settings() {
     assert!(css.contains("grid-auto-columns: auto;"));
     assert!(css.contains(".sockel-choice-option.sockel-icon {\n  min-width: var(--control-height-small);\n  padding-inline: 0;"));
     assert!(css.contains(".sockel-choice:focus-within {\n  border-color: var(--accent);"));
+}
+
+#[test]
+fn segmented_settings() {
+    let defaults = compile("style/_index.scss");
+    let track = ":is(.sockel-tabs.sockel-segmented, .sockel-choice)";
+    assert!(defaults.contains(&format!(
+        "{track} {{\n  background: var(--segmented-track, var(--surface-2, color-mix(in srgb, var(--text) 6%, var(--surface))));"
+    )));
+    assert!(defaults.contains(
+        "background: var(--segmented-fill, var(--surface));\n  box-shadow: var(--segmented-shadow, var(--shadow-2, var(--shadow-1)));\n  color: var(--segmented-ink, var(--text));\n}"
+    ));
+    assert!(defaults.contains("@supports (anchor-scope: all)"));
+    assert!(defaults.contains("transition: inset var(--motion) var(--ease-in-out);"));
+    assert!(defaults.contains(".sockel-choice[role=radiogroup])::before"));
+    let css = compile("tests/fixtures/segmented_settings.scss");
+    assert!(css.contains(&format!(
+        "{track} {{\n  background: var(--segmented-track, var(--bg));"
+    )));
+    assert!(css.contains(
+        "background: var(--segmented-fill, var(--accent));\n  box-shadow: var(--segmented-shadow, none);\n  color: var(--segmented-ink, var(--on-accent));\n  font-weight: 600;"
+    ));
+    assert!(!css.contains("anchor-scope"));
+    assert!(
+        fails("tests/fixtures/segmented_thumb_unknown.scss")
+            .contains("$segmented-thumb: surface or accent, not raised")
+    );
 }
 
 #[test]

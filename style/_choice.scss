@@ -1,7 +1,8 @@
 // Choice (src/choice.rs). A selected state is marked by colour and
 // background, never by weight, and every option is a fixed size.
 //
-// - `.sockel-choice`: a segmented pick-one group. Its options share one
+// - `.sockel-choice`: a segmented pick-one group, in the look it shares with
+//   Tabs `segmented` (_segmented.scss). Its options share one
 //   width, that of the widest (`$choice-columns: auto`: each its own), and
 //   the group's height whatever an app's button rule says;
 //   `.sockel-stretch` fills the container,
@@ -13,10 +14,11 @@
 //   least the group's height (a tap target, the group growing by its inset)
 //   and a label wraps rather than being cut. Parts: `-option`
 //   (`.sockel-icon` when its icon is alone), `-icon`, `-label`.
-// - `.sockel-disabled` and `.sockel-invalid`: dimmed, or the border in
-//   `--danger`.
+// - `.sockel-disabled` and `.sockel-invalid`: dimmed, or the edge
+//   (`$choice-edge`, none by default) in `--danger`.
 
 @use "tokens" as base;
+@use "segmented";
 
 // One option to a row: each at least `--choice-height`, its label wrapping,
 // the rule between options along their tops.
@@ -86,11 +88,29 @@
     @include base.nests(base.$choice-radius);
     padding: base.$choice-inset;
     --radius-inner: calc(#{base.$choice-radius} - #{base.$choice-inset} - 1px);
-    @include base.reserved-border(var(--field-border));
+    @include base.reserved-border(base.$choice-edge);
     border-radius: base.$choice-radius;
-    background: base.$choice-fill;
     @if base.$choice-font-size {
         font-size: base.$choice-font-size;
+    }
+    // The shared look's settings a Choice changes (style/_segmented.scss).
+    @if base.$choice-fill != base.$segmented-track {
+        --segmented-track: #{base.$choice-fill};
+    }
+    @if base.$choice-selected-fill {
+        --segmented-fill: #{base.$choice-selected-fill};
+        --segmented-shadow: none;
+    }
+    @if base.$choice-selected-ink {
+        --segmented-ink: #{base.$choice-selected-ink};
+    }
+    @if base.$choice-hover-fill != base.$segmented-hover-fill {
+        --segmented-hover-fill: #{base.$choice-hover-fill};
+    }
+    @if not base.$choice-hover-ink {
+        --segmented-hover-ink: #{base.$choice-ink};
+    } @else if base.$choice-hover-ink != var(--text) {
+        --segmented-hover-ink: #{base.$choice-hover-ink};
     }
 
     @if base.$choice-focus-edge {
@@ -160,13 +180,6 @@
         }
     }
 
-    &:hover:not(:disabled):not([aria-checked="true"]) {
-        background: base.$choice-hover-fill;
-        @if base.$choice-hover-ink {
-            color: base.$choice-hover-ink;
-        }
-    }
-
     @if base.$choice-icon-width {
         &.sockel-icon {
             min-width: base.$choice-icon-width;
@@ -175,12 +188,6 @@
     }
 
     @include base.focus-ring;
-    @include base.current;
-
-    &[aria-checked="true"] {
-        background: base.$choice-selected-fill;
-        color: base.$choice-selected-ink;
-    }
 
     &:disabled {
         opacity: 0.5;

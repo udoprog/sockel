@@ -43,6 +43,7 @@ mod reference;
 mod reorder;
 mod reorder_tree;
 mod rows;
+mod segmented;
 mod select;
 mod shell;
 mod shortcuts;
@@ -157,6 +158,7 @@ const UNPROBED: &[&str] = &[
     "features",
     "focus-ring",
     "elevation",
+    "segmented",
     "mixins",
     "motion",
     "styles",
@@ -2340,6 +2342,15 @@ pub const PAGES: &[Page] = &[
         about: "The three steps of shadow, from a card to a dialog, read from the app's optional `--shadow-2` and `--shadow-3`, with button shadows and a blurred scrim.",
         covers: &[],
         render: || html! { <elevation::ElevationPage /> },
+        holds: &[],
+    },
+    Page {
+        id: "segmented",
+        title: "Segmented",
+        group: Group::Foundations,
+        about: "Tabs `segmented` and Choice share one look: a sunken track and a thumb that slides to the picked option, in light and dark, with `$segmented-thumb` for a solid accent pill.",
+        covers: &[],
+        render: || html! { <segmented::SegmentedPage /> },
         holds: &[],
     },
     Page {

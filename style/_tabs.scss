@@ -16,10 +16,10 @@
 //   its tab is selected.
 //   `.sockel-invalid` (`aria-invalid`) shows the tab in `--danger`. A link
 //   tab (LinkTabs) is the same, `aria-current="page"` its selected state.
-// - `.sockel-segmented` on a `.sockel-tabs`: the tabs sit in a tinted pill,
-//   as wide as they are, and the selected one is a raised segment of the
-//   surface colour rather than an underline; the tabs are the small
-//   control height.
+// - `.sockel-segmented` on a `.sockel-tabs`: the tabs sit on a sunken
+//   track, as wide as they are, and the selected one is its thumb rather
+//   than an underline, the look Choice has (_segmented.scss); the tabs are
+//   the small control height.
 // - `.sockel-fill` on a `.sockel-tabs`: the list spans its container and
 //   its tabs share the width equally, with little inline padding.
 // - `.sockel-stacked` on a `.sockel-tabs` (a phone's bottom bar): the bar
@@ -37,6 +37,7 @@
 //   into one row of items at their own width, scrolling sideways.
 
 @use "tokens" as base;
+@use "segmented";
 
 .sockel-tabs {
     --tab-height: var(--control-height);
@@ -128,7 +129,6 @@
     // A scroll container in a flex column would otherwise shrink below its tabs.
     min-height: min-content;
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--text) 7%, transparent);
     box-shadow: none;
     gap: var(--nest-inset);
     @include base.nests(var(--radius-sm), 0px);
@@ -136,13 +136,6 @@
     > .sockel-tab {
         border-radius: var(--radius-inner, var(--radius-sm));
         font-size: var(--text-sm);
-
-        &[aria-selected="true"],
-        &[aria-current="page"] {
-            background: var(--surface);
-            box-shadow: var(--shadow-1);
-            color: var(--text);
-        }
 
         &.sockel-invalid {
             color: var(--danger);

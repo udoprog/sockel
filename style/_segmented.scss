@@ -1,0 +1,102 @@
+// The segmented look Tabs `segmented` (src/tabs.rs) and Choice
+// (src/choice.rs) share, emitted once for both: a sunken track
+// (`$segmented-track`) without an edge, the options in `--muted`, and the
+// picked one a thumb (`$segmented-thumb`: a raised `--surface` in `--text`,
+// or an `--accent` pill). Where the browser scopes anchors
+// (`anchor-scope`), the thumb is the track's `::before`, anchored to the
+// picked option, and slides between options on the motion tokens; a
+// Choice of `multiple` has no one thumb and does not slide. Elsewhere, or
+// with `tokens.motion` omitted, the picked option is the thumb and it jumps.
+//
+// A Choice's own settings (`$choice-fill`, `$choice-selected-fill`, ...)
+// reach it as `--segmented-*` set on the group, so only a changed one costs
+// a rule.
+
+@use "sass:list";
+@use "sass:map";
+@use "tokens" as base;
+
+// The tracks and options of the features built: either, or both.
+$-track: ();
+$-slides: ();
+$-option: ();
+
+@if base.$features == null or map.has-key(base.$features, "tabs") {
+    $-track: list.append($-track, ".sockel-tabs.sockel-segmented", comma);
+    $-slides: list.append($-slides, ".sockel-tabs.sockel-segmented", comma);
+    $-option: list.append($-option, ".sockel-tab", comma);
+}
+
+@if base.$features == null or map.has-key(base.$features, "choice") {
+    $-track: list.append($-track, ".sockel-choice", comma);
+    $-slides: list.append($-slides, '.sockel-choice[role="radiogroup"]', comma);
+    $-option: list.append($-option, ".sockel-choice-option", comma);
+}
+
+$-track: ":is(#{$-track})";
+$-slides: ":is(#{$-slides})";
+$-option: ":is(#{$-option})";
+$-picked: '[aria-checked="true"], [aria-selected="true"], [aria-current="page"]';
+$-fill: var(--surface);
+$-ink: var(--text);
+$-shadow: base.$shadow-raised;
+
+@if base.$segmented-thumb == accent {
+    $-fill: var(--accent);
+    $-ink: var(--on-accent);
+    $-shadow: none;
+}
+
+@mixin -thumb {
+    background: var(--segmented-fill, #{$-fill});
+    box-shadow: var(--segmented-shadow, #{$-shadow});
+}
+
+#{$-track} {
+    background: var(--segmented-track, #{base.$segmented-track});
+
+    > * {
+        @include base.hover-motion;
+    }
+
+    > :hover:not(:disabled, [aria-disabled="true"], #{$-picked}) {
+        background: var(--segmented-hover-fill, #{base.$segmented-hover-fill});
+        color: var(--segmented-hover-ink, var(--text));
+    }
+
+    > #{$-option}:is(#{$-picked}) {
+        @include -thumb;
+        color: var(--segmented-ink, #{$-ink});
+        @if base.$segmented-weight {
+            font-weight: base.$segmented-weight;
+        }
+    }
+}
+
+@if base.emits("tokens.motion") {
+    @supports (anchor-scope: all) {
+        #{$-slides} {
+            position: relative;
+            isolation: isolate;
+            anchor-scope: all;
+
+            &::before {
+                content: "";
+                position: absolute;
+                position-anchor: --sockel-thumb;
+                position-visibility: anchors-valid;
+                inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+                z-index: -1;
+                border-radius: var(--radius-inner, var(--radius-sm));
+                @include -thumb;
+                transition: inset var(--motion) var(--ease-in-out);
+            }
+
+            > #{$-option}:is(#{$-picked}) {
+                anchor-name: --sockel-thumb;
+                background: none;
+                box-shadow: none;
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+@use "../../style/index" with (
+    $segmented-thumb: accent,
+    $segmented-weight: 600,
+    $segmented-track: var(--bg),
+    $omit: ("tokens.motion",)
+);

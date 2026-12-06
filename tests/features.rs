@@ -20,6 +20,10 @@ const ALWAYS: &[&str] = &[
     "utilities",
 ];
 
+/// Partials gated on none of their own but loaded by each of these
+/// features' partials, their rules only for the features built.
+const SHARED: &[(&str, &[&str])] = &[("segmented", &["choice", "tabs"])];
+
 /// Features `full` leaves out, because they add a dependency.
 const OPT_IN: &[&str] = &["manual", "manual-loading"];
 
@@ -53,7 +57,9 @@ fn own_classes(partial: &str) -> BTreeSet<String> {
         let used = line
             .strip_prefix("@use \"")
             .and_then(|rest| rest.split('"').next());
-        if let Some(used) = used.filter(|used| !used.starts_with("sass:") && !used.contains(':')) {
+        let local = |used: &&str| !used.starts_with("sass:") && !used.contains(':');
+        let shared = |used: &&str| SHARED.iter().any(|(name, _)| name == used);
+        if let Some(used) = used.filter(|used| local(used) && !shared(used)) {
             for class in partial_classes(used) {
                 classes.remove(&class);
             }
@@ -113,8 +119,9 @@ fn every_partial_is_gated_or_always_in() {
             .and_then(|file| file.strip_suffix(".scss"))
             .unwrap_or_else(|| panic!("{file}: not a partial"))
             .to_owned();
+        let shared = SHARED.iter().any(|(name, _)| *name == partial);
         assert!(
-            gate.contains_key(&partial) || ALWAYS.contains(&partial.as_str()),
+            gate.contains_key(&partial) || ALWAYS.contains(&partial.as_str()) || shared,
             "style/{file} is neither gated on a feature nor always in"
         );
         partials.insert(partial);

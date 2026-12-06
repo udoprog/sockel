@@ -458,6 +458,20 @@ $chip-on-ink: var(--on-accent) !default;
 /// The size of an item chip's remove cross (`null`: the glyph's own).
 $chip-remove-glyph-size: null !default;
 
+//// Segmented
+/// The track of a segmented control, Tabs `segmented` and Choice: the app's `--surface-2`, else a `--text` mix.
+$segmented-track: var(--surface-2, color-mix(in srgb, var(--text) 6%, var(--surface))) !default;
+/// The picked option: `surface`, a thumb of `--surface` raised by `$shadow-raised` in `--text`, or `accent`, a solid pill of `--accent` in `--on-accent`.
+$segmented-thumb: surface !default;
+/// The picked option's weight (`null`: the others', so no option grows when picked).
+$segmented-weight: null !default;
+/// An option's fill on hover.
+$segmented-hover-fill: color-mix(in srgb, var(--text) 6%, transparent) !default;
+
+@if $segmented-thumb != surface and $segmented-thumb != accent {
+    @error "$segmented-thumb: surface or accent, not #{$segmented-thumb}";
+}
+
 //// Choice
 /// A choice option's least width.
 $choice-width: 6rem !default;
@@ -472,29 +486,31 @@ $choice-gap: var(--space-2) !default;
 /// An icon-only option's least width, unpadded (`null`: its icon and padding).
 $choice-icon-width: null !default;
 /// A choice's ground.
-$choice-fill: var(--surface) !default;
+$choice-fill: $segmented-track !default;
+/// A choice's edge (`transparent`: none, its width kept for `invalid`).
+$choice-edge: transparent !default;
 /// A choice's corners.
-$choice-radius: var(--radius-md) !default;
+$choice-radius: var(--radius-sm) !default;
 /// The inset between a choice's edge and its options.
 $choice-inset: var(--nest-inset) !default;
 /// An option's inline padding.
 $choice-padding: var(--space-3) !default;
 /// An option's ink.
-$choice-ink: var(--text) !default;
+$choice-ink: var(--muted) !default;
 /// An option's type size (`null`: inherited).
 $choice-font-size: null !default;
 /// The rule between options (`null`: none).
 $choice-divider: null !default;
 /// An option's fill on hover.
-$choice-hover-fill: color-mix(in srgb, var(--accent) 12%, transparent) !default;
+$choice-hover-fill: $segmented-hover-fill !default;
 /// An option's ink on hover (`null`: as at rest).
-$choice-hover-ink: null !default;
+$choice-hover-ink: var(--text) !default;
 /// The group's edge while it holds the focus (`null`: as at rest).
 $choice-focus-edge: null !default;
-/// The selected option's fill.
-$choice-selected-fill: var(--accent) !default;
-/// The selected option's ink.
-$choice-selected-ink: var(--on-accent) !default;
+/// The selected option's fill (`null`: `$segmented-thumb`'s).
+$choice-selected-fill: null !default;
+/// The selected option's ink (`null`: `$segmented-thumb`'s).
+$choice-selected-ink: null !default;
 /// Where a `Narrow` choice stacks its options.
 $choice-stack-breakpoint: "phone" !default;
 
