@@ -733,6 +733,10 @@ $-focus-controls: ".sockel-input, .sockel-button, .sockel-chip, .sockel-checkbox
 @mixin -focus-drawn($style) {
     @include p.focus-ring-mark($style);
 
+    &.sockel-input {
+        @include p.focus-ring-mark($style, $strength: p.$input-halo);
+    }
+
     &.sockel-tab {
         @if $style == halo {
             outline-offset: calc(-1 * #{p.$focus-halo-width});

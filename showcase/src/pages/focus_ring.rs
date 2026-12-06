@@ -11,7 +11,8 @@ const SETUP: &str = r#"// style/_sockel.scss
 @forward "pkg:sockel" with (
     $focus-ring-style: halo,     // outline (the default) or halo
     $focus-halo-width: 3px,
-    $focus-halo-strength: 30%,   // of --focus-ring-color
+    $focus-halo-strength: 75%,   // of --focus-ring-color
+    $input-halo-strength: 30%,   // the same on a text field
 );
 
 // style/_index.scss: the app's own controls follow the same setting
@@ -22,7 +23,7 @@ const SETUP: &str = r#"// style/_sockel.scss
 }
 
 .app-search:focus-within {
-    @include p.focus-ring-mark;
+    @include p.focus-ring-mark($strength: p.$input-halo);
 }"#;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -112,11 +113,13 @@ pub fn FocusRingPage() -> Html {
                 { prose("Keyboard focus is drawn by one mixin, `focus-ring`, which every control \
                    wears: fields, picker faces, buttons, chips, tabs, Choice options, switches \
                    and checkboxes. `$focus-ring-style: outline` (the default) draws a ring of \
-                   `$focus-ring-width` at `$focus-ring-offset`. `halo` draws a soft band of \
+                   `$focus-ring-width` at `$focus-ring-offset`. `halo` draws a band of \
                    `$focus-halo-width` at the control's edge, `--focus-ring-color` at \
-                   `$focus-halo-strength`, and turns a text field's edge that colour while it \
-                   is focused (`$input-focus-edge` names another), so a field reads as one \
-                   edge rather than its edge, a gap and a ring.") }
+                   `$focus-halo-strength`. A text field's edge turns that colour while it is \
+                   focused (`$input-focus-edge` names another), so its band is softer \
+                   (`$input-halo-strength`) and the field reads as one edge rather than its \
+                   edge, a gap and a ring. An invalid field keeps its `--danger` edge and \
+                   takes the full band.") }
             </p>
             <p class={class::PROSE}>
                 { prose("Both draw only on `:focus-visible` and both are outlines, so they follow \

@@ -99,7 +99,8 @@ pub fn SegmentedPage() -> Html {
                    (`$segmented-track`) without an edge, the options in `--muted`, and the \
                    picked one a thumb. `$segmented-thumb: surface` (the default) raises a \
                    `--surface` thumb by `$shadow-raised` with its label in `--text`; `accent` \
-                   makes it a solid `--accent` pill. Tabs keep their roles and Choice its \
+                   makes it a solid `--accent` pill, and `$segmented-thumb-fill` names another \
+                   fill. Tabs keep their roles and Choice its \
                    radio group, or its checkboxes with `multiple`, where each picked option is \
                    a thumb of its own.") }
             </p>

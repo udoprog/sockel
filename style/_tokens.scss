@@ -252,8 +252,10 @@ $focus-ring-offset: 2px !default;
 $focus-ring-style: outline !default;
 /// The halo's width.
 $focus-halo-width: 3px !default;
-/// How much of the ring's colour the halo carries.
-$focus-halo-strength: 30% !default;
+/// How much of the ring's colour the halo carries: it is most controls' only focus mark, so enough for 3:1 on the app's grounds.
+$focus-halo-strength: 75% !default;
+/// The same on a text field, softer as its edge turns the ring's colour too. An invalid field, whose edge stays `--danger`, takes `$focus-halo-strength`.
+$input-halo-strength: 30% !default;
 
 //// Layers
 /// The z-index of sticky heads and bars.
@@ -467,6 +469,8 @@ $chip-remove-glyph-size: null !default;
 $segmented-track: var(--surface-2, color-mix(in srgb, var(--text) 6%, var(--surface))) !default;
 /// The picked option: `surface`, a thumb of `--surface` raised by `$shadow-raised` in `--text`, or `accent`, a solid pill of `--accent` in `--on-accent`.
 $segmented-thumb: surface !default;
+/// That thumb's fill (`null`: `--surface` or `--accent`), as for a dark theme whose `--surface-2` track is lighter than its `--surface`: `var(--thumb)`, set per theme.
+$segmented-thumb-fill: null !default;
 /// The picked option's weight (`null`: the others', so no option grows when picked).
 $segmented-weight: null !default;
 /// An option's fill on hover.
@@ -1299,10 +1303,10 @@ $-feature-parts: (
 //// Against jitter
 /// The focus ring, on keyboard focus only: an outline, never a border, so
 /// it adds nothing to the box. `$style`: `outline` or `halo`, as
-/// `$focus-ring-style`.
-@mixin focus-ring($style: $focus-ring-style) {
+/// `$focus-ring-style`. `$strength`: how much of its colour a halo carries.
+@mixin focus-ring($style: $focus-ring-style, $strength: $focus-halo-strength) {
     &:focus-visible {
-        @include focus-ring-mark($style);
+        @include focus-ring-mark($style, $strength: $strength);
     }
 }
 
@@ -1310,10 +1314,11 @@ $-feature-parts: (
 /// not cover (a box around a focused input's `:focus-within`). `$offset`:
 /// the ring's distance from the edge; a halo keeps to the edge. Both are
 /// outlines, so they follow the corners and leave a component's own shadow
-/// alone; the halo turns a solid ring under forced colours.
-@mixin focus-ring-mark($style: $focus-ring-style, $offset: var(--focus-ring-offset)) {
+/// alone; the halo turns a solid ring under forced colours. `$strength`: how
+/// much of its colour a halo carries (`$input-halo` on a text field).
+@mixin focus-ring-mark($style: $focus-ring-style, $offset: var(--focus-ring-offset), $strength: $focus-halo-strength) {
     @if $style == halo {
-        outline: $focus-halo-width solid color-mix(in srgb, var(--focus-ring-color) $focus-halo-strength, transparent);
+        outline: $focus-halo-width solid color-mix(in srgb, var(--focus-ring-color) $strength, transparent);
         outline-offset: 0;
 
         @media (forced-colors: active) {
@@ -1782,6 +1787,9 @@ $-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill press
     }
 }
 
+// `focus-ring`'s `$strength` on a text field.
+$input-halo: var(--input-halo, $input-halo-strength);
+
 /// The box of a text field (`.sockel-input`, `.sockel-textarea`,
 /// `.sockel-input-box`): its border, fill and the size modifiers.
 @mixin input-box {
@@ -1808,6 +1816,14 @@ $-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill press
         &:focus,
         &:focus-within {
             --input-edge: #{$input-focus-edge or var(--focus-ring-color)};
+        }
+    }
+
+    // Its edge stays `--danger`, leaving the halo as the focus mark.
+    @if $focus-ring-style == halo {
+        &[aria-invalid="true"],
+        &.sockel-invalid {
+            --input-halo: #{$focus-halo-strength};
         }
     }
 
@@ -1855,7 +1871,7 @@ $-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill press
         @include inert-cursor;
     }
 
-    @include focus-ring;
+    @include focus-ring($strength: $input-halo);
 
     @if $input-ring-offset and $focus-ring-style != halo {
         &:focus-visible {

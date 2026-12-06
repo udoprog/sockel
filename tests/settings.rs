@@ -1016,6 +1016,19 @@ fn a_dialog_shares_the_overlay_level_and_its_old_variable_still_compiles() {
 }
 
 #[test]
+fn a_segmented_thumb_takes_its_fill_from_settings() {
+    for thumb in ["surface", "accent"] {
+        let css = sockel()
+            .with("segmented-thumb", thumb)
+            .with("segmented-thumb-fill", "var(--thumb)")
+            .build()
+            .unwrap()
+            .css;
+        assert!(css.contains("background: var(--segmented-fill, var(--thumb))"));
+    }
+}
+
+#[test]
 fn the_halo_focus_style_draws_a_soft_band_at_the_edge() {
     let plain = sockel().build().unwrap();
     let ring = [
@@ -1029,13 +1042,12 @@ fn the_halo_focus_style_draws_a_soft_band_at_the_edge() {
 
     let halo = sockel().with("focus-ring-style", "halo").build().unwrap();
     let band = [
-        "outline: 3px solid color-mix(in srgb, var(--focus-ring-color) 30%, transparent)",
+        "outline: 3px solid color-mix(in srgb, var(--focus-ring-color) 75%, transparent)",
         "outline-offset: 0",
     ];
-    // Every control through the one mixin: buttons, chips, fields, tabs.
+    // Every control through the one mixin: buttons, chips, tabs.
     for selector in [
         ".sockel-chip:focus-visible",
-        ".sockel-input:focus-visible",
         ".sockel-checkbox-input:focus-visible",
     ] {
         assert_eq!(declarations(&halo.css, selector), band, "{selector}");
@@ -1043,14 +1055,29 @@ fn the_halo_focus_style_draws_a_soft_band_at_the_edge() {
     assert!(halo.css.contains(
         "@media (forced-colors: active) {\n  .sockel-chip:focus-visible {\n    outline: var(--focus-ring-width) solid Highlight;\n    outline-offset: var(--focus-ring-offset);"
     ));
-    // A text field's edge turns the ring's colour while focused, and the
-    // box around an input draws the halo too.
+    // A text field's edge turns the ring's colour while focused, so its
+    // halo is softer, as is the one of the box around an input.
+    let soft = [
+        "outline: 3px solid color-mix(in srgb, var(--focus-ring-color) var(--input-halo, 30%), transparent)",
+        "outline-offset: 0",
+    ];
+    for selector in [
+        ".sockel-input:focus-visible",
+        ".sockel-textarea:focus-visible",
+    ] {
+        assert_eq!(declarations(&halo.css, selector), soft, "{selector}");
+    }
     let mut boxed = vec!["--input-edge: var(--focus-ring-color)"];
-    boxed.extend(band);
-    assert_eq!(
-        declarations(&halo.css, ".sockel-input-box:focus-within"),
-        boxed
-    );
+    boxed.extend(soft);
+    for selector in [
+        ".sockel-input-box:focus-within",
+        ".sockel-code-editor:focus-within",
+    ] {
+        assert_eq!(declarations(&halo.css, selector), boxed, "{selector}");
+    }
+    // An invalid one keeps its edge, so its halo is the full one.
+    assert!(halo.css.contains(".sockel-invalid {\n  --input-halo: 75%;"));
+    assert!(!plain.css.contains("--input-halo"));
     // A tab keeps its halo inside, where a scrolling strip does not clip it.
     assert!(halo.css.contains("outline-offset: calc(-1 * 3px);"));
 
@@ -1058,12 +1085,14 @@ fn the_halo_focus_style_draws_a_soft_band_at_the_edge() {
         .with("focus-ring-style", "halo")
         .with("focus-halo-width", "4px")
         .with("focus-halo-strength", "40%")
+        .with("input-halo-strength", "20%")
         .with("input-focus-edge", "var(--border-strong)")
         .build()
         .unwrap();
     assert!(tuned.css.contains(
         "outline: 4px solid color-mix(in srgb, var(--focus-ring-color) 40%, transparent)"
     ));
+    assert!(tuned.css.contains("var(--input-halo, 20%)"));
     assert!(
         tuned
             .css

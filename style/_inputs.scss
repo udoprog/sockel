@@ -91,7 +91,7 @@
             @include base.inert-cursor;
         }
 
-        @include base.focus-ring;
+        @include base.focus-ring($strength: base.$input-halo);
     }
 }
 
@@ -118,7 +118,10 @@
     }
 
     &:focus-within {
-        @include base.focus-ring-mark($offset: base.$input-ring-offset or var(--focus-ring-offset));
+        @include base.focus-ring-mark(
+            $offset: base.$input-ring-offset or var(--focus-ring-offset),
+            $strength: base.$input-halo
+        );
     }
 }
 

@@ -2,8 +2,8 @@
 // (src/choice.rs) share, emitted once for both: a sunken track
 // (`$segmented-track`) without an edge, the options in `--muted`, and the
 // picked one a thumb (`$segmented-thumb`: a raised `--surface` in `--text`,
-// or an `--accent` pill). Where the browser scopes anchors
-// (`anchor-scope`), the thumb is the track's `::before`, anchored to the
+// or an `--accent` pill; `$segmented-thumb-fill` fills either). Where the
+// browser scopes anchors (`anchor-scope`), the thumb is the track's `::before`, anchored to the
 // picked option, and slides between options on the motion tokens; a
 // Choice of `multiple` has no one thumb and does not slide. Elsewhere, or
 // with `tokens.motion` omitted, the picked option is the thumb and it jumps.
@@ -45,6 +45,10 @@ $-shadow: base.$shadow-raised;
     $-fill: var(--accent);
     $-ink: var(--on-accent);
     $-shadow: none;
+}
+
+@if base.$segmented-thumb-fill {
+    $-fill: base.$segmented-thumb-fill;
 }
 
 @mixin -thumb {
