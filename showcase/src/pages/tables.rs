@@ -129,6 +129,7 @@ const QUIET: &str = r#"// style/_sockel.scss
     $table-head-height: 2.25rem,
     $table-row-height: 3rem,
     $badge-tint: 12%,
+    $badge-neutral-tint: 12%,
     $badge-edge: none,
 );"#;
 

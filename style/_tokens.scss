@@ -336,9 +336,11 @@ $badge-height: var(--mark-height) !default;
 $badge-neutral-tone: var(--muted) !default;
 /// How much of its tone a toned, unfilled badge is filled with and its edge tinted by (`null`: no fill, a neutral edge).
 $badge-tint: null !default;
-/// A tinted, toned badge's edge (`null`: its tone at 45%; `none`: no outline, its room kept).
+/// With `$badge-tint`, how much of its tone a neutral badge is filled with, its edge `$badge-edge` and its text `$badge-ink` (`null`: no fill, a neutral edge).
+$badge-neutral-tint: null !default;
+/// A tinted badge's edge (`null`: its tone at 45%; `none`: no outline, its room kept).
 $badge-edge: null !default;
-/// A tinted, toned badge's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the tint (the accent tone reads `--accent-ink`, else `--accent`).
+/// A tinted badge's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the tint (the accent tone reads `--accent-ink`, else `--accent`).
 $badge-ink: color-mix(in srgb, var(--tone) 70%, var(--text)) !default;
 /// A pill's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the pill's tint.
 $pill-ink: color-mix(in srgb, var(--tone) 70%, var(--text)) !default;

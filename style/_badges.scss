@@ -18,7 +18,8 @@
 // - `.sockel-badge`: a bordered short text at least as wide as tall;
 //   `.sockel-solid` fills it. With `$badge-tint` a toned one is a tint of
 //   its tone, its text `$badge-ink` (the accent's `--accent-ink`, else
-//   `--accent`) and its edge `$badge-edge` (`none`: no outline).
+//   `--accent`) and its edge `$badge-edge` (`none`: no outline);
+//   `$badge-neutral-tint` does the same for a neutral one.
 //   `.sockel-corner` lays a small one over the
 //   top end corner of its positioned parent.
 // - `.sockel-dot`: a `--dot-size` circle, empty ring until `.sockel-on`.
@@ -125,6 +126,20 @@
     }
 }
 
+@mixin -badge-tint($tint) {
+    @if base.$badge-edge == none {
+        border-color: transparent;
+    } @else if base.$badge-edge != null {
+        border-color: base.$badge-edge;
+    } @else {
+        border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+    }
+    background: color-mix(in srgb, var(--tone) #{$tint}, transparent);
+    color: base.$badge-ink;
+}
+
+$-neutral-tinted: base.$badge-tint != null and base.$badge-neutral-tint != null;
+
 .sockel-badge {
     --tone: #{base.$badge-neutral-tone};
 
@@ -149,6 +164,10 @@
     white-space: nowrap;
     @include base.numeric;
 
+    @if $-neutral-tinted {
+        @include -badge-tint(base.$badge-neutral-tint);
+    }
+
     &.sockel-solid {
         --tone: var(--accent);
         border-color: transparent;
@@ -163,15 +182,7 @@
         &.sockel-success:not(.sockel-solid),
         &.sockel-warning:not(.sockel-solid),
         &.sockel-danger:not(.sockel-solid) {
-            @if base.$badge-edge == none {
-                border-color: transparent;
-            } @else if base.$badge-edge != null {
-                border-color: base.$badge-edge;
-            } @else {
-                border-color: color-mix(in srgb, var(--tone) 45%, transparent);
-            }
-            background: color-mix(in srgb, var(--tone) #{base.$badge-tint}, transparent);
-            color: base.$badge-ink;
+            @include -badge-tint(base.$badge-tint);
         }
 
         &.sockel-accent:not(.sockel-solid) {
@@ -181,6 +192,14 @@
 
     &.sockel-unset {
         border-style: dashed;
+    }
+
+    @if $-neutral-tinted {
+        &.sockel-unset:not(.sockel-solid) {
+            border-color: var(--border);
+            background: transparent;
+            color: var(--tone);
+        }
     }
 
     &.sockel-corner {

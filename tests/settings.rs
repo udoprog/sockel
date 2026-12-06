@@ -763,6 +763,38 @@ fn a_tinted_badge_takes_its_edge_and_ink_from_settings() {
 }
 
 #[test]
+fn a_neutral_badge_is_tinted_by_its_own_setting() {
+    let fill = "background: color-mix(in srgb, var(--tone) 10%, transparent)".to_owned();
+    let soft = sockel()
+        .with("badge-tint", "12%")
+        .with("badge-neutral-tint", "10%")
+        .with("badge-edge", "none")
+        .build()
+        .unwrap()
+        .css;
+    let badge = declarations(&soft, ".sockel-badge");
+    for line in [
+        fill.as_str(),
+        "border-color: transparent",
+        "color: color-mix(in srgb, var(--tone) 70%, var(--text))",
+    ] {
+        assert!(badge.contains(&line.to_owned()), "{line} in {badge:?}");
+    }
+    let unset = declarations(&soft, ".sockel-badge.sockel-unset:not(.sockel-solid)");
+    for line in ["border-color: var(--border)", "background: transparent"] {
+        assert!(unset.contains(&line.to_owned()), "{line} in {unset:?}");
+    }
+
+    // Without `$badge-neutral-tint` a neutral badge keeps its outline.
+    let toned = sockel().with("badge-tint", "12%").build().unwrap().css;
+    let badge = declarations(&toned, ".sockel-badge");
+    assert!(
+        !badge.iter().any(|d| d.starts_with("background")),
+        "{badge:?}"
+    );
+}
+
+#[test]
 fn a_head_title_takes_its_weight_and_tracking_from_settings() {
     let tuned = sockel()
         .with("page-title-weight", "650")
