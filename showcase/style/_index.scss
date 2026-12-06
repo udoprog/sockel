@@ -16,6 +16,8 @@
     --sample: #ece6f7;
     --danger: #b42318;
     --shadow-1: 0 1px 2px rgb(20 20 30 / 0.08), 0 1px 3px rgb(20 20 30 / 0.06);
+    --shadow-2: 0 4px 12px rgb(20 20 30 / 0.1), 0 1px 3px rgb(20 20 30 / 0.06);
+    --shadow-3: 0 16px 40px rgb(20 20 30 / 0.18), 0 2px 6px rgb(20 20 30 / 0.08);
     color-scheme: light;
 }
 
@@ -30,6 +32,8 @@
     --sample: #2c2540;
     --danger: #f97066;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-2: 0 4px 12px rgb(0 0 0 / 0.5);
+    --shadow-3: 0 16px 40px rgb(0 0 0 / 0.6);
     color-scheme: dark;
 }
 
@@ -380,6 +384,26 @@ body {
     border-radius: var(--radius-sm);
     background: var(--surface);
     box-shadow: var(--shadow-1);
+}
+
+// The elevation page's ladder (pages/elevation.rs): a tile at each step.
+.showcase-elevation {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 12rem;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-1);
+
+    &.showcase-raised {
+        box-shadow: p.$shadow-raised;
+    }
+
+    &.showcase-overlay {
+        box-shadow: p.$shadow-overlay;
+    }
 }
 
 // The badge page's positioned parent for a corner badge (pages/badges.rs).

@@ -63,6 +63,9 @@ pub const CONTROL_LABEL: &str = "showcase-control-label";
 /// `.showcase-danger`
 pub const DANGER: &str = "showcase-danger";
 
+/// `.showcase-elevation`
+pub const ELEVATION: &str = "showcase-elevation";
+
 /// `.showcase-filter`
 pub const FILTER: &str = "showcase-filter";
 
@@ -135,6 +138,9 @@ pub const OFF: &str = "showcase-off";
 /// `.showcase-outlined`
 pub const OUTLINED: &str = "showcase-outlined";
 
+/// `.showcase-overlay`
+pub const OVERLAY: &str = "showcase-overlay";
+
 /// `.showcase-primary`
 pub const PRIMARY: &str = "showcase-primary";
 
@@ -146,6 +152,9 @@ pub const PROBE_OUT: &str = "showcase-probe-out";
 
 /// `.showcase-prose`
 pub const PROSE: &str = "showcase-prose";
+
+/// `.showcase-raised`
+pub const RAISED: &str = "showcase-raised";
 
 /// `.showcase-readout`
 pub const READOUT: &str = "showcase-readout";

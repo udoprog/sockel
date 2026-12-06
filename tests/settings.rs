@@ -258,7 +258,7 @@ fn a_dialog_takes_its_padding_body_gap_and_shadow_from_settings() {
     );
     assert!(
         declarations(&plain.css, ".sockel-dialog")
-            .contains(&"box-shadow: var(--shadow-1)".to_owned())
+            .contains(&"box-shadow: var(--shadow-3, var(--shadow-2, var(--shadow-1)))".to_owned())
     );
     let body_gap = |css: &str| {
         css.match_indices(".sockel-dialog-body {")
@@ -869,6 +869,50 @@ fn a_button_takes_its_look_and_colours_per_variant_from_settings() {
 }
 
 #[test]
+fn a_button_takes_a_shadow_only_when_a_variant_has_one() {
+    let plain = sockel().build().unwrap();
+    assert!(!plain.css.contains("--button-shadow"));
+
+    let tuned = sockel()
+        .with(
+            "button-colours",
+            "(secondary: (shadow: var(--shadow-1), hover-shadow: var(--shadow-2)), primary: (shadow: none))",
+        )
+        .build()
+        .unwrap();
+    let base = declarations(&tuned.css, ".sockel-button");
+    for line in [
+        "--button-shadow: var(--shadow-1)",
+        "--button-hover-shadow: var(--shadow-2)",
+        "box-shadow: var(--button-shadow, none)",
+    ] {
+        assert!(base.contains(&line.to_owned()), "{line} in {base:?}");
+    }
+    assert!(
+        tuned
+            .css
+            .contains("box-shadow: var(--button-hover-shadow, var(--button-shadow, none))")
+    );
+    assert!(
+        declarations(&tuned.css, ".sockel-button.sockel-primary")
+            .contains(&"--button-shadow: none".to_owned())
+    );
+}
+
+#[test]
+fn a_scrim_blurs_what_lies_behind_it_when_set() {
+    let plain = sockel().build().unwrap();
+    assert!(!plain.css.contains("backdrop-filter"));
+
+    let tuned = sockel().with("scrim-blur", "2px").build().unwrap();
+    assert!(
+        declarations(&tuned.css, ".sockel-dialog-layer")
+            .contains(&"backdrop-filter: blur(2px)".to_owned())
+    );
+    assert!(tuned.css.matches("backdrop-filter: blur(2px)").count() > 1);
+}
+
+#[test]
 fn a_button_colour_setting_replaces_sockel_s_in_place() {
     let tuned = sockel()
         .with(
@@ -914,7 +958,7 @@ fn a_popover_takes_its_padding_and_shadow_from_settings() {
     );
     assert!(
         declarations(&plain.css, ".sockel-popover")
-            .contains(&"box-shadow: var(--shadow-1)".to_owned())
+            .contains(&"box-shadow: var(--shadow-2, var(--shadow-1))".to_owned())
     );
     let tuned = sockel()
         .with("popover-padding", "var(--space-3) var(--space-4)")

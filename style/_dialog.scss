@@ -47,6 +47,7 @@
     box-sizing: border-box;
     padding: var(--dialog-top) var(--space-4) var(--space-4);
     background: var(--scrim);
+    @include base.scrim-blur;
     @include base.contain-overscroll;
 }
 

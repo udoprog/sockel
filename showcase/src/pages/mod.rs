@@ -9,6 +9,7 @@ mod conversation;
 mod dialog;
 mod disclosures;
 mod drops;
+mod elevation;
 mod features;
 mod fields;
 mod file_browser;
@@ -154,6 +155,7 @@ const UNPROBED: &[&str] = &[
     "reference",
     "features",
     "focus-ring",
+    "elevation",
     "mixins",
     "styles",
     "translations",
@@ -2327,6 +2329,15 @@ pub const PAGES: &[Page] = &[
         about: "Reference for every Sass configuration variable Sockel exposes, including its default value, corresponding CSS custom property, and breakpoints.",
         covers: &["BREAKPOINTS", "above_query", "breakpoint", "use_breakpoint"],
         render: || html! { <reference::ReferencePage /> },
+        holds: &[],
+    },
+    Page {
+        id: "elevation",
+        title: "Elevation",
+        group: Group::Foundations,
+        about: "The three steps of shadow, from a card to a dialog, read from the app's optional `--shadow-2` and `--shadow-3`, with button shadows and a blurred scrim.",
+        covers: &[],
+        render: || html! { <elevation::ElevationPage /> },
         holds: &[],
     },
     Page {

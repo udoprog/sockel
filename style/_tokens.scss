@@ -72,6 +72,7 @@ $breakpoints: map.merge($-default-breakpoints, $breakpoints);
         border-width: var(--space-px) 0 0;
     }
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: $popover-sheet-shadow;
 }
 
 /// The scrim behind a sheet: the whole window, over the page, under the sheet.
@@ -81,6 +82,14 @@ $breakpoints: map.merge($-default-breakpoints, $breakpoints);
     z-index: var(--layer-overlay);
     display: block;
     background: var(--scrim);
+    @include scrim-blur;
+}
+
+/// What lies behind a scrim, blurred by `$scrim-blur` (nothing when `null`).
+@mixin scrim-blur {
+    @if $scrim-blur {
+        backdrop-filter: blur($scrim-blur);
+    }
 }
 
 //// Breakpoints
@@ -248,6 +257,12 @@ $on-accent: var(--bg) !default;
 $surface-raised: var(--surface) !default;
 /// The shade behind a dialog or a sheet.
 $scrim: rgb(0 0 0 / 0.45) !default;
+/// The blur of what lies behind a scrim, as `backdrop-filter: blur()` takes it (`null`: none).
+$scrim-blur: null !default;
+/// The shadow of what is raised above the page (menus, popovers, lists, tooltips, toasts, a sticky bar): the app's `--shadow-2`, else `--shadow-1`.
+$shadow-raised: var(--shadow-2, var(--shadow-1)) !default;
+/// The shadow of what overlays the page (dialogs, sheets): the app's `--shadow-3`, else `--shadow-2`, else `--shadow-1`.
+$shadow-overlay: var(--shadow-3, var(--shadow-2, var(--shadow-1))) !default;
 /// A field's edge.
 $field-border: var(--border) !default;
 /// A field's ground.
@@ -310,7 +325,7 @@ $button-gap: null !default;
 $button-press-shade: null !default;
 /// A button's transition (`null`: none).
 $button-transition: null !default;
-/// Per variant (`secondary`, `primary`, `ghost`, `quiet`, `danger`, `ghost-danger`, `success`), a map of any of `fill`, `ink`, `edge`, `hover-edge`, `hover-fill`, `hover-ink`, `pressed-fill`, `pressed-ink`, `pressed-edge`; a variant falls back on the plain button's.
+/// Per variant (`secondary`, `primary`, `ghost`, `quiet`, `danger`, `ghost-danger`, `success`), a map of any of `fill`, `ink`, `edge`, `hover-edge`, `hover-fill`, `hover-ink`, `pressed-fill`, `pressed-ink`, `pressed-edge`, `shadow`, `hover-shadow`; a variant falls back on the plain button's.
 $button-colours: () !default;
 /// A button's type size (`null`: its parent's).
 $button-text: null !default;
@@ -498,7 +513,7 @@ $dialog-padding-phone: null !default;
 /// The gap between the body's children (`null`: a plain block; set, paragraphs lose their margins).
 $dialog-body-gap: null !default;
 /// A dialog's shadow.
-$dialog-shadow: var(--shadow-1) !default;
+$dialog-shadow: $shadow-overlay !default;
 /// The head's padding.
 $dialog-head-padding: var(--space-3) var(--space-3) 0 var(--dialog-pad) !default;
 /// The rule under the head, as its `border-bottom` (`null`: none).
@@ -597,7 +612,7 @@ $listbox-max-width: var(--popover-max-width) !default;
 $listbox-active-fill: color-mix(in srgb, var(--text) 7%, transparent) !default;
 /// A listbox's tallest, within the room beside its opener (`null`: that room).
 $listbox-max-height: null !default;
-/// A listbox's shadow (`null`: `--shadow-1`).
+/// A listbox's shadow (`null`: `$shadow-raised`).
 $listbox-shadow: null !default;
 /// Its group headings' `text-transform` (`null`: as written).
 $listbox-group-name-transform: null !default;
@@ -629,7 +644,7 @@ $menu-width-panel: 34rem !default;
 $menu-edge: null !default;
 /// A menu's ground (`null`: `--surface-raised`).
 $menu-ground: null !default;
-/// A menu's shadow (`null`: `--shadow-1`).
+/// A menu's shadow (`null`: `$shadow-raised`).
 $menu-shadow: null !default;
 /// A menu's padding (`null`: `--nest-inset`).
 $menu-padding: null !default;
@@ -832,7 +847,9 @@ $popover-sheet-height: 75dvh !default;
 /// A popover's body padding, a hover card's too.
 $popover-padding: var(--space-3) !default;
 /// A popover's shadow, a hover card's too.
-$popover-shadow: var(--shadow-1) !default;
+$popover-shadow: $shadow-raised !default;
+/// The shadow of a popover, menu, select or picker shown as a sheet from the bottom (`null`: its own).
+$popover-sheet-shadow: $shadow-overlay !default;
 /// A popover's corners.
 $popover-radius: var(--radius-md) !default;
 /// The edges its sheet keeps, as `$dialog-sheet-edge`.
@@ -1533,6 +1550,19 @@ $-button-variants: (
     success: (ink: var(--success), edge: var(--success), hover-edge: var(--text)),
 );
 
+$-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill pressed-ink pressed-edge shadow hover-shadow;
+
+// Whether any variant in `$button-colours` has a shadow: without one a
+// button declares no `box-shadow`, as before there were button shadows.
+@function -button-shadows() {
+    @each $variant, $colours in $button-colours {
+        @if map.has-key($colours, shadow) or map.has-key($colours, hover-shadow) {
+            @return true;
+        }
+    }
+    @return false;
+}
+
 /// A button variant's colours alone (`primary`, `secondary`, `ghost`,
 /// `quiet`, `danger` or `success`), without the button's box.
 @mixin button-variant($variant) {
@@ -1543,7 +1573,7 @@ $-button-variants: (
     $colours: map.get($-button-variants, $variant);
     @if map.has-key($button-colours, $variant) {
         @each $part, $colour in map.get($button-colours, $variant) {
-            @if not list.index(fill ink edge hover-edge hover-fill hover-ink pressed-fill pressed-ink pressed-edge, $part) {
+            @if not list.index($-button-parts, $part) {
                 @error "$button-colours: #{$part} is not a button colour";
             }
             $colours: map.set($colours, $part, $colour);
@@ -1613,6 +1643,9 @@ $-button-variants: (
     cursor: pointer;
     gap: $button-gap;
     transition: $button-transition;
+    @if -button-shadows() {
+        box-shadow: var(--button-shadow, none);
+    }
 
     &:hover {
         border-color: var(--button-hover-edge);
@@ -1621,6 +1654,9 @@ $-button-variants: (
     &:where(:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], .sockel-selected)) {
         background: var(--button-hover-fill, var(--button-fill));
         color: var(--button-hover-ink, var(--button-ink));
+        @if -button-shadows() {
+            box-shadow: var(--button-hover-shadow, var(--button-shadow, none));
+        }
     }
 
     @if $button-press-shade {

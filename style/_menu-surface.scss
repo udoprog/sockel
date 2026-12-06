@@ -8,7 +8,7 @@
 // `$open` wide; the listbox's surface too (_listbox.scss).
 // `$max-width` is its widest before the window's edge, `$max-height` (`null`:
 // none) its tallest below the room the popover measured.
-@mixin list($least, $open, $max-width: var(--popover-max-width), $max-height: null, $shadow: var(--shadow-1)) {
+@mixin list($least, $open, $max-width: var(--popover-max-width), $max-height: null, $shadow: base.$shadow-raised) {
     position: fixed;
     top: var(--popover-top, 0);
     left: var(--popover-left, 0);

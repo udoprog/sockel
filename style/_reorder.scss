@@ -39,7 +39,7 @@
         background: var(--surface-raised);
         box-shadow:
             0 0 0 var(--space-px) var(--accent),
-            var(--shadow-1);
+            base.$shadow-raised;
         transform: translate(var(--reorder-shift-x), var(--reorder-shift));
     }
 

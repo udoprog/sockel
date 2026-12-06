@@ -30,7 +30,7 @@
         var(--listbox-open-width, 0px),
         $max-width: base.$listbox-max-width,
         $max-height: base.$listbox-max-height,
-        $shadow: base.$listbox-shadow or var(--shadow-1)
+        $shadow: base.$listbox-shadow or base.$shadow-raised
     );
 }
 

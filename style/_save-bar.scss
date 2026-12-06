@@ -36,7 +36,7 @@
         background: var(--surface-raised);
         box-shadow:
             0 0 0 var(--space-px) var(--border),
-            var(--shadow-1);
+            base.$shadow-raised;
     }
 }
 
