@@ -118,12 +118,7 @@
     }
 
     &:focus-within {
-        outline: var(--focus-ring-width) solid var(--focus-ring-color);
-        @if base.$input-ring-offset {
-            outline-offset: base.$input-ring-offset;
-        } @else {
-            outline-offset: var(--focus-ring-offset);
-        }
+        @include base.focus-ring-mark($offset: base.$input-ring-offset or var(--focus-ring-offset));
     }
 }
 

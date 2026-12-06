@@ -87,8 +87,13 @@
 
     @include base.focus-ring;
 
+    // Inside the tab, which a scrolling strip would clip outside.
     &:focus-visible {
-        outline-offset: calc(-1 * var(--focus-ring-width));
+        @if base.$focus-ring-style == halo {
+            outline-offset: calc(-1 * #{base.$focus-halo-width});
+        } @else {
+            outline-offset: calc(-1 * var(--focus-ring-width));
+        }
     }
 
     @include base.current(color);

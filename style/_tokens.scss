@@ -202,6 +202,12 @@ $focus-ring-color: var(--accent) !default;
 $focus-ring-width: 2px !default;
 /// The focus ring's distance from its control.
 $focus-ring-offset: 2px !default;
+/// How keyboard focus is drawn: `outline` (the ring at its offset) or `halo` (a soft band at the control's edge, and a text field's edge in the ring's colour while focused).
+$focus-ring-style: outline !default;
+/// The halo's width.
+$focus-halo-width: 3px !default;
+/// How much of the ring's colour the halo carries.
+$focus-halo-strength: 30% !default;
 
 //// Layers
 /// The z-index of sticky heads and bars.
@@ -555,9 +561,9 @@ $head-trail-mark-size: 1em !default;
 //// Inputs
 /// A text field's edge on hover.
 $input-hover-edge: var(--accent) !default;
-/// Its edge while focused (`null`: as at rest).
+/// Its edge while focused (`null`: as at rest, or `--focus-ring-color` with the `halo` focus style).
 $input-focus-edge: null !default;
-/// Its focus ring's offset (`null`: `--focus-ring-offset`; negative draws over the edge).
+/// Its focus ring's offset (`null`: `--focus-ring-offset`; negative draws over the edge; a halo keeps to the edge).
 $input-ring-offset: null !default;
 /// Its inline padding.
 $input-padding-inline: var(--space-2) !default;
@@ -1180,11 +1186,33 @@ $-feature-parts: (
 
 //// Against jitter
 /// The focus ring, on keyboard focus only: an outline, never a border, so
-/// it adds nothing to the box.
-@mixin focus-ring {
+/// it adds nothing to the box. `$style`: `outline` or `halo`, as
+/// `$focus-ring-style`.
+@mixin focus-ring($style: $focus-ring-style) {
     &:focus-visible {
+        @include focus-ring-mark($style);
+    }
+}
+
+/// The focus ring's declarations alone, for a state `:focus-visible` does
+/// not cover (a box around a focused input's `:focus-within`). `$offset`:
+/// the ring's distance from the edge; a halo keeps to the edge. Both are
+/// outlines, so they follow the corners and leave a component's own shadow
+/// alone; the halo turns a solid ring under forced colours.
+@mixin focus-ring-mark($style: $focus-ring-style, $offset: var(--focus-ring-offset)) {
+    @if $style == halo {
+        outline: $focus-halo-width solid color-mix(in srgb, var(--focus-ring-color) $focus-halo-strength, transparent);
+        outline-offset: 0;
+
+        @media (forced-colors: active) {
+            outline: var(--focus-ring-width) solid Highlight;
+            outline-offset: $offset;
+        }
+    } @else if $style == outline {
         outline: var(--focus-ring-width) solid var(--focus-ring-color);
-        outline-offset: var(--focus-ring-offset);
+        outline-offset: $offset;
+    } @else {
+        @error "focus-ring: outline or halo, not #{$style}";
     }
 }
 
@@ -1615,10 +1643,10 @@ $-button-variants: (
         --input-edge: #{$input-hover-edge};
     }
 
-    @if $input-focus-edge {
+    @if $input-focus-edge or $focus-ring-style == halo {
         &:focus,
         &:focus-within {
-            --input-edge: #{$input-focus-edge};
+            --input-edge: #{$input-focus-edge or var(--focus-ring-color)};
         }
     }
 
@@ -1668,7 +1696,7 @@ $-button-variants: (
 
     @include focus-ring;
 
-    @if $input-ring-offset {
+    @if $input-ring-offset and $focus-ring-style != halo {
         &:focus-visible {
             outline-offset: $input-ring-offset;
         }

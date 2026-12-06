@@ -12,6 +12,7 @@ mod drops;
 mod features;
 mod fields;
 mod file_browser;
+mod focus_ring;
 mod foundations;
 mod heads;
 mod icons;
@@ -152,6 +153,7 @@ const UNPROBED: &[&str] = &[
     "migrating",
     "reference",
     "features",
+    "focus-ring",
     "mixins",
     "styles",
     "translations",
@@ -2334,6 +2336,15 @@ pub const PAGES: &[Page] = &[
         about: "Reference for all Cargo feature flags in Sockel so you can include only the components and styles your app uses.",
         covers: &[],
         render: || html! { <features::FeaturesPage /> },
+        holds: &[],
+    },
+    Page {
+        id: "focus-ring",
+        title: "Focus ring",
+        group: Group::Foundations,
+        about: "How keyboard focus is drawn: the default outline at an offset, or a soft halo at the control's edge, chosen once with `$focus-ring-style`.",
+        covers: &[],
+        render: || html! { <focus_ring::FocusRingPage /> },
         holds: &[],
     },
     Page {

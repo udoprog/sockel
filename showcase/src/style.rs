@@ -69,6 +69,12 @@ pub const FILTER: &str = "showcase-filter";
 /// `.showcase-filter-text`
 pub const FILTER_TEXT: &str = "showcase-filter-text";
 
+/// `.showcase-focus-halo`
+pub const FOCUS_HALO: &str = "showcase-focus-halo";
+
+/// `.showcase-focus-pinned`
+pub const FOCUS_PINNED: &str = "showcase-focus-pinned";
+
 /// `.showcase-frame`
 pub const FRAME: &str = "showcase-frame";
 
@@ -215,6 +221,12 @@ pub const TABS: &str = "showcase-tabs";
 
 /// `.showcase-tall`
 pub const TALL: &str = "showcase-tall";
+
+/// `.showcase-theme-dark`
+pub const THEME_DARK: &str = "showcase-theme-dark";
+
+/// `.showcase-theme-light`
+pub const THEME_LIGHT: &str = "showcase-theme-light";
 
 /// `.showcase-thumb`
 pub const THUMB: &str = "showcase-thumb";

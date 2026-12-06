@@ -821,3 +821,61 @@ fn a_dialog_shares_the_overlay_level_and_its_old_variable_still_compiles() {
     assert!(!plain.css.contains("--layer-dialog"));
     assert!(sockel().with("layer-dialog", "250").build().is_ok());
 }
+
+#[test]
+fn the_halo_focus_style_draws_a_soft_band_at_the_edge() {
+    let plain = sockel().build().unwrap();
+    let ring = [
+        "outline: var(--focus-ring-width) solid var(--focus-ring-color)",
+        "outline-offset: var(--focus-ring-offset)",
+    ];
+    assert_eq!(declarations(&plain.css, ".sockel-chip:focus-visible"), ring);
+    assert!(!plain.css.contains("Highlight;\n    outline-offset"));
+    let input = declarations(&plain.css, ".sockel-input:focus-visible");
+    assert_eq!(input, ring);
+
+    let halo = sockel().with("focus-ring-style", "halo").build().unwrap();
+    let band = [
+        "outline: 3px solid color-mix(in srgb, var(--focus-ring-color) 30%, transparent)",
+        "outline-offset: 0",
+    ];
+    // Every control through the one mixin: buttons, chips, fields, tabs.
+    for selector in [
+        ".sockel-chip:focus-visible",
+        ".sockel-input:focus-visible",
+        ".sockel-checkbox-input:focus-visible",
+    ] {
+        assert_eq!(declarations(&halo.css, selector), band, "{selector}");
+    }
+    assert!(halo.css.contains(
+        "@media (forced-colors: active) {\n  .sockel-chip:focus-visible {\n    outline: var(--focus-ring-width) solid Highlight;\n    outline-offset: var(--focus-ring-offset);"
+    ));
+    // A text field's edge turns the ring's colour while focused, and the
+    // box around an input draws the halo too.
+    let mut boxed = vec!["--input-edge: var(--focus-ring-color)"];
+    boxed.extend(band);
+    assert_eq!(
+        declarations(&halo.css, ".sockel-input-box:focus-within"),
+        boxed
+    );
+    // A tab keeps its halo inside, where a scrolling strip does not clip it.
+    assert!(halo.css.contains("outline-offset: calc(-1 * 3px);"));
+
+    let tuned = sockel()
+        .with("focus-ring-style", "halo")
+        .with("focus-halo-width", "4px")
+        .with("focus-halo-strength", "40%")
+        .with("input-focus-edge", "var(--border-strong)")
+        .build()
+        .unwrap();
+    assert!(tuned.css.contains(
+        "outline: 4px solid color-mix(in srgb, var(--focus-ring-color) 40%, transparent)"
+    ));
+    assert!(
+        tuned
+            .css
+            .contains(":focus-within {\n  --input-edge: var(--border-strong);")
+    );
+
+    assert!(sockel().with("focus-ring-style", "glow").build().is_err());
+}

@@ -564,6 +564,7 @@ body {
     --field-border: var(--border);
     --field-bg: var(--surface);
     --card-border: var(--border);
+    --focus-ring-color: var(--accent);
 
     &.showcase-scope-light {
         --bg: #e8f4f1;
@@ -574,6 +575,15 @@ body {
         --accent: #0f7a66;
         --on-accent: #ffffff;
         color-scheme: light;
+    }
+
+    // The showcase's own light and dark, in a frame of either on any page.
+    &.showcase-theme-light {
+        @include light;
+    }
+
+    &.showcase-theme-dark {
+        @include dark;
     }
 
     &.showcase-scope-dark {
@@ -689,4 +699,49 @@ body {
     height: 100%;
     border-radius: inherit;
     background: var(--accent);
+}
+
+// The focus ring page (pages/focus_ring.rs): the page is built with the
+// default outline, so a halo frame draws its controls' halo itself, and a
+// pinned row draws its frame's style without focus.
+$-focus-controls: ".sockel-input, .sockel-button, .sockel-chip, .sockel-checkbox-input, .sockel-tab";
+
+@mixin -focus-drawn($style) {
+    @include p.focus-ring-mark($style);
+
+    &.sockel-tab {
+        @if $style == halo {
+            outline-offset: calc(-1 * #{p.$focus-halo-width});
+        } @else {
+            outline-offset: calc(-1 * var(--focus-ring-width));
+        }
+    }
+}
+
+.showcase-focus-halo {
+    :is(#{$-focus-controls}):focus-visible {
+        @include -focus-drawn(halo);
+    }
+
+    .sockel-input:focus {
+        --input-edge: var(--focus-ring-color);
+    }
+}
+
+.showcase-focus-pinned {
+    :is(#{$-focus-controls}):not(.sockel-tab, :focus-visible),
+    .sockel-tab[aria-selected="true"]:not(:focus-visible) {
+        @include -focus-drawn(outline);
+    }
+}
+
+.showcase-focus-halo .showcase-focus-pinned {
+    :is(#{$-focus-controls}):not(.sockel-tab, :focus-visible),
+    .sockel-tab[aria-selected="true"]:not(:focus-visible) {
+        @include -focus-drawn(halo);
+    }
+
+    .sockel-input {
+        --input-edge: var(--focus-ring-color);
+    }
 }
