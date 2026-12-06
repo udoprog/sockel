@@ -15,6 +15,11 @@ pub struct CheckboxProps {
     /// the new `checked`.
     #[prop_or_default]
     pub indeterminate: bool,
+    /// Drawn in place of the check while `checked`, in the accent on an
+    /// outlined box, as for one held on by something else. Decorative: the
+    /// input still reads as checked.
+    #[prop_or_default]
+    pub mark: Option<Html>,
     #[prop_or_default]
     pub disabled: bool,
     /// Wrong (`aria-invalid`): the box's border in `--danger`.
@@ -60,10 +65,14 @@ pub fn Checkbox(props: &CheckboxProps) -> Html {
     let onchange = props
         .on_change
         .reform(|e: Event| e.target_unchecked_into::<HtmlInputElement>().checked());
+    let own = props
+        .mark
+        .as_ref()
+        .filter(|_| props.checked && !props.indeterminate);
     let glyph = if props.indeterminate {
         Some(Glyph::Minus)
     } else {
-        props.checked.then_some(Glyph::Check)
+        (props.checked && own.is_none()).then_some(Glyph::Check)
     };
     let has_text = props.children != html! {};
 
@@ -71,12 +80,16 @@ pub fn Checkbox(props: &CheckboxProps) -> Html {
         <label class={classes!(checkbox(props.disabled), props.class.clone())} data-tip={props.tip.clone()}
             title={props.title.clone()}>
             <span class={class::CHECKBOX_MARK}>
-                { with_testid(html! { <input type="checkbox" class={class::CHECKBOX_INPUT} ref={input}
+                { with_testid(html! { <input type="checkbox" ref={input}
+                    class={classes!(class::CHECKBOX_INPUT, own.map(|_| class::PLAIN))}
                     checked={props.checked} disabled={props.disabled}
                     aria-invalid={props.invalid.then_some("true")}
                     aria-label={props.label.clone()}
                     {onchange} /> }, props.testid.clone()) }
                 { for glyph.map(|glyph| html! { <Icon {glyph} class={class::CHECKBOX_GLYPH} /> }) }
+                { for own.map(|mark| html! {
+                    <span class={class::CHECKBOX_OWN} aria-hidden="true">{ mark.clone() }</span>
+                }) }
             </span>
             if has_text {
                 <span class={class::CHECKBOX_LABEL}>{ props.children.clone() }</span>
@@ -146,5 +159,22 @@ mod tests {
         assert!(!draw(false, false));
         assert!(draw(true, false));
         assert!(draw(false, true));
+    }
+
+    #[test]
+    fn a_mark_takes_the_checks_place_only_while_checked() {
+        let draw = |checked, indeterminate| {
+            let out = render::<Checkbox>(yew::props!(CheckboxProps {
+                checked: checked,
+                indeterminate: indeterminate,
+                mark: Some(html! { "x" }),
+                on_change: Callback::noop()
+            }));
+            [class::CHECKBOX_OWN, class::PLAIN, class::CHECKBOX_GLYPH]
+                .map(|class| out.contains(class))
+        };
+        assert_eq!(draw(true, false), [true, true, false]);
+        assert_eq!(draw(false, false), [false, false, false]);
+        assert_eq!(draw(true, true), [false, false, true]);
     }
 }

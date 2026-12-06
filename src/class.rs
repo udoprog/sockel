@@ -122,6 +122,8 @@ pub const CHECKBOX_INPUT: &str = "sockel-checkbox-input";
 pub const CHECKBOX_LABEL: &str = "sockel-checkbox-label";
 /// `.sockel-checkbox-mark`
 pub const CHECKBOX_MARK: &str = "sockel-checkbox-mark";
+/// `.sockel-checkbox-own`
+pub const CHECKBOX_OWN: &str = "sockel-checkbox-own";
 /// `.sockel-chip`
 pub const CHIP: &str = "sockel-chip";
 /// `.sockel-chip-count`

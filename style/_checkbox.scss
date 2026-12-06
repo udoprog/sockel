@@ -5,7 +5,9 @@
 // - `.sockel-checkbox`: a label around a native checkbox and its text. The
 //   box (`-mark`, `--check-size` square) holds the input drawn as a box and
 //   the check or minus glyph over it. `-label` is the text. `-input` with
-//   `.sockel-radio` is a radio's round mark, a dot when checked.
+//   `.sockel-radio` is a radio's round mark, a dot when checked; with
+//   `.sockel-plain` a checked box is only outlined, under `-own`, the app's
+//   mark in place of the check.
 // - `.sockel-option-card`: a label around a checkbox's mark (a radio's or a
 //   checkbox's) and `-text`: `-label` above `-description`. `.sockel-on`
 //   is its checked state, by border and fill colour only.
@@ -60,6 +62,10 @@
         background: var(--accent);
     }
 
+    &.sockel-plain {
+        background: var(--surface);
+    }
+
     &[aria-invalid="true"] {
         border-color: var(--danger);
     }
@@ -75,9 +81,20 @@
     @include base.focus-ring;
 }
 
-.sockel-checkbox-glyph {
+.sockel-checkbox-glyph,
+.sockel-checkbox-own {
     grid-area: 1 / 1;
     pointer-events: none;
+}
+
+.sockel-checkbox-own {
+    display: grid;
+    place-items: center;
+    width: var(--check-size);
+    height: var(--check-size);
+    overflow: hidden;
+    color: var(--accent);
+    line-height: 1;
 }
 
 .sockel-checkbox-label {

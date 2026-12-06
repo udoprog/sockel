@@ -26,6 +26,7 @@ const MARKS: &[(&str, Mark)] = &[
 ];
 
 const CHECKBOX_TIP: &str = "One email a month";
+const CHECKBOX_MARK: &str = r#"html! { <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M8 3l5 5-5 5-5-5z" /></svg> }"#;
 const SWITCH_TIP: &str = "Sound and a badge";
 
 #[function_component]
@@ -34,6 +35,7 @@ pub fn CheckboxPage() -> Html {
     let text = use_state(|| Text::Short);
     let disabled = use_state(|| false);
     let invalid = use_state(|| false);
+    let own = use_state(|| false);
     let tip = use_state(|| false);
 
     let controls = html! {
@@ -42,6 +44,7 @@ pub fn CheckboxPage() -> Html {
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
             <Toggle label="invalid" value={*invalid} on_change={bind(&invalid)} />
+            <Toggle label="mark" value={*own} on_change={bind(&own)} />
             <Toggle label="tip" value={*tip} on_change={bind(&tip)} />
         </>
     };
@@ -59,11 +62,20 @@ pub fn CheckboxPage() -> Html {
             .flag("indeterminate", *mark == Mark::Mixed)
             .flag("disabled", *disabled)
             .flag("invalid", *invalid)
+            .expr_if(*own, "mark", CHECKBOX_MARK)
             .text_if(*tip, "tip", CHECKBOX_TIP)
             .expr("on_change", "on_change")
             .text_if(words.is_empty(), "label", "Subscribe")
             .line_if(!words.is_empty(), text_node(&words)),
     );
+
+    let own_mark = own.then(|| {
+        html! {
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+                <path d="M8 3l5 5-5 5-5-5z" />
+            </svg>
+        }
+    });
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -74,7 +86,9 @@ pub fn CheckboxPage() -> Html {
                    `indeterminate` never shifts neighbouring elements. Pass `checked`, \
                    `on_change`, and visible text as children—or pass `label` for an accessible \
                    name when rendering a box with no visible label—plus optional `disabled`, \
-                   `invalid`, `tip` (for `DataTips`), or `title`. Try the controls below and \
+                   `invalid`, `tip` (for `DataTips`), or `title`. A `mark` of your own takes the \
+                   check's place on an outlined box, such as for an option held on by \
+                   another. Try the controls below and \
                    copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -82,7 +96,7 @@ pub fn CheckboxPage() -> Html {
                     { format!("checkbox(disabled) → \"{}\"", checkbox(*disabled).to_string()) }
                 </code>
                 <Checkbox checked={*mark == Mark::On} indeterminate={*mark == Mark::Mixed}
-                    disabled={*disabled} invalid={*invalid} {on_change}
+                    disabled={*disabled} invalid={*invalid} mark={own_mark} {on_change}
                     tip={tip.then_some(AttrValue::from(CHECKBOX_TIP))}
                     label={text.of("").is_empty().then(|| AttrValue::from("Subscribe"))}>
                     { text.of("Subscribe to the newsletter") }
