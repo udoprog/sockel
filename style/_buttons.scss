@@ -249,7 +249,7 @@
 }
 
 .sockel-button-label {
-    @include base.truncate;
+    @include base.truncate($tight: true);
 }
 
 // The label and the chevron of a folded button.

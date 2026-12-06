@@ -97,7 +97,7 @@ $media-size: base.$chip-media-size;
 }
 
 .sockel-chip-label {
-    @include base.truncate;
+    @include base.truncate($tight: true);
 }
 
 // A grid track of `minmax(0, max-content)` sizes the label to its text but
@@ -108,7 +108,7 @@ $media-size: base.$chip-media-size;
 }
 
 .sockel-chip-text {
-    @include base.truncate;
+    @include base.truncate($tight: true);
 }
 
 // `--chip-media-display: none` on a chip (an app's modifier, perhaps in a

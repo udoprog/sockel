@@ -1413,10 +1413,15 @@ $-feature-parts: (
     scrollbar-gutter: stable;
 }
 
-/// One line, cut with an ellipsis.
-@mixin truncate {
+/// One line, cut with an ellipsis. `$tight`: for text at a line height of 1,
+/// cut along the line only, so its descenders are not.
+@mixin truncate($tight: false) {
     min-width: 0;
-    overflow: hidden;
+    @if $tight {
+        overflow: clip visible;
+    } @else {
+        overflow: hidden;
+    }
     text-overflow: ellipsis;
     white-space: nowrap;
 }

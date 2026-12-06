@@ -1015,6 +1015,27 @@ fn a_dialog_shares_the_overlay_level_and_its_old_variable_still_compiles() {
     assert!(sockel().with("layer-dialog", "250").build().is_ok());
 }
 
+/// At a line height of 1 a label's box is shorter than its descenders.
+#[test]
+fn a_tight_label_is_cut_along_its_line_only() {
+    let css = sockel().build().unwrap().css;
+    for selector in [
+        ".sockel-pill-label",
+        ".sockel-button-label",
+        ".sockel-chip-label",
+        ".sockel-chip-text",
+        ".sockel-choice-label",
+        ".sockel-tab-label.sockel-stacked",
+        ".sockel-nav-label",
+        ".sockel-filter-picker-text",
+    ] {
+        let label = declarations(&css, selector);
+        for line in ["overflow: clip visible", "text-overflow: ellipsis"] {
+            assert!(label.contains(&line.to_owned()), "{selector}: {label:?}");
+        }
+    }
+}
+
 #[test]
 fn a_segmented_thumb_takes_its_fill_from_settings() {
     for thumb in ["surface", "accent"] {

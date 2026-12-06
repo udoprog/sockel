@@ -116,7 +116,7 @@
     }
 
     .sockel-pill-label {
-        @include base.truncate;
+        @include base.truncate($tight: true);
     }
 }
 

@@ -178,7 +178,7 @@
 .sockel-tab-label.sockel-stacked {
     display: block;
     max-width: 100%;
-    @include base.truncate;
+    @include base.truncate($tight: true);
 }
 
 .sockel-tab-icon {
@@ -266,7 +266,7 @@
     }
 
     .sockel-nav-label {
-        @include base.truncate;
+        @include base.truncate($tight: true);
     }
 
     @include base.below("phone") {

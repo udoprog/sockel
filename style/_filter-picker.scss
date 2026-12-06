@@ -20,7 +20,7 @@
 }
 
 .sockel-filter-picker-text {
-    @include base.truncate;
+    @include base.truncate($tight: true);
     flex: 1 1 auto;
     min-width: 0;
     text-align: start;
