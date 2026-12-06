@@ -322,8 +322,9 @@ fn feature_sizes() {
 /// budget was set, and about 5% over; raised since by CodeEditor, CodeSnippet,
 /// Manual, MaskIcon and smaller rules (see git history), which builds without
 /// their features leave out, by `contain-overscroll` on every scroll area (and
-/// its range past the scroll's end), and by the table's grid of sized columns.
-const BUDGET: usize = 134_000;
+/// its range past the scroll's end), by the table's grid of sized columns, and
+/// by the focus ring's halo and the shadow scale's sheet shadows.
+const BUDGET: usize = 134_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
