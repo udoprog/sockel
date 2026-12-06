@@ -169,7 +169,8 @@
 @include base.below(base.$sheet-breakpoint) {
     .sockel-dialog-layer.sockel-sheet {
         align-items: flex-end;
-        padding: 0;
+        // The scrim reaches over the gutter; the sheet stays in the viewport.
+        padding: 0 var(--scroll-gutter, 0px) 0 0;
     }
 
     .sockel-dialog.sockel-sheet {
