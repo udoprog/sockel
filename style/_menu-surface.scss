@@ -33,6 +33,7 @@
     color: var(--text);
     box-shadow: $shadow;
     visibility: hidden;
+    @include base.pops;
 
     &.sockel-placed {
         visibility: visible;
@@ -57,6 +58,7 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+    @include base.hover-motion;
 }
 
 // The fill of the row under the pointer or the keyboard.

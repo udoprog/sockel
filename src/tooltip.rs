@@ -383,12 +383,7 @@ pub fn HoverCard(props: &HoverCardProps) -> Html {
     if !hover.open {
         return Html::default();
     }
-    let style = placed.map(|p| {
-        format!(
-            "--popover-left: {}px; --popover-top: {}px; --popover-max-height: {}px;",
-            p.left, p.top, p.max_height
-        )
-    });
+    let style = placed.map(|p| p.style());
     let (enter, leave) = (hover.control.clone(), hover.control.clone());
     overlays.portal(with_testid(
         html! {

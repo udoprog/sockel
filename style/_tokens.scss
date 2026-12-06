@@ -9,6 +9,8 @@
 //   sets it to the tray's height, and a raised toast sits above it.
 // - `below($name)` / `above($name)`: media queries at the breakpoints.
 // - `page($width)`, `nests($radius, $border)`.
+// - Motion: `enters($name)` (an entrance and its exit), `pops` (a popup's),
+//   `hover-motion`.
 // - Against jitter: `focus-ring`, `reserved-border`, `numeric`,
 //   `scroll-area`, `contain-overscroll`, `truncate`, `clamp($lines)`,
 //   `visually-hidden`, `phone-only`, `desktop-only`, `current($by)`,
@@ -73,6 +75,9 @@ $breakpoints: map.merge($-default-breakpoints, $breakpoints);
     }
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     box-shadow: $popover-sheet-shadow;
+    @if emits("tokens.motion") {
+        --pop: sockel-sheet;
+    }
 }
 
 /// The scrim behind a sheet: the whole window, over the page, under the sheet.
@@ -83,6 +88,36 @@ $breakpoints: map.merge($-default-breakpoints, $breakpoints);
     display: block;
     background: var(--scrim);
     @include scrim-blur;
+    @if emits("tokens.motion") {
+        animation: sockel-fade var(--motion) var(--ease-out);
+    }
+}
+
+//// Motion
+/// An entrance, the keyframes `$name` (`--pop` overrides it: a sheet's
+/// `sockel-sheet`) over `$time`, and its exit: sockel's overlays leave as a
+/// copy (`.sockel-leaving`, inert and hidden from assistive technology),
+/// which plays it back over `--motion-fast` while the overlay itself is
+/// already gone.
+@mixin enters($name, $time: var(--motion)) {
+    @if emits("tokens.motion") {
+        animation: var(--pop, #{$name}) var(--leave-time, #{$time}) var(--ease-out) var(--leave-way,);
+    }
+}
+
+/// A popup's entrance once placed (`.sockel-placed`): a fade and a scale
+/// from 0.98 out of its anchor's side (popover.rs sets `transform-origin`).
+@mixin pops {
+    &.sockel-placed {
+        @include enters(sockel-pop);
+    }
+}
+
+/// A hover's and a press's change of fill, edge and shadow, `--motion-fast` long.
+@mixin hover-motion {
+    @if emits("tokens.motion") {
+        transition: var(--motion-hover);
+    }
 }
 
 /// What lies behind a scrim, blurred by `$scrim-blur` (nothing when `null`).
@@ -232,6 +267,18 @@ $layer-toast: 300 !default;
 /// The z-index of tooltips.
 $layer-tooltip: 400 !default;
 
+//// Motion
+/// A quick change: a hover, a press, an exit. Every motion token is `0s` under `prefers-reduced-motion: reduce`; `$omit: ("tokens.motion")` leaves out every transition and animation they time.
+$motion-fast: 120ms !default;
+/// An entrance: a popover's, a menu's; the Switch's thumb.
+$motion: 160ms !default;
+/// A larger entrance: a dialog's, a sheet's.
+$motion-slow: 220ms !default;
+/// The easing of what arrives and settles (reversed, of what leaves).
+$ease-out: cubic-bezier(0.2, 0, 0, 1) !default;
+/// The easing of what moves from one place to another.
+$ease-in-out: cubic-bezier(0.4, 0, 0.2, 1) !default;
+
 //// Breakpoints
 /// Where `phone-only` and `desktop-only` switch.
 $visibility-breakpoint: "phone" !default;
@@ -323,8 +370,8 @@ $button-radius: var(--radius-inner, var(--radius-sm)) !default;
 $button-gap: null !default;
 /// The colour laid over a button while it is pressed (`null`: none).
 $button-press-shade: null !default;
-/// A button's transition (`null`: none).
-$button-transition: null !default;
+/// A button's transition (`null`: none; the default, a hover's, none with `tokens.motion` omitted).
+$button-transition: var(--motion-hover) !default;
 /// Per variant (`secondary`, `primary`, `ghost`, `quiet`, `danger`, `ghost-danger`, `success`), a map of any of `fill`, `ink`, `edge`, `hover-edge`, `hover-fill`, `hover-ink`, `pressed-fill`, `pressed-ink`, `pressed-edge`, `shadow`, `hover-shadow`; a variant falls back on the plain button's.
 $button-colours: () !default;
 /// A button's type size (`null`: its parent's).
@@ -1074,7 +1121,7 @@ $-parts: (
     "tokens.actions", "tokens.card-grid", "tokens.code-editor", "tokens.color-select",
     "tokens.drop", "tokens.fields", "tokens.filter-picker", "tokens.manual", "tokens.media",
     "tokens.panel", "tokens.picker", "tokens.seam", "tokens.table", "tokens.toast",
-    "tokens.toggles", "tokens.tooltip",
+    "tokens.motion", "tokens.toggles", "tokens.tooltip",
     "utilities.clamp", "utilities.desktop-only", "utilities.focus-ring", "utilities.mono",
     "utilities.numeric", "utilities.phone-only", "utilities.reserve-ch", "utilities.scroll-area",
     "utilities.truncate",
@@ -1642,7 +1689,10 @@ $-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill press
     vertical-align: middle;
     cursor: pointer;
     gap: $button-gap;
-    transition: $button-transition;
+    // The default reads the motion tokens, which `$omit` may leave out.
+    @if $button-transition != var(--motion-hover) or emits("tokens.motion") {
+        transition: $button-transition;
+    }
     @if -button-shadows() {
         box-shadow: var(--button-shadow, none);
     }

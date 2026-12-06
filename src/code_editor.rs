@@ -415,10 +415,7 @@ pub fn CodeEditor(props: &CodeEditorProps) -> Html {
 
     let popup = offers.as_ref().map(|at| {
         let style = placed.map(|p| {
-            format!(
-                "--popover-left: {}px; --popover-top: {}px; --popover-max-height: {}px;",
-                p.left, p.top, p.max_height
-            )
+            p.style()
         });
 
         let rows = at.items.iter().enumerate().map(|(index, item)| {

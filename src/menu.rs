@@ -355,10 +355,7 @@ fn MenuList(props: &ListProps) -> Html {
     };
     let style = placed.map(|p| {
         let held = held.map_or(String::new(), |w| format!(" --menu-open-width: {w}px;"));
-        format!(
-            "--popover-left: {}px; --popover-top: {}px; --popover-max-height: {}px;{held}",
-            p.left, p.top, p.max_height
-        )
+        format!("{}{held}", p.style())
     });
 
     overlays.portal(html! {

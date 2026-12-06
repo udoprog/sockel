@@ -673,10 +673,7 @@ where
         });
         let anchor_width = face.cast::<HtmlElement>().map(|f| f.offset_width());
         let style = placed.map(|p| {
-            let mut style = format!(
-                "--popover-left: {}px; --popover-top: {}px; --popover-max-height: {}px;",
-                p.left, p.top, p.max_height
-            );
+            let mut style = p.style();
             if let Some(w) = anchor_width {
                 style.push_str(&format!(" --listbox-anchor-width: {w}px;"));
             }

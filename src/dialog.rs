@@ -11,6 +11,7 @@ use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
 use crate::layer::Layer;
+use crate::overlay::Shown;
 use crate::popover::{Listener, focus_lost};
 use crate::timer::Timer;
 use crate::{
@@ -298,6 +299,7 @@ pub fn Dialog(props: &DialogProps) -> Html {
             let mut kept = Vec::new();
             let mut before = None;
             let mut lock = None;
+            let mut shown = None;
 
             if open {
                 let top = Rc::new(overlays.layer());
@@ -310,6 +312,7 @@ pub fn Dialog(props: &DialogProps) -> Html {
                     .and_then(|e| e.dyn_into::<HtmlElement>().ok());
 
                 if let Some(root) = layer_ref.cast::<Element>() {
+                    shown = Shown::of(root.clone());
                     kept = outside(&root);
                     for element in &kept {
                         _ = element.set_attribute("inert", "");
@@ -375,6 +378,9 @@ pub fn Dialog(props: &DialogProps) -> Html {
                     && (within || focus_lost())
                 {
                     focus(&before);
+                }
+                if let Some(shown) = shown {
+                    shown.leave();
                 }
             }
         });

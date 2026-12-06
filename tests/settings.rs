@@ -816,11 +816,8 @@ fn a_button_takes_its_look_and_colours_per_variant_from_settings() {
     let plain = sockel().build().unwrap();
     let base = declarations(&plain.css, ".sockel-button");
     assert!(base.contains(&"border-radius: var(--radius-inner, var(--radius-sm))".to_owned()));
-    assert!(
-        !base
-            .iter()
-            .any(|line| line.starts_with("gap") || line.starts_with("transition"))
-    );
+    assert!(!base.iter().any(|line| line.starts_with("gap")));
+    assert!(base.contains(&"transition: var(--motion-hover)".to_owned()));
     assert!(!plain.css.contains(":where(:active"));
     assert!(
         !declarations(&plain.css, ".sockel-button.sockel-danger")
@@ -1042,4 +1039,51 @@ fn the_halo_focus_style_draws_a_soft_band_at_the_edge() {
     );
 
     assert!(sockel().with("focus-ring-style", "glow").build().is_err());
+}
+
+#[test]
+fn overlays_enter_and_leave_on_the_motion_tokens_unless_left_out() {
+    let plain = sockel().build().unwrap();
+    for token in [
+        "--motion-fast: 120ms",
+        "--motion: 160ms",
+        "--motion-slow: 220ms",
+        "--ease-out: cubic-bezier(0.2, 0, 0, 1)",
+    ] {
+        assert!(plain.css.contains(token), "{token}");
+    }
+    // Reduced motion stops every motion the tokens time.
+    assert!(plain.css.contains(
+        "@media (prefers-reduced-motion: reduce) {\n  :root {\n    --motion-fast: 0s;\n    --motion: 0s;\n    --motion-slow: 0s;"
+    ));
+    let pop = "animation: var(--pop, sockel-pop) var(--leave-time, var(--motion)) var(--ease-out) var(--leave-way, )";
+    for surface in [
+        ".sockel-popover.sockel-placed",
+        ".sockel-menu.sockel-placed",
+    ] {
+        assert!(
+            declarations(&plain.css, surface).contains(&pop.to_owned()),
+            "{surface}"
+        );
+    }
+    assert!(
+        declarations(&plain.css, ".sockel-leaving")
+            .contains(&"--leave-way: reverse forwards".to_owned())
+    );
+    assert!(declarations(&plain.css, ".sockel-dialog").contains(
+        &"animation: var(--pop, sockel-rise) var(--leave-time, var(--motion-slow)) var(--ease-out) var(--leave-way, )".to_owned()
+    ));
+
+    let tuned = sockel().with("motion", "200ms").build().unwrap();
+    assert!(tuned.css.contains("--motion: 200ms"));
+
+    let still = sockel().omit(["tokens.motion"]).build().unwrap();
+    for gone in [
+        "--motion",
+        "@keyframes sockel-pop",
+        "sockel-leaving",
+        "animation: var(--pop",
+    ] {
+        assert!(!still.css.contains(gone), "{gone}");
+    }
 }

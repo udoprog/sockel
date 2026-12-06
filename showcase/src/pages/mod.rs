@@ -29,6 +29,7 @@ mod media;
 mod menus;
 mod migrating;
 mod mixins;
+mod motion;
 mod navigate;
 mod notices;
 mod overlays;
@@ -157,6 +158,7 @@ const UNPROBED: &[&str] = &[
     "focus-ring",
     "elevation",
     "mixins",
+    "motion",
     "styles",
     "translations",
 ];
@@ -2365,6 +2367,15 @@ pub const PAGES: &[Page] = &[
         about: "Reference for every public Sass mixin in Sockel, covering layout-stability helpers and component style recipes.",
         covers: &[],
         render: || html! { <mixins::MixinsPage /> },
+        holds: &[],
+    },
+    Page {
+        id: "motion",
+        title: "Motion",
+        group: Group::Foundations,
+        about: "How overlays enter and leave, and hovers ease: the motion tokens, the leaving copy that never delays focus, and reduced motion turning it all off.",
+        covers: &[],
+        render: || html! { <motion::MotionPage /> },
         holds: &[],
     },
     Page {

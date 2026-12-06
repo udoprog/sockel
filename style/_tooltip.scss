@@ -34,10 +34,9 @@
 
     &.sockel-placed {
         visibility: visible;
-        animation: sockel-tooltip-in 120ms ease both;
-
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
+        // After a beat, so a pointer passing over shows nothing.
+        @if base.emits("tokens.motion") {
+            animation: sockel-fade var(--motion-fast) var(--ease-out) 80ms both;
         }
     }
 }
@@ -54,10 +53,4 @@
 
 .sockel-hover-card {
     font-size: var(--text-sm);
-}
-
-@keyframes sockel-tooltip-in {
-    from {
-        opacity: 0;
-    }
 }

@@ -77,6 +77,7 @@ $name-break: normal;
     min-height: base.$row-list-item-height;
     padding: base.$row-list-item-padding;
     border-top: base.$row-list-item-edge solid var(--row-line);
+    @include base.hover-motion;
 
     // The tint stays inside the box's corners; nothing is clipped.
     &:first-child {
@@ -155,6 +156,7 @@ $name-break: normal;
         font-size: base.$pick-row-text;
         text-align: start;
         cursor: pointer;
+        @include base.hover-motion;
 
         &:hover:not(:disabled) {
             --pick-fill: #{base.$pick-row-hover-fill};

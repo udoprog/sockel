@@ -84,15 +84,13 @@
     color: var(--switch-spin);
     font-size: var(--text-xs);
     transform: translateX(var(--switch-shift));
-    transition: transform 0.15s ease;
+    @if base.emits("tokens.motion") {
+        transition: transform var(--motion) var(--ease-in-out);
+    }
 
     @if base.$switch-thumb-inset {
         width: calc(var(--switch-height) - 2 * #{base.$switch-thumb-inset});
         height: calc(var(--switch-height) - 2 * #{base.$switch-thumb-inset});
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
     }
 }
 

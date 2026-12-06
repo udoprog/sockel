@@ -12,6 +12,7 @@ use web_sys::{Element, HtmlElement, Node};
 use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
+use crate::overlay::Shown;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlays};
 
 /// Between the anchor and the popover, in pixels.
@@ -105,6 +106,21 @@ pub struct Placed {
 }
 
 impl Placed {
+    /// Its place as a popup's inline style, its `transform-origin` (what its
+    /// entrance grows from) on its anchor's side.
+    pub(crate) fn style(&self) -> String {
+        let origin = match self.side {
+            Side::Below => "top",
+            Side::Above => "bottom",
+            Side::Start => "right",
+            Side::End => "left",
+        };
+        format!(
+            "--popover-left: {}px; --popover-top: {}px; --popover-max-height: {}px; transform-origin: {origin};",
+            self.left, self.top, self.max_height
+        )
+    }
+
     fn near(&self, other: &Placed) -> bool {
         self.side == other.side
             && (self.left - other.left).abs() < 0.5
@@ -652,6 +668,8 @@ fn use_placement(
             // What had focus inside the anchor (the button of a row it
             // lines up with), to hand focus back to rather than the anchor.
             let mut opener = None;
+            // What its exit plays on once closed; a tip just goes.
+            let mut shown = None;
 
             if open {
                 opener = web_sys::window()
@@ -660,6 +678,7 @@ fn use_placement(
                     .filter(|a| anchor.node().is_some_and(|n| n.contains(Some(a))))
                     .and_then(|a| a.dyn_into::<HtmlElement>().ok());
                 if let Some(element) = popover.cast::<Element>() {
+                    shown = (!tip).then(|| Shown::of(element.clone())).flatten();
                     for kind in ["focusin", "pointerdown"] {
                         let inside = inside.clone();
                         held.push(Listener::new(
@@ -833,6 +852,9 @@ fn use_placement(
                     let options = web_sys::FocusOptions::new();
                     options.set_prevent_scroll(true);
                     _ = target.focus_with_options(&options);
+                }
+                if let Some(shown) = shown {
+                    shown.leave();
                 }
             }
         });
@@ -1080,12 +1102,7 @@ pub fn Popover(props: &PopoverProps) -> Html {
         return Html::default();
     }
 
-    let mut style = placed.map(|p| {
-        format!(
-            "--popover-left: {}px; --popover-top: {}px; --popover-max-height: {}px;",
-            p.left, p.top, p.max_height
-        )
-    });
+    let mut style = placed.map(|p| p.style());
     if props.match_anchor
         && let Some(anchor) = anchor
             .element()

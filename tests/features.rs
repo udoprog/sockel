@@ -323,8 +323,10 @@ fn feature_sizes() {
 /// Manual, MaskIcon and smaller rules (see git history), which builds without
 /// their features leave out, by `contain-overscroll` on every scroll area (and
 /// its range past the scroll's end), by the table's grid of sized columns, and
-/// by the focus ring's halo and the shadow scale's sheet shadows.
-const BUDGET: usize = 134_500;
+/// by the focus ring's halo and the shadow scale's sheet shadows, and by the
+/// motion tokens' entrances, exits and hovers (about 1.9 kB; `$omit:
+/// ("tokens.motion",)` leaves them out).
+const BUDGET: usize = 136_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

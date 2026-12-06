@@ -12,6 +12,8 @@
 //   scrollbar's room kept) and `-foot` (its actions, pinned below the body).
 // - `.sockel-sheet`: below `$sheet-breakpoint`, a sheet from the bottom,
 //   up to `--dialog-sheet-height`.
+// - It fades in over a fading scrim, rising 8px (a sheet slides up), and
+//   leaves as a fading copy (`.sockel-leaving`, `base.enters`).
 // - `.sockel-scroll-locked` on the root while a dialog is open, with
 //   `.sockel-gutter-kept` when the page had a scrollbar, so its room stays;
 //   the layer's scrim reaches over that room (`--scroll-gutter`, its width).
@@ -49,6 +51,7 @@
     background: var(--scrim);
     @include base.scrim-blur;
     @include base.contain-overscroll;
+    @include base.enters(sockel-fade, var(--motion-slow));
 }
 
 @if base.$dialog-centred {
@@ -81,6 +84,7 @@
     color: var(--text);
     box-shadow: base.$dialog-shadow;
     outline: none;
+    @include base.enters(sockel-rise, var(--motion-slow));
 
     &.sockel-wide {
         width: min(var(--dialog-width-wide), 100%);
@@ -181,5 +185,6 @@
         }
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;
         padding-bottom: env(safe-area-inset-bottom);
+        --pop: sockel-sheet;
     }
 }

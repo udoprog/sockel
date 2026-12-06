@@ -1,5 +1,6 @@
 // The tokens as custom properties on `:root`, apart from the tokens module
-// so that loading it (`meta.load-css`, or an app's `@use`) emits no CSS.
+// so that loading it (`meta.load-css`, or an app's `@use`) emits no CSS,
+// and the motion tokens' keyframes (`sockel-fade`, `-pop`, `-rise`, `-sheet`).
 
 @use "tokens" as *;
 
@@ -126,6 +127,19 @@
     // The widest column, and the gutter at a page's sides.
     --page-wide: #{$page-wide};
     --page-gutter: #{$page-gutter};
+
+    // How long a hover or an exit, an entrance, and a dialog's or a sheet's
+    // entrance take, and the easing of arrivals and of moves.
+    @if emits("tokens.motion") {
+        --motion-fast: #{$motion-fast};
+        --motion: #{$motion};
+        --motion-slow: #{$motion-slow};
+        --ease-out: #{$ease-out};
+        --ease-in-out: #{$ease-in-out};
+        // A hover's and a press's change of fill, edge and shadow (`hover-motion`).
+        --motion-hover: background-color var(--motion-fast) var(--ease-out),
+            border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
+    }
 
     --focus-ring-color: #{$focus-ring-color};
     --focus-ring-width: #{$focus-ring-width};
@@ -257,6 +271,49 @@
     @include below("phone") {
         :root {
             --glyph-size: #{$glyph-phone-size};
+        }
+    }
+}
+
+@if emits("tokens.motion") {
+    // Reduced motion: no transition or animation sockel's tokens time takes any.
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --motion-fast: 0s;
+            --motion: 0s;
+            --motion-slow: 0s;
+        }
+    }
+
+    // An overlay's leaving copy plays its entrance back (`enters`).
+    .sockel-leaving {
+        --leave-time: var(--motion-fast);
+        --leave-way: reverse forwards;
+    }
+
+    @keyframes sockel-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes sockel-pop {
+        from {
+            opacity: 0;
+            transform: scale(0.98);
+        }
+    }
+
+    @keyframes sockel-rise {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+    }
+
+    @keyframes sockel-sheet {
+        from {
+            transform: translateY(100%);
         }
     }
 }

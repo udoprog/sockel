@@ -600,6 +600,8 @@ pub const LEAD_ICON: &str = "sockel-lead-icon";
 pub const LEAD_MEDIA: &str = "sockel-lead-media";
 /// `.sockel-least`
 pub const LEAST: &str = "sockel-least";
+/// `.sockel-leaving`
+pub const LEAVING: &str = "sockel-leaving";
 /// `.sockel-legend`
 pub const LEGEND: &str = "sockel-legend";
 /// `.sockel-library-filters`

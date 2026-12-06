@@ -11,7 +11,8 @@
 //   ends up on. Hidden until `.sockel-placed`, so it never shows at 0,0
 //   first. Parts: `-body` (what scrolls, its scrollbar's room kept), and
 //   on a sheet `-head` (`-title` and the close button) and the
-//   `-scrim` behind it.
+//   `-scrim` behind it. Once placed it fades and grows in from its
+//   anchor's side, and a sheet slides up (`base.pops`, `base.sheet`).
 // - `.sockel-popover-body.sockel-flush`: a body without padding, for content
 //   that lays out its own edges (a list running to the surface's).
 // - `.sockel-popover.sockel-match-anchor`: at least as wide as its anchor
@@ -50,6 +51,7 @@
     color: var(--text);
     box-shadow: base.$popover-shadow;
     visibility: hidden;
+    @include base.pops;
 
     &.sockel-placed {
         visibility: visible;

@@ -281,6 +281,8 @@
 }
 
 .sockel-table-row {
+    @include base.hover-motion;
+
     &:hover,
     &:focus-within {
         @include base.table-row-hover;
