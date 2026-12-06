@@ -16,7 +16,10 @@
 //   `-icon` leads it in place of the dot (with `.sockel-plain`); `-label`
 //   is its text, cut with an ellipsis.
 // - `.sockel-badge`: a bordered short text at least as wide as tall;
-//   `.sockel-solid` fills it, `.sockel-corner` lays a small one over the
+//   `.sockel-solid` fills it. With `$badge-tint` a toned one is a tint of
+//   its tone, its text `$badge-ink` (the accent's `--accent-ink`, else
+//   `--accent`) and its edge `$badge-edge` (`none`: no outline).
+//   `.sockel-corner` lays a small one over the
 //   top end corner of its positioned parent.
 // - `.sockel-dot`: a `--dot-size` circle, empty ring until `.sockel-on`.
 // - `.sockel-count`: a badge of figures, `--count-digits` wide for the
@@ -160,8 +163,19 @@
         &.sockel-success:not(.sockel-solid),
         &.sockel-warning:not(.sockel-solid),
         &.sockel-danger:not(.sockel-solid) {
-            border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+            @if base.$badge-edge == none {
+                border-color: transparent;
+            } @else if base.$badge-edge != null {
+                border-color: base.$badge-edge;
+            } @else {
+                border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+            }
             background: color-mix(in srgb, var(--tone) #{base.$badge-tint}, transparent);
+            color: base.$badge-ink;
+        }
+
+        &.sockel-accent:not(.sockel-solid) {
+            color: var(--accent-ink, var(--accent));
         }
     }
 

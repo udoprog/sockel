@@ -5,7 +5,7 @@
 // - `.sockel-table-frame`: the bulk bar above and the wrap under it.
 //   `.sockel-framed` on it draws the table as a card: a border, rounded
 //   corners and a raise on the surface (what scrolls is clipped to them), a
-//   faint band behind the headings, and the last row's line the frame's own
+//   faint band behind the headings (`$table-head-fill`), and the last row's line the frame's own
 //   (its room kept, so no row moves).
 // - `.sockel-table-bulk`: the bulk actions' room, one height whether or not
 //   it holds anything; `.sockel-idle` hides it and keeps the room.
@@ -18,8 +18,9 @@
 //   out from the phone breakpoint up as a grid of those columns, each row a
 //   subgrid of them and the head held by its row; a cell's `colspan` is a
 //   span of columns (`grid-column`) and the empty state spans them all.
-// - `.sockel-table-row`: a row, tinted on hover. `.sockel-table-head-cell`
-//   and `.sockel-table-cell`, a row high; `.sockel-numeric` on a cell sets
+// - `.sockel-table-row`: a row, tinted on hover (`$table-row-hover-fill`). `.sockel-table-head-cell`
+//   (`$table-head-height`, `-text`, `-weight`, `-ink`, `-transform`) and
+//   `.sockel-table-cell`, a row high (`$table-row-height`); `.sockel-numeric` on a cell sets
 //   figures of one width, to the end. `.sockel-table-empty` holds the empty
 //   or failed state, one row high.
 // - `.sockel-top` on the table tops the cells (a row whose text runs on),
@@ -59,10 +60,11 @@
         background: var(--surface);
         box-shadow: var(--shadow-1);
 
-        // Over the sticky head's surface, so a framed sticky table keeps it.
+        // Over the sticky head's surface, so a framed sticky table keeps it
+        // whatever the band's fill.
         .sockel-table-wrap .sockel-table-head-cell,
         .sockel-table-wrap .sockel-sort-header {
-            background: color-mix(in srgb, var(--text) 3%, var(--surface));
+            background: linear-gradient(base.$table-head-fill 0 0), var(--surface);
         }
 
         .sockel-table-row:last-child > .sockel-table-cell {
@@ -122,13 +124,13 @@
     // over it. The actions' small buttons sit where centred ones would, so
     // their middles meet the text's.
     &.sockel-top .sockel-table-cell {
-        padding-top: max(0px, calc((var(--control-height) - var(--space-px) - 1lh) / 2));
+        padding-top: max(0px, calc((#{base.$table-row-height} - var(--space-px) - 1lh) / 2));
         vertical-align: top;
 
         &.sockel-actions {
             padding-top: max(
                 0px,
-                calc((var(--control-height) - var(--space-px) - var(--control-height-small)) / 2)
+                calc((#{base.$table-row-height} - var(--space-px) - var(--control-height-small)) / 2)
             );
         }
     }
@@ -169,7 +171,7 @@
             .sockel-table-cell,
             .sockel-table-empty {
                 height: auto;
-                min-height: var(--control-height);
+                min-height: base.$table-row-height;
             }
 
             .sockel-table-empty {

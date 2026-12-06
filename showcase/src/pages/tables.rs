@@ -9,7 +9,7 @@ use sockel::{
     next_sort, sort_header, sort_mark, table, table_bulk, table_frame, table_wrap,
 };
 
-use crate::code::{El, each, snippet, text_node};
+use crate::code::{CodeCard, El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
 
 fn shown(call: &str, classes: &Classes) -> Html {
@@ -120,6 +120,17 @@ fn press(sort: &UseStateHandle<Sort>, column: Column) -> Callback<Option<SortDir
     let sort = sort.clone();
     Callback::from(move |next: Option<SortDirection>| sort.set(next.map(|d| (column, d))))
 }
+
+/// A quieter list: a clear head, roomy rows, soft badges.
+const QUIET: &str = r#"// style/_sockel.scss
+@forward "pkg:sockel" with (
+    $table-head-fill: transparent,
+    $table-head-text: var(--text-xs),
+    $table-head-height: 2.25rem,
+    $table-row-height: 3rem,
+    $badge-tint: 12%,
+    $badge-edge: none,
+);"#;
 
 #[function_component]
 pub fn TablePage() -> Html {
@@ -317,6 +328,13 @@ pub fn TablePage() -> Html {
                     numeric: true, cut: true, title: true, full: *charted, ..Default::default()
                 }.classes()) }
             </Demo>
+            <p class={class::PROSE}>
+                { prose("A table's head (its fill, type, weight, ink, case and height), its rows' \
+                   height and hover fill are settings, and a `RowList` takes the rows' by \
+                   default. These make a quieter list: no head band, roomy rows, and toned \
+                   badges that are a tint without an outline.") }
+            </p>
+            <CodeCard code={QUIET} />
         </Stack>
     }
 }

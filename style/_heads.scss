@@ -21,6 +21,9 @@
 // - `.sockel-page-head.sockel-crumb`: a head that leads back, `.sockel-page-head-crumbs`: the back
 //   link (`.sockel-page-head-back`), a `/` (`.sockel-page-head-sep`) and the title; its
 //   keywords (`.sockel-page-head-meta`) come before the actions.
+// - `$page-title-weight`, `$page-title-tracking`, `$section-title-weight` and
+//   `$section-title-tracking` set the titles' weight and `letter-spacing`
+//   (unset, the heading's and none).
 // - `--page-title-size`: the page title's size (unset, the browser's heading size);
 //   `--page-head-crumbs-align`: how a crumb head's back link, `/` and title line up
 //   (`baseline`).
@@ -66,10 +69,14 @@
 // Unset, `revert` leaves the browser's heading size (the `h1`'s or the `level`'s).
 .sockel-page-head-title {
     font-size: var(--page-title-size, revert);
+    font-weight: base.$page-title-weight;
+    letter-spacing: base.$page-title-tracking;
 }
 
 .sockel-section-head-title {
     font-size: var(--section-title-size);
+    font-weight: base.$section-title-weight;
+    letter-spacing: base.$section-title-tracking;
 }
 
 // The title with its help and suffix beside it, one item of the head's row:
@@ -159,6 +166,9 @@
         > .sockel-head-heading > .sockel-section-head-title {
             font: inherit;
             color: inherit;
+            @if base.$section-title-tracking {
+                letter-spacing: inherit;
+            }
         }
     }
 }

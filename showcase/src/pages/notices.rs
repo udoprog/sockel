@@ -8,7 +8,7 @@ use sockel::{
     notice,
 };
 
-use crate::code::{El, snippet, text_node};
+use crate::code::{CodeCard, El, snippet, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
 
 const TONES: &[(&str, Tone)] = &[
@@ -206,6 +206,20 @@ pub fn ErrorBoxPage() -> Html {
     }
 }
 
+/// An icon in a tinted circle over the title, hint and action.
+const EMPTY_CIRCLE: &str = r#"// style/_sockel.scss
+@forward "pkg:sockel" with (
+    $empty-state-icon-box: 3rem,
+    $empty-state-icon-radius: var(--radius-pill),
+    $empty-state-icon-fill: color-mix(in srgb, var(--accent) 12%, transparent),
+    $empty-state-icon-ink: var(--accent-ink, var(--accent)),
+    $empty-state-icon-size: var(--text-xl),
+    $empty-state-icon-gap: var(--space-2),
+    // A compact one stays a row high: its icon unboxed.
+    $empty-state-compact-icon-box: auto,
+    $empty-state-compact-icon-fill: transparent,
+);"#;
+
 #[function_component]
 pub fn EmptyStatePage() -> Html {
     let title = use_state(|| Text::Short);
@@ -264,6 +278,12 @@ pub fn EmptyStatePage() -> Html {
                 </EmptyState>
                 <div class={class::SAMPLE}>{ "Sample list row for height comparison" }</div>
             </Demo>
+            <p class={class::PROSE}>
+                { prose("The icon's box, corners, fill, ink and gap are settings: these put it in \
+                   a tinted circle over the title, hint and action. A compact empty state takes \
+                   the regular one's box and fill unless its own are set.") }
+            </p>
+            <CodeCard code={EMPTY_CIRCLE} />
         </Stack>
     }
 }

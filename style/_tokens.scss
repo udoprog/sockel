@@ -272,6 +272,10 @@ $badge-height: var(--mark-height) !default;
 $badge-neutral-tone: var(--muted) !default;
 /// How much of its tone a toned, unfilled badge is filled with and its edge tinted by (`null`: no fill, a neutral edge).
 $badge-tint: null !default;
+/// A tinted, toned badge's edge (`null`: its tone at 45%; `none`: no outline, its room kept).
+$badge-edge: null !default;
+/// A tinted, toned badge's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the tint (the accent tone reads `--accent-ink`, else `--accent`).
+$badge-ink: color-mix(in srgb, var(--tone) 70%, var(--text)) !default;
 /// A pill's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the pill's tint.
 $pill-ink: color-mix(in srgb, var(--tone) 70%, var(--text)) !default;
 /// A pill button's text on hover, mixed further toward `--text` for the deeper tint.
@@ -547,8 +551,16 @@ $field-error-lines: 1 !default;
 //// Heads
 /// A section head's title size.
 $section-title-size: var(--text-lg) !default;
+/// A section head's title weight (`null`: the heading's).
+$section-title-weight: null !default;
+/// A section head's title `letter-spacing` (`null`: none).
+$section-title-tracking: null !default;
 /// A page head's title size (`null`: the browser's heading size).
 $page-title-size: null !default;
+/// A page head's title weight (`null`: the heading's).
+$page-title-weight: null !default;
+/// A page head's title `letter-spacing` (`null`: none).
+$page-title-tracking: null !default;
 /// The cross-axis alignment of a crumb head's back link, `/` and title.
 $page-head-crumbs-align: baseline !default;
 /// The mark after each crumb in a head's trail.
@@ -842,15 +854,35 @@ $drag-handle-compact-size: 1rem !default;
 /// The opacity of a picked row where it lies while its lifted copy is carried.
 $reorder-carried-opacity: 0.5 !default;
 
+//// Table
+/// Where a table with a sticky head starts to scroll.
+$table-max-height: 24rem !default;
+/// A framed table's head band, laid over the surface (`transparent`: none).
+$table-head-fill: color-mix(in srgb, var(--text) 3%, transparent) !default;
+/// A heading cell's type size.
+$table-head-text: var(--text-sm) !default;
+/// A heading cell's weight.
+$table-head-weight: 600 !default;
+/// A heading cell's ink.
+$table-head-ink: var(--muted) !default;
+/// A heading cell's `text-transform` (`null`: as written; `uppercase`).
+$table-head-transform: null !default;
+/// The head row's height.
+$table-head-height: var(--control-height) !default;
+/// A row's least height (`3rem` comfortable, `2.25rem` compact).
+$table-row-height: var(--control-height) !default;
+/// A hovered row's fill: the app's `--surface-2`, else a faint `--text` tint.
+$table-row-hover-fill: var(--surface-2, color-mix(in srgb, var(--text) 4%, transparent)) !default;
+
 //// Rows
-/// A row's least height (`null`: none).
-$row-list-item-height: var(--control-height) !default;
+/// A row's least height (`null`: none; default a table row's).
+$row-list-item-height: $table-row-height !default;
 /// A row's padding.
 $row-list-item-padding: 0 var(--space-3) !default;
 /// The line a row reserves above itself for `--row-line` (`0`: none, and no lines in a divided list).
 $row-list-item-edge: var(--space-px) !default;
-/// A row's hover fill.
-$row-list-hover-fill: color-mix(in srgb, var(--text) 4%, transparent) !default;
+/// A row's hover fill (default a table row's).
+$row-list-hover-fill: $table-row-hover-fill !default;
 /// Whether a name wraps anywhere instead of being cut to one line.
 $row-list-name-wrap: false !default;
 /// A row's main part's vertical padding.
@@ -979,10 +1011,6 @@ $stepper-coarse-size: null !default;
 $stepper-text-size: null !default;
 /// The font style of a faint number and of the placeholder (`null`: upright).
 $stepper-faint-style: null !default;
-
-//// Table
-/// Where a table with a sticky head starts to scroll.
-$table-max-height: 24rem !default;
 
 //// Tabs
 /// A tab's icon-to-label gap.
@@ -1407,21 +1435,22 @@ $-feature-parts: (
     top: 0;
     z-index: var(--layer-sticky);
     box-sizing: border-box;
-    height: var(--control-height);
+    height: $table-head-height;
     padding: 0 var(--space-3);
     border-bottom: var(--space-px) solid var(--border);
     background: var(--surface);
-    color: var(--muted);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    color: $table-head-ink;
+    font-size: $table-head-text;
+    font-weight: $table-head-weight;
     text-align: start;
+    text-transform: $table-head-transform;
     white-space: nowrap;
 }
 
 /// A body cell: at least a row high, its line reserved.
 @mixin table-cell {
     box-sizing: border-box;
-    height: var(--control-height);
+    height: $table-row-height;
     padding: 0 var(--space-3);
     border-bottom: var(--space-px) solid var(--border);
     vertical-align: middle;
@@ -1429,7 +1458,7 @@ $-feature-parts: (
 
 /// The tint of a hovered row; the box does not change.
 @mixin table-row-hover {
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+    background: $table-row-hover-fill;
 }
 
 // The recipes of sockel's own classes, for markup sockel does not render (a

@@ -667,7 +667,10 @@ fn only_a_sticky_table_keeps_its_scrollbar_room_and_paints_its_head() {
     // Framed outranks sticky (one more class), so its band holds on both.
     assert_eq!(
         background(".sockel-table-frame.sockel-framed .sockel-table-wrap .sockel-sort-header"),
-        Some("background: color-mix(in srgb, var(--text) 3%, var(--surface))".to_owned())
+        Some(
+            "background: linear-gradient(color-mix(in srgb, var(--text) 3%, transparent) 0 0), var(--surface)"
+                .to_owned()
+        )
     );
     for head in [".sockel-table-head-cell", ".sockel-sort-header"] {
         assert!(css.contains(&format!(".sockel-table-wrap.sockel-sticky {head}")));
@@ -675,6 +678,123 @@ fn only_a_sticky_table_keeps_its_scrollbar_room_and_paints_its_head() {
             ".sockel-table-frame.sockel-framed .sockel-table-wrap {head}"
         )));
     }
+}
+
+#[test]
+fn a_table_takes_its_head_and_rows_from_settings() {
+    let tuned = sockel()
+        .with("table-head-fill", "transparent")
+        .with("table-head-text", "12px")
+        .with("table-head-weight", "500")
+        .with("table-head-ink", "var(--text)")
+        .with("table-head-transform", "uppercase")
+        .with("table-head-height", "40px")
+        .with("table-row-height", "48px")
+        .with("table-row-hover-fill", "var(--hover)")
+        .build()
+        .unwrap();
+    let head = declarations(&tuned.css, ".sockel-table-head-cell");
+    for line in [
+        "height: 40px",
+        "color: var(--text)",
+        "font-size: 12px",
+        "font-weight: 500",
+        "text-transform: uppercase",
+    ] {
+        assert!(head.contains(&line.to_owned()), "{line} in {head:?}");
+    }
+    let cell = declarations(&tuned.css, ".sockel-table-cell");
+    assert!(cell.contains(&"height: 48px".to_owned()), "{cell:?}");
+    assert!(
+        tuned
+            .css
+            .contains("linear-gradient(transparent 0 0), var(--surface)")
+    );
+    let hover = declarations(
+        &tuned.css,
+        ".sockel-table-row:hover, .sockel-table-row:focus-within",
+    );
+    assert!(
+        hover.contains(&"background: var(--hover)".to_owned()),
+        "{hover:?}"
+    );
+
+    // A row list takes a table row's height and hover unless set.
+    let item = declarations(&tuned.css, ".sockel-row-list-item");
+    assert!(item.contains(&"min-height: 48px".to_owned()), "{item:?}");
+    assert!(tuned.css.contains("--overlay-tint: var(--hover)"));
+
+    let plain = sockel().build().unwrap().css;
+    let head = declarations(&plain, ".sockel-table-head-cell");
+    assert!(
+        !head.iter().any(|d| d.starts_with("text-transform")),
+        "{head:?}"
+    );
+}
+
+#[test]
+fn a_tinted_badge_takes_its_edge_and_ink_from_settings() {
+    let selector = ".sockel-badge.sockel-accent:not(.sockel-solid), .sockel-badge.sockel-success:not(.sockel-solid), .sockel-badge.sockel-warning:not(.sockel-solid), .sockel-badge.sockel-danger:not(.sockel-solid)";
+    let tinted = sockel().with("badge-tint", "12%").build().unwrap().css;
+    let badge = declarations(&tinted, selector);
+    for line in [
+        "border-color: color-mix(in srgb, var(--tone) 45%, transparent)",
+        "color: color-mix(in srgb, var(--tone) 70%, var(--text))",
+    ] {
+        assert!(badge.contains(&line.to_owned()), "{line} in {badge:?}");
+    }
+    let accent = declarations(&tinted, ".sockel-badge.sockel-accent:not(.sockel-solid)");
+    assert!(
+        accent.contains(&"color: var(--accent-ink, var(--accent))".to_owned()),
+        "{accent:?}"
+    );
+
+    let edgeless = sockel()
+        .with("badge-tint", "12%")
+        .with("badge-edge", "none")
+        .build()
+        .unwrap()
+        .css;
+    let badge = declarations(&edgeless, selector);
+    assert!(
+        badge.contains(&"border-color: transparent".to_owned()),
+        "{badge:?}"
+    );
+}
+
+#[test]
+fn a_head_title_takes_its_weight_and_tracking_from_settings() {
+    let tuned = sockel()
+        .with("page-title-weight", "650")
+        .with("page-title-tracking", "-0.022em")
+        .with("section-title-weight", "600")
+        .with("section-title-tracking", "-0.01em")
+        .build()
+        .unwrap();
+    let page = declarations(&tuned.css, ".sockel-page-head-title");
+    for line in ["font-weight: 650", "letter-spacing: -0.022em"] {
+        assert!(page.contains(&line.to_owned()), "{line} in {page:?}");
+    }
+    let section = declarations(&tuned.css, ".sockel-section-head-title");
+    for line in ["font-weight: 600", "letter-spacing: -0.01em"] {
+        assert!(section.contains(&line.to_owned()), "{line} in {section:?}");
+    }
+    // A label head keeps its own spacing.
+    let label = declarations(
+        &tuned.css,
+        ".sockel-section-head.sockel-label > .sockel-head-heading > .sockel-section-head-title",
+    );
+    assert!(
+        label.contains(&"letter-spacing: inherit".to_owned()),
+        "{label:?}"
+    );
+
+    let plain = sockel().build().unwrap().css;
+    let page = declarations(&plain, ".sockel-page-head-title");
+    assert!(
+        !page.iter().any(|d| d.starts_with("letter-spacing")),
+        "{page:?}"
+    );
 }
 
 #[test]
