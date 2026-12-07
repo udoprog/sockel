@@ -111,6 +111,23 @@ fn longest<T>(options: &[SearchOption<T>], detail_below: bool) -> Vec<usize> {
     longest
 }
 
+/// The option to make active once the page asked for when there were `from`
+/// options is in: the first new one, else the last of `pickable`.
+fn after_more(pickable: &[usize], from: usize) -> Option<usize> {
+    pickable
+        .iter()
+        .find(|&&i| i >= from)
+        .or(pickable.last())
+        .copied()
+}
+
+/// The height an open list keeps while its options load.
+#[derive(Default)]
+struct HeldHeight {
+    loaded: bool,
+    height: Option<String>,
+}
+
 /// What an open [`SearchSelect`] lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Listed {
@@ -344,9 +361,9 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
 /// the options in a listbox under the field, which keeps the focus. The
 /// arrows, PageUp and PageDown move, Enter picks, Escape and Tab close.
 /// The list is one width whatever it lists: the field's, or its longest
-/// options' if wider. It is as high as what it lists, up to `--picker-rows`
-/// rows. Without `filter`, it is `--menu-width-wide` or the field's width if
-/// wider, and always `--picker-rows` rows high, loading included.
+/// options' if wider; without `filter`, `--menu-width-wide` or the field's if
+/// wider. It is as high as what it lists, up to `--picker-rows` rows; without
+/// `filter`, it keeps the height it had while options load.
 #[function_component]
 pub fn SearchSelect<T>(props: &SearchSelectProps<T>) -> Html
 where
@@ -372,6 +389,10 @@ where
     let away = use_mut_ref(|| false);
     let state = use_mut_ref(Listbox::default);
     let redraw = use_force_update();
+    // How many options there were when more were asked for, while the
+    // more-results row is active.
+    let paging = use_mut_ref(|| None::<usize>);
+    let held_height = use_mut_ref(HeldHeight::default);
 
     let on_dismiss = {
         let (open, query, pending) = (open.clone(), query.clone(), pending.clone());
@@ -451,9 +472,25 @@ where
         Listed::Options(rows) => rows.clone(),
         Listed::Loading => Vec::new(),
     };
+    let loaded = matches!(shown, Listed::Options(_));
+    if *open && !props.filter {
+        let mut held = held_height.borrow_mut();
+        if loaded {
+            held.height = None;
+        } else if held.loaded {
+            // Still the list of the render before. The computed height, as
+            // its entrance scales its box.
+            held.height = list.cast::<web_sys::Element>().and_then(|l| {
+                let style = web_sys::window()?.get_computed_style(&l).ok()??;
+                style.get_property_value("height").ok()
+            });
+        }
+        held.loaded = loaded;
+    } else {
+        held_height.take();
+    }
     // The rows after the options take the indices past them.
     let (create_row, more_row) = (options.len(), options.len().saturating_add(1));
-    let loaded = matches!(shown, Listed::Options(_));
     let creating = loaded && props.on_create.is_some() && offers_new(options, &typed);
     let more = loaded && props.more;
     let mut pickable: Vec<usize> = rows
@@ -465,9 +502,21 @@ where
     pickable.extend((more && !props.busy).then_some(more_row));
     if *open {
         let mut state = state.borrow_mut();
-        if !props.free_text {
+        let mut paging = paging.borrow_mut();
+        let from = paging.filter(|from| state.active() == Some(from.saturating_add(1)));
+        // The more-results row stays active until its page is in, and the
+        // list where it is scrolled to.
+        let waiting = more && from == Some(options.len());
+        *paging = from.filter(|_| waiting);
+        if let Some(next) = from
+            .filter(|_| !waiting)
+            .and_then(|from| after_more(&pickable, from))
+        {
+            state.hover(next);
+        }
+        if !waiting && !props.free_text {
             state.settle(&pickable);
-        } else if state.active().is_some_and(|a| !pickable.contains(&a)) {
+        } else if !waiting && state.active().is_some_and(|a| !pickable.contains(&a)) {
             state.set(None);
         }
     }
@@ -481,9 +530,13 @@ where
             .map(|o| (o.value.clone(), o.disabled))
             .collect();
         let (typed, pending) = (typed.clone(), pending.clone());
+        let (paging, busy) = (paging.clone(), props.busy);
         move |i: usize| {
             if i == more_row {
-                on_more.emit(());
+                if !busy {
+                    paging.replace(Some(create_row));
+                    on_more.emit(());
+                }
                 return;
             }
             if i == create_row
@@ -748,6 +801,9 @@ where
             if *held > 0 {
                 style.push_str(&format!(" --listbox-open-width: {}px;", *held));
             }
+            if let Some(height) = &held_height.borrow().height {
+                style.push_str(&format!(" --listbox-held-height: {height};"));
+            }
             style
         });
         overlays.portal(with_testid(html! {
@@ -979,6 +1035,15 @@ mod tests {
             listed::<u32>(&[], "", None, false, true),
             Listed::Options(vec![])
         );
+    }
+
+    #[test]
+    fn the_first_new_option_follows_the_more_results_row() {
+        // 4 options, then 4 more, the first of them disabled.
+        assert_eq!(after_more(&[0, 1, 2, 3, 5, 6, 7], 4), Some(5));
+        // The page was empty.
+        assert_eq!(after_more(&[0, 1, 2, 3], 4), Some(3));
+        assert_eq!(after_more(&[], 4), None);
     }
 
     #[test]

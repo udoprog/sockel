@@ -770,7 +770,7 @@ pub const PAGES: &[Page] = &[
         id: "search-select",
         title: "SearchSelect",
         group: Group::Pickers,
-        about: "A searchable combobox that filters options locally or loads them asynchronously while ignoring stale responses. Its dropdown keeps its width while you type, and its height too when options load from a server, with optional paging, item creation, and free-text entry.",
+        about: "A searchable combobox that filters options locally or loads them asynchronously while ignoring stale responses. Its dropdown keeps its width while you type and is as tall as its matches, holding its height while a server answers, with optional paging, item creation, and free-text entry.",
         covers: &[
             "SearchSelect",
             "SearchSelectProps",

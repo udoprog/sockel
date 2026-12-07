@@ -6,17 +6,17 @@
 //   `.sockel-invalid`, `.sockel-disabled` and `.sockel-busy` are the input
 //   box's.
 // - `.sockel-search-select-list`: the open list, `--menu-width-wide` or the
-//   field's width if wider, and `--picker-rows` rows high (or what
-//   `--popover-max-height` leaves), so neither its text nor results
-//   arriving resize it. `.sockel-fit` (its options are all here): the
-//   field's width, or what `-sizer` needs if wider, up to
-//   `$listbox-max-width`, and as high as what it lists, those rows at most;
-//   `-sizer` is a hidden copy of its longest options,
+//   field's width if wider, so its text never resizes it, and as high as
+//   what it lists, up to `--picker-rows` rows (or what
+//   `--popover-max-height` leaves). While options load it keeps the height
+//   it had (`--listbox-held-height`). `.sockel-fit` (its options are all
+//   here): the field's width, or what `-sizer` needs if wider, up to
+//   `$listbox-max-width`; `-sizer` is a hidden copy of its longest options,
 //   no height, so filtering never resizes it. `.sockel-stacked` (details
-//   under their labels): every row is two lines high. Parts: `-group` (a run of options under a
-//   `-heading`), `-detail` (muted after an option's
-//   label, in the room that leaves), `-note` (the
-//   loading or no-match row, a row's height).
+//   under their labels): every row is two lines high. Parts: `-group` (a
+//   run of options under a `-heading`), `-detail` (muted after an option's
+//   label, in the room that leaves), `-note` (the loading or no-match row,
+//   a row's height).
 // - Rows after the options, on `.sockel-listbox-option`: `-create` (a new
 //   value in the accent, the typed text in its `-typed`) and `-more` (more results, muted).
 
@@ -37,7 +37,8 @@ $rows-height: calc(var(--picker-rows) * (#{$row-height} + var(--space-0)) + 2 * 
 
 .sockel-search-select-list {
     width: max(var(--listbox-anchor-width, 0px), var(--menu-width-wide));
-    height: $rows-height;
+    height: var(--listbox-held-height, auto);
+    max-height: min(#{$rows-height}, #{base.$listbox-max-height or 100vh}, var(--popover-max-height, 100vh));
 
     // A label, a description (`.sockel-listbox-option-text`) and the row's
     // padding and border.
@@ -48,8 +49,6 @@ $rows-height: calc(var(--picker-rows) * (#{$row-height} + var(--space-0)) + 2 * 
 
 .sockel-search-select-list.sockel-fit {
     width: max-content;
-    height: auto;
-    max-height: min(#{$rows-height}, #{base.$listbox-max-height or 100vh}, var(--popover-max-height, 100vh));
 
     // Only the sizer widens it, not what is listed or typed.
     > :not(.sockel-search-select-sizer) {
