@@ -738,16 +738,19 @@ where
                     </span>
                 </div>
         });
-        let empty = empty.then(|| html! {
-            <p class={class::SELECT_EMPTY}>{ label(&phrases, &props.no_match, id!("sockel-select-no-match")) }</p>
-        });
+        // One child either way, or the filter's input would be rebuilt.
+        let empty = html! {
+            if empty {
+                <p class={class::SELECT_EMPTY}>{ label(&phrases, &props.no_match, id!("sockel-select-no-match")) }</p>
+            }
+        };
         if !props.sheet {
             return overlays.portal(with_testid(html! {
                 <div ref={list.clone()} class={classes!(listbox_sized(placed.is_some(), props.size), class::SELECT_POPUP)}
                     {style} {onmousedown}>
                     { for filter_field }
                     { options }
-                    { for empty }
+                    { empty }
                 </div>
             }, testid));
         }
@@ -779,7 +782,7 @@ where
                     <div class={class::SELECT_BODY}>
                         { for filter_field }
                         { options }
-                        { for empty }
+                        { empty }
                     </div>
                 </div> }, testid) }
             </>

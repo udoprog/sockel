@@ -174,12 +174,12 @@ fn head(kind: Head, props: &HeadProps) -> Html {
                     { for trail }
                     <div class={class::HEAD_HEADING}>
                         { title }
-                        { for help }
-                        { for suffix }
+                        { help.unwrap_or_default() }
+                        { suffix.unwrap_or_default() }
                     </div>
-                    { for meta }
-                    { for actions }
-                    { for subtitle }
+                    { meta.unwrap_or_default() }
+                    { actions.unwrap_or_default() }
+                    { subtitle.unwrap_or_default() }
                 </header>
             },
             props.head_testid.clone(),
@@ -194,12 +194,12 @@ fn head(kind: Head, props: &HeadProps) -> Html {
                     { back }
                     <span class={class::PAGE_HEAD_SEP} aria-hidden="true">{ "/" }</span>
                     { title }
-                    { for help }
-                    { for suffix }
+                    { help.unwrap_or_default() }
+                    { suffix.unwrap_or_default() }
                 </nav>
-                { for meta }
-                { for actions }
-                { for subtitle }
+                { meta.unwrap_or_default() }
+                { actions.unwrap_or_default() }
+                { subtitle.unwrap_or_default() }
             </header>
         },
         props.head_testid.clone(),

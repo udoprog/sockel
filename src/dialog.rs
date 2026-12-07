@@ -490,7 +490,8 @@ pub fn Dialog(props: &DialogProps) -> Html {
                 <div class={classes!(class::DIALOG_BODY, props.flush.then_some(class::FLUSH))}>
                     { props.children.clone() }
                 </div>
-                { for foot }
+                // One child either way, or the body would be rebuilt.
+                { foot.unwrap_or_default() }
             </div> }, props.testid.clone()) }
         </div>
     })

@@ -157,8 +157,14 @@ pub fn changes<'a>(hold: &Hold, baseline: &Boxes, states: &'a [State]) -> Vec<Ch
     found
 }
 
-/// The read-out: one line overall, then one per hold and its first changes.
-pub fn report(holds: &[Hold], baseline: &Boxes, states: &[State]) -> (bool, String) {
+/// The read-out: one line overall, then one per hold and its first changes,
+/// and one per control in `replaced`.
+pub fn report(
+    holds: &[Hold],
+    baseline: &Boxes,
+    states: &[State],
+    replaced: &[String],
+) -> (bool, String) {
     let mut out = String::new();
     let mut unstable = 0;
 
@@ -209,7 +215,11 @@ pub fn report(holds: &[Hold], baseline: &Boxes, states: &[State]) -> (bool, Stri
         }
     }
 
-    let stable = unstable == 0 && !holds.is_empty();
+    for control in replaced {
+        let _ = writeln!(out, "{control}: its input lost the focus when toggled");
+    }
+
+    let stable = unstable == 0 && replaced.is_empty() && !holds.is_empty();
     let head = format!(
         "probe: {} ({} states, {unstable} of {} holds changed)\n",
         if stable { "stable" } else { "unstable" },
@@ -408,12 +418,14 @@ mod dom {
         }
     }
 
-    /// Every state, each one control away from the page's own.
-    pub async fn run(holds: &[Hold]) -> (Boxes, Vec<State>) {
+    /// Every state, each one control away from the page's own, and the
+    /// checkboxes that lost the focus when toggled.
+    pub async fn run(holds: &[Hold]) -> (Boxes, Vec<State>, Vec<String>) {
         let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
-            return (Boxes::new(), Vec::new());
+            return (Boxes::new(), Vec::new(), Vec::new());
         };
         let mut states = Vec::new();
+        let mut replaced = Vec::new();
         let baseline = measure(&doc, holds);
 
         let controls = list(
@@ -456,15 +468,20 @@ mod dom {
                     pick(&doc, input, own).await;
                 }
             } else {
+                let _ = input.focus();
                 input.click();
                 settle().await;
                 states.push(State {
-                    control: label,
+                    control: label.clone(),
                     value: "toggled".into(),
                     boxes: measure(&doc, holds),
                 });
                 input.click();
                 settle().await;
+                if doc.active_element().as_ref() != Some(control) {
+                    replaced.push(label);
+                }
+                let _ = input.blur();
             }
         }
 
@@ -498,7 +515,7 @@ mod dom {
         }
         settle().await;
 
-        (baseline, states)
+        (baseline, states, replaced)
     }
 
     /// Whether the address asks for a run on load (`?probe`).
@@ -535,8 +552,8 @@ pub fn Probe(props: &ProbeProps) -> Html {
                 let result = result.clone();
                 let running = running.clone();
                 wasm_bindgen_futures::spawn_local(async move {
-                    let (baseline, states) = dom::run(holds).await;
-                    result.set(Some(report(holds, &baseline, &states)));
+                    let (baseline, states, replaced) = dom::run(holds).await;
+                    result.set(Some(report(holds, &baseline, &states, &replaced)));
                     running.set(false);
                 });
             }
@@ -691,7 +708,7 @@ mod tests {
             size: Size::Both,
             across: Across::All,
         };
-        let (stable, text) = report(&[hold], &baseline, &states);
+        let (stable, text) = report(&[hold], &baseline, &states, &[]);
         assert!(stable, "{text}");
         assert!(text.starts_with("probe: stable"), "{text}");
 
@@ -699,11 +716,15 @@ mod tests {
             part: "other",
             ..hold
         };
-        let (stable, text) = report(&[hold, missing], &baseline, &states);
+        let (stable, text) = report(&[hold, missing], &baseline, &states, &[]);
         assert!(!stable);
         assert!(
             text.contains("other Both across All: no box found"),
             "{text}"
         );
+
+        let (stable, text) = report(&[hold], &baseline, &states, &["Busy".into()]);
+        assert!(!stable);
+        assert!(text.contains("Busy: its input lost the focus"), "{text}");
     }
 }

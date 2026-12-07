@@ -86,10 +86,14 @@ pub fn Checkbox(props: &CheckboxProps) -> Html {
                     aria-invalid={props.invalid.then_some("true")}
                     aria-label={props.label.clone()}
                     {onchange} /> }, props.testid.clone()) }
-                { for glyph.map(|glyph| html! { <Icon {glyph} class={class::CHECKBOX_GLYPH} /> }) }
-                { for own.map(|mark| html! {
+                // `if` is one child either way: yew matches unkeyed children
+                // from the end, so a `for` here would rebuild the input.
+                if let Some(glyph) = glyph {
+                    <Icon {glyph} class={class::CHECKBOX_GLYPH} />
+                }
+                if let Some(mark) = own {
                     <span class={class::CHECKBOX_OWN} aria-hidden="true">{ mark.clone() }</span>
-                }) }
+                }
             </span>
             if has_text {
                 <span class={class::CHECKBOX_LABEL}>{ props.children.clone() }</span>
