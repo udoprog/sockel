@@ -156,6 +156,16 @@ $media-size: base.$chip-media-size;
     line-height: 1;
     cursor: pointer;
 
+    // At least a 24px target (WCAG 2.5.8) about the cross, within the chip,
+    // whose box it leaves alone.
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: min(0px, calc((100% - 24px) / 2));
+    }
+
     &:hover {
         color: var(--text);
     }
