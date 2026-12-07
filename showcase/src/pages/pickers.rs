@@ -79,6 +79,8 @@ fn fruit(text: Text) -> Vec<SearchOption<usize>> {
             };
             let option = SearchOption::new(i, label).group(group);
             match detail {
+                // A detail is cut before its label is.
+                Some(d) if i == 1 => option.detail(text.of(d)),
                 Some(d) => option.detail(d),
                 None => option,
             }
@@ -226,7 +228,7 @@ fn SearchSample(props: &SearchSampleProps) -> Html {
                     disabled={s.disabled} describedby={field_describedby(&id, false, s.invalid)}
                     testid="search-select" />
             </Field>
-            <p class={class::SAMPLE}>{ "Type to filter options: the dropdown keeps a steady width and height across loading, loaded, and empty states. Navigate with the arrow keys, PageUp, and PageDown, press Enter to choose, and press Escape to close. Toggle paged, new value, or free text above to try incremental loading, creating new options, or accepting typed text." }</p>
+            <p class={class::SAMPLE}>{ "Type to filter options: the dropdown keeps its width and is only as tall as its matches. With remote options it keeps its height too, across loading, loaded, and empty states. Navigate with the arrow keys, PageUp, and PageDown, press Enter to choose, and press Escape to close. Toggle paged, new value, or free text above to try incremental loading, creating new options, or accepting typed text." }</p>
         </Stack>
     }
 }
@@ -332,8 +334,8 @@ pub fn SearchSelectPage() -> Html {
                    and `.detail(...)`), `value`, `on_change`, and an accessible `label`. For \
                    asynchronous search, set `filter=false`, handle queries in `on_search`, pass \
                    `busy`, and pass the query string your current results belong to in `answers` \
-                   so out-of-order responses for older queries are ignored. The popup stays \
-                   `--picker-rows` tall in every state; enable optional behaviours with `more` \
+                   so out-of-order responses for older queries are ignored. The popup is \
+                   up to `--picker-rows` tall, and exactly that with `filter=false`; enable optional behaviours with `more` \
                    and `on_more` for pagination, `on_create` to offer creating a new option, or \
                    `free_text`, `text`, and `on_text` to accept arbitrary input (`maxlength` caps it). \
                    `chevron` and `open_on_focus` make it read and open as a drop-down. Try the controls \

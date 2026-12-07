@@ -329,9 +329,10 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
 /// The WAI-ARIA editable combobox with list autocomplete: typing filters
 /// the options in a listbox under the field, which keeps the focus. The
 /// arrows, PageUp and PageDown move, Enter picks, Escape and Tab close.
-/// The list is one width and `--picker-rows` rows high whatever it lists,
-/// loading included: as wide as the field, or its longest options if wider;
-/// without `filter`, `--menu-width-wide` or the field's if wider.
+/// The list is one width whatever it lists: the field's, or its longest
+/// options' if wider. It is as high as what it lists, up to `--picker-rows`
+/// rows. Without `filter`, it is `--menu-width-wide` or the field's width if
+/// wider, and always `--picker-rows` rows high, loading included.
 #[function_component]
 pub fn SearchSelect<T>(props: &SearchSelectProps<T>) -> Html
 where

@@ -257,6 +257,17 @@ pub fn place_fit(
 /// its anchor, while the side has at least this much (or all it needs).
 const KEEP_ROOM: f64 = 200.0;
 
+/// The height a popover takes given the room: its content's and border's
+/// where `max_height`, the room it was last given, is what cuts it, else its
+/// own, which its stylesheet may cap below its content's (a list of so many
+/// rows, scrolling).
+fn natural_height(offset: f64, client: f64, scroll: f64, max_height: Option<f64>) -> f64 {
+    match max_height {
+        Some(max) if offset + 1.0 >= max => scroll + (offset - client).max(0.0),
+        _ => offset,
+    }
+}
+
 /// [`place_fit`] for a popover already open on `kept`: it stays on that
 /// side (above or below) while the side has `KEEP_ROOM` or all it needs,
 /// capped to the room there, so growing content never makes it jump.
@@ -720,14 +731,13 @@ fn use_placement(
                             }
                             return;
                         }
-                        // Its natural height, whatever max-height cuts it to,
-                        // with its border (scroll_height leaves it out).
-                        let border =
-                            f64::from(pop.offset_height().saturating_sub(pop.client_height()));
-                        let size = (
-                            f64::from(pop.offset_width()),
-                            f64::from(pop.scroll_height()) + border,
+                        let height = natural_height(
+                            f64::from(pop.offset_height()),
+                            f64::from(pop.client_height()),
+                            f64::from(pop.scroll_height()),
+                            last.get().map(|l| l.max_height),
                         );
+                        let size = (f64::from(pop.offset_width()), height);
                         let kept = last.get().map(|l| l.side);
                         let next = place_kept(Rect::of(&at), size, bounds, side, align, fit, kept);
                         if last.get().is_none_or(|l| !l.near(&next)) {
@@ -1203,6 +1213,16 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    #[test]
+    fn a_popover_capped_by_its_stylesheet_is_placed_at_that_height() {
+        // A list of 236 scrolling 460: at first, and with room to spare.
+        assert_eq!(natural_height(236.0, 234.0, 460.0, None), 236.0);
+        assert_eq!(natural_height(236.0, 234.0, 460.0, Some(473.0)), 236.0);
+        // Cut by the room it was given.
+        assert_eq!(natural_height(150.0, 148.0, 460.0, Some(150.0)), 462.0);
+        assert_eq!(natural_height(150.0, 148.0, 460.0, Some(150.4)), 462.0);
     }
 
     #[test]
