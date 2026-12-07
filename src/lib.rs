@@ -506,6 +506,8 @@ mod shortcuts;
 mod size;
 #[cfg(feature = "skeleton")]
 mod skeleton;
+#[cfg(feature = "reorder")]
+mod slide;
 #[cfg(feature = "table")]
 mod sort_header;
 #[cfg(feature = "skeleton")]

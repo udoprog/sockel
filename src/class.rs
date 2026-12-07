@@ -578,6 +578,8 @@ pub const KBD: &str = "sockel-kbd";
 pub const KBD_KEY: &str = "sockel-kbd-key";
 /// `.sockel-label`
 pub const LABEL: &str = "sockel-label";
+/// `.sockel-landing`
+pub const LANDING: &str = "sockel-landing";
 /// `.sockel-lane`
 pub const LANE: &str = "sockel-lane";
 /// `.sockel-lanes`

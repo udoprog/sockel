@@ -1,19 +1,21 @@
 // Reorder and DragHandle (src/reorder.rs). Nothing reflows while a row is
-// dragged: the lifted row follows the pointer by a transform
-// (`--reorder-shift`, set on it during the drag) and keeps its room, and
-// the drop is marked by an inset box shadow, never a border or margin.
+// moved. A Reorder's rows slide past each other: the code sets `translate`
+// and `transition: var(--reorder-slide)` on them, and takes both off once
+// they lie still. A ReorderTree's lifted row follows the pointer by a
+// transform (`--reorder-shift`) and keeps its room, the drop marked by an
+// inset box shadow, never a border or margin.
 //
 // - `.sockel-reorder`: the list's wrapper, its own stacking context, so a
 //   lifted row floats over its neighbours only.
 // - `.sockel-reorder-row`: a row (worn with `.sockel-row-list-item`).
-//   `.sockel-lifted` is the row being moved; `.sockel-drop-before` and
-//   `.sockel-drop-after` mark the row it lands beside.
-//   `.sockel-reorder-grab` (`body_drag`) shows the whole row grabs;
-//   `.sockel-reorder-tiled` (`grid`) moves the marks to its sides and the
-//   lifted row by `--reorder-shift-x` as well. A `lifted_only` row is
-//   `hidden` until a row is lifted, whatever display its own class gives.
-//   `.sockel-carried` is a picked row the lifted one carries, dimmed where
-//   it lies until the drop.
+//   `.sockel-lifted` is the row being moved, `.sockel-landing` the one set
+//   down, over the others until it lies still; a ReorderTree's
+//   `.sockel-drop-before` and `.sockel-drop-after` mark the row it lands
+//   beside. `.sockel-reorder-grab` (`body_drag`) shows the whole row grabs;
+//   `.sockel-reorder-tiled` (`grid`, `across`) moves the marks to its sides.
+//   A `lifted_only` row is `hidden` until a row is lifted, whatever display
+//   its own class gives. `.sockel-carried` is a picked row the lifted one
+//   carries, dimmed and gathered with it.
 // - `.sockel-drag-handle`: the grip button. `.sockel-lifted` while its row
 //   is; `.sockel-compact` is only as big as its glyph, for a row whose grip
 //   sits in a line of text.
@@ -30,13 +32,23 @@
     --reorder-shift-x: 0px;
     --reorder-mark: var(--space-0);
 
+    @if base.emits("tokens.motion") {
+        --reorder-slide: translate var(--motion) var(--ease-out), box-shadow var(--motion) var(--ease-out);
+    }
+
     &[hidden] {
         display: none;
     }
 
-    &.sockel-lifted {
+    // Positioned: rows that slide are layers too, the later over the earlier.
+    &.sockel-lifted,
+    &.sockel-landing {
+        position: relative;
         z-index: var(--layer-sticky);
         background: var(--surface-raised);
+    }
+
+    &.sockel-lifted {
         box-shadow:
             0 0 0 var(--space-px) var(--accent),
             base.$shadow-raised;

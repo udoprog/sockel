@@ -1548,7 +1548,7 @@ pub const PAGES: &[Page] = &[
         id: "reorder",
         title: "Reorder",
         group: Group::Lists,
-        about: "A reorderable list or grid supporting both pointer drag-and-drop and full keyboard reordering with screen-reader announcements. Rows keep their positions without reflowing until dropped.",
+        about: "A reorderable list or grid supporting both pointer drag-and-drop and full keyboard reordering with screen-reader announcements. The other rows slide out of the lifted one's way, so the gap is where it lands.",
         covers: &[
             "Reorder",
             "ReorderProps",

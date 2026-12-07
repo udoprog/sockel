@@ -1,12 +1,14 @@
 use phrasebook02::{Args, Phrases, yew023::use_phrases_with};
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 use web_sys::{Element, KeyboardEvent, KeyboardEventInit};
 use yew::prelude::*;
 
 use sockel::{
     Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Gap, Reorder, ReorderHandle,
-    ReorderItem, ReorderRow, ReorderText, Stack, drag_handle, drag_target, edge_step, grid_target,
-    key_target, landing, move_item, move_items, reorder_row, slot_at, use_reorder_text,
+    ReorderItem, ReorderRow, ReorderText, Stack, Textarea, drag_handle, drag_target, edge_step,
+    grid_target, key_target, landing, move_item, move_items, reorder_row, slot_at,
+    use_reorder_text,
 };
 
 use super::reference::prose;
@@ -76,7 +78,32 @@ fn say(phrases: &Phrases, fallback: &Callback<ReorderText, String>, text: &Reord
 /// The fixed heading's place in the order, among the names' indices.
 const HEADING: usize = usize::MAX;
 
-const COUNTS: &[(&str, usize)] = &[("5", 5), ("0 (empty)", 0), ("1", 1), ("8", 8)];
+const COUNTS: &[(&str, usize)] = &[
+    ("5", 5),
+    ("0 (empty)", 0),
+    ("1", 1),
+    ("2", 2),
+    ("8", 8),
+    ("100", MOST),
+];
+
+const MOST: usize = 100;
+
+/// A row's name, the first eight by `NAMES`.
+fn name_of(i: usize) -> String {
+    NAMES
+        .get(i)
+        .map_or_else(|| format!("Row {}", i + 1), |name| (*name).to_owned())
+}
+
+/// When the page takes a move: at once, after a while (a server's answer), or
+/// never.
+const TAKES: &[(&str, Option<u32>)] = &[
+    ("At once", Some(0)),
+    ("After 300 ms", Some(300)),
+    ("After 4 s", Some(4000)),
+    ("Never", None),
+];
 
 /// Keys pressed on the second row's handle in each frame: the probe cannot
 /// drag, so it lifts and aims by keyboard.
@@ -143,10 +170,12 @@ pub fn ReorderPage() -> Html {
     let grid = use_state(|| false);
     let picked = use_state(|| false);
     let fixed = use_state(|| false);
+    let mixed = use_state(|| false);
+    let takes = use_state(|| Some(0u32));
     let keys = use_state(|| 0usize);
     // The heading sits after the second name until moved round.
     let order = use_state(|| {
-        let mut order = (0..NAMES.len()).collect::<Vec<_>>();
+        let mut order = (0..MOST).collect::<Vec<_>>();
         order.insert(2, HEADING);
         order
     });
@@ -167,21 +196,23 @@ pub fn ReorderPage() -> Html {
 
     let on_move = {
         let order = order.clone();
+        let takes = takes.clone();
         let shown_at = shown_at.clone();
         Callback::from(move |(from, to): (usize, usize)| {
             let mut shown: Vec<usize> = shown_at.iter().map(|at| order[*at]).collect();
             move_item(&mut shown, from, to);
-            order.set(reshown(&order, &shown_at, shown));
+            take(*takes, &order, reshown(&order, &shown_at, shown));
         })
     };
     // Bravo and Delta picked: lifting either carries the other.
     let on_move_picked = {
         let order = order.clone();
+        let takes = takes.clone();
         let shown_at = shown_at.clone();
         Callback::from(move |(rows, to): (Vec<usize>, usize)| {
             let mut shown: Vec<usize> = shown_at.iter().map(|at| order[*at]).collect();
             move_items(&mut shown, &rows, to);
-            order.set(reshown(&order, &shown_at, shown));
+            take(*takes, &order, reshown(&order, &shown_at, shown));
         })
     };
     let phrases = use_phrases_with(&sockel::l10n::CATALOG);
@@ -208,8 +239,11 @@ pub fn ReorderPage() -> Html {
             if i == HEADING {
                 return ReorderRow::new("Later", "Later");
             }
-            let row = ReorderRow::new(NAMES[i], text.of(NAMES[i]));
-            let row = if *detail {
+            let name = name_of(i);
+            let row = ReorderRow::new(name.clone(), text.of(&name));
+            let row = if *mixed && i % 3 == 1 {
+                row.detail(html! { <Textarea value="An open editor" on_input={Callback::noop()} rows={4} /> })
+            } else if *detail {
                 row.detail(html! { { format!("Step {}", i + 1) } })
             } else {
                 row
@@ -243,6 +277,8 @@ pub fn ReorderPage() -> Html {
             <Toggle label="auto_scroll" value={*auto_scroll} on_change={bind(&auto_scroll)} />
             <Toggle label="grid" value={*grid} on_change={bind(&grid)} />
             <Toggle label="picked" value={*picked} on_change={bind(&picked)} />
+            <Toggle label="Mixed heights" value={*mixed} on_change={bind(&mixed)} />
+            <Select<Option<u32>> label="Takes a move" options={TAKES} value={*takes} on_change={bind(&takes)} />
             <Toggle label="fixed" value={*fixed} on_change={bind(&fixed)} />
         </>
     };
@@ -328,7 +364,8 @@ pub fn ReorderPage() -> Html {
                    for picked rows), and customise `body_drag`, `auto_scroll`, `quick_keys`, \
                    `titles`, or `text` (falling back to `use_reorder_text()`). Press Space on a \
                    handle to lift, arrow keys to aim, Space to drop, Escape to cancel, or \
-                   Alt+Arrow to move in one step. Experiment with the modes below and copy the \
+                   Alt+Arrow to move in one step. The other rows slide out of the \
+                   lifted one's way, so the gap is where it lands. Experiment with the modes below and copy the \
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -382,6 +419,24 @@ pub fn ReorderPage() -> Html {
                 <DragHandle label="Standalone drag handle" />
             </Demo>
         </Stack>
+    }
+}
+
+/// Shows `next` after `takes` milliseconds, or never.
+fn take(takes: Option<u32>, order: &UseStateHandle<Vec<usize>>, next: Vec<usize>) {
+    match takes {
+        Some(0) => order.set(next),
+        Some(ms) => {
+            let order = order.clone();
+            let show = Closure::once_into_js(move || order.set(next));
+            if let Some(window) = web_sys::window() {
+                let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                    show.unchecked_ref(),
+                    i32::try_from(ms).unwrap_or_default(),
+                );
+            }
+        }
+        None => {}
     }
 }
 
