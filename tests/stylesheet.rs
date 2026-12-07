@@ -41,6 +41,21 @@ fn a_stepper_keeps_its_width_in_a_stretching_parent() {
     assert!(rule.contains("min-width: fit-content;"), "{rule}");
 }
 
+/// `ch` is the proportional `0`; a font's tabular digits can be wider.
+#[test]
+fn a_stepper_fits_tabular_digits_wider_than_ch() {
+    let rule = STYLESHEET
+        .split(".sockel-stepper-control {")
+        .nth(1)
+        .and_then(|r| r.split('}').next())
+        .expect("a .sockel-stepper-control rule");
+    assert!(
+        rule.contains("width: calc(var(--stepper-chars, 1) * 1.1ch);"),
+        "{rule}"
+    );
+    assert!(rule.contains("text-overflow: clip;"), "{rule}");
+}
+
 #[test]
 fn a_mark_keeps_its_width_in_a_stretching_parent() {
     for selector in [

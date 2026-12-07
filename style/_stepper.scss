@@ -7,9 +7,11 @@
 //   buttons and the number's room (`fit-content`, so a flex column or a
 //   grid cell does not stretch it either, nor a row squeeze it past its
 //   parts).
-// - `.sockel-stepper-control`: the number, `--stepper-chars` wide in `ch`
+// - `.sockel-stepper-control`: the number, `--stepper-chars` wide in `1.1ch`
 //   (the digits of the longest of min and max, set by the component), its
-//   figures of one width, so the box holds from min to max;
+//   figures of one width, so the box holds from min to max. `ch` is the
+//   proportional `0`, and a font's tabular one can be wider (Inter's by up
+//   to 5%), hence the slack; it never ends in an ellipsis.
 //   `.sockel-zero` while the value is 0. `$stepper-number-weight`, and
 //   `$stepper-zero-ink` and `$stepper-zero-weight` at zero, restyle it
 //   (`null`: as the field's text).
@@ -58,10 +60,11 @@
 .sockel-stepper-control {
     flex: none;
     box-sizing: content-box;
-    width: calc(var(--stepper-chars, 1) * 1ch);
+    width: calc(var(--stepper-chars, 1) * 1.1ch);
     padding-inline: base.$stepper-number-padding;
     min-height: 0;
     text-align: center;
+    text-overflow: clip;
     font-weight: base.$stepper-number-weight;
     @include base.numeric;
 

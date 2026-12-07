@@ -334,8 +334,8 @@ fn feature_sizes() {
 /// motion tokens' entrances, exits and hovers (about 1.9 kB; `$omit:
 /// ("tokens.motion",)` leaves them out), and by the segmented look Tabs and
 /// Choice share, its sliding thumb part of `tokens.motion`, and by
-/// `--button-icon-size` (under 100 bytes).
-const BUDGET: usize = 137_500;
+/// `--button-icon-size` and the stepper number's slack (each under 100 bytes).
+const BUDGET: usize = 138_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
