@@ -77,6 +77,32 @@ pub fn search_matches<T>(options: &[SearchOption<T>], query: &str) -> Vec<usize>
         .collect()
 }
 
+/// How many options a fitting list is sized by.
+const SIZED_BY: usize = 8;
+
+/// The options whose label and detail are longest, in order: what a fitting
+/// list is sized by. East Asian characters count as two.
+fn longest<T>(options: &[SearchOption<T>]) -> Vec<usize> {
+    let length = |text: &str| -> usize {
+        text.chars()
+            .map(|c| if c >= '\u{1100}' { 2 } else { 1 })
+            .sum()
+    };
+    let mut sized: Vec<(usize, usize)> = options
+        .iter()
+        .enumerate()
+        .map(|(i, o)| {
+            let detail = o.detail.as_deref().map_or(0, length);
+            (length(&o.label).saturating_add(detail), i)
+        })
+        .collect();
+    sized.sort_by_key(|&(length, _)| std::cmp::Reverse(length));
+    sized.truncate(SIZED_BY);
+    let mut longest: Vec<usize> = sized.into_iter().map(|(_, i)| i).collect();
+    longest.sort_unstable();
+    longest
+}
+
 /// What an open [`SearchSelect`] lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Listed {
@@ -299,8 +325,9 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
 /// The WAI-ARIA editable combobox with list autocomplete: typing filters
 /// the options in a listbox under the field, which keeps the focus. The
 /// arrows, PageUp and PageDown move, Enter picks, Escape and Tab close.
-/// The list is one width (`--menu-width-wide`, or the field's if wider)
-/// and `--picker-rows` rows high whatever it lists, loading included.
+/// The list is one width and `--picker-rows` rows high whatever it lists,
+/// loading included: as wide as the field, or its longest options if wider;
+/// without `filter`, `--menu-width-wide` or the field's if wider.
 #[function_component]
 pub fn SearchSelect<T>(props: &SearchSelectProps<T>) -> Html
 where
@@ -364,6 +391,31 @@ where
     }
 
     let options = &props.options;
+    let sizer: Vec<usize> = if *open && props.filter {
+        longest(options)
+    } else {
+        Vec::new()
+    };
+    // The widest it has been while open: options replaced by shorter ones
+    // do not narrow it.
+    let held = use_state_eq(|| 0);
+    {
+        let (held, list) = (held.clone(), list.clone());
+        let sized: Vec<_> = sizer
+            .iter()
+            .filter_map(|&i| options.get(i))
+            .map(|o| (o.label.clone(), o.detail.clone()))
+            .collect();
+        use_effect_with(
+            (placed.is_some() && props.filter, sized),
+            move |&(fits, _)| {
+                let width = list
+                    .cast::<web_sys::HtmlElement>()
+                    .map_or(0, |l| l.offset_width());
+                held.set(if fits { width.max(*held) } else { 0 });
+            },
+        );
+    }
     let current = props
         .value
         .as_ref()
@@ -579,16 +631,9 @@ where
             });
             (onclick, onmousemove)
         };
-        let option = |i: usize| {
-            let Some(o) = options.get(i) else {
-                return Html::default();
-            };
-            let selected = current == Some(i);
-            let (onclick, onmousemove) = handlers(i, o.disabled);
+        let parts = |o: &SearchOption<T>, selected: bool| {
             html! {
-                <div id={option_id(&id, i)} role="option" class={listbox_option(active == Some(i))}
-                    aria-selected={selected.to_string()}
-                    aria-disabled={o.disabled.then_some("true")} {onclick} {onmousemove}>
+                <>
                     <span class={classes!(class::LISTBOX_OPTION_MARK, (!selected).then_some(class::OFF))}
                         aria-hidden="true">
                         <Icon glyph={Glyph::Check} />
@@ -600,6 +645,29 @@ where
                     if let Some(detail) = &o.detail {
                         <span class={class::SEARCH_SELECT_DETAIL}>{ detail.clone() }</span>
                     }
+                </>
+            }
+        };
+        let sizer = props.filter.then(|| {
+            html! {
+                <div class={class::SEARCH_SELECT_SIZER} aria-hidden="true">
+                    { for sizer.iter().filter_map(|&i| options.get(i)).map(|o| html! {
+                        <div class={listbox_option(false)}>{ parts(o, false) }</div>
+                    }) }
+                </div>
+            }
+        });
+        let option = |i: usize| {
+            let Some(o) = options.get(i) else {
+                return Html::default();
+            };
+            let selected = current == Some(i);
+            let (onclick, onmousemove) = handlers(i, o.disabled);
+            html! {
+                <div id={option_id(&id, i)} role="option" class={listbox_option(active == Some(i))}
+                    aria-selected={selected.to_string()}
+                    aria-disabled={o.disabled.then_some("true")} {onclick} {onmousemove}>
+                    { parts(o, selected) }
                 </div>
             }
         };
@@ -675,16 +743,21 @@ where
             if let Some(w) = anchor_width {
                 style.push_str(&format!(" --listbox-anchor-width: {w}px;"));
             }
+            if *held > 0 {
+                style.push_str(&format!(" --listbox-open-width: {}px;", *held));
+            }
             style
         });
         overlays.portal(with_testid(html! {
             <div ref={list.clone()} id={list_id.clone()} role="listbox"
-                class={classes!(listbox_sized(placed.is_some(), props.size), class::SEARCH_SELECT_LIST)}
+                class={classes!(listbox_sized(placed.is_some(), props.size), class::SEARCH_SELECT_LIST,
+                    props.filter.then_some(class::FIT))}
                 aria-label={props.label.clone()} aria-busy={(shown == Listed::Loading).then_some("true")}
                 {style} {onmousedown}>
                 { body }
                 { create.unwrap_or_default() }
                 { more.unwrap_or_default() }
+                { for sizer }
             </div>
         }, props.testid.as_ref().map(|t| AttrValue::from(format!("{t}-options")))))
     });
@@ -791,6 +864,17 @@ mod tests {
         assert_eq!(search_matches(&options, "  P "), [0, 1, 3]);
         assert_eq!(search_matches(&options, "CONF"), [1]);
         assert_eq!(search_matches(&options, "kiwi"), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn a_list_is_sized_by_its_longest_options() {
+        assert_eq!(longest(&fruit()), [0, 1, 2, 3]);
+        let mut options: Vec<_> = (0..20)
+            .map(|i| SearchOption::new(i, format!("Option {i:02}")))
+            .collect();
+        options[4] = SearchOption::new(4, "Kiwi").detail("Actinidia deliciosa");
+        options[17] = SearchOption::new(17, "富士りんご");
+        assert_eq!(longest(&options), [0, 1, 2, 3, 4, 5, 6, 17]);
     }
 
     #[test]

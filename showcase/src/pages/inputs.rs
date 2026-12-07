@@ -1,8 +1,9 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, ButtonSize, Field, Gap, InputGroup, InputKind, InputSize, SearchField, Stack,
-    TextInput, Textarea, field_describedby, group_classes,
+    Align, Button, ButtonSize, Cluster, Field, Gap, InputGroup, InputKind, InputSize, Picker,
+    PickerOption, PickerVariant, SearchField, SearchOption, SearchSelect, SelectOption, Stack,
+    Stepper, TextInput, Textarea, field_describedby, group_classes,
 };
 
 use super::fields::use_control_id;
@@ -230,6 +231,61 @@ pub fn TextInputPage() -> Html {
                     size: s.size, invalid: s.invalid, fill: false
                 }.classes()) }
             </Demo>
+            <p class={class::PROSE}>
+                { prose("Set `--field-width` on a column and every field in it takes that width: \
+                   `TextInput`, `SearchField`, `SearchSelect`, `Select`, `NativeSelect` and \
+                   `Picker`. `fill` still wins, and a `Stepper` keeps the width of its number. At \
+                   one size they share a height, text size and edge, and their lists open at that \
+                   size too (a `Picker` has no touch size).") }
+            </p>
+            <div style="--field-width: 13.75rem" data-testid="field-columns">
+                <Cluster gap={Gap::Loose} align={Align::Top}>
+                    { for SIZES.iter().map(|&(name, size)| html! { <FieldColumn {name} {size} /> }) }
+                </Cluster>
+            </div>
+        </Stack>
+    }
+}
+
+/// Every text-like field in one column at `size`, as wide as `--field-width`
+/// (the Stepper keeps its own).
+#[derive(Properties, PartialEq)]
+struct ColumnProps {
+    name: AttrValue,
+    size: InputSize,
+}
+
+#[function_component]
+fn FieldColumn(props: &ColumnProps) -> Html {
+    let size = props.size;
+    let text = use_state(|| String::from("Longsword"));
+    let picked = use_state(|| Some(0usize));
+    let count = use_state(|| 3i64);
+    let names = ["Longsword", "Shortbow", "Quarterstaff"];
+    let on_pick = {
+        let picked = picked.clone();
+        Callback::from(move |v: usize| picked.set(Some(v)))
+    };
+    let variant = match size {
+        InputSize::Small => Some(PickerVariant::Small),
+        InputSize::Regular => Some(PickerVariant::Field),
+        InputSize::Touch => None,
+    };
+
+    html! {
+        <Stack gap={Gap::Tight}>
+            <span class={class::CONTROL_LABEL}>{ props.name.clone() }</span>
+            <TextInput label="Input" value={(*text).clone()} on_input={bind(&text)} {size} />
+            <SearchSelect<usize> label="SearchSelect" chevron=true {size} value={*picked}
+                on_change={on_pick.clone()}
+                options={names.iter().enumerate().map(|(i, n)| SearchOption::new(i, *n)).collect::<Vec<_>>()} />
+            <sockel::Select<usize> label="Select" {size} value={*picked} on_change={on_pick.clone()}
+                options={names.iter().enumerate().map(|(i, n)| SelectOption::new(i, *n)).collect::<Vec<_>>()} />
+            if let Some(variant) = variant {
+                <Picker<usize> label="Picker" {variant} value={*picked} on_change={on_pick}
+                    options={names.iter().enumerate().map(|(i, n)| PickerOption::new(i, *n)).collect::<Vec<_>>()} />
+            }
+            <Stepper label="Stepper" {size} value={*count} on_change={bind(&count)} min={0} max={99} />
         </Stack>
     }
 }

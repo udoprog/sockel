@@ -1016,6 +1016,8 @@ pub const SEARCH_SELECT_LIST: &str = "sockel-search-select-list";
 pub const SEARCH_SELECT_MORE: &str = "sockel-search-select-more";
 /// `.sockel-search-select-note`
 pub const SEARCH_SELECT_NOTE: &str = "sockel-search-select-note";
+/// `.sockel-search-select-sizer`
+pub const SEARCH_SELECT_SIZER: &str = "sockel-search-select-sizer";
 /// `.sockel-search-select-typed`
 pub const SEARCH_SELECT_TYPED: &str = "sockel-search-select-typed";
 /// `.sockel-section-head`

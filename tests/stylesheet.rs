@@ -2,7 +2,7 @@ mod support;
 
 use std::sync::LazyLock;
 
-use support::{Sockel, rule};
+use support::{Sockel, declarations, rule};
 
 /// sockel's stylesheet with the default features.
 static STYLESHEET: LazyLock<String> = LazyLock::new(|| Sockel::new().css());
@@ -54,6 +54,46 @@ fn a_stepper_fits_tabular_digits_wider_than_ch() {
         "{rule}"
     );
     assert!(rule.contains("text-overflow: clip;"), "{rule}");
+}
+
+/// Every field follows `--field-width` and what is made of fields clears it.
+#[test]
+fn fields_follow_one_width() {
+    for (class, own) in [
+        ("input", "100%"),
+        ("input-box", "100%"),
+        ("native-select", "max-content"),
+        ("select", "max-content"),
+        ("search-select", "var(--menu-width-wide)"),
+        ("picker", "var(--menu-width-wide)"),
+        ("picker.sockel-small", "var(--menu-width)"),
+    ] {
+        let rule = declarations(&STYLESHEET, &format!(".sockel-{class}"));
+        let width = format!("width: var(--field-width, {own})");
+        assert!(rule.contains(&width), "{rule:?}");
+    }
+    for class in [
+        "input-group",
+        "quantity",
+        "listbox",
+        "picker-popup",
+        "choice-list",
+    ] {
+        let rule = rule(&STYLESHEET, &format!("\n.sockel-{class}"));
+        assert!(rule.contains("--field-width: initial;"), "{rule}");
+    }
+}
+
+#[test]
+fn a_small_fields_list_has_its_row_height_and_text() {
+    for list in ["listbox", "picker-popup"] {
+        let rule = rule(&STYLESHEET, &format!(".sockel-{list}:where(.sockel-small)"));
+        assert!(
+            rule.contains("--control-height: var(--control-height-small);"),
+            "{rule}"
+        );
+        assert!(rule.contains("font-size: var(--text-sm);"), "{rule}");
+    }
 }
 
 #[test]

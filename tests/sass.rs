@@ -239,7 +239,7 @@ fn a_dialog_body_gap_spaces_its_paragraphs() {
 fn a_native_select_gives_way_in_a_row() {
     let defaults = compile("style/_index.scss");
     assert!(defaults.contains(
-        ".sockel-native-select {\n  width: max-content;\n  max-width: 100%;\n  flex-shrink: 1;"
+        ".sockel-native-select {\n  width: var(--field-width, max-content);\n  max-width: 100%;\n  flex-shrink: 1;"
     ));
 }
 
@@ -247,7 +247,7 @@ fn a_native_select_gives_way_in_a_row() {
 fn a_picker_gives_way_in_a_row() {
     let defaults = compile("style/_index.scss");
     assert!(defaults.contains(
-        ".sockel-picker {\n  width: var(--menu-width-wide);\n  max-width: 100%;\n  flex-shrink: 1;"
+        ".sockel-picker {\n  width: var(--field-width, var(--menu-width-wide));\n  max-width: 100%;\n  flex-shrink: 1;"
     ));
 }
 
@@ -256,7 +256,9 @@ fn input_settings() {
     let defaults = compile("style/_index.scss");
     assert!(defaults.contains("--input-edge: var(--accent);"));
     assert!(!defaults.contains("--input-height: 44px;"));
-    assert!(defaults.contains(".sockel-native-select {\n  width: max-content;"));
+    assert!(
+        defaults.contains(".sockel-native-select {\n  width: var(--field-width, max-content);")
+    );
     let css = compile("tests/fixtures/input_settings.scss");
     assert!(css.contains("--input-edge: var(--border-strong);"));
     assert!(css.contains(":focus-within {\n  --input-edge: var(--accent);"));
