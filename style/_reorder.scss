@@ -1,9 +1,9 @@
-// Reorder and DragHandle (src/reorder.rs). Nothing reflows while a row is
-// moved. A Reorder's rows slide past each other: the code sets `translate`
-// and `transition: var(--reorder-slide)` on them, and takes both off once
-// they lie still. A ReorderTree's lifted row follows the pointer by a
-// transform (`--reorder-shift`) and keeps its room, the drop marked by an
-// inset box shadow, never a border or margin.
+// Reorder, ReorderTree and DragHandle (src/reorder.rs, src/reorder_tree.rs).
+// Nothing reflows while a row is moved. The rows slide past each other: the
+// code sets `translate` and `transition: var(--reorder-slide)` on them (in a
+// ReorderTree on what follows the lists too), and takes both off once they
+// lie still. A ReorderTree's dragged row follows the pointer by a transform
+// (`--reorder-shift`).
 //
 // - `.sockel-reorder`: the list's wrapper, its own stacking context, so a
 //   lifted row floats over its neighbours only.
@@ -25,16 +25,16 @@
 .sockel-reorder {
     isolation: isolate;
     min-width: 0;
+
+    @if base.emits("tokens.motion") {
+        --reorder-slide: translate var(--motion) var(--ease-out), box-shadow var(--motion) var(--ease-out);
+    }
 }
 
 .sockel-reorder-row {
     --reorder-shift: 0px;
     --reorder-shift-x: 0px;
     --reorder-mark: var(--space-0);
-
-    @if base.emits("tokens.motion") {
-        --reorder-slide: translate var(--motion) var(--ease-out), box-shadow var(--motion) var(--ease-out);
-    }
 
     &[hidden] {
         display: none;

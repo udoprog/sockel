@@ -12,14 +12,15 @@ use yew::prelude::*;
 
 use crate::l10n::CATALOG;
 use crate::reorder::{
-    CONTROLS, ReorderItem, ReorderText, SURFACE, beside, phrase, phrase_in, place, scrolled,
-    scroller_of, with_data,
+    AWAY, CONTROLS, HOLD, ReorderItem, ReorderText, SLOP, SURFACE, beside, is_page, phrase,
+    phrase_in, place, scroller_of, shown, with_data,
 };
+use crate::slide::{self, Cell, Point};
+use crate::timer::Timer;
 use crate::tooltip::next_id;
-use crate::{DragHandle, class, slot_at};
+use crate::tree_slide::{ACROSS, LIST, Scan, scroll_to};
+use crate::{DragHandle, class};
 
-const SLOP: f64 = 4.0;
-const LIST: &str = "data-reorder-list";
 /// A list's `name`, which the announcements placing a row in it say.
 const LIST_NAME: &str = "data-reorder-list-name";
 /// A row that stays put, which the positions announced do not count.
@@ -51,6 +52,16 @@ struct Aim {
 }
 
 impl Aim {
+    /// The aim landing at `to` of `list`, counted without the row.
+    fn to(list: AttrValue, to: usize, from: &ReorderSpot) -> Self {
+        let slot = if list == from.list && to > from.index {
+            to.saturating_add(1)
+        } else {
+            to
+        };
+        Self { list, slot }
+    }
+
     fn stays(&self, from: &ReorderSpot) -> bool {
         self.list == from.list
             && (self.slot == from.index || Some(self.slot) == from.index.checked_add(1))
@@ -111,17 +122,67 @@ struct Lift {
     name: AttrValue,
     aim: Aim,
     pointer: bool,
+    /// Held off the lists: it lands nowhere.
+    away: bool,
+    /// Between lists the drop is marked, not slid to ([`Scan::marks`]).
+    marks: bool,
 }
 
 struct Drag {
     id: i32,
-    start: (f64, f64),
-    row: Element,
+    /// Where the pointer holds the row, from its corner.
+    grip: Point,
+    /// The pointer's client position at its last move.
+    at: Point,
+    /// How far it moves the row from its place.
+    by: Point,
+    row: HtmlElement,
+    /// What has the pointer.
+    held: HtmlElement,
     active: bool,
-    scroller: Option<Element>,
     /// Held by the row itself (`body_drag`, a row without a handle), so the
     /// row hears the pointer, not a handle.
     by_row: bool,
+}
+
+impl Drag {
+    /// Has the row follow the pointer, `home` its own place.
+    fn follow(&mut self, home: Point) {
+        self.by = (
+            self.at.0 - self.grip.0 - home.0,
+            self.at.1 - self.grip.1 - home.1,
+        );
+        let style = self.row.style();
+        let _ = style.set_property("--reorder-shift-x", &format!("{:.2}px", self.by.0));
+        let _ = style.set_property("--reorder-shift", &format!("{:.2}px", self.by.1));
+    }
+
+    fn corner(&self) -> Point {
+        (self.at.0 - self.grip.0, self.at.1 - self.grip.1)
+    }
+
+    fn let_go(&self) {
+        let style = self.row.style();
+        let _ = style.remove_property("--reorder-shift-x");
+        let _ = style.remove_property("--reorder-shift");
+        if self
+            .row
+            .get_attribute("style")
+            .is_some_and(|s| s.is_empty())
+        {
+            let _ = self.row.remove_attribute("style");
+        }
+    }
+}
+
+/// A drop told to the app, whose new order is yet to come.
+struct Landing {
+    key: AttrValue,
+    name: AttrValue,
+    from: ReorderSpot,
+    to: ReorderSpot,
+    /// Whether the rows stay slid into it until it comes.
+    held: bool,
 }
 
 #[derive(Default)]
@@ -129,10 +190,126 @@ struct Live {
     lift: Option<Lift>,
     drag: Option<Drag>,
     status: String,
-    /// The key of a row just moved by keyboard, to focus once rendered.
+    /// The key of a row just moved, to focus once its new place is
+    /// rendered.
     focus: Option<AttrValue>,
     /// A drag just ended, so the click it ends in is not the row's.
     dragged: bool,
+    /// Counts the changes the lists render.
+    version: u32,
+    /// The rows' names as last rendered, by list.
+    names: Vec<(AttrValue, Vec<AttrValue>)>,
+    /// The tree as measured for the press or the lift.
+    scan: Option<Scan>,
+    /// The tree as it was seen before this render changed it.
+    seen: Option<Scan>,
+    /// Whether something rendered since the last [`settle`].
+    dirty: bool,
+    /// Whether the next [`settle`] scrolls to where the row aims.
+    reveal: bool,
+    landing: Option<Landing>,
+    /// The row set down, over the others until it lies still.
+    down: Option<AttrValue>,
+    /// What wears a slide, and how far each piece was last sent.
+    worn: Vec<HtmlElement>,
+    sent: Vec<Point>,
+    /// Ends a hold or a slide, by `due`.
+    timer: Option<Timer>,
+    due: bool,
+}
+
+impl Live {
+    /// Whether a drop waits for the app's new order: until then no row is
+    /// where it is seen, so none is lifted.
+    fn waits(&self) -> bool {
+        self.landing.as_ref().is_some_and(|l| l.held)
+    }
+
+    /// Called as the tree or a list renders, before its elements change:
+    /// whether it is to [`settle`] before anything is painted. Yew may let
+    /// the browser paint between a slow render and its effects, which would
+    /// flash the rows out of their places.
+    fn render(&mut self, root: &NodeRef) -> bool {
+        let moving = self.lift.is_some() || self.landing.is_some() || !self.worn.is_empty();
+        if moving {
+            self.see(root);
+        }
+        !std::mem::replace(&mut self.dirty, true) && (moving || self.seen.is_some())
+    }
+
+    /// Notes where everything is seen, unless it is noted already.
+    fn see(&mut self, root: &NodeRef) {
+        if self.seen.is_none()
+            && let Some(root) = root.cast::<HtmlElement>()
+        {
+            self.seen = Some(Scan::of(&root, None, (0.0, 0.0)));
+        }
+    }
+
+    fn name_at(&self, spot: &ReorderSpot) -> Option<&AttrValue> {
+        let (_, names) = self.names.iter().find(|(list, _)| *list == spot.list)?;
+        names.get(spot.index)
+    }
+
+    /// Ends a lift or a wait, the rows seen where they are.
+    fn set_down(&mut self, root: &NodeRef) -> Option<Lift> {
+        self.see(root);
+        if let Some(drag) = self.drag.take() {
+            drag.let_go();
+        }
+        self.landing = None;
+        self.timer = None;
+        self.due = false;
+        self.sent.clear();
+        let lift = self.lift.take();
+        self.down = lift.as_ref().map(|l| l.key.clone());
+        lift
+    }
+
+    /// Follows the lifted row to where the app has put it meanwhile; `false`
+    /// once it is gone.
+    fn follow(&mut self, scan: &Scan, seen: &Scan) -> bool {
+        let Some(lift) = &mut self.lift else {
+            return true;
+        };
+        let lost = self.drag.as_ref().is_some_and(|d| !d.row.is_connected());
+        let Some((list, index)) = scan.home().filter(|_| !lost) else {
+            return false;
+        };
+        let stays = lift.aim.stays(&lift.from);
+        let from = ReorderSpot { list, index };
+        if stays {
+            lift.aim = Aim::to(from.list.clone(), from.index, &from);
+        } else {
+            // Still before the same row, else as far down the same list.
+            let was = seen.arrangement();
+            let before = was
+                .iter()
+                .find(|(id, _)| *id == lift.aim.list)
+                .and_then(|(_, keys)| keys.get(lift.aim.slot));
+            let now = scan.arrangement();
+            let same = before.and_then(|key| {
+                now.iter().find_map(|(id, keys)| {
+                    let slot = keys.iter().position(|k| k == key)?;
+                    Some(Aim {
+                        list: id.clone(),
+                        slot,
+                    })
+                })
+            });
+            let end = now.iter().find(|(id, _)| *id == lift.aim.list);
+            lift.aim = match (same, end) {
+                (Some(aim), _) => aim,
+                (None, Some((id, keys))) => Aim {
+                    list: id.clone(),
+                    slot: lift.aim.slot.min(keys.len()),
+                },
+                (None, None) => Aim::to(from.list.clone(), from.index, &from),
+            };
+        }
+        lift.from = from;
+        true
+    }
 }
 
 /// The catalog's text of a row placed in a named list.
@@ -143,6 +320,7 @@ type SayIn = Rc<dyn Fn(ReorderText, &str) -> String>;
 struct Tree {
     live: Rc<RefCell<Live>>,
     version: u32,
+    /// Renders the lists again.
     bump: Callback<()>,
     root: NodeRef,
     on_move: Callback<ReorderTreeMove>,
@@ -215,11 +393,19 @@ pub struct ReorderTreeProps {
 ///
 /// From the keyboard, Space lifts a row, the arrows step through every place
 /// it may go (in and out of nested lists), Space drops it and Escape
-/// cancels. Nothing reflows until the drop.
+/// cancels.
+///
+/// The rows slide as a [`Reorder`](crate::Reorder)'s do: the list the row
+/// leaves closes up, the one it aims at opens up, and what follows them moves
+/// along, by `translate`. A box around a list keeps its size until the drop,
+/// so one that clips (`overflow: hidden`) cuts what slides out of it. In a
+/// tree with an `across` list, whose rows may change size with their number,
+/// a move between lists is marked with a line instead, `DROP_BEFORE` or
+/// `DROP_AFTER`.
 #[function_component]
 pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
     let live = use_mut_ref(Live::default);
-    let version = use_state(|| 0u32);
+    let redraw = use_force_update();
     let root = use_node_ref();
     let hint = use_state(|| next_id("reorder-hint"));
     let phrases = use_phrases_with(&CATALOG);
@@ -237,28 +423,22 @@ pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
         }
         None => Rc::new(move |t| phrase(&phrases, &t)),
     };
-    let bump = {
-        let version = version.clone();
-        Callback::from(move |()| version.set(version.wrapping_add(1)))
-    };
-
-    {
+    let bump = use_callback((), {
         let live = live.clone();
-        let root = root.clone();
-        use_effect(move || {
-            let pending = live.borrow().focus.clone();
-            if let Some(key) = pending
-                && let Some(handle) = handle_of(&root, &key)
+        move |(), ()| {
             {
-                live.borrow_mut().focus = None;
-                let _ = handle.focus();
+                let mut live = live.borrow_mut();
+                live.version = live.version.wrapping_add(1);
             }
-        });
-    }
+            redraw.force_update();
+        }
+    });
+    let early = live.borrow_mut().render(&root);
+    let version = live.borrow().version;
 
     let tree = Tree {
         live: live.clone(),
-        version: *version,
+        version,
         bump,
         root: root.clone(),
         on_move: props.on_move.clone(),
@@ -272,6 +452,13 @@ pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
         side_by_side: props.side_by_side,
         body_drag: props.body_drag,
     };
+    if early {
+        settle_early(&tree);
+    }
+    {
+        let tree = tree.clone();
+        use_effect(move || settle(&tree));
+    }
 
     with_testid(
         html! {
@@ -297,6 +484,10 @@ fn handle_of(root: &NodeRef, key: &str) -> Option<HtmlElement> {
             key.replace('"', "\\\"")
         ))
         .ok()??;
+    handle_in(&row)
+}
+
+fn handle_in(row: &Element) -> Option<HtmlElement> {
     row.query_selector(&format!(".{}", class::DRAG_HANDLE))
         .ok()??
         .dyn_into()
@@ -312,8 +503,8 @@ pub struct ReorderListProps {
     /// tree's `text` is given.
     #[prop_or_default]
     pub name: Option<AttrValue>,
-    /// The rows sit side by side: the drop is marked at a row's side and
-    /// a drag aims by the pointer's position across.
+    /// The rows sit side by side: a drag aims across, and a drop from
+    /// another list is marked at a row's side.
     #[prop_or_default]
     pub across: bool,
     /// Each row takes focus on a tap (`tabindex="-1"`), so what shows on
@@ -336,21 +527,38 @@ pub struct ReorderListProps {
 /// `class`. An empty list aimed at wears `DROP_INSIDE`.
 #[function_component]
 pub fn ReorderList(props: &ReorderListProps) -> Html {
-    let Some(tree) = use_context::<Tree>() else {
+    let tree = use_context::<Tree>();
+    {
+        let tree = tree.clone();
+        use_effect(move || {
+            if let Some(tree) = tree {
+                settle(&tree);
+            }
+        });
+    }
+    let Some(tree) = tree else {
         return html! { <div class={props.class.clone()}>{ for props.children.iter() }</div> };
     };
     let len = props.children.len();
-    let (lifted, aim, lifting) = {
-        let live = tree.live.borrow();
+    if tree.live.borrow_mut().render(&tree.root) {
+        settle_early(&tree);
+    }
+    let (lifted, down, aim, lifting) = {
+        let mut live = tree.live.borrow_mut();
+        let names = props
+            .children
+            .iter()
+            .map(|c| c.props.name.clone())
+            .collect();
+        live.names.retain(|(list, _)| *list != props.id);
+        live.names.push((props.id.clone(), names));
         let lift = live.lift.as_ref();
-        let lifting = lift.is_some();
-        let lifted = lift
-            .filter(|l| l.from.list == props.id)
-            .map(|l| l.from.index);
         let aim = lift
-            .filter(|l| l.aim.list == props.id && !l.aim.stays(&l.from))
+            .filter(|l| l.aim.list == props.id && l.from.list != props.id)
+            .filter(|l| l.marks || len == 0)
             .map(|l| l.aim.slot);
-        (lifted, aim, lifting)
+        let lifted = lift.map(|l| l.key.clone());
+        (lifted, live.down.clone(), aim, lift.is_some())
     };
     let rows: Html = props
         .children
@@ -366,8 +574,12 @@ pub fn ReorderList(props: &ReorderListProps) -> Html {
             if tree.body_drag && !still {
                 classes.push(class::REORDER_GRAB);
             }
-            if lifted == Some(index) {
+            let is_lifted = lifted.as_ref() == Some(&item.id);
+            if is_lifted {
                 classes.push(class::LIFTED);
+            }
+            if down.as_ref() == Some(&item.id) {
+                classes.push(class::LANDING);
             }
             if aim == Some(index) {
                 classes.push(class::DROP_BEFORE);
@@ -382,7 +594,7 @@ pub fn ReorderList(props: &ReorderListProps) -> Html {
                 },
                 key: item.id.clone(),
                 name: item.name.clone(),
-                lifted: lifted == Some(index),
+                lifted: is_lifted,
                 fixed: item.fixed,
                 disabled: item.disabled,
             };
@@ -521,6 +733,338 @@ fn lists_of(root: &Element) -> Vec<(Element, AttrValue, TreeList)> {
     out
 }
 
+impl Tree {
+    /// Whether `accepts` has the row from `from` at `aim`.
+    fn takes(&self, aim: &Aim, from: &ReorderSpot) -> bool {
+        match &self.accepts {
+            Some(accepts) if !aim.stays(from) => accepts.emit(ReorderTreeMove {
+                from: from.clone(),
+                to: aim.landing(from),
+            }),
+            _ => true,
+        }
+    }
+
+    /// Where the dragged row from `from` aims, and whether it is held off
+    /// the lists and so goes back.
+    fn aim(&self, scan: &Scan, drag: &Drag, from: &ReorderSpot) -> (Aim, bool) {
+        let away = self.root.cast::<Element>().is_some_and(|root| {
+            let rect = root.get_bounding_client_rect();
+            drag.at.0 < rect.left() - AWAY || drag.at.0 > rect.right() + AWAY
+        });
+        let to = |list: &AttrValue, to: usize| Aim::to(list.clone(), to, from);
+        let found = (!away)
+            .then(|| {
+                scan.aim(drag.corner(), drag.at, |list, at| {
+                    self.takes(&to(list, at), from)
+                })
+            })
+            .flatten();
+        match found {
+            Some((list, at)) => (to(&list, at), false),
+            None => (to(&from.list, from.index), away),
+        }
+    }
+}
+
+/// After the renders of a change: slides everything to where the lift or the
+/// drop has it, or home, from where it was seen, and times the end of it.
+fn settle(tree: &Tree) {
+    if settled(tree) {
+        tree.bump.emit(());
+    }
+}
+
+/// [`settle`] once this render's elements are in place, before a paint.
+fn settle_early(tree: &Tree) {
+    let tree = tree.clone();
+    yew::platform::spawn_local(async move { settle(&tree) });
+}
+
+/// [`settle`], returning whether the lists are to render again.
+fn settled(tree: &Tree) -> bool {
+    let mut this = tree.live.borrow_mut();
+    let live = &mut *this;
+    if !std::mem::take(&mut live.dirty) {
+        return false;
+    }
+    let seen = live.seen.take();
+    let due = std::mem::take(&mut live.due);
+    let Some(root) = tree.root.cast::<HtmlElement>() else {
+        return false;
+    };
+    let mut again = false;
+    let idle = live.lift.is_none() && live.landing.is_none() && live.worn.is_empty();
+    if idle && live.down.is_none() && live.focus.is_none() && live.drag.is_none() {
+        return false;
+    }
+
+    let key = live
+        .lift
+        .as_ref()
+        .map(|l| &l.key)
+        .or(live.landing.as_ref().map(|l| &l.key))
+        .or(live.down.as_ref())
+        .cloned();
+    let by = live.drag.as_ref().map_or((0.0, 0.0), |d| d.by);
+    let mut scan = Scan::of(&root, key.as_ref(), by);
+    let mut changed = seen
+        .as_ref()
+        .is_some_and(|s| s.arrangement() != scan.arrangement());
+
+    // Before anything below scrolls: a scroll is not slid.
+    let since = seen.as_ref().map(|seen| scan.since(seen));
+
+    // An app that keys its rows by their places changes no key: its new order
+    // is told by the names.
+    let mut in_place = None;
+    if let Some(l) = live.landing.as_ref().filter(|l| l.held) {
+        let still = scan
+            .home()
+            .is_none_or(|(list, index)| (list, index) == (l.from.list.clone(), l.from.index));
+        if still && live.name_at(&l.to) == Some(&l.name) && live.name_at(&l.from) != Some(&l.name) {
+            in_place = Some(l.to.clone());
+            changed = true;
+        }
+    }
+
+    if changed {
+        live.landing = None;
+        live.timer = None;
+        live.sent.clear();
+        if let Some(seen) = &seen
+            && !live.follow(&scan, seen)
+        {
+            live.lift = None;
+            if let Some(drag) = live.drag.take() {
+                drag.let_go();
+            }
+            again = true;
+        }
+    } else if due {
+        live.timer = None;
+        if live.waits() {
+            if let Some(landing) = &mut live.landing {
+                landing.held = false;
+            }
+            // An order that comes after all takes no focus from elsewhere.
+            live.focus = None;
+        } else if live.lift.is_none() {
+            for el in live.worn.drain(..) {
+                slide::clear(&el);
+            }
+            live.sent.clear();
+            return live.down.take().is_some();
+        }
+    }
+
+    if !live.waits()
+        && let Some(key) = live.focus.clone()
+    {
+        let handle = match &in_place {
+            Some(spot) => scan.row_in(&spot.list, spot.index).and_then(handle_in),
+            None => handle_of(&tree.root, &key),
+        };
+        // A disabled handle (the app busy with the move) takes no focus: keep
+        // it pending for the render that enables it.
+        if handle.as_ref().is_none_or(|h| !h.has_attribute("disabled")) {
+            live.focus = None;
+        }
+        if let Some(handle) = handle.filter(|h| !h.has_attribute("disabled")) {
+            // Home at once, so the focus scrolls to where the row lands.
+            for el in &live.worn {
+                slide::put(el, (0.0, 0.0), false);
+            }
+            drop(this);
+            let _ = handle.focus();
+            this = tree.live.borrow_mut();
+        }
+    }
+    let live = &mut *this;
+
+    if let (Some(drag), Some(lift)) = (&mut live.drag, &mut live.lift) {
+        scan.find_places();
+        if let Some(home) = scan.row_at() {
+            drag.follow(home);
+        }
+        let (aim, away) = tree.aim(&scan, drag, &lift.from);
+        again |= lift.aim != aim;
+        (lift.aim, lift.away) = (aim, away);
+        if changed {
+            // An element that changed its place has lost the pointer.
+            let _ = drag.held.set_pointer_capture(drag.id);
+        }
+    } else if live.drag.is_some() && changed {
+        scan.find_places();
+    }
+
+    let still = || vec![(0.0, 0.0); scan.pieces.len()];
+    let target = if let Some(lift) = &live.lift {
+        let between = lift.aim.list != lift.from.list;
+        if lift.away || lift.aim.stays(&lift.from) || (between && lift.marks) {
+            still()
+        } else {
+            let to = lift.aim.landing(&lift.from);
+            scan.shifts(&to.list, to.index, false).unwrap_or_else(still)
+        }
+    } else if let Some(landing) = live.landing.as_ref().filter(|l| l.held) {
+        let alone = landing.to.list != landing.from.list && scan.marks();
+        scan.shifts(&landing.to.list, landing.to.index, alone)
+            .unwrap_or_else(still)
+    } else {
+        still()
+    };
+
+    let reveals = std::mem::take(&mut live.reveal).then(|| target.clone());
+    if live.sent != target || changed {
+        let mut start = match since {
+            Some(since) if in_place.is_none() => since,
+            _ => still(),
+        };
+        let mut target_now = target.clone();
+        // The pointer has the row: its slide only undoes those around it. All
+        // start together, so they cancel out all the way.
+        let mut around = Vec::new();
+        if let Some(row) = scan.row {
+            around = scan.around(row);
+            if live.drag.as_ref().is_some_and(|d| d.active) && live.lift.is_some() {
+                for by in [&mut start, &mut target_now] {
+                    let sum = around
+                        .iter()
+                        .filter_map(|i| by.get(*i))
+                        .fold((0.0, 0.0), |sum: Point, by| (sum.0 - by.0, sum.1 - by.1));
+                    if let Some(own) = by.get_mut(row) {
+                        *own = sum;
+                    }
+                }
+            }
+        }
+        // Rows that stayed elements show the new order where they lay; only
+        // the row let go slides to its place.
+        if let Some(spot) = &in_place
+            && let Some(seen) = &seen
+            && let Some(at) = scan.index_in(&spot.list, spot.index)
+            && let Some(key) = &key
+            && let Some(was) = seen.pieces.iter().find(|p| p.key.as_ref() == Some(key))
+            && let Some(own) = start.get_mut(at)
+            && let Some(now) = scan.pieces.get(at)
+        {
+            let home = now.el.get_bounding_client_rect();
+            let origin = root.get_bounding_client_rect();
+            let slid = slide::parse_translate(&slide::computed(&now.el, "translate"));
+            *own = (
+                was.seen.left - (home.left() - origin.left() - slid.0),
+                was.seen.top - (home.top() - origin.top() - slid.1),
+            );
+            live.down = now.key.clone();
+            again = true;
+        }
+
+        let none = (0.0, 0.0);
+        let mut moving = Vec::new();
+        for (i, piece) in scan.pieces.iter().enumerate().skip(1) {
+            let from = start.get(i).copied().unwrap_or_default();
+            let to = target_now.get(i).copied().unwrap_or_default();
+            let dragged = live
+                .drag
+                .as_ref()
+                .is_some_and(|d| d.active && d.row == piece.el);
+            let worn = live.worn.contains(&piece.el);
+            if !worn && from == none && to == none && !dragged {
+                continue;
+            }
+            if !worn {
+                live.worn.push(piece.el.clone());
+            }
+            slide::put(&piece.el, from, false);
+            if around.contains(&i) {
+                slide::raise(&piece.el);
+            }
+            moving.push((piece.el.clone(), to));
+        }
+        // Has the browser take these places as where the slides start.
+        for (el, _) in &moving {
+            let _ = slide::pixels(el, "translate");
+        }
+        for (el, to) in &moving {
+            slide::put(el, *to, true);
+        }
+        live.sent = target;
+        if live.lift.is_none() && !live.waits() {
+            live.timer = None;
+        }
+    }
+    if let Some(by) = reveals
+        && let Some(row) = scan.row
+        && let Some(root) = scan.pieces.first()
+    {
+        reveal(&scan, row, &by, live.lift.as_ref(), &root.el);
+    }
+    live.scan = Some(scan);
+
+    if live.lift.is_some() {
+        live.timer = None;
+        return again;
+    }
+    // Set down where it lay: nothing slides.
+    if live.worn.is_empty() && !live.waits() && live.down.take().is_some() {
+        again = true;
+    }
+    if (!live.worn.is_empty() || live.waits()) && live.timer.is_none() {
+        let ms = if live.waits() {
+            HOLD
+        } else {
+            let slides = live.worn.iter().map(|el| slide::duration(el)).max();
+            slides.unwrap_or_default().saturating_add(30)
+        };
+        let (due, bump) = (tree.live.clone(), tree.bump.clone());
+        live.timer = Timer::start(ms, move || {
+            due.borrow_mut().due = true;
+            bump.emit(());
+        });
+    }
+    again
+}
+
+/// Scrolls a row moved by keyboard into view where it slides to.
+fn reveal(scan: &Scan, row: usize, by: &[Point], lift: Option<&Lift>, root: &Element) {
+    // A marked move leaves the row where it lies: its list is shown.
+    let marked = lift.filter(|l| l.marks && l.aim.list != l.from.list);
+    let cell = match marked {
+        Some(lift) => scan.list_at(&lift.aim.list),
+        None => scan.slid(row, by),
+    };
+    let around = match lift {
+        Some(lift) => scan.list_el(&lift.aim.list),
+        None => scan.pieces.get(row).map(|p| p.el.clone().into()),
+    };
+    let (Some(cell), Some(scroller)) = (cell, scroller_of(around.as_ref().unwrap_or(root))) else {
+        return;
+    };
+    let step = |start: f64, end: f64, least: f64, most: f64| {
+        if start < least {
+            start - least
+        } else if end > most {
+            (end - most).min(start - least)
+        } else {
+            0.0
+        }
+    };
+    let Cell { left, top, .. } = cell;
+    let (least, most) = shown(&scroller);
+    let y = step(top, cell.bottom(), least, most);
+    let x = if is_page(&scroller) {
+        0.0
+    } else {
+        let rect = scroller.get_bounding_client_rect();
+        step(left, cell.right(), rect.left(), rect.right())
+    };
+    if x != 0.0 || y != 0.0 {
+        let now = (scroller.scroll_left(), scroller.scroll_top());
+        scroll_to(&scroller, (f64::from(now.0) + x, f64::from(now.1) + y));
+    }
+}
+
 impl TreeGrip {
     /// Whether the row is held by itself, not by its handle.
     fn by_row(&self) -> bool {
@@ -561,19 +1105,7 @@ impl TreeGrip {
     /// Whether the lifted row may go to `aim`: not into itself, and as the
     /// tree's `accepts` says.
     fn allows(&self, aim: &Aim, list: &Element) -> bool {
-        if self.row().is_some_and(|row| row.contains(Some(list))) {
-            return false;
-        }
-        if aim.stays(&self.spot) {
-            return true;
-        }
-        match &self.tree.accepts {
-            Some(accepts) => accepts.emit(ReorderTreeMove {
-                from: self.spot.clone(),
-                to: aim.landing(&self.spot),
-            }),
-            None => true,
-        }
+        !self.row().is_some_and(|row| row.contains(Some(list))) && self.tree.takes(aim, &self.spot)
     }
 
     /// The row's position landing at `aim`, from 1, how many rows move in
@@ -603,7 +1135,13 @@ impl TreeGrip {
         self.tree.disabled || self.fixed || self.disabled
     }
 
-    fn set_aim(&self, aim: Aim, pointer: bool) {
+    /// Whether a row is lifted or a drop still waits for its order.
+    fn busy(&self) -> bool {
+        let live = self.tree.live.borrow();
+        live.lift.is_some() || live.waits()
+    }
+
+    fn set_aim(&self, aim: Aim, pointer: bool, away: bool) {
         let list = aim.list.clone();
         let root = self.tree.root.cast::<Element>();
         let lists = root.as_ref().map(lists_of).unwrap_or_default();
@@ -620,15 +1158,28 @@ impl TreeGrip {
         let first = {
             let mut live = self.tree.live.borrow_mut();
             let first = live.lift.is_none();
-            if live.lift.as_ref().is_some_and(|l| l.aim == aim) {
+            if let Some(lift) = live.lift.as_mut().filter(|l| l.aim == aim) {
+                if lift.away != away {
+                    lift.away = away;
+                    drop(live);
+                    self.tree.bump.emit(());
+                }
                 return;
             }
+            live.landing = None;
+            live.down = None;
+            live.reveal = !pointer;
             live.lift = Some(Lift {
                 from: self.spot.clone(),
                 key: self.key.clone(),
                 name: self.name.clone(),
                 aim,
                 pointer,
+                away,
+                marks: root
+                    .as_ref()
+                    .and_then(|r| r.query_selector(&format!("[{ACROSS}]")).ok().flatten())
+                    .is_some(),
             });
             first
         };
@@ -660,7 +1211,7 @@ impl TreeGrip {
     }
 
     fn drop_lift(&self) {
-        let lift = self.tree.live.borrow_mut().lift.take();
+        let lift = self.tree.live.borrow_mut().set_down(&self.tree.root);
         let Some(lift) = lift else {
             return;
         };
@@ -672,11 +1223,19 @@ impl TreeGrip {
             .unwrap_or_default();
         let (position, count, fixed) = self.place_text(&lift.aim, &lists);
         if !lift.aim.stays(&lift.from) {
-            self.tree.on_move.emit(ReorderTreeMove {
-                from: lift.from.clone(),
-                to: lift.aim.landing(&lift.from),
-            });
-            self.tree.live.borrow_mut().focus = Some(lift.key.clone());
+            let (from, to) = (lift.from.clone(), lift.aim.landing(&lift.from));
+            {
+                let mut live = self.tree.live.borrow_mut();
+                live.landing = Some(Landing {
+                    key: lift.key.clone(),
+                    name: lift.name.clone(),
+                    from: from.clone(),
+                    to: to.clone(),
+                    held: true,
+                });
+                live.focus = Some(lift.key.clone());
+            }
+            self.tree.on_move.emit(ReorderTreeMove { from, to });
         }
         let text = match fixed {
             Some(fixed) => ReorderText::DroppedBeside {
@@ -696,11 +1255,13 @@ impl TreeGrip {
     }
 
     fn cancel(&self) {
-        let drag = self.tree.live.borrow_mut().drag.take();
-        if let Some(drag) = drag {
-            let _ = drag.row.remove_attribute("style");
+        if self.tree.live.borrow().lift.is_none() {
+            self.tree.live.borrow_mut().drag = None;
+            return;
         }
-        if self.tree.live.borrow_mut().lift.take().is_some() {
+        let lift = self.tree.live.borrow_mut().set_down(&self.tree.root);
+        if let Some(lift) = lift {
+            self.tree.live.borrow_mut().reveal = !lift.pointer;
             let lists = self
                 .tree
                 .root
@@ -725,7 +1286,7 @@ impl TreeGrip {
     }
 
     fn pointer_down(&self, e: PointerEvent) {
-        if e.button() != 0 || self.still() || self.tree.live.borrow().lift.is_some() {
+        if e.button() != 0 || self.still() || self.busy() {
             return;
         }
         let Some(handle) = e
@@ -751,7 +1312,7 @@ impl TreeGrip {
             || e.button() != 0
             || e.pointer_type() == "touch"
             || self.still()
-            || self.tree.live.borrow().lift.is_some()
+            || self.busy()
         {
             return;
         }
@@ -785,118 +1346,78 @@ impl TreeGrip {
     }
 
     fn begin(&self, e: &PointerEvent, handle: &HtmlElement, by_row: bool) {
-        let Some(row) = self.row() else {
+        let (Some(row), Some(root)) = (
+            self.row().and_then(|r| r.dyn_into::<HtmlElement>().ok()),
+            self.tree.root.cast::<HtmlElement>(),
+        ) else {
             return;
         };
         e.prevent_default();
         let _ = handle.focus();
         let _ = handle.set_pointer_capture(e.pointer_id());
-        self.tree.live.borrow_mut().dragged = false;
-        let scroller = scroller_of(&row);
-        let (ox, oy) = scrolled(scroller.as_ref());
-        self.tree.live.borrow_mut().drag = Some(Drag {
+        let mut scan = Scan::of(&root, Some(&self.key), (0.0, 0.0));
+        scan.find_places();
+        let Some(home) = scan.row_at() else {
+            return;
+        };
+        let at = (f64::from(e.client_x()), f64::from(e.client_y()));
+        let mut live = self.tree.live.borrow_mut();
+        live.dragged = false;
+        live.scan = Some(scan);
+        live.drag = Some(Drag {
             id: e.pointer_id(),
-            start: (f64::from(e.client_x()) + ox, f64::from(e.client_y()) + oy),
+            grip: (at.0 - home.0, at.1 - home.1),
+            at,
+            by: (0.0, 0.0),
             row,
+            held: handle.clone(),
             active: false,
-            scroller,
             by_row,
         });
     }
 
     fn pointer_move(&self, e: &PointerEvent) {
-        let at = (f64::from(e.client_x()), f64::from(e.client_y()));
-        {
+        let (aim, away) = {
             let mut live = self.tree.live.borrow_mut();
+            let live = &mut *live;
             let Some(drag) = live.drag.as_mut().filter(|d| d.id == e.pointer_id()) else {
                 return;
             };
-            let (ox, oy) = scrolled(drag.scroller.as_ref());
-            let (dx, dy) = (at.0 + ox - drag.start.0, at.1 + oy - drag.start.1);
-            if !drag.active && dx.hypot(dy) < SLOP {
+            let Some((scan, home)) = live.scan.as_ref().and_then(|s| Some((s, s.row_at()?))) else {
+                return;
+            };
+            drag.at = (f64::from(e.client_x()), f64::from(e.client_y()));
+            let corner = drag.corner();
+            if !drag.active && (corner.0 - home.0).hypot(corner.1 - home.1) < SLOP {
                 return;
             }
             drag.active = true;
-            let _ = drag.row.set_attribute(
-                "style",
-                &format!("--reorder-shift: {dy}px; --reorder-shift-x: {dx}px"),
-            );
-        }
-        if let Some(aim) = self.aim_at(at) {
-            self.set_aim(aim, true);
-        } else if self.tree.live.borrow().lift.is_none() {
-            self.set_aim(
-                Aim {
-                    list: self.spot.list.clone(),
-                    slot: self.spot.index,
-                },
-                true,
-            );
-        }
-    }
-
-    /// Where the row dragged to client `at` aims: the innermost list under
-    /// the pointer that takes it, else the lists around that one.
-    fn aim_at(&self, at: (f64, f64)) -> Option<Aim> {
-        let document = web_sys::window()?.document()?;
-        let row = self.row()?;
-        let root = self.tree.root.cast::<Element>()?;
-        let under = document
-            .elements_from_point(at.0 as f32, at.1 as f32)
-            .iter()
-            .filter_map(|n| n.dyn_into::<Element>().ok())
-            .find(|el| !row.contains(Some(el)) && root.contains(Some(el)))?;
-        let mut list = under.closest(&format!("[{LIST}]")).ok().flatten();
-        while let Some(el) = list {
-            if !root.contains(Some(&el)) {
-                break;
-            }
-            let across = el.has_attribute("data-reorder-across");
-            let rows = el.children();
-            let middles: Vec<f64> = (0..rows.length())
-                .filter_map(|i| rows.item(i))
-                .map(|r| {
-                    let rect = r.get_bounding_client_rect();
-                    // A row without a box (lifted_only, not yet shown) is
-                    // passed by no pointer.
-                    if rect.width() == 0.0 && rect.height() == 0.0 {
-                        f64::NAN
-                    } else if across {
-                        rect.left() + rect.width() / 2.0
-                    } else {
-                        rect.top() + rect.height() / 2.0
-                    }
-                })
-                .collect();
-            let aim = Aim {
-                list: el.get_attribute(LIST).unwrap_or_default().into(),
-                slot: slot_at(&middles, if across { at.0 } else { at.1 }),
-            };
-            if self.allows(&aim, &el) {
-                return Some(aim);
-            }
-            list = el
-                .parent_element()
-                .and_then(|p| p.closest(&format!("[{LIST}]")).ok().flatten());
-        }
-        None
+            drag.follow(home);
+            self.tree.aim(scan, drag, &self.spot)
+        };
+        self.set_aim(aim, true, away);
     }
 
     fn pointer_up(&self, e: &PointerEvent) {
-        let drag = self.tree.live.borrow_mut().drag.take();
-        let Some(drag) = drag.filter(|d| d.id == e.pointer_id()) else {
-            return;
+        let (active, away) = {
+            let mut live = self.tree.live.borrow_mut();
+            let Some(active) = live
+                .drag
+                .as_ref()
+                .filter(|d| d.id == e.pointer_id())
+                .map(|d| d.active)
+            else {
+                return;
+            };
+            live.dragged = active;
+            if !active {
+                live.drag = None;
+            }
+            (active, live.lift.as_ref().is_some_and(|l| l.away))
         };
-        let _ = drag.row.remove_attribute("style");
-        self.tree.live.borrow_mut().dragged = drag.active;
-        let pointer = self
-            .tree
-            .live
-            .borrow()
-            .lift
-            .as_ref()
-            .is_some_and(|l| l.pointer);
-        if drag.active && pointer {
+        if active && away {
+            self.cancel();
+        } else if active {
             self.drop_lift();
         }
     }
@@ -982,13 +1503,22 @@ impl TreeGrip {
                     self.cancel();
                 } else if let Some(next) = self.step(&aim, &key) {
                     e.prevent_default();
-                    self.set_aim(next, false);
+                    self.set_aim(next, false, false);
                 }
             }
             None if self.still() => {}
+            // The last drop's order is still to come.
+            None if self.busy() => {
+                if matches!(
+                    key.as_str(),
+                    " " | "Enter" | "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight"
+                ) {
+                    e.prevent_default();
+                }
+            }
             None if key == " " || key == "Enter" => {
                 e.prevent_default();
-                self.set_aim(here, false);
+                self.set_aim(here, false, false);
             }
             None if e.alt_key()
                 && matches!(
@@ -998,7 +1528,7 @@ impl TreeGrip {
             {
                 e.prevent_default();
                 if let Some(next) = self.step(&here, &key) {
-                    self.set_aim(next, false);
+                    self.set_aim(next, false, false);
                     self.drop_lift();
                 }
             }
@@ -1013,7 +1543,7 @@ impl TreeGrip {
             .borrow()
             .lift
             .as_ref()
-            .is_some_and(|l| !l.pointer && l.from == self.spot);
+            .is_some_and(|l| !l.pointer && l.key == self.key);
         if lift {
             self.cancel();
         }

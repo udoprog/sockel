@@ -531,6 +531,8 @@ mod timer;
 mod toast;
 #[cfg(feature = "tooltip")]
 mod tooltip;
+#[cfg(feature = "reorder")]
+mod tree_slide;
 
 #[cfg(feature = "action-group")]
 pub use action_group::{ActionGroup, ActionGroupProps};

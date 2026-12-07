@@ -1,4 +1,5 @@
-//! Where rows slide while one is moved among them (`reorder.rs`): the places
+//! Where rows slide while one is moved among them (`reorder.rs`,
+//! `tree_slide.rs`): the places
 //! an order gives them, worked out from their boxes, and the transforms that
 //! take them there.
 
@@ -246,8 +247,19 @@ pub(crate) fn nearest(spots: &[Point], from: usize, by: Point) -> usize {
         .map_or(from, |(to, _)| to)
 }
 
+/// Every place of `spots`, the [`nearest`] first.
+pub(crate) fn ranked(spots: &[Point], from: usize, by: Point) -> Vec<usize> {
+    let mut all: Vec<(usize, f64)> = spots
+        .iter()
+        .enumerate()
+        .map(|(to, spot)| (to, (spot.0 - by.0).hypot(spot.1 - by.1)))
+        .collect();
+    all.sort_by(|(a, x), (b, y)| x.total_cmp(y).then(a.abs_diff(from).cmp(&b.abs_diff(from))));
+    all.into_iter().map(|(to, _)| to).collect()
+}
+
 /// A computed `translate`.
-fn parse_translate(value: &str) -> Point {
+pub(crate) fn parse_translate(value: &str) -> Point {
     let mut parts = value
         .split_whitespace()
         .map(|p| p.trim_end_matches("px").parse::<f64>().unwrap_or_default());
@@ -266,7 +278,7 @@ fn parse_duration(value: &str) -> f64 {
         * 1000.0
 }
 
-fn computed(el: &Element, name: &str) -> String {
+pub(crate) fn computed(el: &Element, name: &str) -> String {
     web_sys::window()
         .and_then(|w| w.get_computed_style(el).ok().flatten())
         .and_then(|s| s.get_property_value(name).ok())
@@ -322,9 +334,25 @@ pub(crate) fn put(el: &HtmlElement, by: Point, slides: bool) {
     set(el, "translate", &format!("{:.2}px {:.2}px", by.0, by.1));
 }
 
+/// Has the sliding `el` over what it passes, with the row moved inside it: a
+/// slide makes it a layer of its own.
+pub(crate) fn raise(el: &HtmlElement) {
+    if computed(el, "position") == "static" {
+        set(el, "position", "relative");
+    }
+    set(el, "z-index", "var(--layer-sticky)");
+}
+
 /// Takes `el`'s slide off it.
 pub(crate) fn clear(el: &HtmlElement) {
     let style = el.style();
+    if style
+        .get_property_value("z-index")
+        .is_ok_and(|z| !z.is_empty())
+    {
+        let _ = style.remove_property("z-index");
+        let _ = style.remove_property("position");
+    }
     let _ = style.remove_property("translate");
     let _ = style.remove_property("transition");
     if el.get_attribute("style").is_some_and(|s| s.is_empty()) {
@@ -501,6 +529,14 @@ mod tests {
             shifts(&cells, &landed(4, &[], 0, 3), flow),
             [(50.0, 30.0), (-50.0, 0.0), (50.0, -70.0), (-50.0, -40.0)]
         );
+    }
+
+    #[test]
+    fn the_nearest_place_ranks_first() {
+        let spots = [(0.0, 0.0), (0.0, 20.0), (0.0, 60.0)];
+        assert_eq!(ranked(&spots, 0, (0.0, 45.0)), [2, 1, 0]);
+        assert_eq!(ranked(&spots, 0, (0.0, 10.0)), [0, 1, 2]);
+        assert_eq!(ranked(&spots, 1, (0.0, 10.0)), [1, 0, 2]);
     }
 
     #[test]

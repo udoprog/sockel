@@ -19,16 +19,16 @@ use crate::tooltip::next_id;
 use crate::{Glyph, Icon, RowListItem, RowListProps, class};
 
 /// How far a pointer travels before a press on a handle becomes a drag.
-const SLOP: f64 = 4.0;
+pub(crate) const SLOP: f64 = 4.0;
 /// How near the edge of what scrolls a dragged row scrolls it, and its most
 /// per tick.
 const EDGE: f64 = 40.0;
 const STEP: f64 = 14.0;
 /// How far to the side of the list the pointer lets a row go back.
-const AWAY: f64 = 96.0;
+pub(crate) const AWAY: f64 = 96.0;
 /// How long the rows stay where a drop put them, in milliseconds, for an app
 /// whose new order comes later; without one they slide back.
-const HOLD: u32 = 600;
+pub(crate) const HOLD: u32 = 600;
 
 /// The attribute of a place outside the list a row may be let go on (a
 /// [`Pager`](crate::Pager)'s page numbers, with its `drop_page`), and the
@@ -982,7 +982,7 @@ pub(crate) fn scroller_of(list: &Element) -> Option<Element> {
     window.document()?.scrolling_element()
 }
 
-fn is_page(el: &Element) -> bool {
+pub(crate) fn is_page(el: &Element) -> bool {
     web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.scrolling_element())
@@ -1006,7 +1006,7 @@ pub(crate) fn scrolled(scroller: Option<&Element>) -> (f64, f64) {
 }
 
 /// The top and bottom of what `scroller` shows, in client heights.
-fn shown(scroller: &Element) -> (f64, f64) {
+pub(crate) fn shown(scroller: &Element) -> (f64, f64) {
     if is_page(scroller) {
         let height = web_sys::window()
             .and_then(|w| w.inner_height().ok())
@@ -1223,6 +1223,28 @@ impl Live {
         }
         self.slid = true;
     }
+}
+
+/// What runs once, whoever comes first.
+type Once = RefCell<Option<Box<dyn FnOnce()>>>;
+
+/// Runs `f` after each render as an effect does, and while `moving` before
+/// anything is painted: Yew may let the browser paint between a slow render
+/// and its effects, which would flash the rows out of their places.
+#[hook]
+fn use_settle(moving: bool, f: impl FnOnce() + 'static) {
+    let f: Rc<Once> = Rc::new(RefCell::new(Some(Box::new(f))));
+    let run = move |f: &Once| {
+        let f = f.borrow_mut().take();
+        if let Some(f) = f {
+            f();
+        }
+    };
+    if moving {
+        let f = f.clone();
+        yew::platform::spawn_local(async move { run(&f) });
+    }
+    use_effect(move || run(&f));
 }
 
 /// After each render: slides the rows, and times the end of it.
@@ -1458,7 +1480,11 @@ pub fn Reorder(props: &ReorderProps) -> Html {
         let grid = props.grid;
         let carried = carried.clone();
         let redraw = redraw.clone();
-        use_effect(move || {
+        let moving = {
+            let live = live.borrow();
+            live.lift.is_some() || live.landing.is_some() || live.slid || live.seen.is_some()
+        };
+        use_settle(moving, move || {
             let seen = live.borrow_mut().seen.take();
             let in_place = std::mem::take(&mut live.borrow_mut().in_place);
             if seen.is_some()
