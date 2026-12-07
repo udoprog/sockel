@@ -97,6 +97,8 @@ struct SearchSettings {
     paged: bool,
     create: bool,
     free_text: bool,
+    chevron: bool,
+    open_on_focus: bool,
 }
 
 /// How many local matches a page of the paged sample lists.
@@ -218,6 +220,8 @@ fn SearchSample(props: &SearchSampleProps) -> Html {
                 <SearchSelect<usize> id={id.clone()} {options} {value}
                     {on_change} {on_search} {filter} {answers} {busy} {more} {on_more}
                     {on_create} free_text={s.free_text} {on_text} {text}
+                    chevron={s.chevron} open_on_focus={s.open_on_focus}
+                    maxlength={s.free_text.then_some(40)}
                     label="Search fruit" size={s.size} fill={s.fill} invalid={s.invalid}
                     disabled={s.disabled} describedby={field_describedby(&id, false, s.invalid)}
                     testid="search-select" />
@@ -239,6 +243,8 @@ pub fn SearchSelectPage() -> Html {
         paged: false,
         create: false,
         free_text: false,
+        chevron: false,
+        open_on_focus: false,
     });
     let value = use_state(|| Some(3usize));
     let s = *settings;
@@ -275,6 +281,8 @@ pub fn SearchSelectPage() -> Html {
             <Toggle label="paged (local)" value={s.paged} on_change={set(|s, on| s.paged = on)} />
             <Toggle label="new value" value={s.create} on_change={set(|s, on| s.create = on)} />
             <Toggle label="free text" value={s.free_text} on_change={set(|s, on| s.free_text = on)} />
+            <Toggle label="chevron" value={s.chevron} on_change={set(|s, on| s.chevron = on)} />
+            <Toggle label="open on focus" value={s.open_on_focus} on_change={set(|s, on| s.open_on_focus = on)} />
         </>
     };
 
@@ -309,7 +317,10 @@ pub fn SearchSelectPage() -> Html {
             .expr_if(s.create, "on_create", "add_fruit")
             .flag("free_text", s.free_text)
             .expr_if(s.free_text, "on_text", "set_text")
-            .expr_if(s.free_text, "text", "text"),
+            .expr_if(s.free_text, "text", "text")
+            .expr_if(s.free_text, "maxlength", "Some(40)")
+            .flag("chevron", s.chevron)
+            .flag("open_on_focus", s.open_on_focus),
     );
 
     html! {
@@ -324,7 +335,8 @@ pub fn SearchSelectPage() -> Html {
                    so out-of-order responses for older queries are ignored. The popup stays \
                    `--picker-rows` tall in every state; enable optional behaviours with `more` \
                    and `on_more` for pagination, `on_create` to offer creating a new option, or \
-                   `free_text`, `text`, and `on_text` to accept arbitrary input. Try the controls \
+                   `free_text`, `text`, and `on_text` to accept arbitrary input (`maxlength` caps it). \
+                   `chevron` and `open_on_focus` make it read and open as a drop-down. Try the controls \
                    below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>

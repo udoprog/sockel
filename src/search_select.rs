@@ -235,8 +235,9 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     #[prop_or_default]
     pub create_label: Option<AttrValue>,
     /// Free text: no option is active until the arrows move, and Enter
-    /// without one, Tab or a press outside give the typed text to
-    /// `on_text`. Escape still gives the field back what is chosen.
+    /// without one, a press outside or focus leaving the field give the
+    /// typed text to `on_text`. Escape still gives the field back what is
+    /// chosen.
     #[prop_or_default]
     pub free_text: bool,
     #[prop_or_default]
@@ -245,6 +246,17 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     /// given earlier.
     #[prop_or_default]
     pub text: Option<AttrValue>,
+    /// The most characters the field takes, for `free_text`.
+    #[prop_or_default]
+    pub maxlength: Option<u32>,
+    /// Ends in a chevron in place of the search glyph, as a drop-down does;
+    /// a press on it opens and closes the list.
+    #[prop_or_default]
+    pub chevron: bool,
+    /// Opens the list when the field takes focus, and closes it when focus
+    /// leaves.
+    #[prop_or_default]
+    pub open_on_focus: bool,
 }
 
 impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
@@ -277,6 +289,9 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
             free_text: Default::default(),
             on_text: Default::default(),
             text: Default::default(),
+            maxlength: Default::default(),
+            chevron: Default::default(),
+            open_on_focus: Default::default(),
         }
     }
 }
@@ -299,21 +314,28 @@ where
     let id = use_state(|| crate::tooltip::next_id("search-select"));
     let overlays = use_overlays();
     let field = use_node_ref();
+    let input = use_node_ref();
     let list = use_node_ref();
     let open = use_state_eq(|| false);
     // The text typed since the last pick; `None` shows what is chosen.
     let query = use_state_eq(|| None::<String>);
+    // Free text typed and not yet given to `on_text`: taken by the first of
+    // a press outside, Tab and the blur after them, so it is given once.
+    let pending = use_mut_ref(|| None::<String>);
+    // The window lost focus, not the field: its return is no new focus.
+    let away = use_mut_ref(|| false);
     let state = use_mut_ref(Listbox::default);
     let redraw = use_force_update();
 
     let on_dismiss = {
-        let (open, query) = (open.clone(), query.clone());
+        let (open, query, pending) = (open.clone(), query.clone(), pending.clone());
         let on_text = props.free_text.then(|| props.on_text.clone());
         Callback::from(move |why: Dismiss| {
+            let typed = pending.take();
             if why == Dismiss::Outside
-                && let (Some(on_text), Some(typed)) = (&on_text, &*query)
+                && let (Some(on_text), Some(typed)) = (&on_text, typed)
             {
-                on_text.emit(typed.clone());
+                on_text.emit(typed);
             }
             open.set(false);
             query.set(None);
@@ -387,7 +409,7 @@ where
             .iter()
             .map(|o| (o.value.clone(), o.disabled))
             .collect();
-        let typed = typed.clone();
+        let (typed, pending) = (typed.clone(), pending.clone());
         move |i: usize| {
             if i == more_row {
                 on_more.emit(());
@@ -396,6 +418,7 @@ where
             if i == create_row
                 && let Some(on_create) = &on_create
             {
+                pending.take();
                 open.set(false);
                 query.set(None);
                 on_create.emit(typed.trim().to_owned());
@@ -404,6 +427,7 @@ where
             let Some((value, false)) = values.get(i) else {
                 return;
             };
+            pending.take();
             open.set(false);
             query.set(None);
             if current != Some(i) {
@@ -414,10 +438,11 @@ where
 
     let oninput = {
         let (open, query, state) = (open.clone(), query.clone(), state.clone());
-        let on_search = props.on_search.clone();
+        let (on_search, pending) = (props.on_search.clone(), pending.clone());
         Callback::from(move |e: InputEvent| {
             let text = e.target_unchecked_into::<HtmlInputElement>().value();
             state.borrow_mut().set(None);
+            pending.replace(Some(text.clone()));
             on_search.emit(text.clone());
             query.set(Some(text));
             open.set(true);
@@ -426,10 +451,7 @@ where
     let onkeydown = {
         let (is_open, state, redraw) = (*open, state.clone(), redraw.clone());
         let (open, pick, pickable) = (open.clone(), pick.clone(), pickable.clone());
-        let on_dismiss = on_dismiss.clone();
-        let free_text = props
-            .free_text
-            .then(|| (props.on_text.clone(), query.clone()));
+        let (on_dismiss, free_text) = (on_dismiss.clone(), props.free_text);
         Callback::from(move |e: KeyboardEvent| {
             let key = e.key();
             if !is_open {
@@ -442,15 +464,9 @@ where
             }
             match key.as_str() {
                 "Tab" => on_dismiss.emit(Dismiss::Outside),
-                "Enter" if free_text.is_some() && state.borrow().active().is_none() => {
+                "Enter" if free_text && state.borrow().active().is_none() => {
                     e.prevent_default();
-                    if let Some((on_text, query)) = &free_text {
-                        if let Some(typed) = &**query {
-                            on_text.emit(typed.clone());
-                        }
-                        query.set(None);
-                    }
-                    open.set(false);
+                    on_dismiss.emit(Dismiss::Outside);
                 }
                 // Home, End and Space edit the text.
                 "ArrowDown" | "ArrowUp" | "PageDown" | "PageUp" | "Enter" => {
@@ -476,6 +492,58 @@ where
             }
         })
     };
+    let onfocus = props.open_on_focus.then(|| {
+        let (open, away) = (open.clone(), away.clone());
+        Callback::from(move |_: FocusEvent| {
+            if !away.replace(false) {
+                open.set(true);
+            }
+        })
+    });
+    let onblur = (props.free_text || props.open_on_focus).then(|| {
+        let (input, away, on_dismiss) = (input.clone(), away.clone(), on_dismiss.clone());
+        Callback::from(move |_: FocusEvent| {
+            let focused = web_sys::window()
+                .and_then(|w| w.document())
+                .and_then(|d| d.active_element());
+            let left = focused.is_none() || focused != input.cast::<web_sys::Element>();
+            away.replace(!left);
+            if left {
+                on_dismiss.emit(Dismiss::Outside);
+            }
+        })
+    });
+    // The marks let presses through to the box, which stands in for the
+    // chevron; the input has its own.
+    let on_input = {
+        let input = input.clone();
+        move |e: &MouseEvent| e.target_dyn_into::<HtmlInputElement>() == input.cast()
+    };
+    let box_onmousedown = props.chevron.then(|| {
+        let on_input = on_input.clone();
+        Callback::from(move |e: MouseEvent| {
+            if !on_input(&e) {
+                e.prevent_default();
+            }
+        })
+    });
+    let box_onclick = (props.chevron && !props.disabled).then(|| {
+        let (input, open, is_open) = (input.clone(), open.clone(), *open);
+        let on_dismiss = on_dismiss.clone();
+        Callback::from(move |e: MouseEvent| {
+            if on_input(&e) {
+                return;
+            }
+            if is_open {
+                on_dismiss.emit(Dismiss::Outside);
+                return;
+            }
+            if let Some(input) = input.cast::<HtmlInputElement>() {
+                _ = input.focus();
+            }
+            open.set(true);
+        })
+    });
 
     let list_id = format!("{}-list", *id);
     let text = match (&*query, current.and_then(|i| options.get(i))) {
@@ -483,10 +551,16 @@ where
         (None, Some(o)) => o.label.clone(),
         (None, None) => props.text.clone().unwrap_or_default(),
     };
-    let glyph = if props.busy {
-        Glyph::Spinner
+    let glyph = match (props.busy, props.chevron) {
+        (true, _) => Glyph::Spinner,
+        (false, true) => Glyph::ChevronDown,
+        (false, false) => Glyph::Search,
+    };
+    let mark = html! { <span class={class::INPUT_MARK}><Icon {glyph} /></span> };
+    let (before, after) = if props.chevron {
+        (None, Some(mark))
     } else {
-        Glyph::Search
+        (Some(mark), None)
     };
 
     let popup = (*open).then(|| {
@@ -627,9 +701,9 @@ where
                 }
                 .classes(),
                 props.class.clone()
-            )} aria-busy={props.busy.then_some("true")}>
-                <span class={class::INPUT_MARK}><Icon {glyph} /></span>
-                { with_testid(html! { <input class={class::INPUT_CONTROL} type="text" id={field_id.clone()}
+            )} aria-busy={props.busy.then_some("true")} onmousedown={box_onmousedown} onclick={box_onclick}>
+                { for before }
+                { with_testid(html! { <input ref={input} class={class::INPUT_CONTROL} type="text" id={field_id.clone()}
                     value={text} placeholder={props.label.clone()}
                     role="combobox" aria-autocomplete="list" aria-expanded={open.to_string()}
                     aria-controls={open.then(|| list_id.clone())}
@@ -638,7 +712,9 @@ where
                     aria-invalid={invalid.then_some("true")}
                     autocomplete="off" spellcheck="false" disabled={props.disabled}
                     data-autofocus={props.autofocus.then_some("")}
-                    {oninput} onkeydown={escape.after(onkeydown)} {onclick} /> }, props.testid.clone()) }
+                    maxlength={props.maxlength.map(|n| n.to_string())}
+                    {oninput} onkeydown={escape.after(onkeydown)} {onclick} {onfocus} {onblur} /> }, props.testid.clone()) }
+                { for after }
             </span>
             { popup.unwrap_or_default() }
         </>
@@ -815,5 +891,27 @@ mod tests {
             .render(),
         );
         assert!(html.contains("value=\"Kiwi\""), "{html}");
+        assert!(!html.contains("maxlength"), "{html}");
+        assert!(html.find(class::INPUT_MARK) < html.find("<input"), "{html}");
+    }
+
+    #[test]
+    fn a_chevron_ends_the_field_in_place_of_the_search_glyph() {
+        let html = futures::executor::block_on(
+            yew::LocalServerRenderer::<SearchSelect<u32>>::with_props(yew::props!(
+                SearchSelectProps<u32> {
+                    options: fruit(),
+                    label: AttrValue::Static("Fruit"),
+                    free_text: true,
+                    chevron: true,
+                    maxlength: Some(40),
+                }
+            ))
+            .hydratable(false)
+            .render(),
+        );
+        assert_eq!(html.matches(class::INPUT_MARK).count(), 1, "{html}");
+        assert!(html.find("<input") < html.find(class::INPUT_MARK), "{html}");
+        assert!(html.contains("maxlength=\"40\""), "{html}");
     }
 }
