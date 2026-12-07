@@ -40,6 +40,32 @@
     }
 }
 
+// A list's sizes, its field's: the rows and what else in it is a control's
+// height, and the field's text. `:where`, so a sheet's own row height wins.
+@mixin list-sizes {
+    &:where(.sockel-small) {
+        --control-height: var(--control-height-small);
+        --listbox-row-padding: var(--space-0);
+        font-size: var(--text-sm);
+    }
+
+    &:where(.sockel-touch) {
+        --control-height: var(--touch-height);
+        @if base.$input-text {
+            font-size: base.$input-text;
+        }
+    }
+}
+
+// A small list shown as a phone's sheet has the regular size, for a finger.
+@mixin sheet-size {
+    &:where(.sockel-small) {
+        --control-height: inherit;
+        --listbox-row-padding: initial;
+        font-size: inherit;
+    }
+}
+
 // One row of such a list, at `--control-height`, its border reserved.
 @mixin item {
     display: flex;

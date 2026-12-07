@@ -10,7 +10,7 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
-use crate::listbox::{ListKey, Listbox, face_label, listbox, listbox_option, option_id};
+use crate::listbox::{ListKey, Listbox, face_label, listbox_option, listbox_sized, option_id};
 use crate::roving::printable;
 use crate::{
     Button, ButtonSize, ButtonVariant, Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign,
@@ -689,7 +689,7 @@ where
         if !filtering && !props.sheet {
             return overlays.portal(with_testid(html! {
                 <div ref={list.clone()} id={list_id.clone()} role="listbox"
-                    class={listbox(placed.is_some())} aria-label={props.label.clone()}
+                    class={listbox_sized(placed.is_some(), props.size)} aria-label={props.label.clone()}
                     aria-multiselectable={multiple.then_some("true")} {style} {onmousedown}>
                     { for rows }
                 </div>
@@ -759,7 +759,7 @@ where
         });
         if !props.sheet {
             return overlays.portal(with_testid(html! {
-                <div ref={list.clone()} class={classes!(listbox(placed.is_some()), class::SELECT_POPUP)}
+                <div ref={list.clone()} class={classes!(listbox_sized(placed.is_some(), props.size), class::SELECT_POPUP)}
                     {style} {onmousedown}>
                     { for filter_field }
                     { options }
@@ -781,7 +781,7 @@ where
                 <div class={class::SELECT_SCRIM} aria-hidden="true"></div>
                 { with_testid(html! { <div ref={list.clone()}
                     class={classes!(
-                        listbox(placed.is_some()),
+                        listbox_sized(placed.is_some(), props.size),
                         filtering.then_some(class::SELECT_POPUP),
                         class::SELECT_SHEET
                     )}

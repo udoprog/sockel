@@ -628,7 +628,9 @@ pub use lightbox::{
     swipe_step,
 };
 #[cfg(feature = "select")]
-pub use listbox::{LISTBOX_PAGE, ListKey, Listbox, listbox, listbox_option, option_id};
+pub use listbox::{
+    LISTBOX_PAGE, ListKey, Listbox, listbox, listbox_option, listbox_sized, option_id,
+};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "log-view")]

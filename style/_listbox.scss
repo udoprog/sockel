@@ -6,6 +6,9 @@
 //   At least as wide as its opener (`--listbox-anchor-width`) and never
 //   narrower than it opened (`--listbox-open-width`), both set on open; it
 //   scrolls past `--popover-max-height`, its scrollbar's room kept.
+//   Its sizes are its field's: regular, `.sockel-small` (rows at
+//   `--control-height-small`, `--text-sm`) and `.sockel-touch`
+//   (`--touch-height`), by `--control-height` on the list.
 // - `.sockel-listbox-option`: a row at `--control-height`, its border
 //   reserved. `.sockel-active` (under the keyboard or pointer) changes its
 //   fill only; `[aria-disabled="true"]` mutes it. Parts: `-mark` (the
@@ -32,10 +35,12 @@
         $max-height: base.$listbox-max-height,
         $shadow: base.$listbox-shadow or base.$shadow-raised
     );
+    @include menu.list-sizes;
 }
 
 .sockel-listbox-option {
     @include menu.item;
+    padding-block: var(--listbox-row-padding, var(--space-1));
 
     &.sockel-active {
         background: base.$listbox-active-fill;

@@ -9,7 +9,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
-use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
+use crate::listbox::{ListKey, Listbox, listbox_option, listbox_sized, option_id};
 use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
 
@@ -679,7 +679,7 @@ where
         });
         overlays.portal(with_testid(html! {
             <div ref={list.clone()} id={list_id.clone()} role="listbox"
-                class={classes!(listbox(placed.is_some()), class::SEARCH_SELECT_LIST)}
+                class={classes!(listbox_sized(placed.is_some(), props.size), class::SEARCH_SELECT_LIST)}
                 aria-label={props.label.clone()} aria-busy={(shown == Listed::Loading).then_some("true")}
                 {style} {onmousedown}>
                 { body }

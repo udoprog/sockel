@@ -9,6 +9,7 @@ use crate::use_field;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::input::size_class;
 use crate::l10n::{CATALOG, label};
 use crate::listbox::{ListKey, Listbox, listbox_option, option_id};
 use crate::roving::{menu_step, printable};
@@ -183,6 +184,15 @@ pub enum PickerVariant {
     Small,
 }
 
+impl PickerVariant {
+    fn size(self) -> InputSize {
+        match self {
+            PickerVariant::Field => InputSize::Regular,
+            PickerVariant::Small => InputSize::Small,
+        }
+    }
+}
+
 /// The field of a [`Picker`] or [`PickerMenu`], for markup of one's own:
 /// `PickerField { fill: true, ..Default::default() }.classes()`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -195,13 +205,9 @@ pub struct PickerField {
 
 impl PickerField {
     pub fn classes(&self) -> Classes {
-        let size = match self.variant {
-            PickerVariant::Field => InputSize::Regular,
-            PickerVariant::Small => InputSize::Small,
-        };
         classes!(
             InputBox {
-                size,
+                size: self.variant.size(),
                 invalid: self.invalid,
                 disabled: self.disabled,
                 busy: false,
@@ -666,6 +672,9 @@ pub struct ChoicePopupProps {
     /// The sheet's close button's accessible name (the catalog's when none).
     #[prop_or_default]
     pub close_label: Option<AttrValue>,
+    /// The size of its rows and text, its field's.
+    #[prop_or_default]
+    pub size: InputSize,
     /// Suffixed `-popup`.
     #[prop_or_default]
     pub testid: Option<AttrValue>,
@@ -787,6 +796,7 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
             { with_testid(html! { <div ref={popup}
                 class={classes!(
                     class::PICKER_POPUP,
+                    size_class(props.size),
                     props.fit.then_some(class::FIT),
                     props.sheet.then_some(class::SHEET),
                     placed.is_some().then_some(class::PLACED)
@@ -1021,7 +1031,8 @@ where
                 </span>
             </button> }, props.testid.clone()) }
             <ChoicePopup anchor={face} open={*open} {on_dismiss} testid={props.testid.clone()}
-                fit={props.fit} sheet={props.sheet} title={Some(props.label.clone())} close_label={props.close_label.clone()}>
+                size={props.variant.size()} fit={props.fit} sheet={props.sheet}
+                title={Some(props.label.clone())} close_label={props.close_label.clone()}>
                 <ChoiceList<T> options={props.options.clone()} value={props.value.clone()} {on_pick}
                     label={props.label.clone()} always_search={props.always_search}
                     search_label={props.search_label.clone()} empty_label={props.empty_label.clone()}
@@ -1747,6 +1758,26 @@ mod tests {
             "{html}"
         );
         assert!(!render(false).contains(class::FIT), "{html}");
+    }
+
+    #[test]
+    fn a_popup_takes_its_fields_size() {
+        assert_eq!(PickerVariant::Small.size(), InputSize::Small);
+        let html = futures::executor::block_on(
+            yew::LocalServerRenderer::<ChoicePopup>::with_props(yew::props!(ChoicePopupProps {
+                anchor: NodeRef::default(),
+                open: true,
+                on_dismiss: Callback::noop(),
+                size: PickerVariant::Small.size(),
+                children: html! { <p>{ "list" }</p> },
+            }))
+            .hydratable(false)
+            .render(),
+        );
+        assert!(
+            html.contains(&format!("\"{} {}\"", class::PICKER_POPUP, class::SMALL)),
+            "{html}"
+        );
     }
 
     #[test]

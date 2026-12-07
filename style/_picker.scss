@@ -11,6 +11,7 @@
 // - `.sockel-picker-popup`: the menu's surface (_menu.scss) below its
 //   opener in the overlay layer, `--menu-width-wide` or the opener's width
 //   if wider (`$picker-popup-width`), hidden until `.sockel-placed`.
+//   `.sockel-small` and `.sockel-touch`: the listbox's sizes.
 //   `.sockel-fit`: as wide as its options instead, that width at least, up to
 //   `$picker-popup-fit-max-width` (`--picker-popup-fit-width`, set by the
 //   component once placed, keeps it while searching).
@@ -104,6 +105,8 @@
     overflow: hidden;
     scrollbar-gutter: auto;
 
+    @include menu.list-sizes;
+
     // Focused itself only as a sheet, which holds the keyboard down.
     &:focus {
         outline: none;
@@ -132,6 +135,7 @@
 @include base.below(base.$sheet-breakpoint) {
     .sockel-picker-popup.sockel-sheet {
         @include base.sheet($min-width: true);
+        @include menu.sheet-size;
         padding-bottom: calc(var(--nest-inset) + env(safe-area-inset-bottom));
     }
 
@@ -224,7 +228,7 @@
     align-items: center;
     box-sizing: border-box;
     min-height: var(--control-height);
-    padding: var(--space-1) var(--space-3);
+    padding: var(--listbox-row-padding, var(--space-1)) var(--space-3);
     color: var(--muted);
 }
 

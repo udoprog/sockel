@@ -16,10 +16,12 @@
 //   `$sheet-breakpoint` a sheet from the bottom over `-scrim`, its `-head`
 //   (`-title`, the close button) above `-body`, which scrolls; above it the
 //   head and scrim are not shown and the list is as without.
-//   `$select-sheet-row-height` sets the sheet's rows' height.
+//   `$select-sheet-row-height` sets the sheet's rows' height; a small
+//   select's are the regular height there.
 
 @use "tokens" as base;
 @use "hidden";
+@use "menu-surface" as menu;
 
 .sockel-select {
     width: max-content;
@@ -116,6 +118,7 @@
         @include base.sheet($min-width: true, $edge: false) {
             overflow: hidden;
         }
+        @include menu.sheet-size;
         padding-top: var(--nest-inset);
         padding-bottom: calc(var(--nest-inset) + env(safe-area-inset-bottom));
 

@@ -731,6 +731,7 @@ pub const PAGES: &[Page] = &[
             "printable",
             "LISTBOX_PAGE",
             "listbox",
+            "listbox_sized",
             "listbox_option",
             "option_id",
         ],

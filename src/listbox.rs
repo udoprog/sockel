@@ -11,6 +11,7 @@
 use yew::prelude::*;
 
 use crate::class;
+use crate::input::{InputSize, size_class};
 use crate::roving::{self, Typeahead, typeahead};
 
 /// How far PageUp and PageDown move.
@@ -24,6 +25,11 @@ pub fn option_id(base: &str, index: usize) -> String {
 /// The open list's classes: `listbox`, and `placed` once placed.
 pub fn listbox(placed: bool) -> Classes {
     classes!(class::LISTBOX, placed.then_some(class::PLACED))
+}
+
+/// [`listbox`] at its field's size: `small` or `touch`.
+pub fn listbox_sized(placed: bool, size: InputSize) -> Classes {
+    classes!(listbox(placed), size_class(size))
 }
 
 /// An option's classes: `listbox-option`, `active` under the keyboard or
@@ -182,6 +188,18 @@ mod tests {
     fn active_and_placed_are_modifiers() {
         assert_eq!(names(listbox(false)), [class::LISTBOX]);
         assert_eq!(names(listbox(true)), [class::LISTBOX, class::PLACED]);
+        assert_eq!(
+            names(listbox_sized(false, InputSize::Regular)),
+            [class::LISTBOX]
+        );
+        assert_eq!(
+            names(listbox_sized(true, InputSize::Small)),
+            [class::LISTBOX, class::PLACED, class::SMALL]
+        );
+        assert_eq!(
+            names(listbox_sized(false, InputSize::Touch)),
+            [class::LISTBOX, class::TOUCH]
+        );
         assert_eq!(names(listbox_option(false)), [class::LISTBOX_OPTION]);
         assert_eq!(
             names(listbox_option(true)),
