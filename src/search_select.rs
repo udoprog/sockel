@@ -576,12 +576,20 @@ where
         let (is_open, state, redraw) = (*open, state.clone(), redraw.clone());
         let (open, pick, pickable) = (open.clone(), pick.clone(), pickable.clone());
         let (on_dismiss, free_text) = (on_dismiss.clone(), props.free_text);
+        let (typed, pending) = (typed.clone(), pending.clone());
         Callback::from(move |e: KeyboardEvent| {
             let key = e.key();
-            if !is_open {
+            // A key can come before the render its typing asked for: the
+            // list is open by then, and the rows here are not its matches.
+            let (typing, stale) = match &*pending.borrow() {
+                Some(text) => (true, *text != typed),
+                None => (false, false),
+            };
+            let pickable: &[usize] = if stale { &[] } else { &pickable };
+            if !is_open && !typing {
                 if matches!(key.as_str(), "ArrowDown" | "ArrowUp") {
                     e.prevent_default();
-                    state.borrow_mut().go_to_end(&pickable, key == "ArrowUp");
+                    state.borrow_mut().go_to_end(pickable, key == "ArrowUp");
                     open.set(true);
                 }
                 return;
@@ -598,7 +606,7 @@ where
                     if let ListKey::Pick(i) =
                         state
                             .borrow_mut()
-                            .key(&key, e.alt_key(), &pickable, e.time_stamp())
+                            .key(&key, e.alt_key(), pickable, e.time_stamp())
                     {
                         pick(i);
                     }
