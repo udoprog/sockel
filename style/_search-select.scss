@@ -12,7 +12,8 @@
 //   field's width, or what `-sizer` needs if wider, up to
 //   `$listbox-max-width`, and as high as what it lists, those rows at most;
 //   `-sizer` is a hidden copy of its longest options,
-//   no height, so filtering never resizes it. Parts: `-group` (a run of options under a
+//   no height, so filtering never resizes it. `.sockel-stacked` (details
+//   under their labels): every row is two lines high. Parts: `-group` (a run of options under a
 //   `-heading`), `-detail` (muted after an option's
 //   label, in the room that leaves), `-note` (the
 //   loading or no-match row, a row's height).
@@ -21,7 +22,8 @@
 
 @use "tokens" as base;
 
-$rows-height: calc(var(--picker-rows) * (var(--control-height) + var(--space-0)) + 2 * var(--nest-inset));
+$row-height: var(--listbox-row-height, var(--control-height));
+$rows-height: calc(var(--picker-rows) * (#{$row-height} + var(--space-0)) + 2 * var(--nest-inset));
 
 .sockel-search-select {
     width: var(--field-width, var(--menu-width-wide));
@@ -36,6 +38,12 @@ $rows-height: calc(var(--picker-rows) * (var(--control-height) + var(--space-0))
 .sockel-search-select-list {
     width: max(var(--listbox-anchor-width, 0px), var(--menu-width-wide));
     height: $rows-height;
+
+    // A label, a description (`.sockel-listbox-option-text`) and the row's
+    // padding and border.
+    &.sockel-stacked {
+        --listbox-row-height: calc(1lh + 1.5 * var(--text-xs) + var(--space-0) + 2 * (var(--space-1) + var(--listbox-row-padding, var(--space-1)) + var(--space-px)));
+    }
 }
 
 .sockel-search-select-list.sockel-fit {
@@ -89,7 +97,7 @@ $rows-height: calc(var(--picker-rows) * (var(--control-height) + var(--space-0))
     align-items: center;
     gap: var(--space-2);
     box-sizing: border-box;
-    min-height: var(--control-height);
+    min-height: $row-height;
     padding: var(--listbox-row-padding, var(--space-1)) var(--space-3);
     color: var(--muted);
 }

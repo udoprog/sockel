@@ -15,7 +15,9 @@
 //   selected one's check, its box kept when off, `.sockel-off`), `-icon`
 //   (a glyph's box at least; a larger tile keeps its own size),
 //   `-label` (one line, cut with an ellipsis), and with a description
-//   `-text` holding `-label` and `-description` (muted, under it, wrapping).
+//   `-text` holding `-label` and `-description` (muted, under it, wrapping,
+//   or one line cut with an ellipsis with `.sockel-stacked`). A list sets
+//   `--listbox-row-height` for rows higher than a control.
 // - `.sockel-listbox-group` (`role="group"`): a run of options under its
 //   `-group-name`, a muted heading.
 // - Settings: `$listbox-max-width` (the list's widest, past which labels
@@ -40,6 +42,7 @@
 
 .sockel-listbox-option {
     @include menu.item;
+    min-height: var(--listbox-row-height, var(--control-height));
     padding-block: var(--listbox-row-padding, var(--space-1));
 
     &.sockel-active {
@@ -78,6 +81,11 @@
     color: var(--muted);
     font-size: var(--text-xs);
     overflow-wrap: anywhere;
+
+    &.sockel-stacked {
+        @include base.truncate;
+        line-height: 1.5;
+    }
 }
 
 .sockel-listbox-group {

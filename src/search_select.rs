@@ -18,7 +18,8 @@ use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class
 pub struct SearchOption<T> {
     pub value: T,
     pub label: AttrValue,
-    /// Muted after the label, and searched too.
+    /// Muted after the label, or under it with
+    /// [`SearchSelectProps::detail_below`], and searched too.
     pub detail: Option<AttrValue>,
     pub icon: Option<Html>,
     /// The heading it is listed under; options of a group are adjacent.
@@ -81,8 +82,9 @@ pub fn search_matches<T>(options: &[SearchOption<T>], query: &str) -> Vec<usize>
 const SIZED_BY: usize = 8;
 
 /// The options whose label and detail are longest, in order: what a fitting
-/// list is sized by. East Asian characters count as two.
-fn longest<T>(options: &[SearchOption<T>]) -> Vec<usize> {
+/// list is sized by. East Asian characters count as two. With `detail_below`
+/// the longer of the two counts, the detail's smaller text as 3/4.
+fn longest<T>(options: &[SearchOption<T>], detail_below: bool) -> Vec<usize> {
     let length = |text: &str| -> usize {
         text.chars()
             .map(|c| if c >= '\u{1100}' { 2 } else { 1 })
@@ -93,7 +95,13 @@ fn longest<T>(options: &[SearchOption<T>]) -> Vec<usize> {
         .enumerate()
         .map(|(i, o)| {
             let detail = o.detail.as_deref().map_or(0, length);
-            (length(&o.label).saturating_add(detail), i)
+            let label = length(&o.label);
+            let length = if detail_below {
+                label.saturating_mul(4).max(detail.saturating_mul(3))
+            } else {
+                label.saturating_add(detail)
+            };
+            (length, i)
         })
         .collect();
     sized.sort_by_key(|&(length, _)| std::cmp::Reverse(length));
@@ -286,6 +294,11 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     /// leaves.
     #[prop_or_default]
     pub open_on_focus: bool,
+    /// Each option's detail on a second line under its label, cut with an
+    /// ellipsis, rather than after it. Every row is then two lines high,
+    /// with a detail or without.
+    #[prop_or_default]
+    pub detail_below: bool,
 }
 
 impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
@@ -322,6 +335,7 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
             maxlength: Default::default(),
             chevron: Default::default(),
             open_on_focus: Default::default(),
+            detail_below: Default::default(),
         }
     }
 }
@@ -397,7 +411,7 @@ where
 
     let options = &props.options;
     let sizer: Vec<usize> = if *open && props.filter {
-        longest(options)
+        longest(options, props.detail_below)
     } else {
         Vec::new()
     };
@@ -636,28 +650,11 @@ where
             });
             (onclick, onmousemove)
         };
-        let parts = |o: &SearchOption<T>, selected: bool| {
-            html! {
-                <>
-                    <span class={classes!(class::LISTBOX_OPTION_MARK, (!selected).then_some(class::OFF))}
-                        aria-hidden="true">
-                        <Icon glyph={Glyph::Check} />
-                    </span>
-                    if let Some(icon) = &o.icon {
-                        <span class={class::LISTBOX_OPTION_ICON} aria-hidden="true">{ icon.clone() }</span>
-                    }
-                    <span class={class::LISTBOX_OPTION_LABEL}>{ o.label.clone() }</span>
-                    if let Some(detail) = &o.detail {
-                        <span class={class::SEARCH_SELECT_DETAIL}>{ detail.clone() }</span>
-                    }
-                </>
-            }
-        };
         let sizer = props.filter.then(|| {
             html! {
                 <div class={class::SEARCH_SELECT_SIZER} aria-hidden="true">
                     { for sizer.iter().filter_map(|&i| options.get(i)).map(|o| html! {
-                        <div class={listbox_option(false)}>{ parts(o, false) }</div>
+                        <div class={listbox_option(false)}>{ parts(o, false, props.detail_below) }</div>
                     }) }
                 </div>
             }
@@ -672,7 +669,7 @@ where
                 <div id={option_id(&id, i)} role="option" class={listbox_option(active == Some(i))}
                     aria-selected={selected.to_string()}
                     aria-disabled={o.disabled.then_some("true")} {onclick} {onmousemove}>
-                    { parts(o, selected) }
+                    { parts(o, selected, props.detail_below) }
                 </div>
             }
         };
@@ -756,7 +753,7 @@ where
         overlays.portal(with_testid(html! {
             <div ref={list.clone()} id={list_id.clone()} role="listbox"
                 class={classes!(listbox_sized(placed.is_some(), props.size), class::SEARCH_SELECT_LIST,
-                    props.filter.then_some(class::FIT))}
+                    props.filter.then_some(class::FIT), props.detail_below.then_some(class::STACKED))}
                 aria-label={props.label.clone()} aria-busy={(shown == Listed::Loading).then_some("true")}
                 {style} {onmousedown}>
                 { body }
@@ -795,6 +792,34 @@ where
                 { for after }
             </span>
             { popup.unwrap_or_default() }
+        </>
+    }
+}
+
+/// What an option's row holds.
+fn parts<T>(o: &SearchOption<T>, selected: bool, detail_below: bool) -> Html {
+    html! {
+        <>
+            <span class={classes!(class::LISTBOX_OPTION_MARK, (!selected).then_some(class::OFF))}
+                aria-hidden="true">
+                <Icon glyph={Glyph::Check} />
+            </span>
+            if let Some(icon) = &o.icon {
+                <span class={class::LISTBOX_OPTION_ICON} aria-hidden="true">{ icon.clone() }</span>
+            }
+            if let (Some(detail), true) = (&o.detail, detail_below) {
+                <span class={class::LISTBOX_OPTION_TEXT}>
+                    <span class={class::LISTBOX_OPTION_LABEL}>{ o.label.clone() }</span>
+                    <span class={classes!(class::LISTBOX_OPTION_DESCRIPTION, class::STACKED)}>
+                        { detail.clone() }
+                    </span>
+                </span>
+            } else {
+                <span class={class::LISTBOX_OPTION_LABEL}>{ o.label.clone() }</span>
+                if let Some(detail) = &o.detail {
+                    <span class={class::SEARCH_SELECT_DETAIL}>{ detail.clone() }</span>
+                }
+            }
         </>
     }
 }
@@ -873,13 +898,64 @@ mod tests {
 
     #[test]
     fn a_list_is_sized_by_its_longest_options() {
-        assert_eq!(longest(&fruit()), [0, 1, 2, 3]);
+        assert_eq!(longest(&fruit(), false), [0, 1, 2, 3]);
         let mut options: Vec<_> = (0..20)
             .map(|i| SearchOption::new(i, format!("Option {i:02}")))
             .collect();
         options[4] = SearchOption::new(4, "Kiwi").detail("Actinidia deliciosa");
         options[17] = SearchOption::new(17, "富士りんご");
-        assert_eq!(longest(&options), [0, 1, 2, 3, 4, 5, 6, 17]);
+        assert_eq!(longest(&options, false), [0, 1, 2, 3, 4, 5, 6, 17]);
+    }
+
+    #[test]
+    fn with_details_below_a_list_is_sized_by_the_longer_line() {
+        // 20 characters of label are wider than 24 of detail.
+        let mut options: Vec<_> = (0..20)
+            .map(|i| SearchOption::new(i, "9mm").detail("d".repeat(24)))
+            .collect();
+        options[17] = SearchOption::new(17, "l".repeat(20));
+        assert_eq!(longest(&options, false), [0, 1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(longest(&options, true), [0, 1, 2, 3, 4, 5, 6, 17]);
+    }
+
+    #[test]
+    fn a_detail_below_is_the_rows_second_line() {
+        #[derive(Properties, PartialEq)]
+        struct RowProps {
+            option: SearchOption<u32>,
+            below: bool,
+        }
+        #[function_component]
+        fn Row(props: &RowProps) -> Html {
+            parts(&props.option, false, props.below)
+        }
+        let render = |option: SearchOption<u32>, below: bool| {
+            futures::executor::block_on(
+                yew::LocalServerRenderer::<Row>::with_props(RowProps { option, below })
+                    .hydratable(false)
+                    .render(),
+            )
+        };
+        let luger = || SearchOption::new(0, "9mm Luger").detail("Submachine Guns");
+
+        let html = render(luger(), true);
+        let description = format!(
+            "class=\"{} {}\">Submachine Guns<",
+            class::LISTBOX_OPTION_DESCRIPTION,
+            class::STACKED
+        );
+        assert!(html.contains(class::LISTBOX_OPTION_TEXT), "{html}");
+        assert!(html.contains(&description), "{html}");
+        assert!(!html.contains(class::SEARCH_SELECT_DETAIL), "{html}");
+
+        let html = render(luger(), false);
+        assert!(html.contains(class::SEARCH_SELECT_DETAIL), "{html}");
+        assert!(!html.contains(class::LISTBOX_OPTION_TEXT), "{html}");
+
+        let html = render(SearchOption::new(0, "9mm Luger"), true);
+        assert!(!html.contains(class::LISTBOX_OPTION_TEXT), "{html}");
+
+        assert_eq!(search_matches(&[luger()], "submachine"), [0]);
     }
 
     #[test]
