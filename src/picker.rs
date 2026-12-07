@@ -774,10 +774,13 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
             if !fits {
                 fit_width.set(None);
             } else if placed && fit_width.is_none() {
-                let width = popup
-                    .cast::<Element>()
-                    .map(|p| p.get_bounding_client_rect().width().ceil());
-                fit_width.set(width);
+                // The computed width, as its entrance scales its box.
+                let width = popup.cast::<Element>().and_then(|p| {
+                    let style = web_sys::window()?.get_computed_style(&p).ok()??;
+                    let width = style.get_property_value("width").ok()?;
+                    width.strip_suffix("px")?.parse::<f64>().ok()
+                });
+                fit_width.set(width.map(f64::ceil));
             }
         });
     }
