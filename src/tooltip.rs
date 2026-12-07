@@ -515,17 +515,30 @@ pub fn ReasonButton(props: &ReasonButtonProps) -> Html {
 }
 
 /// The tip an element asks for with `data-tip`: none when empty, when the
-/// element already says it, or while its menu is open, which the tip would
-/// cover.
+/// element already shows it (a folded button hides its label), or while its
+/// menu is open, which the tip would cover.
 fn data_tip(element: &Element) -> Option<String> {
     let tip = element.get_attribute("data-tip")?;
     let says = element.text_content().unwrap_or_default();
     let expanded = element.get_attribute("aria-expanded").as_deref() == Some("true");
-    wanted(&tip, &says, expanded).then_some(tip)
+    wanted(&tip, &says, || label_hidden(element), expanded).then_some(tip)
 }
 
-fn wanted(tip: &str, says: &str, expanded: bool) -> bool {
-    !tip.trim().is_empty() && says.trim() != tip.trim() && !expanded
+/// Whether the button label in `element` is visually hidden, which leaves it
+/// a box of at most one pixel: measured, since an app folds at any breakpoint.
+fn label_hidden(element: &Element) -> bool {
+    element
+        .query_selector(&format!(".{}", class::BUTTON_LABEL))
+        .ok()
+        .flatten()
+        .is_some_and(|label| {
+            let rect = label.get_bounding_client_rect();
+            rect.width() <= 1.0 && rect.height() <= 1.0
+        })
+}
+
+fn wanted(tip: &str, says: &str, hidden: impl FnOnce() -> bool, expanded: bool) -> bool {
+    !tip.trim().is_empty() && !expanded && (says.trim() != tip.trim() || hidden())
 }
 
 #[derive(Clone, PartialEq)]
@@ -730,10 +743,12 @@ mod tests {
 
     #[test]
     fn a_data_tip_is_wanted_only_where_it_adds_something() {
-        assert!(wanted("Delete", "", false));
-        assert!(!wanted(" ", "", false));
-        assert!(!wanted("Delete", " Delete ", false));
-        assert!(!wanted("More", "", true));
+        assert!(wanted("Delete", "", || false, false));
+        assert!(!wanted(" ", "", || false, false));
+        assert!(!wanted("Delete", " Delete ", || false, false));
+        assert!(wanted("Delete", " Delete ", || true, false));
+        assert!(!wanted("More", "", || false, true));
+        assert!(!wanted("More", "More", || true, true));
     }
 
     #[test]
