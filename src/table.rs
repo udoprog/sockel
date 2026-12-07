@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use crate::badge::Tone;
 use crate::class;
 use crate::testid::with_testid;
 use yew::html::IntoPropValue;
@@ -177,8 +178,8 @@ pub struct TableProps {
     #[prop_or_default]
     pub stacked: bool,
     /// Tops the cells, for rows whose text runs on: each first line sits
-    /// where a centred single line would, and the actions' small buttons
-    /// where centred ones would.
+    /// where a centred single line would, and a [`Checkbox`](crate::Checkbox)
+    /// and the actions' small buttons line up with it.
     #[prop_or_default]
     pub top: bool,
     /// Draws the table as a card: bordered, rounded and raised on the
@@ -288,9 +289,13 @@ pub fn Table(props: &TableProps) -> Html {
 
 #[derive(Properties, Default, PartialEq)]
 pub struct TableRowProps {
-    /// Marks the row's start edge in the danger colour.
+    /// Marks the row's start edge, in the danger colour unless it has a `tone`.
     #[prop_or_default]
     pub flagged: bool,
+    /// The `flagged` edge's tone: accent, success or warning. Any other is
+    /// the danger colour.
+    #[prop_or_default]
+    pub tone: Tone,
     /// What the row stands for (`data-value`), for a test or script to find it by.
     #[prop_or_default]
     pub value: Option<AttrValue>,
@@ -303,16 +308,25 @@ pub struct TableRowProps {
     pub children: Html,
 }
 
+impl TableRowProps {
+    /// Its classes, for markup that is not a [`TableRow`]: `flagged`, and
+    /// with it its `tone`.
+    pub fn classes(&self) -> Classes {
+        classes!(
+            class::TABLE_ROW,
+            self.flagged.then_some(class::FLAGGED),
+            self.tone.class().filter(|_| self.flagged)
+        )
+    }
+}
+
 /// A table row, tinted on hover and focus.
 #[function_component]
 pub fn TableRow(props: &TableRowProps) -> Html {
     with_testid(
         html! {
-            <tr role="row" class={classes!(
-                class::TABLE_ROW,
-                props.flagged.then_some(class::FLAGGED),
-                props.class.clone()
-            )} data-value={props.value.clone()}>
+            <tr role="row" class={classes!(props.classes(), props.class.clone())}
+                data-value={props.value.clone()}>
                 { props.children.clone() }
             </tr>
         },
@@ -510,6 +524,29 @@ mod tests {
                 class::TOP,
                 class::STACKED
             ]
+        );
+    }
+
+    #[test]
+    fn a_flagged_row_has_its_tone() {
+        let row = |flagged, tone| {
+            names(
+                TableRowProps {
+                    flagged,
+                    tone,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
+        assert_eq!(row(false, Tone::Warning), [class::TABLE_ROW]);
+        assert_eq!(
+            row(true, Tone::default()),
+            [class::TABLE_ROW, class::FLAGGED]
+        );
+        assert_eq!(
+            row(true, Tone::Warning),
+            [class::TABLE_ROW, class::FLAGGED, class::WARNING]
         );
     }
 

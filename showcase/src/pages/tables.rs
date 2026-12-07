@@ -4,9 +4,10 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, Col, Columns, EmptyState, ErrorBox, Gap, Glyph, Icon,
-    SortDirection, SortHeader, Stack, Table, TableCell, TableCellProps, TableProps, TableRow,
-    next_sort, sort_header, sort_mark, table, table_bulk, table_frame, table_wrap,
+    Align, Button, ButtonSize, ButtonVariant, Checkbox, Cluster, Col, Columns, EmptyState,
+    ErrorBox, Gap, Glyph, Icon, SortDirection, SortHeader, Stack, Table, TableCell, TableCellProps,
+    TableProps, TableRow, Tone, next_sort, sort_header, sort_mark, table, table_bulk, table_frame,
+    table_wrap,
 };
 
 use crate::code::{CodeCard, El, each, snippet, text_node};
@@ -56,6 +57,14 @@ const SHOWN: &[(&str, Shown)] = &[
     ("Rows", Shown::Rows),
     ("Empty", Shown::Empty),
     ("Error", Shown::Error),
+];
+
+/// A flagged row's tones.
+const TONES: &[(&str, Tone)] = &[
+    ("Danger", Tone::Neutral),
+    ("Warning", Tone::Warning),
+    ("Success", Tone::Success),
+    ("Accent", Tone::Accent),
 ];
 
 const KINDS: [&str; 3] = ["Track", "Mix", "Project"];
@@ -149,6 +158,9 @@ pub fn TablePage() -> Html {
     let framed = use_state(|| false);
     let top = use_state(|| false);
     let flagged = use_state(|| true);
+    let tone = use_state(Tone::default);
+    let wrap = use_state(|| false);
+    let checks = use_state(|| false);
     let charted = use_state(|| false);
     let sized = use_state(|| true);
     let sort = use_state(|| None::<(Column, SortDirection)>);
@@ -170,6 +182,9 @@ pub fn TablePage() -> Html {
             <Toggle label="top" value={*top} on_change={bind(&top)} />
             <Toggle label="framed" value={*framed} on_change={bind(&framed)} />
             <Toggle label="flagged" value={*flagged} on_change={bind(&flagged)} />
+            <Select<Tone> label="tone" options={TONES} value={*tone} on_change={bind(&tone)} />
+            <Toggle label="wrap" value={*wrap} on_change={bind(&wrap)} />
+            <Toggle label="Checkboxes" value={*checks} on_change={bind(&checks)} />
             <Toggle label="Chart (full)" value={*charted} on_change={bind(&charted)} />
             <Toggle label="Sized columns" value={*sized} on_change={bind(&sized)} />
         </>
@@ -195,8 +210,17 @@ pub fn TablePage() -> Html {
         .enumerate()
         .map(|(n, (name, kind, size))| {
             html! {
-                <TableRow flagged={*flagged && n == 1}>
-                    <TableCell cut=true title=true>{ name }</TableCell>
+                <TableRow flagged={*flagged && n == 1} tone={*tone}>
+                    <TableCell cut={!*wrap} wrap={*wrap} title=true>
+                        if *checks {
+                            <Cluster nowrap=true align={Align::Top}>
+                                <Checkbox checked={*picked} label={format!("Pick {name}")} on_change={bind(&picked)} />
+                                <span>{ name }</span>
+                            </Cluster>
+                        } else {
+                            { name }
+                        }
+                    </TableCell>
                     <TableCell cut=true>{ kind }</TableCell>
                     <TableCell numeric=true>{ size }</TableCell>
                     if *charted {
@@ -280,8 +304,10 @@ pub fn TablePage() -> Html {
             .child(
                 El::new("TableRow")
                     .flag("flagged", *flagged)
+                    .variant("tone", if *flagged { *tone } else { Tone::default() })
                     .line(format!(
-                        "<TableCell cut=true title=true>{}</TableCell>",
+                        "<TableCell {}=true title=true>{}</TableCell>",
+                        if *wrap { "wrap" } else { "cut" },
                         text_node(&name.of("Item 1"))
                     ))
                     .line("<TableCell numeric=true>{ size }</TableCell>")
@@ -306,7 +332,9 @@ pub fn TablePage() -> Html {
                    pinned headers, `framed=true` for a card border, `bulk` and `bulk_active` for \
                    a reserved bulk-actions bar above the table, and `cards=true` (with optional \
                    `foot` and `stacked`) to turn rows into mobile cards below the phone \
-                   breakpoint. Mark cells with `numeric`, `title`, `actions`, `full`, `wrap`, or \
+                   breakpoint. Enable `top=true` where rows run to several lines, so their \
+                   cells, checkboxes and actions share the first one. `flagged` marks a row's \
+                   edge, in its `tone`. Mark cells with `numeric`, `title`, `actions`, `full`, `wrap`, or \
                    `hidden` as needed. Try the controls below and copy the generated Yew markup \
                    from the Code panel.") }
             </p>

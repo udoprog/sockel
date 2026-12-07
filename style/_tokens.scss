@@ -1543,11 +1543,18 @@ $-feature-parts: (
     white-space: nowrap;
 }
 
-/// A body cell: at least a row high, its line reserved.
+// The room a row's height leaves over (and under) a box `$of` high, less
+// the row's line.
+@function table-cell-room($of) {
+    @return max(0px, calc((#{$table-row-height} - var(--space-px) - #{$of}) / 2));
+}
+
+/// A body cell: at least a row high, its line reserved. A line of text or a
+/// small control keeps it a row high; what is taller keeps room around it.
 @mixin table-cell {
     box-sizing: border-box;
     height: $table-row-height;
-    padding: 0 var(--space-3);
+    padding: table-cell-room(var(--control-height-small)) var(--space-3);
     border-bottom: var(--space-px) solid var(--border);
     vertical-align: middle;
 }

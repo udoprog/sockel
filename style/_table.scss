@@ -20,18 +20,21 @@
 //   span of columns (`grid-column`) and the empty state spans them all.
 // - `.sockel-table-row`: a row, tinted on hover (`$table-row-hover-fill`). `.sockel-table-head-cell`
 //   (`$table-head-height`, `-text`, `-weight`, `-ink`, `-transform`) and
-//   `.sockel-table-cell`, a row high (`$table-row-height`); `.sockel-numeric` on a cell sets
-//   figures of one width, to the end. `.sockel-table-empty` holds the empty
+//   `.sockel-table-cell`, a row high (`$table-row-height`) with a line of text or
+//   a small control, taller content keeping room around it; `.sockel-numeric`
+//   on a cell sets figures of one width, to the end. `.sockel-table-empty` holds the empty
 //   or failed state, one row high.
 // - `.sockel-top` on the table tops the cells (a row whose text runs on),
-//   each first line where a centred single line would sit.
+//   each first line where a centred single line would sit, a checkbox's
+//   middle on it.
 //   On a cell: `.sockel-wrap` wraps its text (and has room for it);
 //   `.sockel-actions` holds a row's actions, to the end; `.sockel-title` is a
 //   row's heading, bold (a card's first line, in cards); `.sockel-full` takes
 //   its card's whole line (in cards). A heading for a screen reader only
 //   keeps its cell (a cell never leaves its row, or a framed head band stops
 //   short) and wraps its text in a `.sockel-visually-hidden` span.
-//   `.sockel-flagged` on a row marks its start edge in `--danger`.
+//   `.sockel-flagged` on a row marks its start edge in `--danger`,
+//   or in its tone (`.sockel-warning` and the others).
 // - `.sockel-table.sockel-cards`: below the phone breakpoint a row is a card,
 //   not a row scrolled sideways: the head is for a screen reader only, the
 //   first cell takes a line of its own, the others follow wrapped, empty
@@ -119,19 +122,18 @@
         table-layout: fixed;
     }
 
-    // Topped, a cell's first line sits where a centred single line would:
-    // half the room a row high leaves beside a line (less the row's line)
-    // over it. The actions' small buttons sit where centred ones would, so
-    // their middles meet the text's.
+    // Topped, a cell's first line sits where a centred single line would.
+    // The actions' small buttons sit where centred ones would, so their
+    // middles meet the text's, and a checkbox takes a line's room
+    // (`--checkbox-margin`), so its does too.
     &.sockel-top .sockel-table-cell {
-        padding-top: max(0px, calc((#{base.$table-row-height} - var(--space-px) - 1lh) / 2));
+        --checkbox-margin: calc((1lh - var(--control-height-small)) / 2);
+
+        padding-top: base.table-cell-room(1lh);
         vertical-align: top;
 
         &.sockel-actions {
-            padding-top: max(
-                0px,
-                calc((#{base.$table-row-height} - var(--space-px) - var(--control-height-small)) / 2)
-            );
+            padding-top: base.table-cell-room(var(--control-height-small));
         }
     }
 
@@ -221,7 +223,7 @@
                 }
 
                 &.sockel-flagged {
-                    box-shadow: inset var(--space-1) 0 0 var(--danger);
+                    box-shadow: inset var(--space-1) 0 0 var(--tone);
                 }
 
                 &.sockel-flagged > .sockel-table-cell:first-child {
@@ -288,8 +290,14 @@
         @include base.table-row-hover;
     }
 
-    &.sockel-flagged > .sockel-table-cell:first-child {
-        box-shadow: inset var(--space-1) 0 0 var(--danger);
+    &.sockel-flagged {
+        --tone: var(--danger);
+
+        @include base.tones;
+
+        > .sockel-table-cell:first-child {
+            box-shadow: inset var(--space-1) 0 0 var(--tone);
+        }
     }
 }
 

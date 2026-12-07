@@ -22,6 +22,8 @@
     gap: var(--space-2);
     max-width: 100%;
     min-height: var(--control-height-small);
+    // A topped table cell's, to centre it on the first line.
+    margin-block: var(--checkbox-margin, 0);
     cursor: pointer;
 
     &.sockel-disabled {
