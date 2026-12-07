@@ -6,7 +6,7 @@ publish = false
 [dependencies]
 js-sys = "0.3.77"
 phrasebook02 = { package = "phrasebook", version = "0.2.0", features = ["browser", "yew023"] }
-sockel = { path = "..", version = "0.18.0", features = ["manual-loading"] }
+sockel = { path = "..", version = "0.19.0", features = ["manual-loading"] }
 trug-manual = { version = "0.3", default-features = false, features = ["json"] }
 wasm-bindgen = "0.2.100"
 wasm-bindgen-futures = "0.4.50"
