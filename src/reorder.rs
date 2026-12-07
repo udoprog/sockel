@@ -794,24 +794,8 @@ impl Layout {
         grid: bool,
         carried: &[bool],
     ) -> Option<Self> {
-        let cells: Vec<Option<Cell>> = rows_of(list, carried.len())
-            .iter()
-            .map(|row| slide::cell(row, offset))
-            .collect();
+        let (cells, flow) = cells_of(list, carried.len(), offset, grid);
         let own = cells.get(from).copied().flatten()?;
-        let flow = if grid {
-            let rect = list.get_bounding_client_rect();
-            let edge = |side: &str| {
-                slide::pixels(list, &format!("padding-{side}"))
-                    + slide::pixels(list, &format!("border-{side}-width"))
-            };
-            Flow::Wrap {
-                left: rect.left() + edge("left") + offset.0,
-                right: rect.right() - edge("right") + offset.0,
-            }
-        } else {
-            Flow::Down
-        };
         let spots = slide::spots(&cells, carried, from, flow);
         let (mut least, mut most) = ((0.0_f64, 0.0_f64), (0.0_f64, 0.0_f64));
         if grid {
@@ -844,6 +828,27 @@ impl Layout {
         let order = slide::landed(count, carried, lift.from, lift.to);
         slide::shifts(&self.cells, &order, self.flow)
     }
+}
+
+/// The boxes of the list's `count` rows, and how they follow each other.
+fn cells_of(list: &Element, count: usize, offset: Point, grid: bool) -> (Vec<Option<Cell>>, Flow) {
+    let cells = rows_of(list, count)
+        .iter()
+        .map(|row| slide::cell(row, offset))
+        .collect();
+    if !grid {
+        return (cells, Flow::Down);
+    }
+    let rect = list.get_bounding_client_rect();
+    let edge = |side: &str| {
+        slide::pixels(list, &format!("padding-{side}"))
+            + slide::pixels(list, &format!("border-{side}-width"))
+    };
+    let flow = Flow::Wrap {
+        left: rect.left() + edge("left") + offset.0,
+        right: rect.right() - edge("right") + offset.0,
+    };
+    (cells, flow)
 }
 
 /// The list's first `count` children: its rows.
@@ -923,9 +928,7 @@ impl Drag {
 struct Landing {
     /// The order the drop asks for: each place's row by its index now.
     order: Vec<usize>,
-    /// How far the rows stay slid until it comes.
-    shifts: Vec<Point>,
-    /// Whether they still do.
+    /// Whether the rows stay slid into it until it comes.
     held: bool,
     /// The names, and where the props were, at the drop.
     names: Rc<[AttrValue]>,
@@ -1035,8 +1038,13 @@ struct Live {
     layout: Option<Layout>,
     landing: Option<Landing>,
     /// Where the rows were seen before the order changed under a lift or a
-    /// drop, by key: they slide from there.
+    /// drop, or a `lifted_only` row came or went, by key: they slide from
+    /// there.
     seen: Option<Vec<(AttrValue, Point)>>,
+    /// Whether the new order came to rows whose keys stayed.
+    in_place: bool,
+    /// Whether `lifted_only` rows were shown as last rendered.
+    shows: bool,
     /// The row set down, over the others until it lies still.
     down: Option<AttrValue>,
     /// Whether the rows wear slides.
@@ -1054,8 +1062,16 @@ impl Live {
     }
 
     /// Notes the rows about to be rendered: before their elements change,
-    /// where they are seen, if they are to slide from there.
-    fn track(&mut self, list: &NodeRef, keys: &[AttrValue], names: &Rc<[AttrValue]>, props: usize) {
+    /// where they are seen, if they are to slide from there. `lifted_only`:
+    /// whether some rows are.
+    fn track(
+        &mut self,
+        list: &NodeRef,
+        keys: &[AttrValue],
+        names: &Rc<[AttrValue]>,
+        props: usize,
+        lifted_only: bool,
+    ) {
         let changed = self.keys != keys;
         let in_place = !changed
             && self.landing.as_ref().filter(|l| l.held).is_some_and(|l| {
@@ -1068,21 +1084,9 @@ impl Live {
                 let was = keys.iter().position(|k| Some(k) == self.down.as_ref());
                 let at = landing.order.iter().position(|i| Some(*i) == was);
                 self.down = at.and_then(|at| keys.get(at).cloned());
+                self.in_place = true;
             }
-            if self.seen.is_none()
-                && let Some(list) = list.cast::<Element>()
-            {
-                let at = seen_at(&list, self.keys.len());
-                let order = landing.filter(|_| in_place).map(|l| l.order);
-                let seen = self.keys.iter().enumerate().filter_map(|(i, key)| {
-                    let was = match &order {
-                        Some(order) => *order.get(i)?,
-                        None => i,
-                    };
-                    Some((key.clone(), at.get(was).copied().flatten()?))
-                });
-                self.seen = Some(seen.collect());
-            }
+            self.see(list, landing.filter(|_| in_place).map(|l| l.order));
         }
         if changed && let Some(lift) = self.lift {
             // The lift follows its row, and ends with it.
@@ -1103,10 +1107,41 @@ impl Live {
                     }
                 }
             }
+        } else if changed && let Some(drag) = &mut self.drag {
+            // So does a press that is not a drag yet.
+            let key = self.keys.get(drag.from);
+            match keys.iter().position(|k| Some(k) == key) {
+                Some(from) => drag.from = from,
+                None => self.drag = None,
+            }
+        }
+        let shows = lifted_only && self.lift.is_some();
+        if std::mem::replace(&mut self.shows, shows) != shows {
+            self.see(list, None);
         }
         self.keys = keys.to_vec();
         self.names = names.clone();
         self.props = props;
+    }
+
+    /// Notes where the rows are seen, unless it is noted already: each key's
+    /// row, or with `order` the row that order gives its place.
+    fn see(&mut self, list: &NodeRef, order: Option<Vec<usize>>) {
+        if self.seen.is_some() {
+            return;
+        }
+        let Some(list) = list.cast::<Element>() else {
+            return;
+        };
+        let at = seen_at(&list, self.keys.len());
+        let seen = self.keys.iter().enumerate().filter_map(|(i, key)| {
+            let was = match &order {
+                Some(order) => *order.get(i)?,
+                None => i,
+            };
+            Some((key.clone(), at.get(was).copied().flatten()?))
+        });
+        self.seen = Some(seen.collect());
     }
 
     /// Measures the rows of a lift again, as they may have changed, keeping
@@ -1168,7 +1203,10 @@ impl Live {
         }
         let shifts = match (self.lift, &self.layout, &self.landing) {
             (Some(lift), Some(layout), _) => layout.shifts(lift, carried),
-            (None, _, Some(landing)) if landing.held => landing.shifts.clone(),
+            (None, _, Some(landing)) if landing.held => {
+                let (cells, flow) = cells_of(list, keys.len(), (0.0, 0.0), grid);
+                slide::shifts(&cells, &landing.order, flow)
+            }
             _ => Vec::new(),
         };
         let dragged = self
@@ -1349,7 +1387,8 @@ fn handle_at(list: &NodeRef, index: usize) -> Option<HtmlElement> {
 /// reflows meanwhile: the rows move by `translate`, and the order changes
 /// once, on the drop. They stay where the drop put them a moment for an app
 /// whose new order comes later, and slide back if it does not come. A screen
-/// reader hears each step.
+/// reader hears each step. Rows of a table need `border-collapse: separate`:
+/// collapsed borders are the table's and may not move with a row.
 #[function_component]
 pub fn Reorder(props: &ReorderProps) -> Html {
     let live = use_mut_ref(Live::default);
@@ -1403,8 +1442,13 @@ pub fn Reorder(props: &ReorderProps) -> Html {
         carried.fill(false);
     }
     let carried: Rc<[bool]> = carried.into();
-    live.borrow_mut()
-        .track(&list, &keys, &names, std::ptr::from_ref(props).addr());
+    live.borrow_mut().track(
+        &list,
+        &keys,
+        &names,
+        std::ptr::from_ref(props).addr(),
+        props.children.iter().any(|c| c.props.lifted_only),
+    );
 
     {
         let live = live.clone();
@@ -1416,6 +1460,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
         let redraw = redraw.clone();
         use_effect(move || {
             let seen = live.borrow_mut().seen.take();
+            let in_place = std::mem::take(&mut live.borrow_mut().in_place);
             if seen.is_some()
                 && let Some(list) = list.cast::<Element>()
             {
@@ -1440,9 +1485,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
                     if let Some(handle) = handle {
                         let _ = handle.focus();
                     }
-                } else if seen.is_some()
-                    && let Some(window) = web_sys::window()
-                {
+                } else if in_place && let Some(window) = web_sys::window() {
                     // Keys that never change (an app keying rows by index)
                     // move no element: focus the handle where the row went.
                     let live = live.clone();
@@ -1801,7 +1844,7 @@ impl Ctx {
     fn drop_on_page(&self, value: AttrValue) {
         self.set_down();
         // The rows left slide together once the app takes these away.
-        self.land((0..self.count).collect(), Vec::new(), false);
+        self.land((0..self.count).collect(), false);
         let carried = self.carrying();
         if carried > 0 {
             if let Some(on) = &self.on_drop_page_picked {
@@ -1840,12 +1883,11 @@ impl Ctx {
         live.down = Some(self.key.clone());
     }
 
-    /// Awaits the app's `order`, the rows `held` at `shifts` meanwhile.
-    fn land(&self, order: Vec<usize>, shifts: Vec<Point>, held: bool) {
+    /// Awaits the app's `order`, the rows `held` in it meanwhile.
+    fn land(&self, order: Vec<usize>, held: bool) {
         let mut live = self.live.borrow_mut();
         live.landing = Some(Landing {
             order,
-            shifts,
             held,
             names: live.names.clone(),
             props: live.props,
@@ -1855,15 +1897,7 @@ impl Ctx {
     /// Awaits the order a drop at `to` asks for, the rows held in it.
     fn land_at(&self, to: usize) {
         let order = slide::landed(self.count, &self.carried, self.index, to);
-        let shifts = self
-            .list
-            .cast::<Element>()
-            .and_then(|list| {
-                Layout::measure(&list, self.index, (0.0, 0.0), self.grid, &self.carried)
-            })
-            .map(|layout| slide::shifts(&layout.cells, &order, layout.flow))
-            .unwrap_or_default();
-        self.land(order, shifts, true);
+        self.land(order, true);
     }
 
     /// Ends a lift at `to`: the one place the order changes.
