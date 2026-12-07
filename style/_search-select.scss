@@ -1,8 +1,8 @@
 // SearchSelect (src/search_select.rs): a field's box (`.sockel-input-box`,
 // _inputs.scss) whose text filters a listbox (_listbox.scss) under it.
 //
-// - `.sockel-search-select`: the field, as wide as `--menu-width-wide`, or
-//   its container's with `.sockel-fill`. Sizes, `.sockel-invalid`,
+// - `.sockel-search-select`: the field, as wide as `--field-width`, else
+//   `--menu-width-wide`, or its container's with `.sockel-fill`. Sizes, `.sockel-invalid`,
 //   `.sockel-disabled` and `.sockel-busy` are the input box's.
 // - `.sockel-search-select-list`: the open list, `--menu-width-wide` or the
 //   field's width if wider, and `--picker-rows` rows high (or what
@@ -16,7 +16,7 @@
 @use "tokens" as base;
 
 .sockel-search-select {
-    width: var(--menu-width-wide);
+    width: var(--field-width, var(--menu-width-wide));
     max-width: 100%;
 
     &.sockel-fill {

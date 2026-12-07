@@ -19,6 +19,8 @@
 //   `--input-height`; the user may resize it vertically.
 // - Sizes: regular, `.sockel-small` (`--control-height-small`) and
 //   `.sockel-touch` (`--touch-height`), by the same modifiers as a button's.
+// - Width: `--field-width`, inherited, where it is set (a column of fields
+//   lines up by it), else the container's; never past the container.
 // - `.sockel-invalid` (and `[aria-invalid="true"]` on the bare input): the
 //   border in `--danger`. `.sockel-disabled` and `.sockel-busy`.
 // - `.sockel-least`: the size is a least height (`min-height`, `height: auto`) on an
@@ -101,7 +103,8 @@
     flex: none;
     align-items: center;
     gap: var(--space-2);
-    width: 100%;
+    width: var(--field-width, 100%);
+    max-width: 100%;
     min-width: 0;
     min-height: 0;
     height: var(--input-height);
@@ -209,6 +212,7 @@
 
 @if base.emits("inputs.group") {
     .sockel-input-group {
+        --field-width: initial;
         display: flex;
         align-items: stretch;
         min-width: 0;

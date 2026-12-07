@@ -9,6 +9,8 @@
 // `$max-width` is its widest before the window's edge, `$max-height` (`null`:
 // none) its tallest below the room the popover measured.
 @mixin list($least, $open, $max-width: var(--popover-max-width), $max-height: null, $shadow: base.$shadow-raised) {
+    --field-width: initial;
+
     position: fixed;
     top: var(--popover-top, 0);
     left: var(--popover-left, 0);

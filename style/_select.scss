@@ -4,8 +4,8 @@
 // - `.sockel-select`: the face, a button. As wide as its widest option or
 //   placeholder (every label is in `-value`'s one grid cell, the others
 //   `.sockel-hidden`), so a pick never changes its width; cut with an
-//   ellipsis past its container. `.sockel-fill`: as wide as its container
-//   instead. Sizes, `.sockel-invalid`, `.sockel-disabled` and `.sockel-busy`
+//   ellipsis past its container. `--field-width`, where set, is its width
+//   instead, and `.sockel-fill` its container's. Sizes, `.sockel-invalid`, `.sockel-disabled` and `.sockel-busy`
 //   are the input box's.
 // - Parts: `-value` (the labels' cell), `-text` (one label), `-placeholder`
 //   (the placeholder, muted), `-chevron`.
@@ -24,7 +24,7 @@
 @use "menu-surface" as menu;
 
 .sockel-select {
-    width: max-content;
+    width: var(--field-width, max-content);
     max-width: 100%;
     text-align: start;
     cursor: pointer;

@@ -629,6 +629,8 @@ $drop-tall-label-offset: 40vh !default;
 $drop-busy-pulse: null !default;
 
 //// Fields
+/// The width of every Input, SearchField, SearchSelect, Select, native select and Picker without `fill` (`null`: each its own). As `--field-width` on a column, its fields line up.
+$field-width: null !default;
 /// The label column of wide-label FormRows.
 $field-label-width: 12rem !default;
 /// The line a field's hint and error are set on.
@@ -1861,7 +1863,8 @@ $input-halo: var(--input-halo, $input-halo-strength);
 @mixin input {
     @include input-box;
     flex: none;
-    width: 100%;
+    width: var(--field-width, 100%);
+    max-width: 100%;
     min-width: 0;
     // A face that is a button keeps this height under an app's own
     // `button { min-height }`.
@@ -1896,7 +1899,7 @@ $input-halo: var(--input-halo, $input-halo-strength);
 
 /// `.sockel-native-select`: a native `<select>`, worn with `.sockel-input`.
 @mixin native-select {
-    width: max-content;
+    width: var(--field-width, max-content);
     max-width: 100%;
     // Beside other items in a row it gives way to them, as the bare
     // input's `flex: none` would not.

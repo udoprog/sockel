@@ -6,6 +6,7 @@
 //   stepper's number the room of its widest unit).
 
 .sockel-quantity {
+    --field-width: initial;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);

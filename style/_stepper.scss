@@ -6,7 +6,7 @@
 //   ring; it only drops that box's stretch and padding. Its width is its
 //   buttons and the number's room (`fit-content`, so a flex column or a
 //   grid cell does not stretch it either, nor a row squeeze it past its
-//   parts).
+//   parts); `--field-width` does not change it, `.sockel-fill` does.
 // - `.sockel-stepper-control`: the number, `--stepper-chars` wide in `1.1ch`
 //   (the digits of the longest of min and max, set by the component), its
 //   figures of one width, so the box holds from min to max. `ch` is the

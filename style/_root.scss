@@ -82,6 +82,11 @@
     @if emits("tokens.picker") {
         --picker-rows: #{$picker-rows};
     }
+    // Every field's width, unset by default; an app sets it on a column of
+    // fields too. Lists, choice lists, input groups and quantities clear it.
+    @if $field-width {
+        --field-width: #{$field-width};
+    }
     // A field's label column, and its hint and error line (`.sockel-field`).
     @if emits("tokens.fields") {
         --field-label-width: #{$field-label-width};

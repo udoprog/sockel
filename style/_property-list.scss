@@ -85,6 +85,7 @@
         // Its text on the edge plain values start at; its box reaches
         // into the gap before it.
         width: calc(100% + #{base.$input-padding-inline} + var(--space-px));
+        max-width: none;
         margin-inline-start: calc(-1 * (#{base.$input-padding-inline} + var(--space-px)));
 
         &:not(:hover, :focus, :focus-within) {

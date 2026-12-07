@@ -2,7 +2,7 @@
 //
 // - `.sockel-picker`: a field's box (`.sockel-input-box`, _inputs.scss), a
 //   button showing the current option, `--menu-width-wide` wide (small:
-//   `--menu-width`) whatever it shows, `.sockel-fill` its container's; in a
+//   `--menu-width`; `--field-width` where set) whatever it shows, `.sockel-fill` its container's; in a
 //   row it gives way to the items beside it rather than overflowing. Parts:
 //   `-icon` (a glyph box that fits and clips what it holds, so an icon
 //   larger than a glyph never paints over the field's border), `-text`
@@ -35,14 +35,14 @@
 
 .sockel-picker {
     @include base.button-part;
-    width: var(--menu-width-wide);
+    width: var(--field-width, var(--menu-width-wide));
     max-width: 100%;
     flex-shrink: 1;
     text-align: start;
     cursor: pointer;
 
     &.sockel-small {
-        width: var(--menu-width);
+        width: var(--field-width, var(--menu-width));
     }
 
     &.sockel-fill {
@@ -154,6 +154,7 @@
 }
 
 .sockel-choice-list {
+    --field-width: initial;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);

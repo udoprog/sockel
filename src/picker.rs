@@ -176,7 +176,7 @@ pub fn picker_matches<T>(options: &[PickerOption<T>], query: &str) -> Vec<usize>
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PickerVariant {
     /// A form field, as tall as the text fields beside it and
-    /// `--menu-width-wide` wide.
+    /// `--menu-width-wide` wide (`--field-width` where set).
     #[default]
     Field,
     /// A small field (`--control-height-small`, `--menu-width` wide), for
