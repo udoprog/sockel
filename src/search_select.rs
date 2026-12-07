@@ -216,8 +216,11 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     /// loading row while there are none.
     #[prop_or_default]
     pub busy: bool,
-    /// The placeholder and the accessible name.
+    /// The accessible name, and the placeholder without one of its own.
     pub label: AttrValue,
+    /// A placeholder other than the `label`; empty shows none.
+    #[prop_or_default]
+    pub placeholder: Option<AttrValue>,
     /// The loading row's words (the app's phrasebook).
     #[prop_or_default]
     pub loading_label: Option<AttrValue>,
@@ -296,6 +299,7 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
             answers: Default::default(),
             busy: Default::default(),
             label: Default::default(),
+            placeholder: Default::default(),
             loading_label: Default::default(),
             empty_label: Default::default(),
             id: Default::default(),
@@ -777,7 +781,7 @@ where
             )} aria-busy={props.busy.then_some("true")} onmousedown={box_onmousedown} onclick={box_onclick}>
                 { for before }
                 { with_testid(html! { <input ref={input} class={class::INPUT_CONTROL} type="text" id={field_id.clone()}
-                    value={text} placeholder={props.label.clone()}
+                    value={text} placeholder={props.placeholder.clone().unwrap_or_else(|| props.label.clone())}
                     role="combobox" aria-autocomplete="list" aria-expanded={open.to_string()}
                     aria-controls={open.then(|| list_id.clone())}
                     aria-activedescendant={active.map(|i| option_id(&id, i))}
@@ -977,6 +981,27 @@ mod tests {
         assert!(html.contains("value=\"Kiwi\""), "{html}");
         assert!(!html.contains("maxlength"), "{html}");
         assert!(html.find(class::INPUT_MARK) < html.find("<input"), "{html}");
+    }
+
+    #[test]
+    fn a_placeholder_stands_in_for_the_label() {
+        let render = |placeholder: Option<AttrValue>| {
+            futures::executor::block_on(
+                yew::LocalServerRenderer::<SearchSelect<u32>>::with_props(yew::props!(
+                    SearchSelectProps<u32> {
+                        options: fruit(),
+                        label: AttrValue::Static("Fruit"),
+                        placeholder,
+                    }
+                ))
+                .hydratable(false)
+                .render(),
+            )
+        };
+        assert!(render(None).contains("placeholder=\"Fruit\""));
+        let html = render(Some(AttrValue::Static("")));
+        assert!(!html.contains("placeholder=\"Fruit\""), "{html}");
+        assert!(html.contains("aria-label=\"Fruit\""), "{html}");
     }
 
     #[test]
