@@ -436,6 +436,8 @@ pub const FILE_BROWSER_SEGMENT_LIST: &str = "sockel-file-browser-segment-list";
 pub const FILL: &str = "sockel-fill";
 /// `.sockel-filter-field`
 pub const FILTER_FIELD: &str = "sockel-filter-field";
+/// `.sockel-filter-field-control`
+pub const FILTER_FIELD_CONTROL: &str = "sockel-filter-field-control";
 /// `.sockel-filter-field-label`
 pub const FILTER_FIELD_LABEL: &str = "sockel-filter-field-label";
 /// `.sockel-filter-picker`

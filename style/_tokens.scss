@@ -907,6 +907,8 @@ $panel-tint-radius: var(--radius-pill) !default;
 //// Pickers
 /// A list's filter button's width, whatever it says.
 $filter-width: 10.5rem !default;
+/// A LibraryToolbar's filters' least column width, above two columns.
+$filter-column-width: 15rem !default;
 /// The rows a searching list's height holds, loading or loaded.
 $picker-rows: 6 !default;
 /// A Picker's or PickerMenu's list's least width; never measured from its text.

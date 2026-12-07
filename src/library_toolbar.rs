@@ -46,15 +46,15 @@ pub struct LibraryToolbarProps {
     /// The toggle's icon, which the app supplies (a sliders glyph).
     #[prop_or_default]
     pub filters_icon: Option<Html>,
-    /// The filters: filter buttons, or [`FilterField`]s, one width each.
+    /// The filters: filter buttons, or [`FilterField`]s, in even columns.
     /// With none the toolbar is the search field alone.
     #[prop_or_default]
     pub children: Html,
 }
 
 /// A list's [`SearchField`], which grows, and a Filters toggle that shows
-/// its filters on a row of their own below, each a width of its own: a
-/// picked filter never moves anything. The toggle counts the filters in
+/// its filters in even columns below, their labels level: a picked filter
+/// never moves anything. The toggle counts the filters in
 /// use (`active`).
 #[function_component]
 pub fn LibraryToolbar(props: &LibraryToolbarProps) -> Html {
@@ -130,19 +130,19 @@ pub struct FilterFieldProps {
     pub label: AttrValue,
     #[prop_or_default]
     pub class: Classes,
-    /// The filter: one filter button.
+    /// The filter: one filter button, or a `Switch`.
     #[prop_or_default]
     pub children: Html,
 }
 
-/// A filter of a [`LibraryToolbar`]'s row with its label above it, both
-/// `--filter-width` wide.
+/// A filter of a [`LibraryToolbar`] with its label above it, both as wide as
+/// their column (`--filter-width` elsewhere).
 #[function_component]
 pub fn FilterField(props: &FilterFieldProps) -> Html {
     html! {
         <div class={classes!(class::FILTER_FIELD, props.class.clone())}>
             <span class={class::FILTER_FIELD_LABEL} aria-hidden="true">{ props.label.clone() }</span>
-            { props.children.clone() }
+            <div class={class::FILTER_FIELD_CONTROL}>{ props.children.clone() }</div>
         </div>
     }
 }
@@ -222,5 +222,9 @@ mod tests {
         }));
         assert!(html.contains(class::FILTER_FIELD_LABEL), "{html}");
         assert!(html.contains(">System<"), "{html}");
+        assert!(
+            html.contains(&format!("\"{}\"><button", class::FILTER_FIELD_CONTROL)),
+            "{html}"
+        );
     }
 }

@@ -31,8 +31,11 @@
 //   grows from `14rem`), alone or with a Filters toggle
 //   (`.sockel-library-filters-toggle`) on one row (`-head`), and the filters
 //   on rows of their own below (`.sockel-library-filters`, gone while
-//   `hidden`), each `--filter-width` wide: two to a row on a phone.
-//   `.sockel-filter-field` is a filter with its label (`-label`) above it.
+//   `hidden`), in even columns at least `$filter-column-width` wide, or two
+//   where that is too wide; they fill the row, and one or two filters keep
+//   to their columns. `--filter-width` is the column's there.
+//   `.sockel-filter-field` is a filter with its label (`-label`) above it, in
+//   the middle of a row (`-control`) at least `--control-height` high.
 // - `.sockel-card`: a surface lifted off the page, `--space-4` in.
 //   `.sockel-compact` (`--space-3`), `.sockel-dense` (a row's), `.sockel-flush` (none, its
 //   content to its rounded edges); `.sockel-inset` a bordered row or panel, the
@@ -345,20 +348,22 @@ $-gaps: (
     }
 
     .sockel-library-filters {
-        display: flex;
+        --filter-width: 100%;
+        display: grid;
         flex: 1 1 100%;
-        flex-wrap: wrap;
-        align-items: flex-end;
+        grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(#{base.$filter-column-width}, calc((100% - var(--space-2)) / 2)), 1fr)
+        );
+        // The labels level whatever the controls' heights, and the text of
+        // controls without one.
+        align-items: baseline;
+        justify-items: start;
         gap: var(--space-3) var(--space-2);
+        min-width: 0;
 
         &[hidden] {
             display: none;
-        }
-
-        // Two filters to a row on a phone, as wide as half of it.
-        @include base.below("phone") {
-            container-type: inline-size;
-            --filter-width: calc((100cqi - var(--space-2)) / 2);
         }
     }
 
@@ -367,6 +372,15 @@ $-gaps: (
         flex-direction: column;
         gap: var(--space-1);
         width: var(--filter-width);
+        min-width: 0;
+    }
+
+    .sockel-filter-field-control {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        min-height: var(--control-height);
     }
 
     .sockel-filter-field-label {

@@ -336,8 +336,9 @@ fn feature_sizes() {
 /// Choice share, its sliding thumb part of `tokens.motion`, and by
 /// `--button-icon-size` and the stepper number's slack (each under 100 bytes),
 /// and by a flagged row's tones and the room around tall table cells, and by
-/// the lists' sizes, `--field-width` and the SearchSelect's sizer (1.5 kB).
-const BUDGET: usize = 140_000;
+/// the lists' sizes, `--field-width` and the SearchSelect's sizer (1.5 kB),
+/// and by the LibraryToolbar's filter columns (under 200 bytes).
+const BUDGET: usize = 140_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
