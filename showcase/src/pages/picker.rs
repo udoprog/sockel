@@ -72,6 +72,31 @@ const LANGUAGES: [(&str, &str, &str); 24] = [
     ("Japanese", "ja", "nihongo"),
 ];
 
+/// The groups the options are in, the first two in none.
+#[derive(Clone, Copy, PartialEq)]
+enum Groups {
+    None,
+    Two,
+    Many,
+}
+
+const GROUPS: &[(&str, Groups)] = &[
+    ("None", Groups::None),
+    ("Two", Groups::Two),
+    ("Many", Groups::Many),
+];
+
+impl Groups {
+    fn of(self, i: usize) -> Option<String> {
+        match self {
+            Groups::None => None,
+            _ if i < 2 => None,
+            Groups::Two => Some(if i < 9 { "Nordic" } else { "Europe" }.to_owned()),
+            Groups::Many => Some(format!("Group {}", (i + 1) / 3)),
+        }
+    }
+}
+
 fn languages(
     count: usize,
     text: Text,
@@ -128,6 +153,7 @@ struct Settings {
     filter: bool,
     sheet: bool,
     fit: bool,
+    groups: Groups,
 }
 
 impl Settings {
@@ -136,7 +162,13 @@ impl Settings {
     }
 
     fn options(&self) -> Vec<PickerOption<usize>> {
-        let options = languages(self.count, self.text, self.icons, true, self.marked);
+        let options = languages(self.count, self.text, self.icons, true, self.marked)
+            .into_iter()
+            .map(|o| match self.groups.of(o.value) {
+                Some(group) => o.group(group),
+                None => o,
+            })
+            .collect::<Vec<_>>();
         if !self.trailing {
             return options;
         }
@@ -225,6 +257,10 @@ fn settings_controls(settings: &UseStateHandle<Settings>) -> Html {
                 let settings = settings.clone();
                 Callback::from(move |icons| settings.set(Settings { icons, ..*settings }))
             }} />
+            <Control<Groups> label="groups" options={GROUPS} value={s.groups} on_change={{
+                let settings = settings.clone();
+                Callback::from(move |groups| settings.set(Settings { groups, ..*settings }))
+            }} />
             <Toggle label="always_search" value={s.always_search} on_change={set(|s, on| s.always_search = on)} />
             <Toggle label="page_size 10" value={s.paged} on_change={set(|s, on| s.paged = on)} />
             <Toggle label="marked (English (Sweden))" value={s.marked} on_change={set(|s, on| s.marked = on)} />
@@ -261,6 +297,7 @@ fn initial() -> Settings {
         filter: false,
         sheet: false,
         fit: false,
+        groups: Groups::None,
     }
 }
 
@@ -305,8 +342,8 @@ pub fn PickerPage() -> Html {
                 { prose("Use `Picker<T>` when users choose from rich or lengthy option sets that \
                    benefit from icons, secondary details, badges, and ranked search. Build items \
                    with `PickerOption::new(value, label)` (plus `.detail(...)`, `.keywords(...)`, \
-                   `.icon(...)`, `.badge(...)`, `.trailing(...)`, `.marked(...)`, and \
-                   `.disabled(...)`), then pass `options`, `value`, `on_change`, `label`, and \
+                   `.icon(...)`, `.badge(...)`, `.trailing(...)`, `.marked(...)`, \
+                   `.disabled(...)`, and `.group(...)` to list adjacent ones under a heading), then pass `options`, `value`, `on_change`, `label`, and \
                    `placeholder`. The field fits an option's icon into a glyph's box; give \
                    `.field_icon(...)` to show another there, such as a bare glyph where \
                    `.icon(...)` is a list tile. Past `SEARCH_FROM` (8) options—or when `always_search` is \

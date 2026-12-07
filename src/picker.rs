@@ -11,7 +11,9 @@ use yew::prelude::*;
 
 use crate::input::size_class;
 use crate::l10n::{CATALOG, label};
-use crate::listbox::{ListKey, Listbox, listbox_option, option_id};
+use crate::listbox::{
+    ListKey, Listbox, group_runs, heading_id, listbox_group, listbox_option, option_id,
+};
 use crate::roving::{menu_step, printable};
 use crate::select::scroll_to;
 use crate::{
@@ -42,6 +44,9 @@ pub struct PickerOption<T> {
     pub trailing: Option<Html>,
     /// More words it is found by, not shown, such as a language's codes.
     pub keywords: Option<AttrValue>,
+    /// The heading it is listed under. A group's options are given
+    /// together; options of no group are listed by themselves.
+    pub group: Option<AttrValue>,
     pub disabled: bool,
     /// Checked beside the current one, such as those already chosen.
     pub marked: bool,
@@ -63,6 +68,7 @@ impl<T> PickerOption<T> {
             badge: None,
             trailing: None,
             keywords: None,
+            group: None,
             disabled: false,
             marked: false,
             found: false,
@@ -112,6 +118,13 @@ impl<T> PickerOption<T> {
         }
     }
 
+    pub fn group(self, group: impl Into<AttrValue>) -> Self {
+        Self {
+            group: Some(group.into()),
+            ..self
+        }
+    }
+
     pub fn disabled(self, disabled: bool) -> Self {
         Self { disabled, ..self }
     }
@@ -137,7 +150,8 @@ impl<T> PickerOption<T> {
 /// one. Labels starting with the query come first, then those with a word
 /// starting with its first word, then the rest, each in their own order:
 /// `swed` finds Swedish before English (Sweden). A `found` option is listed
-/// whatever the query, among the rest if it does not match.
+/// whatever the query, among the rest if it does not match. Found options
+/// of one group stay together, the group with the best match first.
 pub fn picker_matches<T>(options: &[PickerOption<T>], query: &str) -> Vec<usize> {
     let needle = query.trim().to_lowercase();
     let words: Vec<&str> = needle.split_whitespace().collect();
@@ -169,7 +183,18 @@ pub fn picker_matches<T>(options: &[PickerOption<T>], query: &str) -> Vec<usize>
         })
         .collect();
     found.sort();
-    found.into_iter().map(|(_, i)| i).collect()
+    let mut groups: Vec<(Option<&AttrValue>, Vec<usize>)> = Vec::new();
+    for (_, i) in found {
+        let group = options.get(i).and_then(|o| o.group.as_ref());
+        match groups.iter_mut().find(|(g, _)| *g == group) {
+            Some((_, members)) => members.push(i),
+            None => groups.push((group, vec![i])),
+        }
+    }
+    groups
+        .into_iter()
+        .flat_map(|(_, members)| members)
+        .collect()
 }
 
 /// How a [`Picker`]'s field looks.
@@ -378,6 +403,11 @@ where
         let on_search = props.on_search.clone();
         use_effect_with((), move |()| on_search.emit(String::new()));
     }
+    let runs = group_runs(
+        shown
+            .iter()
+            .filter_map(|&i| Some((i, options.get(i)?.group.as_ref()))),
+    );
     let pickable: Vec<usize> = shown
         .iter()
         .copied()
@@ -414,11 +444,21 @@ where
     }
     {
         let (state, base) = (state.clone(), (*id).clone());
+        // A group's first option brings its heading into view.
+        let headings: Vec<(usize, usize)> = runs
+            .iter()
+            .enumerate()
+            .filter(|(_, (group, _))| group.is_some())
+            .filter_map(|(n, (_, run))| Some((*run.iter().find(|i| pickable.contains(i))?, n)))
+            .collect();
         use_effect(move || {
             let mut state = state.borrow_mut();
             if state.take_scroll()
                 && let Some(active) = state.active()
             {
+                if let Some((_, n)) = headings.iter().find(|(first, _)| *first == active) {
+                    scroll_to(&heading_id(&base, *n));
+                }
                 scroll_to(&option_id(&base, active));
             }
         });
@@ -626,7 +666,9 @@ where
                     } else if shown.is_empty() {
                         <div class={class::CHOICE_LIST_NOTE} role="status">{ label(&phrases, &props.empty_label, id!("sockel-picker-empty")) }</div>
                     } else {
-                        { for shown.iter().copied().map(option) }
+                        { for runs.into_iter().enumerate().map(|(n, (group, run))| {
+                            listbox_group(&id, n, group, run.into_iter().map(option).collect())
+                        }) }
                     }
                 </div>
                 if pages > 1 {
@@ -1400,6 +1442,39 @@ mod tests {
                 .hydratable(false)
                 .render(),
         )
+    }
+
+    fn grouped() -> Vec<PickerOption<u32>> {
+        vec![
+            PickerOption::new(0, "Modifier"),
+            PickerOption::new(1, "Might").group("Physical"),
+            PickerOption::new(2, "Stamina").group("Physical"),
+            PickerOption::new(3, "Wits").group("Mental"),
+            PickerOption::new(4, "Stillness of mind").group("Mental"),
+        ]
+    }
+
+    #[test]
+    fn found_options_of_a_group_stay_together_the_best_match_first() {
+        let options = grouped();
+        assert_eq!(picker_matches(&options, ""), [0, 1, 2, 3, 4]);
+        let options: Vec<_> = options.into_iter().map(|o| o.keywords("wi")).collect();
+        assert_eq!(picker_matches(&options, "wi"), [3, 4, 0, 1, 2]);
+    }
+
+    #[test]
+    fn a_group_is_named_by_its_heading() {
+        let html = render(yew::props!(ChoiceListProps<u32> {
+            options: grouped(),
+            label: "Add",
+        }));
+        assert_eq!(html.matches("role=\"group\"").count(), 2, "{html}");
+        assert_eq!(html.matches(class::LISTBOX_GROUP_NAME).count(), 2, "{html}");
+        assert!(
+            html.find("Modifier") < html.find("role=\"group\""),
+            "{html}"
+        );
+        assert!(html.contains("aria-labelledby"), "{html}");
     }
 
     fn languages() -> Vec<PickerOption<u32>> {

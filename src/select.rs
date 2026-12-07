@@ -10,7 +10,9 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
-use crate::listbox::{ListKey, Listbox, face_label, listbox_option, listbox_sized, option_id};
+use crate::listbox::{
+    ListKey, Listbox, face_label, listbox_group, listbox_option, listbox_sized, option_id,
+};
 use crate::roving::printable;
 use crate::{
     Button, ButtonSize, ButtonVariant, Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign,
@@ -105,14 +107,7 @@ impl<T> SelectOption<T> {
 
 /// `options` in runs of one group (`None`: those of no group), in order.
 fn group_runs<T>(options: &[SelectOption<T>]) -> Vec<(Option<&AttrValue>, Vec<usize>)> {
-    let mut runs: Vec<(Option<&AttrValue>, Vec<usize>)> = Vec::new();
-    for (i, option) in options.iter().enumerate() {
-        match runs.last_mut() {
-            Some((group, run)) if *group == option.group.as_ref() => run.push(i),
-            _ => runs.push((option.group.as_ref(), vec![i])),
-        }
-    }
-    runs
+    crate::listbox::group_runs(options.iter().map(|o| o.group.as_ref()).enumerate())
 }
 
 /// How wide a [`Select`]'s face is, whatever is chosen.
@@ -646,21 +641,10 @@ where
                 .filter(|i| shown.contains(i))
                 .filter_map(|i| Some(option((i, options.get(i)?))))
                 .collect();
-            match group {
-                _ if run.is_empty() => Html::default(),
-                None => html! { <>{ for run }</> },
-                Some(group) => {
-                    let heading = format!("{}-group-{n}", *id);
-                    html! {
-                        <div class={class::LISTBOX_GROUP} role="group" aria-labelledby={heading.clone()}>
-                            <div id={heading} class={class::LISTBOX_GROUP_NAME} role="presentation">
-                                { group.clone() }
-                            </div>
-                            { for run }
-                        </div>
-                    }
-                }
+            if run.is_empty() {
+                return Html::default();
             }
+            listbox_group(&id, n, group, run)
         });
         // Focus stays on the face, or in the filter field.
         let onmousedown = Callback::from(|e: MouseEvent| {

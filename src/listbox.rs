@@ -39,6 +39,47 @@ pub fn listbox_option(active: bool) -> Classes {
     classes!(class::LISTBOX_OPTION, active.then_some(class::ACTIVE))
 }
 
+/// `rows` (an option's index and its group) in runs of one group (`None`:
+/// those of no group), in order.
+pub(crate) fn group_runs<'a>(
+    rows: impl IntoIterator<Item = (usize, Option<&'a AttrValue>)>,
+) -> Vec<(Option<&'a AttrValue>, Vec<usize>)> {
+    let mut runs: Vec<(Option<&AttrValue>, Vec<usize>)> = Vec::new();
+    for (i, group) in rows {
+        match runs.last_mut() {
+            Some((g, run)) if *g == group => run.push(i),
+            _ => runs.push((group, vec![i])),
+        }
+    }
+    runs
+}
+
+/// The id of the heading of run `n` of the list whose ids start with `base`.
+pub(crate) fn heading_id(base: &str, n: usize) -> String {
+    format!("{base}-group-{n}")
+}
+
+/// Run `n`'s options under its heading, or by themselves without a group.
+pub(crate) fn listbox_group(
+    base: &str,
+    n: usize,
+    group: Option<&AttrValue>,
+    options: Vec<Html>,
+) -> Html {
+    let Some(group) = group else {
+        return html! { <>{ for options }</> };
+    };
+    let heading = heading_id(base, n);
+    html! {
+        <div class={class::LISTBOX_GROUP} role="group" aria-labelledby={heading.clone()}>
+            <div id={heading} class={class::LISTBOX_GROUP_NAME} role="presentation">
+                { group.clone() }
+            </div>
+            { for options }
+        </div>
+    }
+}
+
 /// A combobox face's accessible name: its `label` and what it shows.
 pub(crate) fn face_label(label: Option<&AttrValue>, value: Option<&str>) -> Option<AttrValue> {
     let label = label?;
