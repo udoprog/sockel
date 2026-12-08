@@ -13,7 +13,9 @@ use web_sys::{File, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
-use crate::{Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, Refusal, class};
+use crate::{
+    Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, Refusal, button::is_empty, class,
+};
 
 thread_local! {
     static DRAFTS: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
@@ -409,7 +411,9 @@ pub fn Composer(props: &ComposerProps) -> Html {
     let bar = if props.send_attached {
         html! {
             <div class={class::COMPOSER_BAR}>
-                <div class={class::COMPOSER_ACTIONS}>{ props.actions.clone() }</div>
+                if !is_empty(&props.actions) {
+                    <div class={class::COMPOSER_ACTIONS}>{ props.actions.clone() }</div>
+                }
                 <div class={class::COMPOSER_JOINED}>
                     { field }
                     { send_button }
@@ -545,6 +549,7 @@ mod tests {
                 send_icon: props.send_icon.clone(),
                 send_icon_only: props.send_icon_only,
                 send_attached: props.send_attached,
+                actions: props.actions.clone(),
                 field_testid: props.field_testid.clone(),
                 send_testid: props.send_testid.clone(),
                 enter_sends: props.enter_sends,
@@ -637,5 +642,20 @@ mod tests {
         assert!(attached.contains(class::COMPOSER_JOINED), "{attached}");
         assert!(attached.contains(class::GROUP_FIRST), "{attached}");
         assert!(attached.contains(class::GROUP_LAST), "{attached}");
+    }
+
+    #[test]
+    fn an_attached_send_has_an_actions_box_only_for_actions() {
+        let attached = |actions: Html| {
+            render(ComposerProps {
+                send_attached: true,
+                actions,
+                ..Default::default()
+            })
+        };
+        let html = attached(Html::default());
+        assert!(!html.contains(class::COMPOSER_ACTIONS), "{html}");
+        let html = attached(html! { <b>{ "a" }</b> });
+        assert!(html.contains(class::COMPOSER_ACTIONS), "{html}");
     }
 }
