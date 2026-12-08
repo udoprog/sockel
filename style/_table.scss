@@ -43,7 +43,7 @@
 //   it, nor does a row without one). `.sockel-foot` on the table puts the
 //   actions on a line under the row instead. `.sockel-stacked` on the table
 //   makes each cell after the first a field, its label over its value, two
-//   to a line.
+//   to a line (a `.sockel-full` one has its own).
 // - `.sockel-sort-header`: a heading cell with a button
 //   (`.sockel-sort-header-button`) of its label and a mark
 //   (`.sockel-sort-header-mark`) in a box of the glyph size, kept whether
@@ -231,6 +231,15 @@
                 }
             }
 
+            // Before the cells' modifiers and as specific (`:where`), so a full
+            // cell keeps its line and an empty one stays gone.
+            &.sockel-stacked .sockel-table-cell:where(:not(:first-child, .sockel-actions)) {
+                display: flex;
+                flex: 1 1 calc(50% - var(--space-3));
+                flex-flow: column;
+                gap: var(--space-0);
+            }
+
             .sockel-table-cell {
                 height: auto;
                 min-width: 0;
@@ -268,15 +277,6 @@
                 flex-basis: 100%;
                 order: 4;
                 margin-block-start: var(--space-2);
-            }
-
-            &.sockel-stacked {
-                .sockel-table-cell:not(:first-child, .sockel-actions) {
-                    display: flex;
-                    flex: 1 1 calc(50% - var(--space-3));
-                    flex-direction: column;
-                    gap: var(--space-0);
-                }
             }
         }
     }

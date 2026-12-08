@@ -174,7 +174,7 @@ pub struct TableProps {
     #[prop_or_default]
     pub foot: bool,
     /// With `cards`, each cell after the first is a field, its label over its
-    /// value, two to a line.
+    /// value, two to a line (a `full` one has its own).
     #[prop_or_default]
     pub stacked: bool,
     /// Tops the cells, for rows whose text runs on: each first line sits

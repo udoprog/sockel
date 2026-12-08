@@ -732,6 +732,29 @@ fn a_table_takes_its_head_and_rows_from_settings() {
     );
 }
 
+/// Asserts that `modifier`'s rule for a card's cell holds over the stacked
+/// cells' rule: as specific (four classes, `:where` adding none) and later.
+fn outranks_stacked(css: &str, modifier: &str, declaration: &str) {
+    let stacked = ".sockel-table.sockel-cards.sockel-stacked \
+        .sockel-table-cell:where(:not(:first-child, .sockel-actions)) {";
+    let cell = format!(".sockel-table.sockel-cards .sockel-table-cell{modifier}");
+    assert_eq!(css.matches(".sockel-cards.sockel-stacked").count(), 1);
+    assert_eq!(declarations(css, &cell), [declaration]);
+    assert!(css.find(stacked).unwrap() < css.find(&format!("{cell} {{")).unwrap());
+}
+
+#[test]
+fn a_stacked_card_leaves_its_empty_cells_out() {
+    let css = sockel().build().unwrap().css;
+    outranks_stacked(&css, ":empty", "display: none");
+}
+
+#[test]
+fn a_stacked_card_gives_a_full_cell_its_whole_line() {
+    let css = sockel().build().unwrap().css;
+    outranks_stacked(&css, ".sockel-full", "flex-basis: 100%");
+}
+
 #[test]
 fn a_tinted_badge_takes_its_edge_and_ink_from_settings() {
     let selector = ".sockel-badge.sockel-accent:not(.sockel-solid), .sockel-badge.sockel-success:not(.sockel-solid), .sockel-badge.sockel-warning:not(.sockel-solid), .sockel-badge.sockel-danger:not(.sockel-solid)";
