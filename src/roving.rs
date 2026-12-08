@@ -181,19 +181,22 @@ pub fn printable(e: &KeyboardEvent) -> Option<char> {
 
 /// A roving group's keydown: from the focused option of `role` (else the
 /// tab stop) to the one the key names, focused. Its index, for the owner
-/// to select.
+/// to select. `group` is the role of the element around the options, found
+/// from the event's target: yew's `current_target` is the app's root.
 pub(crate) fn keydown(
     e: &KeyboardEvent,
+    group: &str,
     role: &str,
     disabled: &[bool],
     stop: Option<usize>,
     arrows: Arrows,
 ) -> Option<usize> {
-    let options = e
-        .current_target()
-        .and_then(|t| t.dyn_into::<Element>().ok())
+    let target = e.target().and_then(|t| t.dyn_into::<Element>().ok());
+    let options = target
+        .as_ref()
+        .and_then(|t| t.closest(&format!("[role={group}]")).ok().flatten())
         .and_then(|group| group.query_selector_all(&format!("[role={role}]")).ok());
-    let target = e.target().and_then(|t| t.dyn_into::<Node>().ok());
+    let target = target.map(Node::from);
     let focused = options.as_ref().and_then(|list| {
         (0..list.length())
             .find(|&i| list.item(i).is_some_and(|n| Some(&n) == target.as_ref()))

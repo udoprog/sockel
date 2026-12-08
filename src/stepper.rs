@@ -567,7 +567,9 @@ pub fn Stepper(props: &StepperProps) -> Html {
     };
     let onchange = commit.reform(|_: Event| ());
     let onblur = commit.reform(|_: FocusEvent| ());
-    // Focus leaving the whole control, not moving between its parts.
+    // Focus leaving the whole control, not moving between its parts. The
+    // control is found from the target: yew's `current_target` is the app's
+    // root.
     let onfocusout = {
         let flush = flush.clone();
         Callback::from(move |e: FocusEvent| {
@@ -575,8 +577,8 @@ pub fn Stepper(props: &StepperProps) -> Html {
                 .related_target()
                 .and_then(|t| t.dyn_into::<web_sys::Node>().ok())
                 .zip(
-                    e.current_target()
-                        .and_then(|t| t.dyn_into::<web_sys::Node>().ok()),
+                    e.target_dyn_into::<web_sys::Element>()
+                        .and_then(|t| t.closest("[role=group]").ok().flatten()),
                 )
                 .is_some_and(|(target, group)| group.contains(Some(&target)));
             if !inside {

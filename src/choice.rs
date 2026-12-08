@@ -207,7 +207,7 @@ pub fn Choice(props: &ChoiceProps) -> Html {
                 return;
             }
             let off = self::disabled(&options);
-            if let Some(o) = roving::keydown(&e, "radio", &off, stop, Arrows::Both)
+            if let Some(o) = roving::keydown(&e, "radiogroup", "radio", &off, stop, Arrows::Both)
                 .and_then(|next| options.get(next))
             {
                 on_change.emit(o.value.clone());
