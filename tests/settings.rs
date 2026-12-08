@@ -1080,6 +1080,25 @@ fn a_dialog_foot_takes_its_fill_from_settings() {
 }
 
 #[test]
+fn a_dialog_sheet_shows_a_handle_when_asked() {
+    let handle = ".sockel-dialog.sockel-sheet::before";
+    let plain = sockel().build().unwrap().css;
+    assert!(!plain.contains(handle));
+
+    let css = sockel()
+        .with("dialog-sheet-handle", "true")
+        .build()
+        .unwrap()
+        .css;
+    // Only below the sheet breakpoint.
+    assert!(!css.contains(&format!("\n{handle}")));
+    let bar = declarations(&css, handle);
+    for line in ["align-self: center", "background: var(--border)"] {
+        assert!(bar.contains(&line.to_owned()), "{bar:?}");
+    }
+}
+
+#[test]
 fn a_segmented_thumb_takes_its_fill_from_settings() {
     for thumb in ["surface", "accent"] {
         let css = sockel()

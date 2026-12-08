@@ -605,6 +605,8 @@ $dialog-max-height: null !default;
 $dialog-scroll-gutter: stable !default;
 /// The edges a sheet keeps (`all`: its sides too; `top`: only its top).
 $dialog-sheet-edge: all !default;
+/// Whether a sheet shows a grab handle at its top, a short bar for looks alone.
+$dialog-sheet-handle: false !default;
 
 //// Disclosure
 /// A Disclosure's row height (`var(--touch-height)` gives a finger room).

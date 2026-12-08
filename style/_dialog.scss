@@ -25,8 +25,9 @@
 //   (the foot's background, following the dialog's corners); `$dialog-centred`
 //   (centred in the window, not hung from `--dialog-top`),
 //   `$dialog-max-height` (its tallest above `$sheet-breakpoint`),
-//   `$dialog-scroll-gutter` (the body's `scrollbar-gutter`) and
-//   `$dialog-sheet-edge` (`top`: a sheet's top edge alone).
+//   `$dialog-scroll-gutter` (the body's `scrollbar-gutter`),
+//   `$dialog-sheet-edge` (`top`: a sheet's top edge alone) and
+//   `$dialog-sheet-handle` (a decorative bar at a sheet's top).
 // - `.sockel-dialog-body.sockel-flush`: a body without padding that does not
 //   scroll, for content that lays itself out and scrolls its own parts.
 
@@ -195,6 +196,19 @@
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;
         padding-bottom: env(safe-area-inset-bottom);
         --pop: sockel-sheet;
+    }
+
+    @if base.$dialog-sheet-handle {
+        .sockel-dialog.sockel-sheet::before {
+            content: "";
+            flex: none;
+            align-self: center;
+            width: var(--space-8);
+            height: var(--space-1);
+            margin-top: var(--space-2);
+            border-radius: var(--radius-pill);
+            background: var(--border);
+        }
     }
 
     @if base.$dialog-foot-fill {
