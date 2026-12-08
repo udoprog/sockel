@@ -251,11 +251,12 @@
         line-height: 1.2;
     }
 
-    // As wide as the lead without widening it, so a long meta wraps in its
-    // own line instead of pushing the actions off the title's.
+    // As wide as the lead (`min-width` wins over `max-width`), but asking for
+    // a phone's row at most: a meta that fits a row of its own there makes the
+    // actions wrap, and a long one leaves them on the title's on a wide screen.
     > .sockel-page-head-meta {
-        width: 0;
         min-width: 100%;
+        max-width: 24rem;
     }
 }
 
