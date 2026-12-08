@@ -64,7 +64,7 @@ fn input_classes(size: InputSize, invalid: bool, busy: bool) -> Classes {
 }
 
 /// A quiet field's classes, one with neither text nor placeholder marked.
-fn quiet_classes(quiet: bool, value: &str, placeholder: Option<&str>) -> Classes {
+pub(crate) fn quiet_classes(quiet: bool, value: &str, placeholder: Option<&str>) -> Classes {
     let empty = value.is_empty() && placeholder.is_none_or(str::is_empty);
     classes!(
         quiet.then_some(class::QUIET),

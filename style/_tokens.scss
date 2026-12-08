@@ -1875,6 +1875,11 @@ $-quiet-out: var(--quiet-out, calc(#{$-quiet-pad} + var(--space-px)));
     @return $-quiet-pad;
 }
 
+// How far a quiet field's frame lies outside its text (`--quiet-out`).
+@function quiet-out() {
+    @return $-quiet-out;
+}
+
 /// `.sockel-quiet` on a field's box: text at rest, in the font size and
 /// where the text around it stands, its frame outside (`--quiet-out`,
 /// `--quiet-pad` and `--quiet-height`, see `_inputs.scss`). After the box's

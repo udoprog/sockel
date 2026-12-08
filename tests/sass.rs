@@ -450,9 +450,11 @@ fn stepper_settings() {
         "border-start-start-radius: calc(var(--radius-inner, var(--radius-sm)) - var(--space-px));"
     ));
     assert!(css.contains(".sockel-stepper:focus-within {\n  outline: none;"));
-    assert!(css.contains(".sockel-stepper.sockel-stepper {\n    --input-height: 2.75rem;"));
+    assert!(css.contains(".sockel-stepper:not(.sockel-quiet) {\n    --input-height: 2.75rem;"));
     assert!(css.contains("::placeholder {\n  font-style: italic;"));
-    assert!(css.contains(".sockel-stepper.sockel-stepper {\n  font-size: inherit;"));
+    assert!(css.contains(".sockel-stepper:not(.sockel-quiet) {\n  font-size: inherit;"));
+    assert!(css.contains("--stepper-step: max(24px, 1.75rem);"));
+    assert!(css.contains("--stepper-step: max(24px, 2.75rem);"));
 }
 
 /// A lead avatar has an even ring of `$chip-media-inset`, border included,

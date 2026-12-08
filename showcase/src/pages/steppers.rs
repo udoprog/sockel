@@ -1,8 +1,8 @@
 use yew::prelude::*;
 
 use sockel::{
-    Gap, InputSize, SecretInput, Stack, Stepper, StepperProps, format_number, key_step,
-    parse_decimal, step_by,
+    Cluster, Gap, InputSize, Justify, SecretInput, Stack, Stepper, StepperProps, format_number,
+    key_step, parse_decimal, step_by,
 };
 
 use super::reference::prose;
@@ -135,7 +135,64 @@ pub fn StepperPage() -> Html {
                 </code>
                 <p class={class::CONTROL_LABEL}>{ format!("Current value: {clamped} (committed {} times)", *commits) }</p>
             </Demo>
+            <p class={class::PROSE}>
+                { prose("With `quiet`, a `Stepper` reads as a number in the text around it until \
+                   it is hovered or focused. Its field then opens towards the start, over what is \
+                   there, with both buttons before the number, so nothing moves. `size` and \
+                   `fill` do nothing there.") }
+            </p>
+            <QuietSteppers />
         </Stack>
+    }
+}
+
+/// Quiet steppers, each under the plain number it lines up with.
+#[function_component]
+fn QuietSteppers() -> Html {
+    let value = use_state(|| 12i64);
+    let bound = use_state(|| 0i64);
+    let reach = use_state(|| 30i64);
+    let wrong = use_state(|| 7i64);
+    let empty = use_state(|| None::<i64>);
+    let row = |name: &'static str, number: Html| {
+        html! {
+            <Cluster nowrap=true justify={Justify::Between}>
+                <span data-testid={format!("{name}-name")}>{ name }</span>
+                { number }
+            </Cluster>
+        }
+    };
+    let set_empty = {
+        let empty = empty.clone();
+        Callback::from(move |n: i64| empty.set(Some(n)))
+    };
+    let clear = {
+        let empty = empty.clone();
+        Callback::from(move |()| empty.set(None))
+    };
+
+    html! {
+        <div data-testid="quiet-steppers" class={class::WIDTH_MEDIUM}>
+            <Stack gap={Gap::Snug}>
+                { row("Plain", html! { <span class={sockel::class::NUMERIC} data-testid="quiet-plain">{ *value }</span> }) }
+                { row("Strength", html! {
+                    <Stepper quiet=true label="Strength" min={0} max={100} value={*value} on_change={bind(&value)} testid="quiet-number" />
+                }) }
+                { row("Wounds", html! {
+                    <Stepper quiet=true label="Wounds" min={0} max={9} value={*bound} on_change={bind(&bound)} testid="quiet-bound" />
+                }) }
+                { row("Reach", html! {
+                    <Stepper quiet=true label="Reach" unit="ft" min={0} max={100} step={5} value={*reach} on_change={bind(&reach)} testid="quiet-unit" />
+                }) }
+                { row("Armour", html! {
+                    <Stepper quiet=true label="Armour" invalid=true min={0} max={100} value={*wrong} on_change={bind(&wrong)} testid="quiet-invalid" />
+                }) }
+                { row("Luck", html! {
+                    <Stepper quiet=true label="Luck" min={0} max={100} value={empty.unwrap_or_default()} mixed={empty.is_none()}
+                        on_change={set_empty} on_empty={Some(clear)} testid="quiet-empty" />
+                }) }
+            </Stack>
+        </div>
     }
 }
 

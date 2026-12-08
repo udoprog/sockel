@@ -37,6 +37,14 @@
 //   share of the room.
 // - `.sockel-faint`: the number in `--muted`, for a default standing in for
 //   a value; `$stepper-faint-style` sets its font style and the placeholder's.
+// - `.sockel-quiet` (see `_inputs.scss`): the number alone at rest, ending
+//   where text would. On hover and focus the box opens towards the start,
+//   over what is there, with both buttons before the number; invalid keeps
+//   the edge at rest, not the buttons. `unit` is inside the box. A button is
+//   `$stepper-button-width` wide, `$stepper-coarse-size` on a coarse pointer
+//   (which leaves the height), and at least `24px`. The sizes,
+//   `.sockel-fill`, `$stepper-ground`, `-shadow`, `-divider`,
+//   `-number-padding` and `-text-size` do not apply.
 // - `.sockel-stepper-field` (with `unit`): the box and its unit
 //   (`.sockel-stepper-unit`, muted) as one control on one line.
 
@@ -108,16 +116,16 @@
     }
 }
 
-// The class twice, so they win over the sizes' text and height.
+// Two classes' weight, to win over the sizes' text and height.
 @if base.$stepper-text-size {
-    .sockel-stepper.sockel-stepper {
+    .sockel-stepper:not(.sockel-quiet) {
         font-size: base.$stepper-text-size;
     }
 }
 
 @if base.$stepper-coarse-size {
     @media (pointer: coarse) {
-        .sockel-stepper.sockel-stepper {
+        .sockel-stepper:not(.sockel-quiet) {
             --input-height: #{base.$stepper-coarse-size};
         }
 
@@ -226,4 +234,73 @@
 .sockel-stepper-unit {
     color: var(--muted);
     font-size: var(--text-sm);
+}
+
+.sockel-stepper.sockel-quiet {
+    --stepper-step: max(24px, #{base.$stepper-button-width or var(--input-height)});
+
+    width: fit-content;
+    max-width: none;
+    padding-inline: 0 base.quiet-pad();
+
+    @if base.$stepper-coarse-size {
+        @media (pointer: coarse) {
+            --stepper-step: max(24px, #{base.$stepper-coarse-size});
+        }
+    }
+
+    // The margin takes back the buttons' room, so the number stays.
+    &:hover,
+    &:focus-within {
+        position: relative;
+        z-index: 1;
+        margin-inline-start: calc(-1 * #{base.quiet-out()} - 2 * var(--stepper-step));
+    }
+
+    &:not(:hover, :focus-within) > .sockel-stepper-button {
+        display: none;
+    }
+
+    @include base.quiet-rest {
+        &.sockel-empty {
+            background-position-x: calc(100% - #{base.quiet-pad()});
+        }
+    }
+
+    // The baseline is the number's, with the buttons or without.
+    > .sockel-stepper-control,
+    > .sockel-stepper-unit {
+        align-self: baseline;
+    }
+
+    > .sockel-stepper-control {
+        min-width: calc(24px - 2 * #{base.quiet-pad()});
+        padding-inline: base.quiet-pad() 0;
+        border: 0;
+        text-align: end;
+    }
+
+    > .sockel-stepper-unit {
+        margin-inline-start: var(--space-1);
+        white-space: nowrap;
+    }
+
+    > .sockel-stepper-button {
+        width: var(--stepper-step);
+        min-width: 0;
+
+        // A press on it lands on the box, which keeps the focus.
+        &:disabled {
+            pointer-events: none;
+        }
+    }
+}
+
+// What it opens over must not show through. No more weight than the box's
+// own rule, so a focus halo stays.
+@if base.$stepper-ground or base.$stepper-shadow {
+    .sockel-stepper:where(.sockel-quiet) {
+        background: var(--field-bg);
+        box-shadow: none;
+    }
 }

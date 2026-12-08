@@ -1,6 +1,6 @@
 //! Stepper (`style/_stepper.scss`).
 
-use crate::input::{InputBox, InputSize};
+use crate::input::{InputBox, InputSize, quiet_classes};
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{CATALOG, label};
@@ -292,6 +292,14 @@ pub struct StepperProps {
     /// (`.sockel-fill`).
     #[prop_or_default]
     pub fill: bool,
+    /// Reads as a number in the text around it until hovered or focused
+    /// (`.sockel-quiet`): it ends where that text would, and the field, both
+    /// buttons before the number, opens towards the start over what is there,
+    /// so nothing moves. `unit` is then inside the field (with `unit_apart`
+    /// the gap before it needs room for the frame, `--quiet-out`); `size` and
+    /// `fill` do nothing. `mixed` without a placeholder shows a faint line.
+    #[prop_or_default]
+    pub quiet: bool,
     /// A default stands in for the value: the number is quieter
     /// (`.sockel-faint`).
     #[prop_or_default]
@@ -347,6 +355,7 @@ impl Default for StepperProps {
             unit: Default::default(),
             unit_apart: Default::default(),
             fill: Default::default(),
+            quiet: Default::default(),
             faint: Default::default(),
             text: Default::default(),
             chars: Default::default(),
@@ -363,16 +372,23 @@ impl StepperProps {
     }
 
     fn classes_with(&self, invalid: bool) -> Classes {
+        let empty = self.mixed && self.text.is_none();
+        let shown = if empty { "" } else { "0" };
         classes!(
             InputBox {
-                size: self.size,
+                size: if self.quiet {
+                    InputSize::Regular
+                } else {
+                    self.size
+                },
                 invalid,
                 disabled: self.disabled,
                 busy: self.busy,
             }
             .classes(),
             class::STEPPER,
-            self.fill.then_some(class::FILL),
+            (self.fill && !self.quiet).then_some(class::FILL),
+            quiet_classes(self.quiet, shown, self.placeholder.as_deref()),
             self.faint.then_some(class::FAINT)
         )
     }
@@ -642,14 +658,38 @@ pub fn Stepper(props: &StepperProps) -> Html {
         )
     };
     let invalid = invalid || !typed_ok;
+    let less = button(-1, Glyph::Minus, &less_label, "less", props.can_less);
+    let more = button(1, Glyph::Plus, &more_label, "more", props.can_more);
+    let (before, after) = if props.quiet {
+        (html! { <>{ less }{ more }</> }, None)
+    } else {
+        (less, Some(more))
+    };
+    let unit = props
+        .unit
+        .as_ref()
+        .map(|unit| html! { <span class={class::STEPPER_UNIT}>{ unit.clone() }</span> });
+    let (inner_unit, unit) = if props.quiet && !props.unit_apart {
+        (unit, None)
+    } else {
+        (None, unit)
+    };
+    // The focus stays in the number: a quiet field would close without it.
+    let onmousedown = props.quiet.then(|| {
+        Callback::from(|e: MouseEvent| {
+            if e.target_dyn_into::<HtmlInputElement>().is_none() {
+                e.prevent_default();
+            }
+        })
+    });
 
     let stepper = html! {
         <span class={classes!(
             props.classes_with(invalid),
             props.class.clone()
-        )} role="group" aria-busy={props.busy.then_some("true")} {onfocusout}
+        )} role="group" aria-busy={props.busy.then_some("true")} {onfocusout} {onmousedown}
             style={format!("--stepper-chars: {chars}")}>
-            { button(-1, Glyph::Minus, &less_label, "less", props.can_less) }
+            { before }
             { with_testid(html! { <input class={classes!(class::INPUT_CONTROL, class::STEPPER_CONTROL, (props.value == 0 && !mixed).then_some(class::ZERO))}
                 id={field_id} type="text" role="spinbutton" autocomplete="off"
                 inputmode={if min < 0 { "text" } else if decimals > 0 { "decimal" } else { "numeric" }}
@@ -663,21 +703,22 @@ pub fn Stepper(props: &StepperProps) -> Html {
                 data-autofocus={props.autofocus.then_some("")}
                 disabled={props.disabled}
                 {oninput} {onchange} {onblur} {onfocus} {onkeydown} /> }, props.testid.clone()) }
-            { button(1, Glyph::Plus, &more_label, "more", props.can_more) }
+            { for inner_unit }
+            { for after }
         </span>
     };
 
-    match &props.unit {
+    match unit {
         Some(unit) if props.unit_apart => html! {
             <>
                 { stepper }
-                <span class={class::STEPPER_UNIT}>{ unit.clone() }</span>
+                { unit }
             </>
         },
         Some(unit) => html! {
             <span class={classes!(class::STEPPER_FIELD, props.fill.then_some(class::FILL))}>
                 { stepper }
-                <span class={class::STEPPER_UNIT}>{ unit.clone() }</span>
+                { unit }
             </span>
         },
         None => stepper,
@@ -745,6 +786,7 @@ mod tests {
             unit: None,
             unit_apart: false,
             fill: false,
+            quiet: false,
             faint: false,
             text: None,
             chars: None,
@@ -985,6 +1027,56 @@ mod tests {
             ..props(5)
         });
         assert_eq!(field.matches(class::FILL).count(), 2, "{field}");
+    }
+
+    #[test]
+    fn a_quiet_stepper_has_both_buttons_before_the_number() {
+        let order = |quiet| {
+            let html = render(StepperProps {
+                quiet,
+                unit: Some("ft".into()),
+                testid: Some("n".into()),
+                ..props(5)
+            });
+            let at = |part: &str| html.find(part).unwrap();
+            let mut parts = [
+                ("less", at("\"n-less\"")),
+                ("more", at("\"n-more\"")),
+                ("number", at("<input")),
+                ("unit", at(class::STEPPER_UNIT)),
+            ];
+            parts.sort_by_key(|(_, at)| *at);
+            (
+                parts.map(|(part, _)| part),
+                html.contains(class::STEPPER_FIELD),
+            )
+        };
+        assert_eq!(order(true), (["less", "more", "number", "unit"], false));
+        assert_eq!(order(false), (["less", "number", "more", "unit"], true));
+    }
+
+    #[test]
+    fn a_quiet_stepper_has_no_size_or_fill_and_is_marked_empty() {
+        let quiet = |mixed, placeholder: Option<&'static str>| {
+            names(
+                StepperProps {
+                    quiet: true,
+                    size: InputSize::Touch,
+                    fill: true,
+                    mixed,
+                    placeholder: placeholder.map(Into::into),
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
+        let plain = [class::INPUT_BOX, class::STEPPER, class::QUIET];
+        assert_eq!(quiet(false, None), plain);
+        assert_eq!(quiet(true, Some("mixed")), plain);
+        assert_eq!(
+            quiet(true, None),
+            [class::INPUT_BOX, class::STEPPER, class::QUIET, class::EMPTY]
+        );
     }
 
     #[test]
