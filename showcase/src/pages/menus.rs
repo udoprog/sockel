@@ -498,8 +498,9 @@ pub fn ContextMenuPage() -> Html {
                    place the target markup as children; the wrapper uses `display: contents` so \
                    it never disrupts flex or grid layout. Configure `width`, `tight`, `within`, \
                    an accessible `label`, and `on_toggle`, or set `disabled=true` to restore the \
-                   browser's native context menu. Try right-clicking the sample box below and \
-                   copy the generated Yew markup from the Code panel.") }
+                   browser's native context menu. A second right-click while the menu is open \
+                   reaches it too. Try right-clicking the sample box below and copy the \
+                   generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <ContextMenu width={*width} disabled={*disabled} label="Row"

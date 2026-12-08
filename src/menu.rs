@@ -2,6 +2,7 @@
 //! (`style/_menu.scss`).
 
 use crate::testid::with_testid;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::l10n::id;
@@ -11,6 +12,7 @@ use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::l10n::{CATALOG, label};
+use crate::popover::Listener;
 use crate::roving::{Typeahead, menu_step, printable, typeahead};
 use crate::timer::Timer;
 use crate::{
@@ -1321,8 +1323,43 @@ pub struct ContextMenuProps {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Point(i32, i32);
 
+/// The press that closed a context menu, until the next press or key. The
+/// press comes before its `contextmenu` event, which by then finds the menu
+/// closed.
+struct ClosingPress {
+    latest: Rc<Cell<bool>>,
+    _listeners: Vec<Listener>,
+}
+
+impl ClosingPress {
+    fn new() -> Self {
+        let latest = Rc::new(Cell::new(true));
+        let document = web_sys::window().and_then(|w| w.document());
+        let listeners = document.into_iter().flat_map(|document| {
+            ["pointerdown", "keydown"].map(|kind| {
+                let latest = latest.clone();
+                Listener::new(document.clone().into(), kind, true, move |_| {
+                    latest.set(false);
+                })
+            })
+        });
+        Self {
+            _listeners: listeners.collect(),
+            latest,
+        }
+    }
+}
+
+/// Whether a right-click is the context menu's own, not the browser's: a
+/// second one, with the menu open or just closed by its press, reaches the
+/// browser's. A touch's long press is always its own.
+fn takes_right_click(disabled: bool, open: bool, closed_by_press: bool, touch: bool) -> bool {
+    !disabled && (touch || !(open || closed_by_press))
+}
+
 /// A menu opened at the pointer by a right-click on its children, or a
-/// long press on a touch screen; otherwise a [`Menu`]'s list. Closed by
+/// long press on a touch screen; otherwise a [`Menu`]'s list. A second
+/// right-click closes it and reaches the browser's own menu. Closed by
 /// anything but a press outside, it gives focus back to what had it.
 #[function_component]
 pub fn ContextMenu(props: &ContextMenuProps) -> Html {
@@ -1330,6 +1367,7 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
     let at = use_state_eq(|| None::<Point>);
     let point = use_node_ref();
     let press = use_mut_ref(|| None::<(Timer, Point)>);
+    let closing = use_mut_ref(|| None::<ClosingPress>);
     // What had focus when it opened, and whether its close gives it back.
     let before = use_mut_ref(|| None::<HtmlElement>);
     let restore = use_mut_ref(|| false);
@@ -1348,9 +1386,12 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
         })
     };
     let oncontextmenu = {
-        let (show, disabled) = (show.clone(), props.disabled);
+        let (show, disabled, open) = (show.clone(), props.disabled, at.is_some());
+        let (press, closing) = (press.clone(), closing.clone());
         Callback::from(move |e: MouseEvent| {
-            if !disabled {
+            let closed = closing.take().is_some_and(|c| c.latest.get());
+            let touch = press.borrow().is_some();
+            if takes_right_click(disabled, open, closed, touch) {
                 e.prevent_default();
                 show.emit(Some(Point(e.client_x(), e.client_y())));
             }
@@ -1400,6 +1441,7 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
         let (show, restore) = (show.clone(), restore.clone());
         Callback::from(move |why: Dismiss| {
             *restore.borrow_mut() = why.returns_focus();
+            *closing.borrow_mut() = (why == Dismiss::Outside).then(ClosingPress::new);
             show.emit(None);
         })
     };
@@ -2151,6 +2193,17 @@ mod tests {
         assert!(html.contains(class::SPLIT_BUTTON_TOGGLE), "{html}");
         assert!(html.contains("aria-label=\"More options\""), "{html}");
         assert_eq!(html.matches(class::PRIMARY).count(), 2, "{html}");
+    }
+
+    #[test]
+    fn a_second_right_click_is_the_browsers() {
+        assert!(takes_right_click(false, false, false, false));
+        assert!(!takes_right_click(false, true, false, false));
+        assert!(!takes_right_click(false, false, true, false));
+        // A touch's `contextmenu` can follow the long press that opened it.
+        assert!(takes_right_click(false, true, false, true));
+        assert!(takes_right_click(false, false, true, true));
+        assert!(!takes_right_click(true, false, false, true));
     }
 
     #[test]
