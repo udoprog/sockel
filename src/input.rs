@@ -5,7 +5,7 @@ use crate::l10n::use_phrases_with;
 use crate::l10n::{CATALOG, label};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class, use_field};
-use web_sys::HtmlInputElement;
+use web_sys::{HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
 /// An input's height: `--control-height`, `--control-height-small` or
@@ -60,6 +60,15 @@ fn input_classes(size: InputSize, invalid: bool, busy: bool) -> Classes {
         size_class(size),
         invalid.then_some(class::INVALID),
         busy.then_some(class::BUSY)
+    )
+}
+
+/// A quiet field's classes, one with neither text nor placeholder marked.
+fn quiet_classes(quiet: bool, value: &str, placeholder: Option<&str>) -> Classes {
+    let empty = value.is_empty() && placeholder.is_none_or(str::is_empty);
+    classes!(
+        quiet.then_some(class::QUIET),
+        (quiet && empty).then_some(class::EMPTY)
     )
 }
 
@@ -213,6 +222,12 @@ pub struct TextInputProps {
     /// (`data-autofocus`).
     #[prop_or_default]
     pub autofocus: bool,
+    /// Reads as the text around it until hovered or focused (`.sockel-quiet`),
+    /// its frame outside the text: `--quiet-out`, `--quiet-pad` and
+    /// `--quiet-height` set the room, and `size` does nothing. With neither
+    /// text nor `placeholder` it is a faint line.
+    #[prop_or_default]
+    pub quiet: bool,
     #[prop_or_default]
     pub class: Classes,
     #[prop_or_default]
@@ -229,7 +244,7 @@ impl TextInputProps {
     }
 
     fn classes_with(&self, invalid: bool) -> Classes {
-        match self.unit {
+        let own = match self.unit {
             None => input_classes(self.size, invalid, self.busy),
             Some(_) => InputBox {
                 size: self.size,
@@ -238,7 +253,11 @@ impl TextInputProps {
                 busy: self.busy,
             }
             .classes(),
-        }
+        };
+        classes!(
+            own,
+            quiet_classes(self.quiet, &self.value, self.placeholder.as_deref())
+        )
     }
 }
 
@@ -331,6 +350,25 @@ pub struct TextareaProps {
     /// The lines it is high, at least `--input-height`.
     #[prop_or(3)]
     pub rows: u32,
+    /// Grows with `value` from its `rows`, one of them as high as a
+    /// [`TextInput`]: no resize handle and no inner scroll. `class` is then
+    /// on the box around the textarea.
+    #[prop_or_default]
+    pub grow: bool,
+    /// Enter gives the text to `on_change` rather than starting a new line,
+    /// for a short value that may wrap. Not while composing, nor where
+    /// `onkeydown` prevents the default.
+    #[prop_or_default]
+    pub enter_commits: bool,
+    /// Reads as the text around it until hovered or focused (`.sockel-quiet`),
+    /// its frame outside the text: `--quiet-out`, `--quiet-pad` and
+    /// `--quiet-height` set the room, and `size` does nothing. With neither
+    /// text nor `placeholder` it is a faint line.
+    #[prop_or_default]
+    pub quiet: bool,
+    /// The most characters it takes.
+    #[prop_or_default]
+    pub maxlength: Option<u32>,
     #[prop_or_default]
     pub placeholder: Option<AttrValue>,
     #[prop_or_default]
@@ -377,6 +415,10 @@ impl Default for TextareaProps {
             name: Default::default(),
             size: Default::default(),
             rows: ::yew::html::IntoPropValue::into_prop_value(3),
+            grow: Default::default(),
+            enter_commits: Default::default(),
+            quiet: Default::default(),
+            maxlength: Default::default(),
             placeholder: Default::default(),
             label: Default::default(),
             describedby: Default::default(),
@@ -397,53 +439,139 @@ impl Default for TextareaProps {
 }
 
 impl TextareaProps {
-    /// Its classes, for markup that is not a [`Textarea`].
+    /// Its classes, for markup that is not a [`Textarea`]: the textarea's,
+    /// or with `grow` the box's.
     pub fn classes(&self) -> Classes {
         self.classes_with(self.invalid)
     }
 
     fn classes_with(&self, invalid: bool) -> Classes {
+        let own = if self.grow {
+            let input_box = InputBox {
+                size: self.size,
+                invalid,
+                disabled: self.disabled,
+                busy: self.busy,
+            };
+            classes!(input_box.classes(), class::TEXTAREA_GROW)
+        } else {
+            classes!(
+                class::TEXTAREA,
+                size_class(self.size),
+                invalid.then_some(class::INVALID),
+                self.busy.then_some(class::BUSY)
+            )
+        };
         classes!(
-            class::TEXTAREA,
-            size_class(self.size),
-            invalid.then_some(class::INVALID),
-            self.busy.then_some(class::BUSY)
+            own,
+            quiet_classes(self.quiet, &self.value, self.placeholder.as_deref())
         )
     }
 }
 
+/// The text Enter gave to `on_change`, so that the browser's own change
+/// event on leaving does not give it again.
+#[derive(Default)]
+struct Committed(Option<String>);
+
+impl Committed {
+    /// Whether `text` is still to be given, on Enter.
+    fn enter(&mut self, text: &str) -> bool {
+        self.0.replace(text.to_owned()).as_deref() != Some(text)
+    }
+
+    /// Whether `text` is still to be given, on the browser's change event.
+    fn change(&mut self, text: &str) -> bool {
+        self.0.take().as_deref() != Some(text)
+    }
+
+    fn edited(&mut self) {
+        self.0 = None;
+    }
+}
+
+/// Whether a key commits a textarea with `enter_commits`.
+fn commits(key: &str, composing: bool, prevented: bool) -> bool {
+    key == "Enter" && !composing && !prevented
+}
+
 /// Lines of text: as high as its `rows`, resized only vertically by the
-/// user, and the same border and focus ring as a [`TextInput`].
+/// user, or with `grow` as high as its text, and the same border and focus
+/// ring as a [`TextInput`].
 #[function_component]
 pub fn Textarea(props: &TextareaProps) -> Html {
-    let oninput = props.on_input.reform(|e: InputEvent| {
-        e.target_unchecked_into::<web_sys::HtmlTextAreaElement>()
-            .value()
-    });
-    let onchange = props.on_change.reform(|e: Event| {
-        e.target_unchecked_into::<web_sys::HtmlTextAreaElement>()
-            .value()
-    });
+    let committed = use_mut_ref(Committed::default);
+    let oninput = {
+        let (committed, on_input) = (committed.clone(), props.on_input.clone());
+        Callback::from(move |e: InputEvent| {
+            committed.borrow_mut().edited();
+            on_input.emit(e.target_unchecked_into::<HtmlTextAreaElement>().value());
+        })
+    };
+    let onchange = {
+        let (committed, on_change) = (committed.clone(), props.on_change.clone());
+        Callback::from(move |e: Event| {
+            let text = e.target_unchecked_into::<HtmlTextAreaElement>().value();
+            let give = committed.borrow_mut().change(&text);
+            if give {
+                on_change.emit(text);
+            }
+        })
+    };
+    let onkeydown = if props.enter_commits {
+        let (onkeydown, on_change) = (props.onkeydown.clone(), props.on_change.clone());
+        Callback::from(move |e: KeyboardEvent| {
+            onkeydown.emit(e.clone());
+            if !commits(&e.key(), e.is_composing(), e.default_prevented()) {
+                return;
+            }
+            e.prevent_default();
+            let text = e.target_unchecked_into::<HtmlTextAreaElement>().value();
+            let give = committed.borrow_mut().enter(&text);
+            if give {
+                on_change.emit(text);
+            }
+        })
+    } else {
+        props.onkeydown.clone()
+    };
     let (id, describedby, invalid) =
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
+    let own = classes!(props.classes_with(invalid), props.class.clone());
+    let (outer, class) = if props.grow {
+        (Some(own), classes!(class::INPUT_CONTROL))
+    } else {
+        (None, own)
+    };
 
-    with_testid(
+    let area = with_testid(
         html! {
-            <textarea class={classes!(props.classes_with(invalid), props.class.clone())}
+            <textarea {class}
                 {id} name={props.name.clone()} rows={props.rows.to_string()}
+                maxlength={props.maxlength.map(|n| n.to_string())}
+                enterkeyhint={props.enter_commits.then_some("done")}
                 value={props.value.clone()} placeholder={props.placeholder.clone()}
                 aria-label={props.label.clone()} aria-describedby={describedby}
                 aria-invalid={invalid.then_some("true")}
                 aria-busy={props.busy.then_some("true")}
                 disabled={props.disabled} readonly={props.readonly} required={props.required} ref={props.node_ref.clone()}
-                {oninput} {onchange} onkeydown={props.onkeydown.clone()}
+                {oninput} {onchange} {onkeydown}
                 onpaste={props.onpaste.clone()} ondragover={props.ondragover.clone()}
                 ondrop={props.ondrop.clone()} />
         },
         props.testid.clone(),
-    )
+    );
+    let Some(outer) = outer else {
+        return area;
+    };
+    let text = if props.value.is_empty() {
+        props.placeholder.clone().unwrap_or_default()
+    } else {
+        props.value.clone()
+    };
+    html! { <span class={outer} data-text={text}>{ area }</span> }
 }
 
 #[derive(Properties, PartialEq)]
@@ -833,6 +961,79 @@ mod tests {
     }
 
     #[test]
+    fn a_quiet_field_is_marked_empty_without_text_or_placeholder() {
+        let input = |value: &'static str, placeholder: Option<&'static str>| {
+            names(
+                TextInputProps {
+                    value: value.into(),
+                    placeholder: placeholder.map(AttrValue::from),
+                    quiet: true,
+                    ..Default::default()
+                }
+                .classes(),
+            )
+        };
+        assert_eq!(input("Ada", None), [class::INPUT, class::QUIET]);
+        assert_eq!(input("", Some("Name")), [class::INPUT, class::QUIET]);
+        for placeholder in [None, Some("")] {
+            assert_eq!(
+                input("", placeholder),
+                [class::INPUT, class::QUIET, class::EMPTY]
+            );
+        }
+        let area = TextareaProps {
+            quiet: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            names(area.classes()),
+            [class::TEXTAREA, class::QUIET, class::EMPTY]
+        );
+    }
+
+    #[test]
+    fn a_growing_textarea_is_a_box_with_a_copy_of_its_text() {
+        let area = |value: &'static str| TextareaProps {
+            value: value.into(),
+            placeholder: Some("Notes".into()),
+            rows: 1,
+            grow: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            names(area("").classes()),
+            [class::INPUT_BOX, class::TEXTAREA_GROW]
+        );
+        let html = render::<Textarea>(area("one\ntwo"));
+        assert!(html.contains("data-text=\"one\ntwo\""), "{html}");
+        assert!(html.contains(class::INPUT_CONTROL), "{html}");
+        let html = render::<Textarea>(area(""));
+        assert!(html.contains("data-text=\"Notes\""), "{html}");
+    }
+
+    #[test]
+    fn enter_commits_unless_composing_or_prevented() {
+        assert!(commits("Enter", false, false));
+        assert!(!commits("Enter", true, false));
+        assert!(!commits("Enter", false, true));
+        assert!(!commits("a", false, false));
+    }
+
+    #[test]
+    fn a_text_committed_by_enter_is_not_given_again_on_leaving() {
+        let mut committed = Committed::default();
+        assert!(committed.enter("b"));
+        assert!(!committed.enter("b"));
+        assert!(!committed.change("b"));
+        // Typed again later.
+        assert!(committed.enter("b"));
+        committed.edited();
+        assert!(committed.change("b"));
+        // Without Enter every change is given.
+        assert!(committed.change("b"));
+    }
+
+    #[test]
     fn group_members_are_first_middle_and_last() {
         let of = |detached: &[bool]| -> Vec<Vec<String>> {
             group_classes(detached).into_iter().map(names).collect()
@@ -987,6 +1188,7 @@ mod tests {
             required: false,
             busy: false,
             autofocus: false,
+            quiet: false,
             class: Classes::new(),
             testid: None,
             node_ref: NodeRef::default(),

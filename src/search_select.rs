@@ -316,6 +316,14 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     /// with a detail or without.
     #[prop_or_default]
     pub detail_below: bool,
+    /// Reads as the text around it until hovered or focused (`.sockel-quiet`),
+    /// its frame outside the text: `--quiet-out`, `--quiet-pad` and
+    /// `--quiet-height` set the room, and `size` does nothing. The glyph
+    /// is at the end, with `chevron` or without, and a press on it opens and
+    /// closes the list. An empty `placeholder` leaves a faint line when
+    /// nothing is chosen.
+    #[prop_or_default]
+    pub quiet: bool,
 }
 
 impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
@@ -353,6 +361,7 @@ impl<T: PartialEq + 'static> Default for SearchSelectProps<T> {
             chevron: Default::default(),
             open_on_focus: Default::default(),
             detail_below: Default::default(),
+            quiet: Default::default(),
         }
     }
 }
@@ -651,7 +660,8 @@ where
         let input = input.clone();
         move |e: &MouseEvent| e.target_dyn_into::<HtmlInputElement>() == input.cast()
     };
-    let box_onmousedown = props.chevron.then(|| {
+    let mark_at_end = props.chevron || props.quiet;
+    let box_onmousedown = mark_at_end.then(|| {
         let on_input = on_input.clone();
         Callback::from(move |e: MouseEvent| {
             if !on_input(&e) {
@@ -659,7 +669,7 @@ where
             }
         })
     });
-    let box_onclick = (props.chevron && !props.disabled).then(|| {
+    let box_onclick = (mark_at_end && !props.disabled).then(|| {
         let (input, open, is_open) = (input.clone(), open.clone(), *open);
         let on_dismiss = on_dismiss.clone();
         Callback::from(move |e: MouseEvent| {
@@ -683,13 +693,24 @@ where
         (None, Some(o)) => o.label.clone(),
         (None, None) => props.text.clone().unwrap_or_default(),
     };
+    let placeholder = props
+        .placeholder
+        .clone()
+        .unwrap_or_else(|| props.label.clone());
+    let quiet = props.quiet.then(|| {
+        classes!(
+            class::QUIET,
+            open.then_some(class::OPEN),
+            (text.is_empty() && placeholder.is_empty()).then_some(class::EMPTY)
+        )
+    });
     let glyph = match (props.busy, props.chevron) {
         (true, _) => Glyph::Spinner,
         (false, true) => Glyph::ChevronDown,
         (false, false) => Glyph::Search,
     };
     let mark = html! { <span class={class::INPUT_MARK}><Icon {glyph} /></span> };
-    let (before, after) = if props.chevron {
+    let (before, after) = if mark_at_end {
         (None, Some(mark))
     } else {
         (Some(mark), None)
@@ -839,11 +860,12 @@ where
                     busy: props.busy,
                 }
                 .classes(),
+                quiet,
                 props.class.clone()
             )} aria-busy={props.busy.then_some("true")} onmousedown={box_onmousedown} onclick={box_onclick}>
                 { for before }
                 { with_testid(html! { <input ref={input} class={class::INPUT_CONTROL} type="text" id={field_id.clone()}
-                    value={text} placeholder={props.placeholder.clone().unwrap_or_else(|| props.label.clone())}
+                    value={text} {placeholder}
                     role="combobox" aria-autocomplete="list" aria-expanded={open.to_string()}
                     aria-controls={open.then(|| list_id.clone())}
                     aria-activedescendant={active.map(|i| option_id(&id, i))}
@@ -1152,6 +1174,36 @@ mod tests {
         let html = render(Some(AttrValue::Static("")));
         assert!(!html.contains("placeholder=\"Fruit\""), "{html}");
         assert!(html.contains("aria-label=\"Fruit\""), "{html}");
+    }
+
+    #[test]
+    fn a_quiet_field_ends_in_its_glyph_and_marks_nothing_chosen() {
+        let render = |quiet: bool, value: Option<u32>, placeholder: Option<AttrValue>| {
+            futures::executor::block_on(
+                yew::LocalServerRenderer::<SearchSelect<u32>>::with_props(yew::props!(
+                    SearchSelectProps<u32> {
+                        options: fruit(),
+                        label: AttrValue::Static("Fruit"),
+                        value,
+                        placeholder,
+                        quiet,
+                    }
+                ))
+                .hydratable(false)
+                .render(),
+            )
+        };
+        let blank = || Some(AttrValue::Static(""));
+        let html = render(true, Some(2), blank());
+        assert!(html.contains(class::QUIET), "{html}");
+        assert!(!html.contains(class::EMPTY), "{html}");
+        assert!(!html.contains(class::OPEN), "{html}");
+        assert!(html.find("<input") < html.find(class::INPUT_MARK), "{html}");
+        assert!(render(true, None, blank()).contains(class::EMPTY));
+        assert!(!render(true, None, None).contains(class::EMPTY));
+        let plain = render(false, None, blank());
+        assert!(!plain.contains(class::QUIET), "{plain}");
+        assert!(!plain.contains(class::EMPTY), "{plain}");
     }
 
     #[test]

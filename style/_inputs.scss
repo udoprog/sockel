@@ -27,6 +27,21 @@
 //   `.sockel-input` or `.sockel-input-box`, as a `.sockel-button.sockel-least`'s.
 // - `.sockel-in-row`: an input, or its box, in a row of controls: it takes the
 //   room left (`flex: 1 1 0`) instead of `width: 100%`, no `.sockel-grow` wrapper.
+// - `.sockel-textarea-grow`: worn with `.sockel-input-box`, around the
+//   textarea of a Textarea that grows: as high as its text (`data-text`,
+//   drawn unseen under it), from its rows, one of them at the height of an
+//   input. No resize handle and no inner scroll.
+// - `.sockel-quiet`, on an `.sockel-input`, `.sockel-textarea` or
+//   `.sockel-input-box`: text until hovered or focused. Its edge and ground
+//   are only hidden, so nothing moves as they show, its text stands where
+//   plain text does, in the size around it (the sizes do nothing), and its
+//   frame lies outside that. Invalid keeps its edge. `.sockel-empty`: a
+//   faint line of `3rem` in place of the text. What is around it may set:
+//   - `--quiet-out`: how far the frame lies outside, each side (all of it
+//     unless set; `0px` in a table cell, whose padding is room enough),
+//   - `--quiet-pad`: between the edge and the text (`$input-padding-inline`),
+//   - `--quiet-height`: its least height in the layout, the edge apart (a
+//     line of text, and never under `24px`, a touch target).
 // - `.sockel-input-group`: joined controls in a row, one border between
 //   neighbours (the members overlap by it). A member takes `.sockel-group-first`,
 //   `-middle` or `-last`, which square the corners that join, and
@@ -152,6 +167,78 @@
 
     &:disabled {
         @include base.inert-cursor;
+    }
+}
+
+// One rule for every field's box, after their own.
+$quiet: ".sockel-input-box.sockel-quiet";
+
+@if base.emits("inputs.input") {
+    $quiet: "#{$quiet}, .sockel-input.sockel-quiet";
+}
+
+@if base.emits("inputs.textarea") {
+    $quiet: "#{$quiet}, .sockel-textarea.sockel-quiet";
+}
+
+#{$quiet} {
+    @include base.quiet-field;
+}
+
+@if base.emits("inputs.textarea") {
+    .sockel-textarea.sockel-quiet {
+        width: base.quiet-width(100%);
+        padding-block: calc((var(--input-height) - 1lh) / 2 - var(--space-px));
+        line-height: inherit;
+
+        @include base.quiet-rest {
+            resize: none;
+        }
+    }
+
+    .sockel-textarea-grow {
+        --textarea-pad: var(--space-2);
+
+        display: grid;
+        flex: 0 1 auto;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        // Never under its text in a column that is short of room.
+        min-height: auto;
+        height: auto;
+        padding-inline: 0;
+        line-height: 1.4;
+
+        // First, so that its first line is the baseline. The space makes a
+        // last empty line count.
+        &::before {
+            content: attr(data-text) " ";
+            letter-spacing: normal;
+            text-indent: 0;
+            text-transform: none;
+            word-spacing: normal;
+            visibility: hidden;
+        }
+
+        &::before,
+        > .sockel-input-control {
+            grid-area: 1 / 1;
+            box-sizing: border-box;
+            width: 100%;
+            padding: calc((var(--input-height) - 1lh) / 2 - var(--space-px)) var(--textarea-pad);
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            resize: none;
+        }
+
+        &.sockel-quiet {
+            --textarea-pad: #{base.quiet-pad()};
+
+            width: base.quiet-width(100%);
+            padding-inline: 0;
+            line-height: inherit;
+        }
     }
 }
 

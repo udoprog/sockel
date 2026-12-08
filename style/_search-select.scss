@@ -4,7 +4,9 @@
 // - `.sockel-search-select`: the field, as wide as `--field-width`, else
 //   `--menu-width-wide`, or its container's with `.sockel-fill`. Sizes,
 //   `.sockel-invalid`, `.sockel-disabled` and `.sockel-busy` are the input
-//   box's.
+//   box's. `.sockel-quiet` too: its glyph, at the end either way, shows
+//   with the edge, its room kept (a spinner always shows). `.sockel-open`
+//   while the list is, which counts as focus.
 // - `.sockel-search-select-list`: the open list, `--menu-width-wide` or the
 //   field's width if wider, so its text never resizes it, and as high as
 //   what it lists, up to `--picker-rows` rows (or what
@@ -32,6 +34,20 @@ $rows-height: calc(var(--picker-rows) * (#{$row-height} + var(--space-0)) + 2 * 
     &.sockel-fill {
         flex: 1 1 auto;
         width: 100%;
+    }
+
+    &.sockel-quiet {
+        width: base.quiet-width(var(--field-width, var(--menu-width-wide)));
+
+        &.sockel-fill {
+            width: base.quiet-width(100%);
+        }
+
+        @include base.quiet-rest {
+            &:not(.sockel-busy) > .sockel-input-mark {
+                visibility: hidden;
+            }
+        }
     }
 }
 

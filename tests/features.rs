@@ -338,8 +338,9 @@ fn feature_sizes() {
 /// and by a flagged row's tones and the room around tall table cells, and by
 /// the lists' sizes, `--field-width` and the SearchSelect's sizer (1.5 kB),
 /// and by the LibraryToolbar's filter columns and the SearchSelect's two-line
-/// rows (each under 400 bytes).
-const BUDGET: usize = 141_000;
+/// rows (each under 400 bytes), and by the quiet fields and the growing
+/// Textarea (about 3 kB).
+const BUDGET: usize = 144_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

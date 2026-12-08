@@ -291,6 +291,10 @@ pub fn SearchSelectPage() -> Html {
         </>
     };
 
+    let chosen = fruit(Text::Short)
+        .into_iter()
+        .find(|o| Some(o.value) == *value)
+        .map(|o| o.label);
     let remote = matches!(s.source, Source::Remote | Source::Stale);
     let code = snippet(
         &[
@@ -347,8 +351,24 @@ pub fn SearchSelectPage() -> Html {
                    below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <SearchSample settings={s} value={*value} on_change={pick} />
+                <SearchSample settings={s} value={*value} on_change={pick.clone()} />
             </Demo>
+            <p class={class::PROSE}>
+                { prose("With `quiet` it reads as the text around it until hovered, focused or \
+                   open. Its glyph is at the end, with `chevron` or without. An empty \
+                   `placeholder` leaves a faint line when nothing is chosen.") }
+            </p>
+            <div data-testid="quiet-selects">
+                <Stack gap={Gap::Snug}>
+                    <div data-testid="quiet-plain">{ chosen }</div>
+                    <SearchSelect<usize> quiet=true chevron=true label="Fruit" options={fruit(Text::Short)}
+                        value={*value} on_change={pick.clone()} testid="quiet-chevron" />
+                    <SearchSelect<usize> quiet=true fill=true label="Fruit" options={fruit(Text::Short)}
+                        value={*value} on_change={pick.clone()} testid="quiet-search" />
+                    <SearchSelect<usize> quiet=true label="Fruit" placeholder="" options={fruit(Text::Short)}
+                        value={None::<usize>} on_change={pick} testid="quiet-none" />
+                </Stack>
+            </div>
         </Stack>
     }
 }

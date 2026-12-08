@@ -1861,6 +1861,54 @@ $input-halo: var(--input-halo, $input-halo-strength);
     }
 }
 
+// A quiet field's inline padding, and how far its frame lies outside its text.
+$-quiet-pad: var(--quiet-pad, #{$input-padding-inline});
+$-quiet-out: var(--quiet-out, calc(#{$-quiet-pad} + var(--space-px)));
+
+// A field's width with a quiet one's frame outside `$of`.
+@function quiet-width($of: var(--field-width, 100%)) {
+    @return calc(#{$of} + 2 * #{$-quiet-out});
+}
+
+// A quiet field's inline padding (`--quiet-pad`).
+@function quiet-pad() {
+    @return $-quiet-pad;
+}
+
+/// `.sockel-quiet` on a field's box: text at rest, in the font size and
+/// where the text around it stands, its frame outside (`--quiet-out`,
+/// `--quiet-pad` and `--quiet-height`, see `_inputs.scss`). After the box's
+/// own rules and sizes.
+@mixin quiet-field {
+    // The edge is outside the height too, so that a line keeps its place.
+    --input-height: calc(max(24px, 1lh, var(--quiet-height, 0px)) + 2 * var(--space-px));
+
+    width: quiet-width();
+    max-width: quiet-width(100%);
+    margin: calc(-1 * var(--space-px)) calc(-1 * #{$-quiet-out});
+    padding-inline: $-quiet-pad;
+    font-size: inherit;
+
+    @include quiet-rest {
+        --input-edge: transparent;
+        background-color: transparent;
+
+        &.sockel-empty {
+            background-image: linear-gradient(var(--field-border), var(--field-border));
+            background-position: #{$-quiet-pad} calc(100% - 4px);
+            background-repeat: no-repeat;
+            background-size: min(3rem, calc(100% - 2 * #{$-quiet-pad})) 1px;
+        }
+    }
+}
+
+/// A quiet field at rest: no pointer, focus, open list or mistake.
+@mixin quiet-rest {
+    &:not(:hover, :focus-within, .sockel-open, .sockel-invalid, [aria-invalid="true"]) {
+        @content;
+    }
+}
+
 /// `.sockel-input`: a bare text input.
 @mixin input {
     @include input-box;

@@ -232,6 +232,14 @@ pub fn TextInputPage() -> Html {
                 }.classes()) }
             </Demo>
             <p class={class::PROSE}>
+                { prose("With `quiet`, a `TextInput`, `Textarea` or `SearchSelect` reads as the \
+                   text around it until it is hovered or focused, and nothing moves as its frame \
+                   shows. Set `--quiet-out: 0px` where the frame has no room outside the text, \
+                   such as a table cell. A `Textarea` with `grow` is as high as its text, and \
+                   with `enter_commits` Enter gives the text to `on_change`.") }
+            </p>
+            <QuietFields />
+            <p class={class::PROSE}>
                 { prose("Set `--field-width` on a column and every field in it takes that width: \
                    `TextInput`, `SearchField`, `SearchSelect`, `Select`, `NativeSelect` and \
                    `Picker`. `fill` still wins, and a `Stepper` keeps the width of its number. At \
@@ -244,6 +252,40 @@ pub fn TextInputPage() -> Html {
                 </Cluster>
             </div>
         </Stack>
+    }
+}
+
+/// Quiet fields, each under the plain text it lines up with.
+#[function_component]
+fn QuietFields() -> Html {
+    let name = use_state(|| String::from("Ada Lovelace"));
+    let unit = use_state(|| String::from("170"));
+    let empty = use_state(String::new);
+    let hinted = use_state(String::new);
+    let wrong = use_state(|| String::from("Nobody"));
+    let notes = use_state(|| String::from("Wrote the first program."));
+    let kept = use_state(|| String::from("none yet"));
+    let plain = |text: &str, testid: &'static str| html! { <div data-testid={testid}>{ text.to_owned() }</div> };
+
+    html! {
+        <div data-testid="quiet-fields">
+            <Stack gap={Gap::Snug}>
+                { plain(&name, "quiet-plain") }
+                <TextInput quiet=true label="Name" value={(*name).clone()} on_input={bind(&name)} testid="quiet-input" />
+                <TextInput quiet=true label="Height" unit={html! { "cm" }} value={(*unit).clone()} on_input={bind(&unit)} testid="quiet-unit" />
+                <TextInput quiet=true label="Alias" value={(*empty).clone()} on_input={bind(&empty)} testid="quiet-empty" />
+                <TextInput quiet=true label="Title" placeholder="Title" value={(*hinted).clone()} on_input={bind(&hinted)} testid="quiet-placeholder" />
+                <TextInput quiet=true label="Friend" invalid=true value={(*wrong).clone()} on_input={bind(&wrong)} testid="quiet-invalid" />
+                { plain(&notes, "quiet-plain-notes") }
+                <Textarea quiet=true grow=true enter_commits=true rows={1} label="Notes" value={(*notes).clone()}
+                    on_input={bind(&notes)} on_change={bind(&kept)} testid="quiet-area" />
+                <Textarea quiet=true rows={2} label="Notes, two lines" value={(*notes).clone()}
+                    on_input={bind(&notes)} testid="quiet-rows" />
+                <Textarea grow=true rows={1} label="Notes, framed" value={(*notes).clone()}
+                    on_input={bind(&notes)} testid="grow-area" />
+                <p class={class::CONTROL_LABEL} data-testid="quiet-kept">{ format!("Kept: {}", *kept) }</p>
+            </Stack>
+        </div>
     }
 }
 

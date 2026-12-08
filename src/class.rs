@@ -1206,6 +1206,8 @@ pub const TAB_LABEL: &str = "sockel-tab-label";
 pub const TALL: &str = "sockel-tall";
 /// `.sockel-textarea`
 pub const TEXTAREA: &str = "sockel-textarea";
+/// `.sockel-textarea-grow`
+pub const TEXTAREA_GROW: &str = "sockel-textarea-grow";
 /// `.sockel-tight`
 pub const TIGHT: &str = "sockel-tight";
 /// `.sockel-time`
