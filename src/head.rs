@@ -61,6 +61,11 @@ pub struct HeadProps {
     /// What stands between the title and the actions, such as keywords (an element of class `page-head-meta`).
     #[prop_or_default]
     pub meta: Option<Html>,
+    /// The meta on a line of its own under the title, the actions level with
+    /// the title; actions that wrap start at the left, after the meta. Not
+    /// for a `compact`, `one-row` or `label` head.
+    #[prop_or_default]
+    pub meta_below: bool,
     /// The actions, at the end: full-size buttons, the primary last. A
     /// menu among them takes a full-size toggle (`toggle_class`
     /// `icon-only`), so it stands as high as the buttons beside it.
@@ -167,36 +172,47 @@ fn head(kind: Head, props: &HeadProps) -> Html {
         .clone()
         .map(|subtitle| html! { <p class={class::HEAD_SUBTITLE}>{ subtitle }</p> });
 
-    let Some(back) = props.back.clone() else {
-        return with_testid(
-            html! {
-                <header class={classes!(head_classes(head, false), props.class.clone())}>
-                    { for trail }
-                    <div class={class::HEAD_HEADING}>
-                        { title }
-                        { help.unwrap_or_default() }
-                        { suffix.unwrap_or_default() }
-                    </div>
-                    { meta.unwrap_or_default() }
-                    { actions.unwrap_or_default() }
-                    { subtitle.unwrap_or_default() }
-                </header>
-            },
-            props.head_testid.clone(),
-        );
+    let crumb = props.back.is_some();
+    let heading = match props.back.clone() {
+        Some(back) => html! {
+            <nav class={class::PAGE_HEAD_CRUMBS} aria-label={props.back_label.clone()}>
+                { back }
+                <span class={class::PAGE_HEAD_SEP} aria-hidden="true">{ "/" }</span>
+                { title }
+                { help.unwrap_or_default() }
+                { suffix.unwrap_or_default() }
+            </nav>
+        },
+        None => html! {
+            <div class={class::HEAD_HEADING}>
+                { title }
+                { help.unwrap_or_default() }
+                { suffix.unwrap_or_default() }
+            </div>
+        },
     };
+    let (heading, meta) = if props.meta_below {
+        let lead = html! {
+            <div class={class::HEAD_LEAD}>
+                { heading }
+                { meta.unwrap_or_default() }
+            </div>
+        };
+        (lead, None)
+    } else {
+        (heading, meta)
+    };
+    let classes = classes!(
+        head_classes(head, crumb),
+        props.meta_below.then_some(class::META_BELOW),
+        props.class.clone(),
+    );
 
     with_testid(
         html! {
-            <header class={classes!(head_classes(head, true), props.class.clone())}>
+            <header class={classes}>
                 { for trail }
-                <nav class={class::PAGE_HEAD_CRUMBS} aria-label={props.back_label.clone()}>
-                    { back }
-                    <span class={class::PAGE_HEAD_SEP} aria-hidden="true">{ "/" }</span>
-                    { title }
-                    { help.unwrap_or_default() }
-                    { suffix.unwrap_or_default() }
-                </nav>
+                { heading }
                 { meta.unwrap_or_default() }
                 { actions.unwrap_or_default() }
                 { subtitle.unwrap_or_default() }
@@ -281,6 +297,35 @@ mod tests {
         assert!(html.contains("aria-label=\"Trail\""), "{html}");
         assert_eq!(html.matches("<li ").count(), 2, "{html}");
         assert!(html.contains("<h1 class=\"sockel-page-head-title\"><span class=\"sockel-head-icon\">*</span><b>Name</b></h1>"), "{html}");
+    }
+
+    #[test]
+    fn meta_below_groups_the_meta_with_the_title_before_the_actions() {
+        let meta = || Some(html! { <i>{ "Meta" }</i> });
+        let below = render(HeadProps {
+            meta: meta(),
+            meta_below: true,
+            children: html! { <button>{ "Go" }</button> },
+            ..props()
+        });
+        assert!(
+            below.starts_with(
+                "<header class=\"sockel-page-head sockel-meta-below\">\
+                 <div class=\"sockel-head-lead\"><div class=\"sockel-head-heading\">"
+            ),
+            "{below}"
+        );
+        assert!(
+            below.contains("</h1></div><i>Meta</i></div><div class=\"sockel-page-head-actions\">"),
+            "{below}"
+        );
+
+        let beside = render(HeadProps {
+            meta: meta(),
+            ..props()
+        });
+        assert!(!beside.contains(class::HEAD_LEAD), "{beside}");
+        assert!(!beside.contains(class::META_BELOW), "{beside}");
     }
 
     fn names(classes: Classes) -> Vec<String> {

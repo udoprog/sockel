@@ -39,6 +39,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
     let help = use_state(|| true);
     let back = use_state(|| false);
     let meta = use_state(|| false);
+    let meta_below = use_state(|| false);
     let compact = use_state(|| false);
     let one_row = use_state(|| false);
     let actions = use_state(|| 1);
@@ -69,6 +70,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
             <Toggle label="Test ids" value={*testids} on_change={bind(&testids)} />
             <Toggle label="back" value={*back} on_change={bind(&back)} />
             <Toggle label="meta" value={*meta} on_change={bind(&meta)} />
+            <Toggle label="meta_below" value={*meta_below} on_change={bind(&meta_below)} />
             <Toggle label="class compact" value={*compact} on_change={bind(&compact)} />
             <Toggle label="class one_row" value={*one_row} on_change={bind(&one_row)} />
         </>
@@ -132,6 +134,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
                 </div>
             }
         }),
+        meta_below: *meta_below,
         children,
     };
 
@@ -200,6 +203,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
             "meta",
             "html! { <div class={sockel::class::PAGE_HEAD_META}>{ keywords }</div> }",
         )
+        .flag("meta_below", *meta_below)
         .line_if(
             *actions > 0,
             each("actions", "action_button", *actions, "button"),
@@ -216,11 +220,11 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
             "Use `PageHead` at the top of a view to present its primary heading (`h1` by \
              default, or override with `level`) alongside navigation and actions. Pass `title` \
              as `Html`, optional `icon`, `subtitle`, `help` (rendered as a sibling so it stays \
-             out of the heading's accessible text), `suffix`, `meta`, and either a `crumbs` \
-             trail or a `back` link. Place action buttons as children to align them at the end, \
-             and apply modifier classes such as `sockel::class::COMPACT` or \
-             `sockel::class::ONE_ROW` via `class`. Toggle the controls below to combine slots \
-             and copy the generated Yew markup from the Code panel.",
+             out of the heading's accessible text), `suffix`, `meta` (under the title with \
+             `meta_below`), and either a `crumbs` trail or a `back` link. Place action buttons \
+             as children to align them at the end, and apply modifier classes such as \
+             `sockel::class::COMPACT` or `sockel::class::ONE_ROW` via `class`. Toggle the \
+             controls below to combine slots and copy the generated Yew markup from the Code panel.",
         ),
         Head::Section => prose(
             "Use `SectionHead` to introduce a subsection inside a page or card; it accepts the \

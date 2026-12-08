@@ -21,6 +21,9 @@
 // - `.sockel-page-head.sockel-crumb`: a head that leads back, `.sockel-page-head-crumbs`: the back
 //   link (`.sockel-page-head-back`), a `/` (`.sockel-page-head-sep`) and the title; its
 //   keywords (`.sockel-page-head-meta`) come before the actions.
+// - `.sockel-meta-below` (`meta_below`): the meta on its own line under the
+//   title, the two grouped (`.sockel-head-lead`); the actions stand level with
+//   the title, and start at the left, after the meta, once they wrap.
 // - `$page-title-weight`, `$page-title-tracking`, `$section-title-weight` and
 //   `$section-title-tracking` set the titles' weight and `letter-spacing`
 //   (unset, the heading's and none).
@@ -221,6 +224,39 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
+}
+
+.sockel-meta-below {
+    align-items: flex-start;
+
+    > .sockel-page-head-actions,
+    > .sockel-section-head-actions {
+        justify-content: flex-start;
+        margin-left: 0;
+    }
+}
+
+// Growing, it keeps the actions at the row's end until they wrap. The title's
+// row is as high as a control, so the actions beside it are level with it.
+.sockel-head-lead {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-rows: minmax(var(--control-height), auto);
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+
+    // A large title's line is then about a control high too.
+    .sockel-page-head-title {
+        line-height: 1.2;
+    }
+
+    // As wide as the lead without widening it, so a long meta wraps in its
+    // own line instead of pushing the actions off the title's.
+    > .sockel-page-head-meta {
+        width: 0;
+        min-width: 100%;
+    }
 }
 
 // The compact head's actions are icons: their words (the label text) hide,

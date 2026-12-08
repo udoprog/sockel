@@ -512,6 +512,8 @@ pub const HEAD_END: &str = "sockel-head-end";
 pub const HEAD_HEADING: &str = "sockel-head-heading";
 /// `.sockel-head-icon`
 pub const HEAD_ICON: &str = "sockel-head-icon";
+/// `.sockel-head-lead`
+pub const HEAD_LEAD: &str = "sockel-head-lead";
 /// `.sockel-head-subtitle`
 pub const HEAD_SUBTITLE: &str = "sockel-head-subtitle";
 /// `.sockel-head-trail`
@@ -752,6 +754,8 @@ pub const MENU_ROW: &str = "sockel-menu-row";
 pub const MENU_SCRIM: &str = "sockel-menu-scrim";
 /// `.sockel-menu-separator`
 pub const MENU_SEPARATOR: &str = "sockel-menu-separator";
+/// `.sockel-meta-below`
+pub const META_BELOW: &str = "sockel-meta-below";
 /// `.sockel-mono`
 pub const MONO: &str = "sockel-mono";
 /// `.sockel-multiline`
