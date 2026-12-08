@@ -9,6 +9,7 @@ use crate::l10n::{Args, Phrases};
 use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
+use web_sys::js_sys::Date;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
@@ -29,6 +30,9 @@ pub(crate) const AWAY: f64 = 96.0;
 /// How long the rows stay where a drop put them, in milliseconds, for an app
 /// whose new order comes later; without one they slide back.
 pub(crate) const HOLD: u32 = 600;
+/// How long the focus follows a row moved past the list's end, in
+/// milliseconds: the app's page and its new order may both come later.
+const FOLLOW: f64 = 5000.0;
 
 /// The attribute of a place outside the list a row may be let go on (a
 /// [`Pager`](crate::Pager)'s page numbers, with its `drop_page`), and the
@@ -138,6 +142,13 @@ pub enum ReorderText {
         carried: usize,
         page: AttrValue,
     },
+    /// Moved past the list's end by a key (`on_past_end`): to the next page
+    /// (`down`) or the previous one.
+    DroppedPastEnd {
+        name: AttrValue,
+        carried: usize,
+        down: bool,
+    },
     Cancelled {
         name: AttrValue,
         position: usize,
@@ -223,6 +234,20 @@ fn phrase_ids(text: &ReorderText) -> (Id, Option<Id>) {
         ),
         T::DroppedOnPage { carried: 0, .. } => (id!("sockel-reorder-dropped-page"), None),
         T::DroppedOnPage { .. } => (id!("sockel-reorder-dropped-page-carrying"), None),
+        T::DroppedPastEnd {
+            carried: 0,
+            down: true,
+            ..
+        } => (id!("sockel-reorder-dropped-next"), None),
+        T::DroppedPastEnd {
+            carried: 0,
+            down: false,
+            ..
+        } => (id!("sockel-reorder-dropped-previous"), None),
+        T::DroppedPastEnd { down: true, .. } => (id!("sockel-reorder-dropped-next-carrying"), None),
+        T::DroppedPastEnd { down: false, .. } => {
+            (id!("sockel-reorder-dropped-previous-carrying"), None)
+        }
         T::Cancelled { .. } => (
             id!("sockel-reorder-cancelled"),
             Some(id!("sockel-reorder-cancelled-in")),
@@ -303,6 +328,9 @@ fn phrase_args(text: &ReorderText) -> Args<'_> {
             args.set("name", name.as_str())
                 .set("carried", *carried)
                 .set("page", page.as_str());
+        }
+        ReorderText::DroppedPastEnd { name, carried, .. } => {
+            args.set("name", name.as_str()).set("carried", *carried);
         }
     }
     args
@@ -477,6 +505,37 @@ fn carried_target(
         at = next;
     }
     Some(at)
+}
+
+/// Whether `key` takes a row past the list's end, and then whether down: an
+/// arrow that changes nothing for the row at `from`, aiming at `to`, and the
+/// rows `carried` with it. A `lifted` row's arrow only aims; another moves at
+/// once, which also gathers carried rows that lie apart.
+fn past_end(
+    carried: &[bool],
+    from: usize,
+    key: &str,
+    to: usize,
+    count: usize,
+    lifted: bool,
+) -> Option<bool> {
+    let down = match key {
+        "ArrowUp" => false,
+        "ArrowDown" => true,
+        _ => return None,
+    };
+    let next = carried_target(carried, from, key, to, count)?;
+    let stuck = if carried.get(from) != Some(&true) {
+        next == to
+    } else {
+        let at = carried_landing(carried, from, next);
+        if lifted {
+            at == carried_landing(carried, from, to)
+        } else {
+            !carried_moves(carried, at)
+        }
+    };
+    stuck.then_some(down)
 }
 
 /// Whether a press not yet a drag has ended unheard: the primary button
@@ -749,6 +808,19 @@ pub struct ReorderProps {
     /// that carries others is not let go on a page.
     #[prop_or_default]
     pub on_drop_page_picked: Option<Callback<(Vec<usize>, AttrValue)>>,
+    /// An arrow pressed on a row that is already at that end of the list:
+    /// its index, and whether it goes on down. Return whether the app takes
+    /// the move, to the next or previous page: it is then the drop, in place
+    /// of `on_move`, and the row's handle is focused once the app shows it
+    /// there. That needs this same `Reorder` to stay mounted across the
+    /// pages, and keys that are the rows' own. `false` (no such page) leaves
+    /// the row where it is.
+    #[prop_or_default]
+    pub on_past_end: Option<Callback<(usize, bool), bool>>,
+    /// The same for picked rows that move together: their indices in order.
+    /// Without it, a picked row that carries others stops at the end.
+    #[prop_or_default]
+    pub on_past_end_picked: Option<Callback<(Vec<usize>, bool), bool>>,
     /// The children mode's list element wears this `role` (`rowgroup` for a
     /// table's body, whose rows wear `role="row"`).
     #[prop_or_default]
@@ -935,6 +1007,50 @@ struct Landing {
     props: usize,
 }
 
+/// A row moved past the list's end, whose handle is focused where the app
+/// shows it next.
+struct Follow {
+    key: AttrValue,
+    /// The keys at the move.
+    before: Vec<AttrValue>,
+    /// Whether the row has been away since.
+    left: bool,
+    /// When to give up, as `Date::now` tells it.
+    until: f64,
+}
+
+impl Follow {
+    /// Notes the keys of a render.
+    fn note(&mut self, keys: &[AttrValue]) {
+        self.left |= !keys.contains(&self.key);
+    }
+
+    /// Where the row has arrived among `keys`: back after it left, or with
+    /// other rows around it (the page and the order came in one render).
+    fn arrived(&self, keys: &[AttrValue]) -> Option<usize> {
+        let at = keys.iter().position(|k| *k == self.key)?;
+        (self.left || self.before != keys).then_some(at)
+    }
+
+    /// Whether a key still `repeat`ing from the move is ignored at `now`: the
+    /// row at `key` is yet to go.
+    fn ignores(&self, key: &AttrValue, repeat: bool, now: f64) -> bool {
+        repeat && !self.left && self.key == *key && now < self.until
+    }
+}
+
+/// Whether something other than the body and the handle `own` is focused.
+fn focus_elsewhere(own: Option<&HtmlElement>) -> bool {
+    let Some(document) = web_sys::window().and_then(|w| w.document()) else {
+        return false;
+    };
+    let Some(active) = document.active_element() else {
+        return false;
+    };
+    let is = |el: &HtmlElement| *AsRef::<Element>::as_ref(el) == active;
+    !own.is_some_and(is) && !document.body().as_ref().is_some_and(is)
+}
+
 /// Whether the texts are one prefix and a running number: an app's rows
 /// keyed by their places.
 fn numbered(texts: &[AttrValue]) -> bool {
@@ -1027,6 +1143,7 @@ struct Live {
     /// The key of a row just moved and the keys before the move: its
     /// handle is focused wherever the app's new order puts it.
     focus: Option<(AttrValue, Vec<AttrValue>, usize)>,
+    follow: Option<Follow>,
     /// The keys as last rendered.
     keys: Vec<AttrValue>,
     names: Rc<[AttrValue]>,
@@ -1072,8 +1189,13 @@ impl Live {
         props: usize,
         lifted_only: bool,
     ) {
+        if let Some(follow) = &mut self.follow {
+            follow.note(keys);
+        }
         let changed = self.keys != keys;
+        // A row moved past the end comes with other keys.
         let in_place = !changed
+            && self.follow.is_none()
             && self.landing.as_ref().filter(|l| l.held).is_some_and(|l| {
                 reordered_in_place(&l.order, &l.names, names, keys, l.props != props)
             });
@@ -1320,6 +1442,29 @@ fn settle(
     }
 }
 
+/// After each render: focuses the handle of a row moved past the end once it
+/// has arrived, unless the focus or the time has gone.
+fn follow(live: &RefCell<Live>, list: &NodeRef, keys: &[AttrValue]) {
+    let (own, arrived, late) = {
+        let live = live.borrow();
+        let Some(follow) = &live.follow else {
+            return;
+        };
+        let own = keys.iter().position(|k| *k == follow.key);
+        (
+            own.and_then(|at| handle_at(list, at)),
+            follow.arrived(keys).is_some(),
+            Date::now() >= follow.until,
+        )
+    };
+    if late || focus_elsewhere(own.as_ref()) {
+        live.borrow_mut().follow = None;
+    } else if arrived && let Some(handle) = own.filter(|h| !h.has_attribute("disabled")) {
+        live.borrow_mut().follow = None;
+        let _ = handle.focus();
+    }
+}
+
 /// Scrolls a row moved by keyboard into view where it slides to.
 fn reveal(list: &Element, cell: Cell, by: Point) {
     let Some(scroller) = scroller_of(list) else {
@@ -1528,6 +1673,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
                     let _ = window.set_timeout_with_callback(end.unchecked_ref());
                 }
             }
+            follow(&live, &list, &keys);
             if let Some(list) = list.cast::<Element>() {
                 settle(&live, &redraw, &list, &keys, grid, &carried, seen);
             }
@@ -1556,6 +1702,8 @@ pub fn Reorder(props: &ReorderProps) -> Html {
             on_move: props.on_move.clone(),
             on_drop_page: props.on_drop_page.clone(),
             on_drop_page_picked: props.on_drop_page_picked.clone(),
+            on_past_end: props.on_past_end.clone(),
+            on_past_end_picked: props.on_past_end_picked.clone(),
             on_move_picked: props.on_move_picked.clone(),
             say: say.clone(),
             index,
@@ -1701,6 +1849,8 @@ impl PartialEq for Grip {
             && a.on_move == b.on_move
             && a.on_drop_page == b.on_drop_page
             && a.on_drop_page_picked == b.on_drop_page_picked
+            && a.on_past_end == b.on_past_end
+            && a.on_past_end_picked == b.on_past_end_picked
             && a.on_move_picked == b.on_move_picked
             && (a.index, a.count, a.quick) == (b.index, b.count, b.quick)
             && a.stays == b.stays
@@ -1745,6 +1895,8 @@ struct Ctx {
     on_move: Callback<(usize, usize)>,
     on_drop_page: Option<Callback<(usize, AttrValue)>>,
     on_drop_page_picked: Option<Callback<(Vec<usize>, AttrValue)>>,
+    on_past_end: Option<Callback<(usize, bool), bool>>,
+    on_past_end_picked: Option<Callback<(Vec<usize>, bool), bool>>,
     on_move_picked: Callback<(Vec<usize>, usize)>,
     say: Rc<dyn Fn(ReorderText) -> String>,
     index: usize,
@@ -1890,6 +2042,55 @@ impl Ctx {
         self.redraw.force_update();
     }
 
+    /// Offers the app the move past the end that `key` asks for, the row
+    /// aiming at `to`; whether it took it.
+    fn goes_past_end(&self, key: &str, to: usize, lifted: bool) -> bool {
+        if self.disabled || self.fixed {
+            return false;
+        }
+        let Some(down) = past_end(&self.carried, self.index, key, to, self.count, lifted) else {
+            return false;
+        };
+        let before = self.live.borrow().keys.clone();
+        let carried = self.carrying();
+        let taken = if carried > 0 {
+            self.on_past_end_picked.as_ref().is_some_and(|on| {
+                let rows = carried_rows(&self.carried)
+                    .filter(|&i| i < self.count)
+                    .collect();
+                on.emit((rows, down))
+            })
+        } else {
+            self.on_past_end
+                .as_ref()
+                .is_some_and(|on| on.emit((self.index, down)))
+        };
+        if !taken {
+            return false;
+        }
+        self.set_down();
+        // Held at the end until the app answers, which no key or press
+        // moves anything before.
+        self.land_at(to);
+        {
+            let mut live = self.live.borrow_mut();
+            live.focus = None;
+            live.follow = Some(Follow {
+                key: self.key.clone(),
+                before,
+                left: false,
+                until: Date::now() + FOLLOW,
+            });
+        }
+        self.announce(ReorderText::DroppedPastEnd {
+            name: self.name.clone(),
+            carried,
+            down,
+        });
+        self.redraw.force_update();
+        true
+    }
+
     fn cancelled(&self) -> ReorderText {
         let (position, count) = place(&self.stays, self.index, self.index);
         ReorderText::Cancelled {
@@ -1906,6 +2107,7 @@ impl Ctx {
         live.landing = None;
         live.timer = None;
         live.due = false;
+        live.follow = None;
         live.down = Some(self.key.clone());
     }
 
@@ -2180,6 +2382,7 @@ impl Ctx {
             return;
         }
         live.landing = None;
+        live.follow = None;
         live.down = None;
         live.lift = Some(Lift {
             from,
@@ -2265,6 +2468,9 @@ impl Ctx {
                         carried_target(&self.carried, self.index, &key, lift.to, self.count)
                     {
                         e.prevent_default();
+                        if self.goes_past_end(&key, lift.to, true) {
+                            return;
+                        }
                         self.live.borrow_mut().lift = Some(Lift { to, ..lift });
                         self.announce(self.moving(to));
                         self.redraw.force_update();
@@ -2281,6 +2487,7 @@ impl Ctx {
                     {
                         let mut live = self.live.borrow_mut();
                         live.landing = None;
+                        live.follow = None;
                         live.down = None;
                         live.lift = Some(Lift {
                             from: self.index,
@@ -2294,6 +2501,15 @@ impl Ctx {
                 }
                 None if (e.alt_key() || self.quick) && (key == "ArrowUp" || key == "ArrowDown") => {
                     e.prevent_default();
+                    let ignored = self
+                        .live
+                        .borrow()
+                        .follow
+                        .as_ref()
+                        .is_some_and(|f| f.ignores(&self.key, e.repeat(), Date::now()));
+                    if ignored || self.goes_past_end(&key, self.index, false) {
+                        return;
+                    }
                     if let Some(to) =
                         carried_target(&self.carried, self.index, &key, self.index, self.count)
                     {
@@ -2476,6 +2692,99 @@ mod tests {
     }
 
     #[test]
+    fn an_arrow_that_changes_nothing_goes_past_the_end() {
+        let alone = [false; 4];
+        for lifted in [false, true] {
+            let past = |key, at| past_end(&alone, at, key, at, 4, lifted);
+            assert_eq!(past("ArrowUp", 0), Some(false));
+            assert_eq!(past("ArrowDown", 3), Some(true));
+            assert_eq!(past("ArrowDown", 0), None);
+            assert_eq!(past("ArrowUp", 3), None);
+            assert_eq!(past("Home", 0), None);
+            assert_eq!(past("End", 3), None);
+            assert_eq!(past_end(&[false], 0, "ArrowUp", 0, 1, lifted), Some(false));
+            assert_eq!(past_end(&[false], 0, "ArrowDown", 0, 1, lifted), Some(true));
+        }
+        // Lifted elsewhere, by where it aims.
+        assert_eq!(past_end(&alone, 1, "ArrowDown", 3, 4, true), Some(true));
+        assert_eq!(past_end(&alone, 3, "ArrowDown", 2, 4, true), None);
+    }
+
+    #[test]
+    fn picked_rows_are_gathered_at_the_end_before_they_go_past_it() {
+        let apart = [false, true, false, true];
+        let together = [false, false, true, true];
+        for from in [1, 3] {
+            assert_eq!(past_end(&apart, from, "ArrowDown", from, 4, false), None);
+        }
+        for from in [2, 3] {
+            let past = |key| past_end(&together, from, key, from, 4, false);
+            assert_eq!(past("ArrowDown"), Some(true));
+            assert_eq!(past("ArrowUp"), None);
+        }
+        let top = [true, true, false, false];
+        assert_eq!(past_end(&top, 1, "ArrowUp", 1, 4, false), Some(false));
+        // Lifted they are shown gathered already.
+        assert_eq!(past_end(&apart, 3, "ArrowDown", 3, 4, true), Some(true));
+        assert_eq!(past_end(&apart, 1, "ArrowDown", 1, 4, true), None);
+        // A row not picked moves alone.
+        assert_eq!(past_end(&top, 3, "ArrowDown", 3, 4, false), Some(true));
+    }
+
+    #[test]
+    fn the_focus_follows_a_row_past_the_end_to_where_it_is_shown_next() {
+        let keys = |t: &[&'static str]| t.iter().map(|t| AttrValue::from(*t)).collect::<Vec<_>>();
+        // "c" goes down from a page of "a", "b" and "c": where it arrives
+        // after each render.
+        let arrivals = |renders: &[&[&'static str]]| {
+            let mut follow = Follow {
+                key: "c".into(),
+                before: keys(&["a", "b", "c"]),
+                left: false,
+                until: 10.0,
+            };
+            renders
+                .iter()
+                .map(|render| {
+                    let render = keys(render);
+                    follow.note(&render);
+                    follow.arrived(&render)
+                })
+                .collect::<Vec<_>>()
+        };
+        let (old, new) = (&["a", "b", "c"][..], &["c", "e", "f"][..]);
+        // The page first, the order first, and both at once.
+        assert_eq!(
+            arrivals(&[old, &["d", "e", "f"], new]),
+            [None, None, Some(0)]
+        );
+        assert_eq!(
+            arrivals(&[old, &["a", "b", "d"], new]),
+            [None, None, Some(0)]
+        );
+        assert_eq!(arrivals(&[old, new]), [None, Some(0)]);
+        // The app went back on it.
+        assert_eq!(arrivals(&[&["d", "e", "f"], old]), [None, Some(2)]);
+    }
+
+    #[test]
+    fn a_held_key_moves_a_row_past_the_end_once() {
+        let mut follow = Follow {
+            key: "c".into(),
+            before: vec!["c".into()],
+            left: false,
+            until: 10.0,
+        };
+        let key = AttrValue::from("c");
+        assert!(follow.ignores(&key, true, 9.0));
+        assert!(!follow.ignores(&key, false, 9.0));
+        assert!(!follow.ignores(&"a".into(), true, 9.0));
+        assert!(!follow.ignores(&key, true, 10.0));
+        follow.note(&["d".into()]);
+        assert!(!follow.ignores(&key, true, 9.0));
+    }
+
+    #[test]
     fn a_grid_drag_lands_in_the_nearest_cell() {
         // Two rows of three cells, 50 apart across and 40 down.
         let centers = [
@@ -2603,6 +2912,20 @@ mod tests {
             }),
             "Moved Alpha and 1 more to page 3"
         );
+        for (carried, down, text) in [
+            (0, true, "Moved Alpha to the next page"),
+            (0, false, "Moved Alpha to the previous page"),
+            (2, true, "Moved Alpha and 2 more to the next page"),
+            (2, false, "Moved Alpha and 2 more to the previous page"),
+        ] {
+            let name = name.clone();
+            let said = ReorderText::DroppedPastEnd {
+                name,
+                carried,
+                down,
+            };
+            assert_eq!(reorder_text(&said), text);
+        }
         let phrases = Phrases::from_catalog(&CATALOG);
         let text = ReorderText::DroppedBeside {
             name,

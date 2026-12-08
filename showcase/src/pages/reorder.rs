@@ -5,7 +5,7 @@ use web_sys::{Element, KeyboardEvent, KeyboardEventInit};
 use yew::prelude::*;
 
 use sockel::{
-    Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Gap, Reorder, ReorderHandle,
+    Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Gap, Pager, Reorder, ReorderHandle,
     ReorderItem, ReorderRow, ReorderText, Stack, Textarea, drag_handle, drag_target, edge_step,
     grid_target, key_target, landing, move_item, move_items, reorder_row, slot_at,
     use_reorder_text,
@@ -14,7 +14,7 @@ use sockel::{
 use super::reference::prose;
 use crate::class;
 use crate::code::{El, each, snippet};
-use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::controls::{Demo, Select, Text, Toggle, bind, section_head};
 
 const NAMES: &[&str] = &[
     "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel",
@@ -418,17 +418,130 @@ pub fn ReorderPage() -> Html {
                 </code>
                 <DragHandle label="Standalone drag handle" />
             </Demo>
+            <Paged />
         </Stack>
     }
 }
 
+/// The paged list's rows, and how many a page shows.
+const LISTED: usize = 9;
+const PAGE: usize = 3;
+
+/// When the paged list shows the other page and the new order, in
+/// milliseconds after a move.
+type Answer = (Option<u32>, Option<u32>);
+
+const ANSWERS: &[(&str, Answer)] = &[
+    ("Both at once", (Some(0), Some(0))),
+    ("Page, then order", (Some(0), Some(1000))),
+    ("Order, then page", (Some(1000), Some(300))),
+    ("Never", (None, None)),
+];
+
+/// One page of a longer list: an arrow at its end takes a row on to the next.
+#[function_component]
+fn Paged() -> Html {
+    let order = use_state(|| (0..LISTED).collect::<Vec<_>>());
+    let page = use_state(|| 0usize);
+    let quick_keys = use_state(|| true);
+    let picked = use_state(|| false);
+    let answer = use_state(|| ANSWERS[0].1);
+    let start = *page * PAGE;
+
+    let on_move_picked = {
+        let order = order.clone();
+        Callback::from(move |(rows, to): (Vec<usize>, usize)| {
+            let mut next = (*order).clone();
+            let rows: Vec<usize> = rows.iter().map(|row| start + row).collect();
+            move_items(&mut next, &rows, start + to);
+            order.set(next);
+        })
+    };
+    let on_move = on_move_picked.reform(|(from, to)| (vec![from], to));
+    let on_past_end_picked = {
+        let order = order.clone();
+        let page = page.clone();
+        let answer = *answer;
+        Callback::from(move |(rows, down): (Vec<usize>, bool)| {
+            let to = if down {
+                Some(*page + 1).filter(|to| to * PAGE < LISTED)
+            } else {
+                page.checked_sub(1)
+            };
+            let Some(to) = to else {
+                return false;
+            };
+            let mut next = (*order).clone();
+            let rows: Vec<usize> = rows.iter().map(|row| start + row).collect();
+            // First on the next page, or last on the previous one.
+            let at = if down {
+                to * PAGE
+            } else {
+                start.saturating_sub(rows.len())
+            };
+            move_items(&mut next, &rows, at);
+            take(answer.0, &page, to);
+            take(answer.1, &order, next);
+            true
+        })
+    };
+    let on_past_end = on_past_end_picked.reform(|(row, down)| (vec![row], down));
+
+    let controls = html! {
+        <>
+            <Select<Answer> label="Answers a move" options={ANSWERS} value={*answer} on_change={bind(&answer)} />
+            <Toggle label="quick_keys" value={*quick_keys} on_change={bind(&quick_keys)} />
+            <Toggle label="picked" value={*picked} on_change={bind(&picked)} />
+        </>
+    };
+    let code = snippet(
+        &[],
+        El::new("Reorder")
+            .expr("on_move", "on_move.clone()")
+            .expr_if(*picked, "on_move_picked", "on_move_picked.clone()")
+            .expr("on_past_end", "on_past_end.clone()")
+            .expr_if(*picked, "on_past_end_picked", "on_past_end_picked.clone()")
+            .flag("quick_keys", *quick_keys)
+            .text("class", class::REORDER_ITEMS)
+            .line(each("steps", "step_item", PAGE, "ReorderItem")),
+    );
+    let items = order.iter().skip(start).take(PAGE).map(|i| {
+        let name = name_of(*i);
+        html_nested! {
+            <ReorderItem id={name.clone()} name={name.clone()} class={class::REORDER_ITEM}
+                picked={*picked && matches!(name.as_str(), "Alpha" | "Charlie")}>
+                <ReorderHandle />
+                <strong>{ name }</strong>
+            </ReorderItem>
+        }
+    });
+    html! {
+        <>
+            { section_head("reorder", "Pages") }
+            <p class={class::PROSE}>
+                { prose("A `Reorder` that shows one page of a longer list: with `on_past_end` (and \
+                   `on_past_end_picked`) an arrow pressed on a row at the page's end takes it to \
+                   the next or previous page, and the focus follows it there. Return `false` when \
+                   there is no such page.") }
+            </p>
+            <Demo {controls} {code}>
+                <Reorder {on_move} {on_move_picked} {on_past_end} {on_past_end_picked}
+                    quick_keys={*quick_keys} class={class::REORDER_ITEMS}>
+                    { for items }
+                </Reorder>
+                <Pager page={*page} pages={LISTED.div_ceil(PAGE)} on_page={bind(&page)} />
+            </Demo>
+        </>
+    }
+}
+
 /// Shows `next` after `takes` milliseconds, or never.
-fn take(takes: Option<u32>, order: &UseStateHandle<Vec<usize>>, next: Vec<usize>) {
+fn take<T: 'static>(takes: Option<u32>, state: &UseStateHandle<T>, next: T) {
     match takes {
-        Some(0) => order.set(next),
+        Some(0) => state.set(next),
         Some(ms) => {
-            let order = order.clone();
-            let show = Closure::once_into_js(move || order.set(next));
+            let state = state.clone();
+            let show = Closure::once_into_js(move || state.set(next));
             if let Some(window) = web_sys::window() {
                 let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
                     show.unchecked_ref(),
