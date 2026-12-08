@@ -37,6 +37,8 @@
     min-width: 0;
     min-height: var(--control-height);
     max-height: var(--composer-max-height, 12rem);
+    // One line is as high as Send, also at a compact `--control-height`.
+    padding-block: min(var(--space-1), (var(--control-height) - 1lh) / 2 - var(--space-px));
     overflow-y: auto;
     resize: none;
 }
