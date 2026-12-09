@@ -18,6 +18,7 @@ use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlay, 
 
 /// One image of a [`Lightbox`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct LightboxItem {
     pub src: AttrValue,
     /// What it shows, for assistive technology.
@@ -29,6 +30,7 @@ pub struct LightboxItem {
 }
 
 impl LightboxItem {
+    #[must_use]
     pub fn new(src: impl Into<AttrValue>, alt: impl Into<AttrValue>) -> Self {
         Self {
             src: src.into(),
@@ -38,11 +40,13 @@ impl LightboxItem {
         }
     }
 
+    #[must_use]
     pub fn caption(mut self, caption: impl Into<AttrValue>) -> Self {
         self.caption = Some(caption.into());
         self
     }
 
+    #[must_use]
     pub fn href(mut self, href: impl Into<AttrValue>) -> Self {
         self.href = Some(href.into());
         self

@@ -102,9 +102,25 @@ impl Aim {
 /// One list of a tree in document order: where it sits (the list and row
 /// it is inside, by index into the same slice) and how many rows it has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TreeList {
     pub parent: Option<(usize, usize)>,
     pub len: usize,
+}
+
+impl TreeList {
+    /// A top-level list of `len` rows.
+    #[must_use]
+    pub fn new(len: usize) -> Self {
+        Self { parent: None, len }
+    }
+
+    /// Nested inside row `row` of list `list`.
+    #[must_use]
+    pub fn parent(mut self, list: usize, row: usize) -> Self {
+        self.parent = Some((list, row));
+        self
+    }
 }
 
 /// Every drop gap of a tree's lists in reading order, as (list, slot): a
@@ -1686,16 +1702,7 @@ mod tests {
     #[test]
     fn the_slots_step_into_a_nested_list_and_out() {
         // A: [x, C, y], C holding B: [p, q].
-        let lists = [
-            TreeList {
-                parent: None,
-                len: 3,
-            },
-            TreeList {
-                parent: Some((0, 1)),
-                len: 2,
-            },
-        ];
+        let lists = [TreeList::new(3), TreeList::new(2).parent(0, 1)];
         assert_eq!(
             tree_slots(&lists),
             [(0, 0), (0, 1), (1, 0), (1, 1), (1, 2), (0, 2), (0, 3)]
@@ -1704,16 +1711,7 @@ mod tests {
 
     #[test]
     fn an_empty_nested_list_has_one_slot() {
-        let lists = [
-            TreeList {
-                parent: None,
-                len: 1,
-            },
-            TreeList {
-                parent: Some((0, 0)),
-                len: 0,
-            },
-        ];
+        let lists = [TreeList::new(1), TreeList::new(0).parent(0, 0)];
         assert_eq!(tree_slots(&lists), [(0, 0), (1, 0), (0, 1)]);
     }
 

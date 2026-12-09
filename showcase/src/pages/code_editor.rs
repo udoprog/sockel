@@ -191,16 +191,12 @@ fn complete(query: CompletionQuery, bound: &[String]) -> Option<Rc<Completions>>
             let at = start
                 .saturating_add(name.len())
                 .saturating_add(usize::from(call));
-            Completion {
-                label: name.to_owned().into(),
-                detail: Some(detail.into()),
-                text: format!("{head}{insert}{after}"),
-                select: at..at,
-            }
+            Completion::new(name.to_owned(), format!("{head}{insert}{after}"), at..at)
+                .detail(detail)
         })
         .collect::<Vec<_>>();
 
-    Some(Rc::new(Completions { start, items }))
+    Some(Rc::new(Completions::new(start, items)))
 }
 
 #[function_component]

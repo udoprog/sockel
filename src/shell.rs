@@ -63,6 +63,7 @@ pub fn AppShell(props: &AppShellProps) -> Html {
 
 /// One section of a [`BottomNav`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct BottomNavItem {
     pub value: AttrValue,
     pub label: AttrValue,
@@ -78,6 +79,7 @@ pub struct BottomNavItem {
 }
 
 impl BottomNavItem {
+    #[must_use]
     pub fn new(value: impl Into<AttrValue>, label: impl Into<AttrValue>) -> Self {
         Self {
             value: value.into(),
@@ -88,16 +90,19 @@ impl BottomNavItem {
         }
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: Html) -> Self {
         self.icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn href(mut self, href: impl Into<AttrValue>) -> Self {
         self.href = Some(href.into());
         self
     }
 
+    #[must_use]
     pub fn count(mut self, count: u32) -> Self {
         self.count = Some(count);
         self

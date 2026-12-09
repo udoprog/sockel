@@ -46,10 +46,29 @@ pub enum EntryKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ListingEntry {
     pub name: String,
     pub kind: EntryKind,
     pub size: Option<u64>,
+}
+
+impl ListingEntry {
+    #[must_use]
+    pub fn new(name: impl Into<String>, kind: EntryKind) -> Self {
+        Self {
+            name: name.into(),
+            kind,
+            size: None,
+        }
+    }
+
+    /// Its size in bytes.
+    #[must_use]
+    pub fn size(mut self, size: u64) -> Self {
+        self.size = Some(size);
+        self
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,6 +139,7 @@ impl Place {
 
 /// One listed directory.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct Listing {
     /// Its absolute path.
     pub path: String,
@@ -137,6 +157,47 @@ pub struct Listing {
 }
 
 impl Listing {
+    /// The directory at `path`, its names joined by `separator`, listing
+    /// nothing yet.
+    #[must_use]
+    pub fn new(path: impl Into<String>, separator: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            separator: separator.into(),
+            ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub fn parent(mut self, parent: impl Into<String>) -> Self {
+        self.parent = Some(parent.into());
+        self
+    }
+
+    #[must_use]
+    pub fn entries(mut self, entries: Vec<ListingEntry>) -> Self {
+        self.entries = entries;
+        self
+    }
+
+    #[must_use]
+    pub fn file(mut self, file: impl Into<String>) -> Self {
+        self.file = Some(file.into());
+        self
+    }
+
+    #[must_use]
+    pub fn places(mut self, places: Vec<Place>) -> Self {
+        self.places = places;
+        self
+    }
+
+    #[must_use]
+    pub fn notice(mut self, notice: impl Into<String>) -> Self {
+        self.notice = Some(notice.into());
+        self
+    }
+
     fn join(&self, name: &str) -> String {
         if self.path.ends_with(self.separator.as_str()) {
             format!("{}{name}", self.path)
@@ -1237,26 +1298,14 @@ mod tests {
     use super::*;
 
     fn listing() -> Listing {
-        let entry = |name: &str, kind| ListingEntry {
-            name: name.into(),
-            kind,
-            size: None,
-        };
+        let entry = |name: &str, kind| ListingEntry::new(name, kind);
 
-        Listing {
-            path: "/home/me".into(),
-            parent: Some("/home".into()),
-            separator: "/".into(),
-            entries: vec![
-                entry("docs", EntryKind::Directory),
-                entry("a.gz", EntryKind::File),
-                entry("b.txt", EntryKind::File),
-                entry("sock", EntryKind::Other),
-            ],
-            file: None,
-            places: Vec::new(),
-            notice: None,
-        }
+        Listing::new("/home/me", "/").parent("/home").entries(vec![
+            entry("docs", EntryKind::Directory),
+            entry("a.gz", EntryKind::File),
+            entry("b.txt", EntryKind::File),
+            entry("sock", EntryKind::Other),
+        ])
     }
 
     fn render(mode: FileBrowserMode) -> String {
@@ -1509,11 +1558,7 @@ mod tests {
     #[test]
     fn hidden_entries_show_inside_a_hidden_directory() {
         let mut listing = listing();
-        let hidden = ListingEntry {
-            name: ".git".into(),
-            kind: EntryKind::Directory,
-            size: None,
-        };
+        let hidden = ListingEntry::new(".git", EntryKind::Directory);
         let open = FileBrowserMode::Open;
         assert!(!shown(open, &listing, &hidden, false));
         assert!(shown(open, &listing, &hidden, true));
@@ -1527,12 +1572,7 @@ mod tests {
     }
 
     fn segments(path: &str, separator: &str) -> Vec<(String, String)> {
-        Listing {
-            path: path.into(),
-            separator: separator.into(),
-            ..Listing::default()
-        }
-        .segments()
+        Listing::new(path, separator).segments()
     }
 
     fn pairs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {

@@ -192,11 +192,13 @@ fn ConfirmDemo(props: &FrameProps) -> Html {
     let put = {
         let (setup, answer) = (props.setup.clone(), answer.clone());
         Callback::from(move |_: MouseEvent| {
-            let mut request = ConfirmRequest::new(setup.title(), setup.explanation());
-            request.accept = Some("Delete".into());
-            request.danger = setup.danger;
-            request.details = setup.details();
-            request.icon = setup.icon();
+            let mut request = ConfirmRequest::new(setup.title(), setup.explanation())
+                .accept("Delete")
+                .danger(setup.danger)
+                .details(setup.details());
+            if let Some(icon) = setup.icon() {
+                request = request.icon(icon);
+            }
             let answer = answer.clone();
             answer.set("waiting".to_owned());
             spawn_local(async move {

@@ -1073,6 +1073,7 @@ pub fn MenuNote(props: &MenuPartProps) -> Html {
 
 /// One of a row's actions, shown as its icon and named by its label.
 #[derive(Clone, PartialEq)]
+#[non_exhaustive]
 pub struct RowAction {
     pub icon: Html,
     /// Its accessible name and tooltip.
@@ -1087,6 +1088,7 @@ pub struct RowAction {
 }
 
 impl RowAction {
+    #[must_use]
     pub fn new(icon: Html, label: impl Into<AttrValue>, onclick: Callback<MouseEvent>) -> Self {
         Self {
             icon,
@@ -1099,13 +1101,12 @@ impl RowAction {
         }
     }
 
-    pub fn danger(self) -> Self {
-        Self {
-            danger: true,
-            ..self
-        }
+    #[must_use]
+    pub fn danger(self, danger: bool) -> Self {
+        Self { danger, ..self }
     }
 
+    #[must_use]
     pub fn pressed(self, on: bool) -> Self {
         Self {
             pressed: Some(on),
@@ -1113,10 +1114,12 @@ impl RowAction {
         }
     }
 
+    #[must_use]
     pub fn disabled(self, disabled: bool) -> Self {
         Self { disabled, ..self }
     }
 
+    #[must_use]
     pub fn testid(self, testid: impl Into<AttrValue>) -> Self {
         Self {
             testid: Some(testid.into()),
@@ -2113,7 +2116,7 @@ mod tests {
         let action =
             |label: &'static str| RowAction::new(html! { <svg /> }, label, Callback::noop());
         let html = render::<RowActions>(yew::props!(RowActionsProps {
-            actions: vec![action("Delete").danger(), action("Edit")],
+            actions: vec![action("Delete").danger(true), action("Edit")],
             more: Some(html! { <MenuItem>{ "Rename" }</MenuItem> }),
         }));
         let edit = html.find("aria-label=\"Edit\"").unwrap();
@@ -2132,8 +2135,8 @@ mod tests {
             render::<RowActions>(yew::props!(RowActionsProps {
                 actions: vec![
                     action("Edit"),
-                    action("Remove").danger(),
-                    action("Delete").danger(),
+                    action("Remove").danger(true),
+                    action("Delete").danger(true),
                 ],
                 spread,
             }))

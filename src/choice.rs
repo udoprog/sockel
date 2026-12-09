@@ -45,6 +45,7 @@ impl ChoiceStack {
 
 /// One option of a [`Choice`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct ChoiceOption {
     pub value: AttrValue,
     /// The text, or the accessible name of an icon-only option.
@@ -65,6 +66,7 @@ pub struct ChoiceOption {
 }
 
 impl ChoiceOption {
+    #[must_use]
     pub fn new(value: impl Into<AttrValue>, label: impl Into<AttrValue>) -> Self {
         Self {
             value: value.into(),
@@ -79,37 +81,44 @@ impl ChoiceOption {
         }
     }
 
+    #[must_use]
     pub fn data(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
         self.data.push((name, value.into()));
         self
     }
 
+    #[must_use]
     pub fn testid(mut self, testid: impl Into<AttrValue>) -> Self {
         self.testid = Some(testid.into());
         self
     }
 
+    #[must_use]
     pub fn tip(mut self, tip: impl Into<AttrValue>) -> Self {
         self.tip = Some(tip.into());
         self
     }
 
+    #[must_use]
     pub fn class(mut self, class: impl Into<Classes>) -> Self {
         self.class = class.into();
         self
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: Html) -> Self {
         self.icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn icon_only(mut self, icon: Html) -> Self {
         self.icon = Some(icon);
         self.icon_only = true;
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self

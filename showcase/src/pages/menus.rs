@@ -340,7 +340,7 @@ pub fn RowActionsPage() -> Html {
             "Delete",
             Callback::noop(),
         )
-        .danger(),
+        .danger(true),
         RowAction::new(
             html! { <Icon glyph={Glyph::Plus} /> },
             "Add",
@@ -352,7 +352,7 @@ pub fn RowActionsPage() -> Html {
         &[
             "let actions = vec![".to_owned(),
             "    RowAction::new(show_icon, \"Show\", show).pressed(shown),".to_owned(),
-            "    RowAction::new(delete_icon, \"Delete\", delete).danger(),".to_owned(),
+            "    RowAction::new(delete_icon, \"Delete\", delete).danger(true),".to_owned(),
             "    RowAction::new(add_icon, \"Add\", add),".to_owned(),
             "];".to_owned(),
         ],
@@ -375,7 +375,7 @@ pub fn RowActionsPage() -> Html {
                 { prose("Use `RowActions` at the trailing edge of a list or table row for quick \
                    icon actions paired with an optional overflow menu. Pass inline buttons as \
                    `Vec<RowAction>` built with `RowAction::new(icon, label, onclick)` (plus \
-                   `.danger()` or `.pressed(...)`), and pass extra `MenuItem` elements in `more` \
+                   `.danger(true)` or `.pressed(...)`), and pass extra `MenuItem` elements in `more` \
                    to render an ellipsis menu button at the end. Destructive actions are sorted \
                    last and stay visually muted until hovered, while `tips=true` adds `data-tip` \
                    tooltips (requiring `DataTips` on the page) and `disabled` or `more_disabled` \

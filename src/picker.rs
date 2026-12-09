@@ -26,6 +26,7 @@ pub const SEARCH_FROM: usize = 8;
 
 /// One option of a [`ChoiceList`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct PickerOption<T> {
     pub value: T,
     pub label: AttrValue,
@@ -58,6 +59,7 @@ pub struct PickerOption<T> {
 }
 
 impl<T> PickerOption<T> {
+    #[must_use]
     pub fn new(value: T, label: impl Into<AttrValue>) -> Self {
         Self {
             value,
@@ -76,6 +78,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn detail(self, detail: impl Into<AttrValue>) -> Self {
         Self {
             detail: Some(detail.into()),
@@ -83,6 +86,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn icon(self, icon: Html) -> Self {
         Self {
             icon: Some(icon),
@@ -90,6 +94,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn field_icon(self, icon: Html) -> Self {
         Self {
             field_icon: Some(icon),
@@ -97,6 +102,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn badge(self, badge: Html) -> Self {
         Self {
             badge: Some(badge),
@@ -104,6 +110,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn trailing(self, trailing: Html) -> Self {
         Self {
             trailing: Some(trailing),
@@ -111,6 +118,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn keywords(self, keywords: impl Into<AttrValue>) -> Self {
         Self {
             keywords: Some(keywords.into()),
@@ -118,6 +126,7 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn group(self, group: impl Into<AttrValue>) -> Self {
         Self {
             group: Some(group.into()),
@@ -125,18 +134,22 @@ impl<T> PickerOption<T> {
         }
     }
 
+    #[must_use]
     pub fn disabled(self, disabled: bool) -> Self {
         Self { disabled, ..self }
     }
 
+    #[must_use]
     pub fn marked(self, marked: bool) -> Self {
         Self { marked, ..self }
     }
 
+    #[must_use]
     pub fn found(self, found: bool) -> Self {
         Self { found, ..self }
     }
 
+    #[must_use]
     pub fn data_value(self, value: impl Into<AttrValue>) -> Self {
         Self {
             data_value: Some(value.into()),

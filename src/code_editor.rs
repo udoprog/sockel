@@ -37,6 +37,7 @@ use crate::{
 /// One completion: what the list shows, and the whole text and the
 /// selection accepting it leaves.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Completion {
     pub label: AttrValue,
     pub detail: Option<AttrValue>,
@@ -46,13 +47,42 @@ pub struct Completion {
     pub select: Range<usize>,
 }
 
+impl Completion {
+    /// A completion listed as `label` that leaves `text`, with `select`
+    /// selected in it.
+    #[must_use]
+    pub fn new(label: impl Into<AttrValue>, text: impl Into<String>, select: Range<usize>) -> Self {
+        Self {
+            label: label.into(),
+            detail: None,
+            text: text.into(),
+            select,
+        }
+    }
+
+    /// Muted after the label.
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<AttrValue>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+}
+
 /// The completions at the cursor, the list anchored at `start`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Completions {
     /// A UTF-8 byte offset into the text; past the end clamps, off a char
     /// boundary floors.
     pub start: usize,
     pub items: Vec<Completion>,
+}
+
+impl Completions {
+    #[must_use]
+    pub fn new(start: usize, items: Vec<Completion>) -> Self {
+        Self { start, items }
+    }
 }
 
 /// What completions are asked for: the text, the cursor, and whether they

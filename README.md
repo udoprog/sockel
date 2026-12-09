@@ -320,6 +320,11 @@ Label props still override them.
   release can add a prop with a default without breaking anyone. Markup of
   one's own takes a component's classes from its class options, such as
   [`ButtonFace`]: `ButtonFace::default().variant(ButtonVariant::Primary).classes()`.
+- **Data.** What an app hands a component, such as a [`PickerOption`] or a
+  [`TabItem`], is built with `new` and the required fields, then a setter per
+  optional one: `TabItem::new("inbox", "Inbox").icon(icon).disabled(true)`.
+  None can be built as a struct literal, so a release can add a field without
+  breaking anyone; the fields stay readable.
 - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
   renders each with [`MaskIcon`], in the text's colour.
@@ -356,9 +361,11 @@ both ways.
 [`l10n::missing`]: https://docs.rs/sockel/latest/sockel/l10n/fn.missing.html
 [`MaskIcon`]: https://docs.rs/sockel/latest/sockel/struct.MaskIcon.html
 [`OverlayHost`]: https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html
+[`PickerOption`]: https://docs.rs/sockel/latest/sockel/struct.PickerOption.html
 [`Pill`]: https://docs.rs/sockel/latest/sockel/struct.Pill.html
 [`place_fit`]: https://docs.rs/sockel/latest/sockel/fn.place_fit.html
 [`place`]: https://docs.rs/sockel/latest/sockel/fn.place.html
+[`TabItem`]: https://docs.rs/sockel/latest/sockel/struct.TabItem.html
 [`use_overlays`]: https://docs.rs/sockel/latest/sockel/fn.use_overlays.html
 [Yew]: https://yew.rs
 [phrasebook-catalog]: https://docs.rs/phrasebook-catalog/latest/phrasebook_catalog/index.html

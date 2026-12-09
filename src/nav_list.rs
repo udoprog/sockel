@@ -6,6 +6,7 @@ use yew::prelude::*;
 
 /// One entry of a [`NavList`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct NavItem {
     pub value: AttrValue,
     pub label: AttrValue,
@@ -20,6 +21,7 @@ pub struct NavItem {
 }
 
 impl NavItem {
+    #[must_use]
     pub fn new(value: impl Into<AttrValue>, label: impl Into<AttrValue>) -> Self {
         Self {
             value: value.into(),
@@ -31,21 +33,25 @@ impl NavItem {
         }
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: Html) -> Self {
         self.icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn href(mut self, href: impl Into<AttrValue>) -> Self {
         self.href = Some(href.into());
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
+    #[must_use]
     pub fn testid(mut self, testid: impl Into<AttrValue>) -> Self {
         self.testid = Some(testid.into());
         self

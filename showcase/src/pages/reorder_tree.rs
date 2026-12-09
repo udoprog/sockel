@@ -84,16 +84,7 @@ pub fn ReorderTreePage() -> Html {
             .flag("disabled", *disabled)
             .flag("titles", *titles),
     );
-    let shape = [
-        TreeList {
-            parent: None,
-            len: 2,
-        },
-        TreeList {
-            parent: Some((0, 0)),
-            len: 1,
-        },
-    ];
+    let shape = [TreeList::new(2), TreeList::new(1).parent(0, 0)];
     let spot = ReorderSpot::new("groups", 0);
 
     html! {

@@ -49,6 +49,7 @@ pub(crate) const SURFACE: &str = "data-reorder-surface";
 
 /// One row of a [`Reorder`].
 #[derive(Clone, PartialEq)]
+#[non_exhaustive]
 pub struct ReorderRow {
     /// Stable across moves, so the row keeps its element (and focus).
     pub key: AttrValue,
@@ -60,6 +61,7 @@ pub struct ReorderRow {
 }
 
 impl ReorderRow {
+    #[must_use]
     pub fn new(key: impl Into<AttrValue>, name: impl Into<AttrValue>) -> Self {
         Self {
             key: key.into(),
@@ -69,11 +71,13 @@ impl ReorderRow {
         }
     }
 
+    #[must_use]
     pub fn detail(mut self, detail: Html) -> Self {
         self.detail = Some(detail);
         self
     }
 
+    #[must_use]
     pub fn end(mut self, end: Html) -> Self {
         self.end = end;
         self

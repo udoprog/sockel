@@ -64,6 +64,7 @@ impl CodeToken {
 
 /// A highlighted span of the text.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CodeSpan {
     /// UTF-8 byte offsets into the text; past the end clamps, off a char
     /// boundary floors.
@@ -72,6 +73,7 @@ pub struct CodeSpan {
 }
 
 impl CodeSpan {
+    #[must_use]
     pub fn new(range: Range<usize>, token: CodeToken) -> Self {
         Self { range, token }
     }
@@ -100,6 +102,7 @@ impl Severity {
 /// A message about a span of the text, underlined there and marked in the
 /// gutter. An empty span marks the place after it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Diagnostic {
     /// UTF-8 byte offsets into the text; past the end clamps, off a char
     /// boundary floors.
@@ -109,6 +112,7 @@ pub struct Diagnostic {
 }
 
 impl Diagnostic {
+    #[must_use]
     pub fn new(range: Range<usize>, severity: Severity, message: impl Into<AttrValue>) -> Self {
         Self {
             range,

@@ -13,6 +13,7 @@ use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class
 
 /// One colour of a palette.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct ColorOption {
     /// Any CSS colour; empty is no colour, drawn struck through.
     pub value: AttrValue,
@@ -20,6 +21,7 @@ pub struct ColorOption {
 }
 
 impl ColorOption {
+    #[must_use]
     pub fn new(value: impl Into<AttrValue>, label: impl Into<AttrValue>) -> Self {
         Self {
             value: value.into(),

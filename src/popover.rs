@@ -22,6 +22,7 @@ const EDGE: f64 = 8.0;
 
 /// A box in viewport coordinates.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct Rect {
     pub left: f64,
     pub top: f64,
@@ -30,6 +31,16 @@ pub struct Rect {
 }
 
 impl Rect {
+    #[must_use]
+    pub fn new(left: f64, top: f64, width: f64, height: f64) -> Self {
+        Self {
+            left,
+            top,
+            width,
+            height,
+        }
+    }
+
     pub fn right(&self) -> f64 {
         self.left + self.width
     }

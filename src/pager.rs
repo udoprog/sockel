@@ -68,12 +68,14 @@ pub fn pager_slots(pages: usize, page: usize, slots: usize) -> Vec<Slot> {
 /// shows ("1–50 of 312") over where it stands ("Page 1 of 7"), in the
 /// app's words.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct PagerSummary {
     pub shown: AttrValue,
     pub position: AttrValue,
 }
 
 impl PagerSummary {
+    #[must_use]
     pub fn new(shown: impl Into<AttrValue>, position: impl Into<AttrValue>) -> Self {
         Self {
             shown: shown.into(),
@@ -85,12 +87,14 @@ impl PagerSummary {
 /// The numbers of a summary pager whose words come from the catalog:
 /// `total` items, `size` to a page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PagerCounts {
     pub total: usize,
     pub size: usize,
 }
 
 impl PagerCounts {
+    #[must_use]
     pub fn new(total: usize, size: usize) -> Self {
         Self { total, size }
     }

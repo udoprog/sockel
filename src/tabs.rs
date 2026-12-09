@@ -7,6 +7,7 @@ use yew::prelude::*;
 
 /// One tab of [`Tabs`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct TabItem {
     pub value: AttrValue,
     pub label: AttrValue,
@@ -42,6 +43,7 @@ pub struct TabItem {
 }
 
 impl TabItem {
+    #[must_use]
     pub fn new(value: impl Into<AttrValue>, label: impl Into<AttrValue>) -> Self {
         Self {
             value: value.into(),
@@ -60,56 +62,67 @@ impl TabItem {
         }
     }
 
+    #[must_use]
     pub fn icon(mut self, icon: Html) -> Self {
         self.icon = Some(icon);
         self
     }
 
+    #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
 
+    #[must_use]
     pub fn class(mut self, class: impl Into<Classes>) -> Self {
         self.class = class.into();
         self
     }
 
+    #[must_use]
     pub fn testid(mut self, testid: impl Into<AttrValue>) -> Self {
         self.testid = Some(testid.into());
         self
     }
 
+    #[must_use]
     pub fn tip(mut self, tip: impl Into<AttrValue>) -> Self {
         self.tip = Some(tip.into());
         self
     }
 
+    #[must_use]
     pub fn content(mut self, content: Html) -> Self {
         self.content = Some(content);
         self
     }
 
+    #[must_use]
     pub fn after(mut self, after: Html) -> Self {
         self.after = Some(after);
         self
     }
 
+    #[must_use]
     pub fn after_selected_only(mut self, only: bool) -> Self {
         self.after_selected_only = only;
         self
     }
 
+    #[must_use]
     pub fn invalid(mut self, invalid: bool) -> Self {
         self.invalid = invalid;
         self
     }
 
+    #[must_use]
     pub fn href(mut self, href: impl Into<AttrValue>) -> Self {
         self.href = Some(href.into());
         self
     }
 
+    #[must_use]
     pub fn onclick(mut self, onclick: Callback<MouseEvent>) -> Self {
         self.onclick = Some(onclick);
         self

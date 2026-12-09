@@ -117,28 +117,36 @@ fn parent(path: &str) -> Option<String> {
 fn listed(path: &str, file: Option<String>) -> Option<Listing> {
     let (path, entries) = TREE.iter().find(|(p, _)| *p == path)?;
 
-    Some(Listing {
-        path: (*path).to_owned(),
-        parent: parent(path),
-        separator: "/".into(),
-        entries: entries
-            .iter()
-            .map(|(name, kind, size)| ListingEntry {
-                name: (*name).to_owned(),
-                kind: *kind,
-                size: *size,
-            })
-            .collect(),
-        file,
-        places: PLACES
-            .iter()
-            .map(|(kind, path)| Place::new(*kind, *path))
-            .chain([Place::new(PlaceKind::Other, APP_PLACE)
-                .label("App settings")
-                .icon(app_icon())])
-            .collect(),
-        notice: (*path == LOCKED).then(|| "This folder cannot be read.".to_owned()),
-    })
+    let mut listing = Listing::new(*path, "/")
+        .entries(
+            entries
+                .iter()
+                .map(|(name, kind, size)| {
+                    let entry = ListingEntry::new(*name, *kind);
+                    match size {
+                        Some(size) => entry.size(*size),
+                        None => entry,
+                    }
+                })
+                .collect(),
+        )
+        .places(
+            PLACES
+                .iter()
+                .map(|(kind, path)| Place::new(*kind, *path))
+                .chain([Place::new(PlaceKind::Other, APP_PLACE)
+                    .label("App settings")
+                    .icon(app_icon())])
+                .collect(),
+        );
+    listing.parent = parent(path);
+    listing.file = file;
+
+    if *path == LOCKED {
+        listing = listing.notice("This folder cannot be read.");
+    }
+
+    Some(listing)
 }
 
 /// Answers a request the way a service would: a directory, a file's

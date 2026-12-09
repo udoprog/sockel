@@ -18,6 +18,7 @@ pub const REVEAL_MS: u32 = 3000;
 /// Whether the secret is shown. Each show has a generation, so an expiry
 /// that belongs to an earlier show does not hide a later one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Reveal {
     pub shown: bool,
     pub generation: u32,

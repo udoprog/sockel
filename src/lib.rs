@@ -320,6 +320,11 @@
 //!   release can add a prop with a default without breaking anyone. Markup of
 //!   one's own takes a component's classes from its class options, such as
 //!   [`ButtonFace`]: `ButtonFace::default().variant(ButtonVariant::Primary).classes()`.
+//! - **Data.** What an app hands a component, such as a [`PickerOption`] or a
+//!   [`TabItem`], is built with `new` and the required fields, then a setter per
+//!   optional one: `TabItem::new("inbox", "Inbox").icon(icon).disabled(true)`.
+//!   None can be built as a struct literal, so a release can add a field without
+//!   breaking anyone; the fields stay readable.
 //! - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
 //!   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
 //!   renders each with [`MaskIcon`], in the text's colour.

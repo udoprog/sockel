@@ -15,6 +15,7 @@ use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class
 
 /// One option of a [`SearchSelect`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct SearchOption<T> {
     pub value: T,
     pub label: AttrValue,
@@ -28,6 +29,7 @@ pub struct SearchOption<T> {
 }
 
 impl<T> SearchOption<T> {
+    #[must_use]
     pub fn new(value: T, label: impl Into<AttrValue>) -> Self {
         Self {
             value,
@@ -39,6 +41,7 @@ impl<T> SearchOption<T> {
         }
     }
 
+    #[must_use]
     pub fn detail(self, detail: impl Into<AttrValue>) -> Self {
         Self {
             detail: Some(detail.into()),
@@ -46,6 +49,7 @@ impl<T> SearchOption<T> {
         }
     }
 
+    #[must_use]
     pub fn icon(self, icon: Html) -> Self {
         Self {
             icon: Some(icon),
@@ -53,6 +57,7 @@ impl<T> SearchOption<T> {
         }
     }
 
+    #[must_use]
     pub fn group(self, group: impl Into<AttrValue>) -> Self {
         Self {
             group: Some(group.into()),
@@ -60,6 +65,7 @@ impl<T> SearchOption<T> {
         }
     }
 
+    #[must_use]
     pub fn disabled(self, disabled: bool) -> Self {
         Self { disabled, ..self }
     }

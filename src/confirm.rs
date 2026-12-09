@@ -629,6 +629,7 @@ pub fn ConfirmInline(props: &ConfirmInlineProps) -> Html {
 
 /// A question put to the [`ConfirmHost`]: what a [`Confirm`] shows.
 #[derive(Clone, PartialEq)]
+#[non_exhaustive]
 pub struct ConfirmRequest {
     pub title: AttrValue,
     pub explanation: AttrValue,
@@ -643,6 +644,7 @@ pub struct ConfirmRequest {
 
 impl ConfirmRequest {
     /// A destructive question, with the catalog's labels.
+    #[must_use]
     pub fn new(title: impl Into<AttrValue>, explanation: impl Into<AttrValue>) -> Self {
         Self {
             title: title.into(),
@@ -653,6 +655,40 @@ impl ConfirmRequest {
             icon: None,
             danger: true,
         }
+    }
+
+    /// Markup under the explanation, such as what will be lost.
+    #[must_use]
+    pub fn details(mut self, details: Html) -> Self {
+        self.details = details;
+        self
+    }
+
+    /// The accepting button's label in place of the catalog's.
+    #[must_use]
+    pub fn accept(mut self, accept: impl Into<AttrValue>) -> Self {
+        self.accept = Some(accept.into());
+        self
+    }
+
+    /// The cancelling button's label in place of the catalog's.
+    #[must_use]
+    pub fn cancel_label(mut self, cancel_label: impl Into<AttrValue>) -> Self {
+        self.cancel_label = Some(cancel_label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn icon(mut self, icon: Html) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// Whether accepting destroys something; a new request does.
+    #[must_use]
+    pub fn danger(mut self, danger: bool) -> Self {
+        self.danger = danger;
+        self
     }
 }
 

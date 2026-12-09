@@ -30,6 +30,7 @@ use crate::{Dialog, Dismiss, Overlays, class, use_overlays};
 /// `"Mod+Enter"` (Ctrl, or Cmd on Apple platforms), `"Ctrl+Shift+k"`,
 /// `"Escape"`, `"ArrowDown"`, `"Space"`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct Chord {
     /// The key, a letter in lower case.
     pub key: String,
@@ -63,6 +64,46 @@ fn key_name(word: &str) -> String {
 }
 
 impl Chord {
+    /// A press of `key` (as `KeyboardEvent.key` names it, a letter in lower
+    /// case) with no modifiers.
+    #[must_use]
+    pub fn new(key: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub fn primary(mut self, primary: bool) -> Self {
+        self.primary = primary;
+        self
+    }
+
+    #[must_use]
+    pub fn ctrl(mut self, ctrl: bool) -> Self {
+        self.ctrl = ctrl;
+        self
+    }
+
+    #[must_use]
+    pub fn alt(mut self, alt: bool) -> Self {
+        self.alt = alt;
+        self
+    }
+
+    #[must_use]
+    pub fn shift(mut self, shift: bool) -> Self {
+        self.shift = shift;
+        self
+    }
+
+    #[must_use]
+    pub fn meta(mut self, meta: bool) -> Self {
+        self.meta = meta;
+        self
+    }
+
     /// Reads a chord from text: modifiers and the key joined by `+`
     /// (`"Ctrl++"` is Ctrl and plus). A capital letter alone is Shift and
     /// that letter.
@@ -279,6 +320,7 @@ pub fn is_apple() -> bool {
 /// A key binding: its chords, what it does (for the help) and where it
 /// applies.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Shortcut {
     /// Any of these presses it; the help shows them all.
     pub chords: Vec<Chord>,
@@ -302,6 +344,7 @@ pub struct Shortcut {
 impl Shortcut {
     /// A binding of `chord` ([`Chord::parse`]'s text) doing `label`, in the
     /// base layer.
+    #[must_use]
     pub fn new(chord: &str, label: impl Into<AttrValue>) -> Self {
         Self {
             chords: vec![Chord::parse(chord)],
@@ -316,36 +359,43 @@ impl Shortcut {
     }
 
     /// Another chord that presses it (`j` or `ArrowDown`).
+    #[must_use]
     pub fn or(mut self, chord: &str) -> Self {
         self.chords.push(Chord::parse(chord));
         self
     }
 
+    #[must_use]
     pub fn group(mut self, group: impl Into<AttrValue>) -> Self {
         self.group = Some(group.into());
         self
     }
 
+    #[must_use]
     pub fn layer(mut self, layer: impl Into<AttrValue>) -> Self {
         self.layer = Some(layer.into());
         self
     }
 
-    pub fn always(mut self) -> Self {
-        self.always = true;
+    #[must_use]
+    pub fn always(mut self, always: bool) -> Self {
+        self.always = always;
         self
     }
 
-    pub fn in_fields(mut self) -> Self {
-        self.in_fields = true;
+    #[must_use]
+    pub fn in_fields(mut self, in_fields: bool) -> Self {
+        self.in_fields = in_fields;
         self
     }
 
-    pub fn hidden(mut self) -> Self {
-        self.hidden = true;
+    #[must_use]
+    pub fn hidden(mut self, hidden: bool) -> Self {
+        self.hidden = hidden;
         self
     }
 
+    #[must_use]
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -728,6 +778,19 @@ mod tests {
         assert_eq!(Chord::parse("Esc").key, "Escape");
         assert_eq!(Chord::parse("Space").key, " ");
         assert_eq!(Chord::parse("?").key, "?");
+    }
+
+    #[test]
+    fn a_built_chord_is_the_parsed_one() {
+        assert_eq!(
+            Chord::new("s").primary(true).shift(true),
+            Chord::parse("Mod+Shift+s")
+        );
+        assert_eq!(
+            Chord::new("k").ctrl(true).alt(true),
+            Chord::parse("Ctrl+Alt+k")
+        );
+        assert_eq!(Chord::new("x").meta(true), Chord::parse("Cmd+x"));
     }
 
     #[test]

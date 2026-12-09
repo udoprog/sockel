@@ -50,7 +50,7 @@ pub fn ShortcutsPage() -> Html {
         Callback::from(move |()| state.set(value))
     };
     use_shortcut(
-        Shortcut::new("?", "Show shortcuts").always(),
+        Shortcut::new("?", "Show shortcuts").always(true),
         said("Show shortcuts", set(&help, true)),
     );
     use_shortcut(
@@ -80,13 +80,15 @@ pub fn ShortcutsPage() -> Html {
         said("Shut down", Callback::noop()),
     );
     use_shortcut(
-        Shortcut::new("Mod+Enter", "Save").layer("edit").in_fields(),
+        Shortcut::new("Mod+Enter", "Save")
+            .layer("edit")
+            .in_fields(true),
         said("Save", set(&editing, false)),
     );
     use_shortcut(
         Shortcut::new("Escape", "Stop editing")
             .layer("edit")
-            .in_fields(),
+            .in_fields(true),
         said("Stop editing", set(&editing, false)),
     );
     use_shortcut_layer("edit".into(), *editing);
@@ -104,9 +106,9 @@ pub fn ShortcutsPage() -> Html {
 
     let code = snippet(
         &[
-            "use_shortcut(Shortcut::new(\"?\", \"Show shortcuts\").always(), open_help);".into(),
+            "use_shortcut(Shortcut::new(\"?\", \"Show shortcuts\").always(true), open_help);".into(),
             "use_shortcut(Shortcut::new(\"j\", \"Next row\").or(\"ArrowDown\").group(\"Rows\"), next);".into(),
-            "use_shortcut(Shortcut::new(\"Mod+Enter\", \"Save\").layer(\"edit\").in_fields(), save);".into(),
+            "use_shortcut(Shortcut::new(\"Mod+Enter\", \"Save\").layer(\"edit\").in_fields(true), save);".into(),
             "use_shortcut_layer(\"edit\".into(), editing);".into(),
         ],
         El::new("")
@@ -144,7 +146,7 @@ pub fn ShortcutsPage() -> Html {
                 <p class={class::PROSE}>
                     { prose("Register keyboard shortcuts with `use_shortcut` and a `Shortcut` \
                        definition—bindings are automatically ignored while typing in an input \
-                       field unless marked with `.in_fields()`. Use `use_shortcut_layer` to \
+                       field unless marked with `.in_fields(true)`. Use `use_shortcut_layer` to \
                        scope shortcuts to an active mode or view (the most recently activated \
                        layer takes priority), and render `ShortcutHelp` to list active bindings \
                        from the same registry so your help dialog never goes out of date. \

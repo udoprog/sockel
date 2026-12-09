@@ -41,6 +41,7 @@ impl Live {
 
 /// One option of a [`Select`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct SelectOption<T> {
     pub value: T,
     pub label: AttrValue,
@@ -60,6 +61,7 @@ pub struct SelectOption<T> {
 }
 
 impl<T> SelectOption<T> {
+    #[must_use]
     pub fn new(value: T, label: impl Into<AttrValue>) -> Self {
         Self {
             value,
@@ -72,6 +74,7 @@ impl<T> SelectOption<T> {
         }
     }
 
+    #[must_use]
     pub fn icon(self, icon: Html) -> Self {
         Self {
             icon: Some(icon),
@@ -79,10 +82,12 @@ impl<T> SelectOption<T> {
         }
     }
 
+    #[must_use]
     pub fn disabled(self, disabled: bool) -> Self {
         Self { disabled, ..self }
     }
 
+    #[must_use]
     pub fn description(self, description: Html) -> Self {
         Self {
             description: Some(description),
@@ -90,6 +95,7 @@ impl<T> SelectOption<T> {
         }
     }
 
+    #[must_use]
     pub fn group(self, group: impl Into<AttrValue>) -> Self {
         Self {
             group: Some(group.into()),
@@ -97,6 +103,7 @@ impl<T> SelectOption<T> {
         }
     }
 
+    #[must_use]
     pub fn testid(self, testid: impl Into<AttrValue>) -> Self {
         Self {
             testid: Some(testid.into()),

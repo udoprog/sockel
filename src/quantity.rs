@@ -10,12 +10,14 @@ use yew::prelude::*;
 
 /// A unit of a [`QuantityField`]: its label and how many base units it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Unit {
     pub label: AttrValue,
     pub factor: i64,
 }
 
 impl Unit {
+    #[must_use]
     pub fn new(label: impl Into<AttrValue>, factor: i64) -> Self {
         Self {
             label: label.into(),

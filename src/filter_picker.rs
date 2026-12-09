@@ -16,12 +16,14 @@ use crate::{Dismiss, Glyph, Icon, PopoverAlign, Side, class, use_overlays};
 
 /// One choice of a [`FilterPicker`].
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct FilterChoice<T> {
     pub value: T,
     pub label: AttrValue,
 }
 
 impl<T> FilterChoice<T> {
+    #[must_use]
     pub fn new(value: T, label: impl Into<AttrValue>) -> Self {
         Self {
             value,
