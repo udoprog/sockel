@@ -55,6 +55,7 @@ pub const LIGHTBOX_ZOOMS: [f64; 5] = [1.0, 1.5, 2.0, 3.0, 4.0];
 
 /// What a key does in a lightbox.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LightboxKey {
     Previous,
     Next,

@@ -112,6 +112,7 @@ fn group_runs<T>(options: &[SelectOption<T>]) -> Vec<(Option<&AttrValue>, Vec<us
 
 /// How wide a [`Select`]'s face is, whatever is chosen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SelectWidth {
     /// Its widest option or placeholder, cut past its container.
     #[default]

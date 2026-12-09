@@ -388,11 +388,7 @@ mod tests {
 
     #[test]
     fn completes_the_word_at_the_cursor() {
-        let query = CompletionQuery {
-            text: "let price = 1\npr".into(),
-            cursor: 16,
-            forced: false,
-        };
+        let query = CompletionQuery::new("let price = 1\npr", 16, false);
         let got = complete(query, &["price".into()]).unwrap();
         assert_eq!(got.start, 14);
         assert_eq!(got.items[0].text, "let price = 1\nprice");

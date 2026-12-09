@@ -6,6 +6,7 @@ use yew::prelude::*;
 
 /// Which way a column runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SortDirection {
     #[default]
     Ascending,

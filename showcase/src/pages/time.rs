@@ -37,6 +37,7 @@ fn Ticks(props: &TicksProps) -> Html {
     let said = match time_text(props.style, props.at, now_seconds()) {
         Some(TimeText::Said(n, id)) => format!("time_text: {id}, n = {n:?}"),
         Some(TimeText::Within(n, id, outer)) => format!("time_text: {outer} of {id}, n = {n}"),
+        Some(other) => format!("time_text: {other:?}"),
         None => "time_text: none (a date)".to_owned(),
     };
     html! { <span class={class::CONTROL_LABEL}>{ said }</span> }

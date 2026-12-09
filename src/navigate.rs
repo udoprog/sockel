@@ -7,6 +7,7 @@ use yew::prelude::*;
 
 /// A click on a link that the app's router takes over.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct NavigateRequest {
     /// The link's `href`, exactly as the component was given it.
     pub href: AttrValue,

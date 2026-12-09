@@ -30,6 +30,7 @@ impl ColorOption {
 
 /// How wide a [`ColorSelect`]'s face is, whatever is chosen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ColorSelectWidth {
     /// `--color-select-width`, the label cut past it.
     #[default]

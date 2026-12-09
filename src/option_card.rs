@@ -7,6 +7,7 @@ use yew::prelude::*;
 
 /// Whether an [`OptionCard`] is one of a pick-one set or picked on its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum OptionCardKind {
     /// A native radio; cards sharing a `name` are one group.
     #[default]

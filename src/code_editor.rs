@@ -58,12 +58,26 @@ pub struct Completions {
 /// What completions are asked for: the text, the cursor, and whether they
 /// were asked for (Ctrl+Space) rather than offered while typing.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CompletionQuery {
     pub text: String,
     /// The cursor as a UTF-8 byte offset into `text`, always on a char
     /// boundary.
     pub cursor: usize,
     pub forced: bool,
+}
+
+impl CompletionQuery {
+    /// A query for `text` with the cursor at `cursor`, a UTF-8 byte offset
+    /// into it; `forced` when asked for rather than offered while typing.
+    /// For testing a completion function.
+    pub fn new(text: impl Into<String>, cursor: usize, forced: bool) -> Self {
+        Self {
+            text: text.into(),
+            cursor,
+            forced,
+        }
+    }
 }
 
 /// A code editor's classes: `code-editor`, `invalid` while a diagnostic is

@@ -29,18 +29,37 @@ const FIXED: &str = "data-reorder-fixed";
 /// A row's place: the list it is in (a [`ReorderList`]'s `id`) and its
 /// index there.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ReorderSpot {
     pub list: AttrValue,
     pub index: usize,
+}
+
+impl ReorderSpot {
+    /// Row `index` of the list `list`.
+    pub fn new(list: impl Into<AttrValue>, index: usize) -> Self {
+        Self {
+            list: list.into(),
+            index,
+        }
+    }
 }
 
 /// A row moved between or within the lists of a [`ReorderTree`]: `to.index`
 /// is an index in its list without the row, as [`move_item`](crate::move_item)
 /// takes within one list.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ReorderTreeMove {
     pub from: ReorderSpot,
     pub to: ReorderSpot,
+}
+
+impl ReorderTreeMove {
+    /// The row at `from` moved to `to`.
+    pub fn new(from: ReorderSpot, to: ReorderSpot) -> Self {
+        Self { from, to }
+    }
 }
 
 /// Where a row lifted from `from` aims: before row `slot` of `list` (the

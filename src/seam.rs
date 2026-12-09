@@ -12,6 +12,7 @@ use crate::size::Framed;
 
 /// Which way a seam divides its box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SeamAxis {
     /// Side by side, the divider upright.
     #[default]

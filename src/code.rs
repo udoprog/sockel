@@ -24,6 +24,7 @@ use crate::class;
 ///
 /// An app maps its tokenizer's classes onto these with a `match`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CodeToken {
     Keyword,
     Name,
@@ -78,6 +79,7 @@ impl CodeSpan {
 
 /// How bad a diagnostic is, least first.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum Severity {
     Info,
     Warning,

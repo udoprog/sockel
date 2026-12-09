@@ -187,6 +187,7 @@ fn title(mode: FileBrowserMode) -> &'static str {
         FileBrowserMode::Open => "Open a file",
         FileBrowserMode::Save => "Save as",
         FileBrowserMode::Folder => "Choose a folder",
+        _ => "Choose",
     }
 }
 
@@ -309,11 +310,7 @@ mod tests {
             let out = out.clone();
             Callback::from(move |result| *out.borrow_mut() = Some(result))
         };
-        list(ListRequest {
-            path: path.into(),
-            nearest,
-            reply,
-        });
+        list(ListRequest::new(path, nearest, reply));
         out.take().unwrap()
     }
 

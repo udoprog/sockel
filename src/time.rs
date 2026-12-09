@@ -23,6 +23,7 @@ use crate::l10n::CATALOG;
 
 /// How a [`Time`] says its moment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TimeStyle {
     /// How long ago a past moment was: "just now", "3m ago".
     #[default]
@@ -39,6 +40,7 @@ pub enum TimeStyle {
 
 /// What a [`Time`] says, before the language words it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TimeText {
     /// The count it takes (`$n`), when any, and a message of the catalog.
     Said(Option<i64>, &'static str),

@@ -8,6 +8,7 @@ use yew::prelude::*;
 /// step of the spacing tokens each, so `.tight` is the same gap in a row
 /// and a column.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Gap {
     /// The primitive's own: a stack's `--space-3`, a cluster's `--space-2`.
     #[default]
@@ -45,6 +46,7 @@ impl Gap {
 
 /// Where a cluster's items sit along its row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Justify {
     #[default]
     Start,
@@ -69,6 +71,7 @@ impl Justify {
 
 /// How a cluster's items line up across its row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Align {
     #[default]
     Center,
@@ -101,6 +104,7 @@ pub fn stack(gap: Gap) -> Classes {
 
 /// How much room a card leaves inside it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Inset {
     #[default]
     Normal,

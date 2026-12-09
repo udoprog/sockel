@@ -304,6 +304,7 @@ fn FieldColumn(props: &ColumnProps) -> Html {
         InputSize::Small => Some(PickerVariant::Small),
         InputSize::Regular => Some(PickerVariant::Field),
         InputSize::Touch => None,
+        _ => Some(PickerVariant::Field),
     };
 
     html! {
@@ -461,6 +462,7 @@ fn GroupCase(props: &GroupCaseProps) -> Html {
         InputSize::Regular => ButtonSize::Regular,
         InputSize::Small => ButtonSize::Small,
         InputSize::Touch => ButtonSize::Touch,
+        _ => ButtonSize::Regular,
     };
     let members = 1 + props.buttons;
     let detached: Vec<bool> = (0..members)
@@ -518,6 +520,7 @@ pub fn InputGroupPage() -> Html {
         InputSize::Regular => ButtonSize::Regular,
         InputSize::Small => ButtonSize::Small,
         InputSize::Touch => ButtonSize::Touch,
+        _ => ButtonSize::Regular,
     };
     let mut group = El::new("InputGroup").child(member(
         El::new("TextInput")

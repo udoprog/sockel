@@ -75,6 +75,7 @@ pub struct HeadProps {
 
 /// A title's heading level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HeadLevel {
     H1,
     H2,
@@ -95,6 +96,7 @@ impl HeadLevel {
 
 /// Which head it is: its classes and its title's element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Head {
     Page,
     Section,

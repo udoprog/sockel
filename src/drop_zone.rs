@@ -16,6 +16,7 @@ use crate::{Button, ButtonSize, class};
 
 /// Why a file was not taken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Refusal {
     /// Not one of the types the zone accepts.
     Type,
@@ -25,6 +26,7 @@ pub enum Refusal {
 
 /// Where a zone is, which its overlay draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DropState {
     #[default]
     Idle,

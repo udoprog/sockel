@@ -6,6 +6,7 @@ use yew::prelude::*;
 
 /// A button's colour: `Secondary` (the plain button) unless set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ButtonVariant {
     #[default]
     Secondary,
@@ -25,6 +26,7 @@ pub enum ButtonVariant {
 /// A button's height: `--control-height`, `--control-height-small` or
 /// `--touch-height`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ButtonSize {
     #[default]
     Regular,

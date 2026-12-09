@@ -7,6 +7,7 @@ use yew::prelude::*;
 
 /// What a panel stands on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PanelGround {
     /// A sunken ground inside a ring.
     #[default]

@@ -7,6 +7,7 @@ use yew::prelude::*;
 
 /// How a field lays out its controls ([`FieldProps::inputs`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FieldInputs {
     /// The control as given.
     #[default]

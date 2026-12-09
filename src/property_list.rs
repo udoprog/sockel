@@ -110,6 +110,7 @@ pub fn PropertyRow(props: &PropertyRowProps) -> Html {
 
 /// What a key in an [`InlineEdit`]'s field does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EditKey {
     Commit,
     Cancel,

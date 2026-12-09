@@ -21,6 +21,7 @@ use crate::{
 
 /// A dialog's size: its width, and whether its height is fixed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DialogSize {
     /// `--dialog-width`, as tall as its content from `--dialog-min-height`.
     #[default]
@@ -35,6 +36,7 @@ pub enum DialogSize {
 
 /// What may close a dialog besides its own actions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DialogDismiss {
     /// Escape, its close button and a press on the scrim.
     #[default]

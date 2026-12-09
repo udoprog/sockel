@@ -9,6 +9,7 @@ use yew::prelude::*;
 /// The box an [`Image`] keeps, whatever it shows. There is no default: an
 /// image without a box shifts the page as it loads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Ratio {
     /// 2 / 3.
     Poster,
@@ -36,6 +37,7 @@ impl Ratio {
 
 /// Where a picture is in loading.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Status {
     /// No `src`.
     Empty,
@@ -168,6 +170,7 @@ pub fn Image(props: &ImageProps) -> Html {
 
 /// The fixed sizes of an [`Avatar`], from the `--avatar-*` tokens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AvatarSize {
     /// `--avatar-sm`: beside a line of text.
     Small,

@@ -15,6 +15,7 @@ pub const MIN_SLOTS: usize = 5;
 
 /// One numbered slot of a pager.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Slot {
     /// A page, counted from 0.
     Page(usize),

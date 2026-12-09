@@ -12,6 +12,7 @@ use crate::{EmptyState, ErrorBox, Skeleton, SkeletonShape, class};
 
 /// What a [`Loadable`]'s data is doing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LoadState {
     /// Loading, or loading again: the placeholder shows.
     #[default]

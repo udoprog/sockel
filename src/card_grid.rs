@@ -6,6 +6,7 @@ use yew::prelude::*;
 
 /// How wide a card-grid column starts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GridSize {
     /// `--card-grid-min`.
     #[default]

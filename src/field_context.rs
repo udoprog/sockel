@@ -6,6 +6,7 @@ use yew::prelude::*;
 /// it, read with [`use_field`]. sockel's controls take them when their own
 /// `id`, `describedby` and `invalid` are unset.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct FieldContext {
     /// The id the label's `for` names; `None` in a group.
     pub id: Option<AttrValue>,

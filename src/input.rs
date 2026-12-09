@@ -11,6 +11,7 @@ use yew::prelude::*;
 /// An input's height: `--control-height`, `--control-height-small` or
 /// `--touch-height`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InputSize {
     #[default]
     Regular,
@@ -20,6 +21,7 @@ pub enum InputSize {
 
 /// The `type` of a [`TextInput`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InputKind {
     #[default]
     Text,

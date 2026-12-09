@@ -24,6 +24,7 @@ use crate::{
 /// Whether a [`FileBrowser`] chooses a file to open, a path to save to or a
 /// folder.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FileBrowserMode {
     /// Choose an existing file.
     #[default]
@@ -36,6 +37,7 @@ pub enum FileBrowserMode {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EntryKind {
     Directory,
     File,
@@ -207,10 +209,27 @@ impl Listing {
 /// directory of; empty for the user's home. With `nearest`, a missing path
 /// lists its closest existing ancestor instead of failing. A newer request
 /// replaces an older one, whose answer is then ignored.
+#[non_exhaustive]
 pub struct ListRequest {
     pub path: String,
     pub nearest: bool,
     pub reply: Callback<Result<Listing, String>>,
+}
+
+impl ListRequest {
+    /// A request to list `path`, answered through `reply`. For testing a
+    /// listing function.
+    pub fn new(
+        path: impl Into<String>,
+        nearest: bool,
+        reply: Callback<Result<Listing, String>>,
+    ) -> Self {
+        Self {
+            path: path.into(),
+            nearest,
+            reply,
+        }
+    }
 }
 
 #[derive(Properties, PartialEq)]

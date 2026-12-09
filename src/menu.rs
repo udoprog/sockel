@@ -39,6 +39,7 @@ const LONG_PRESS_SLOP: u32 = 10;
 /// A menu's least width: its token, and the width it opened at, so it
 /// never narrows while open.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MenuWidth {
     /// `--menu-width`.
     #[default]

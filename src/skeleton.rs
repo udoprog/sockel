@@ -6,6 +6,7 @@ use yew::prelude::*;
 
 /// The box a [`Skeleton`] stands in for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SkeletonShape {
     /// One line of the text around it (`1lh`).
     Line,

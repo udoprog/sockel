@@ -41,6 +41,7 @@ pub fn set_composer_draft(key: &str, text: &str) {
 
 /// What Enter does in a composer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ComposeKey {
     Send,
     /// A newline (Shift or Alt+Enter, or Enter when it does not send).
@@ -79,6 +80,7 @@ pub fn send_chord(enter_sends: bool) -> &'static str {
 /// What a composer sends: its text, trimmed of its ends' blank lines, and
 /// the files attached.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct ComposerMessage {
     pub text: String,
     pub files: Vec<File>,

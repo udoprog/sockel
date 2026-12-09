@@ -91,6 +91,7 @@ pub(crate) fn face_label(label: Option<&AttrValue>, value: Option<&str>) -> Opti
 
 /// What a key did to an open list, as [`Listbox::key`] reads it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ListKey {
     /// The active option moved (or the key was taken and nothing moved).
     Moved,

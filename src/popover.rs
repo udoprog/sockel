@@ -64,6 +64,7 @@ impl Rect {
 /// Which side of its anchor a popover opens on; it flips to the opposite
 /// side when that has more room.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Side {
     #[default]
     Below,
@@ -87,6 +88,7 @@ impl Side {
 
 /// How a popover lines up with its anchor along the side it opens on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PopoverAlign {
     /// Their start (left or top) edges together.
     #[default]
@@ -98,6 +100,7 @@ pub enum PopoverAlign {
 /// Where a popover goes: its corner, the side it ended up on, and the most
 /// it may be along the axis it opened in before it scrolls.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Placed {
     pub left: f64,
     pub top: f64,
@@ -131,6 +134,7 @@ impl Placed {
 
 /// What a popover too tall for both sides of its anchor does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Fit {
     /// It takes the side with more room and scrolls in it.
     #[default]
@@ -301,6 +305,7 @@ fn place_kept(
 
 /// Why a popover asks its owner to close it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Dismiss {
     /// A press outside it and its anchor: focus stays where the press put it.
     Outside,

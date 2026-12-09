@@ -8,6 +8,7 @@ use yew::prelude::*;
 /// How a [`Choice`]'s options share its width: all of them the width of
 /// the widest unless set, so no selection changes any.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ChoiceFit {
     #[default]
     Equal,
@@ -20,6 +21,7 @@ pub enum ChoiceFit {
 
 /// Whether a [`Choice`]'s options sit in a row or one under the other.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ChoiceStack {
     #[default]
     Never,

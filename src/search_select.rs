@@ -130,6 +130,7 @@ struct HeldHeight {
 
 /// What an open [`SearchSelect`] lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Listed {
     /// Options for an earlier query, or none yet: a loading row.
     Loading,

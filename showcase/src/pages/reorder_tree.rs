@@ -94,10 +94,7 @@ pub fn ReorderTreePage() -> Html {
             len: 1,
         },
     ];
-    let spot = ReorderSpot {
-        list: "groups".into(),
-        index: 0,
-    };
+    let spot = ReorderSpot::new("groups", 0);
 
     html! {
         <Stack gap={Gap::Loose}>

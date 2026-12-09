@@ -161,7 +161,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         &[],
         El::new(match props.kind {
             Head::Page => "PageHead",
-            Head::Section => "SectionHead",
+            _ => "SectionHead",
         })
         .expr("title", title_code)
         .expr_if(*icon, "icon", "html! { \"\u{2605}\" }")
@@ -212,7 +212,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
 
     let shown = match props.kind {
         Head::Page => html! { <PageHead ..head /> },
-        Head::Section => html! { <SectionHead ..head /> },
+        _ => html! { <SectionHead ..head /> },
     };
 
     let intro = match props.kind {
@@ -226,7 +226,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
              `sockel::class::COMPACT` or `sockel::class::ONE_ROW` via `class`. Toggle the \
              controls below to combine slots and copy the generated Yew markup from the Code panel.",
         ),
-        Head::Section => prose(
+        _ => prose(
             "Use `SectionHead` to introduce a subsection inside a page or card; it accepts the \
              same `HeadProps` as `PageHead` and renders an `h2` by default (override with \
              `level`). Pass `title`, optional `icon`, `subtitle`, `help`, `suffix`, `crumbs`, \

@@ -9,6 +9,7 @@ use yew::prelude::*;
 /// only sets `--tone` (from `--accent`, `--success`, `--warning` or
 /// `--danger`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Tone {
     /// The muted text colour; no class.
     #[default]
