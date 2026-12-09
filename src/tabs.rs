@@ -3,6 +3,8 @@
 use crate::class;
 use crate::roving::{self, Arrows};
 use crate::testid::with_testid;
+use web_sys::wasm_bindgen::JsCast;
+use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 /// One tab of [`Tabs`].
@@ -154,6 +156,13 @@ pub struct TabsProps {
     /// same width and the bar spanning its container (`STACKED`).
     #[prop_or_default]
     pub stacked: bool,
+    /// The list spans its container, and the tabs past its width move into
+    /// a menu opened from a last "More" tab, the selected tab always kept in
+    /// the row; the arrows still step across every tab. A hidden tab's
+    /// `after` goes with it. Needs the `menu` feature; with `fill` or
+    /// `stacked`, which share the width out, it does nothing.
+    #[prop_or_default]
+    pub overflow: bool,
 }
 
 /// The props of [`LinkTabs`].
@@ -187,12 +196,20 @@ pub fn tabs(small: bool) -> Classes {
     classes!(class::TABS, small.then_some(class::SMALL))
 }
 
-fn list(small: bool, segmented: bool, fill: bool, stacked: bool, class: &Classes) -> Classes {
+fn list(
+    small: bool,
+    segmented: bool,
+    fill: bool,
+    stacked: bool,
+    overflow: bool,
+    class: &Classes,
+) -> Classes {
     classes!(
         tabs(small),
         segmented.then_some(class::SEGMENTED),
         fill.then_some(class::FILL),
         stacked.then_some(class::STACKED),
+        overflow.then_some(class::OVERFLOW),
         class.clone()
     )
 }
@@ -284,30 +301,201 @@ fn use_reveal_selected(selected: Option<usize>, selector: &'static str) -> NodeR
 
 const SELECTED_TAB: &str = "[role=tab][aria-selected=true]";
 
-fn render(props: &TabsProps, small: bool, list_ref: NodeRef) -> Html {
+/// How far apart two widths may be and still count as the same, so a
+/// rounding never flips a tab in and out of the row.
+const SLACK: f64 = 0.5;
+
+/// What an overflowing list measured: each tab's own width, the gap
+/// between them, the "More" tab's width and the width inside the list.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Room {
+    tabs: Vec<f64>,
+    gap: f64,
+    more: f64,
+    inside: f64,
+}
+
+impl Room {
+    fn near(&self, other: &Room) -> bool {
+        let near = |a: f64, b: f64| (a - b).abs() < SLACK;
+        self.tabs.len() == other.tabs.len()
+            && self.tabs.iter().zip(&other.tabs).all(|(a, b)| near(*a, *b))
+            && near(self.gap, other.gap)
+            && near(self.more, other.more)
+            && near(self.inside, other.inside)
+    }
+}
+
+/// Which tabs show in the row: every one when they all fit `inside`, else
+/// the selected one and as many from the start as fit beside it and the
+/// "More" tab, `more` wide.
+fn fit(widths: &[f64], gap: f64, more: f64, inside: f64, selected: Option<usize>) -> Vec<bool> {
+    let gaps = gap * widths.len().saturating_sub(1) as f64;
+    if widths.iter().sum::<f64>() + gaps <= inside + SLACK {
+        return vec![true; widths.len()];
+    }
+    let mut shown = vec![false; widths.len()];
+    let mut used = more;
+    if let Some(width) = selected.and_then(|s| widths.get(s)) {
+        used += gap + width;
+    }
+    for (i, width) in widths.iter().enumerate() {
+        if Some(i) == selected {
+            continue;
+        }
+        if used + gap + width > inside + SLACK {
+            break;
+        }
+        used += gap + width;
+        if let Some(shown) = shown.get_mut(i) {
+            *shown = true;
+        }
+    }
+    if let Some(shown) = selected.and_then(|s| shown.get_mut(s)) {
+        *shown = true;
+    }
+    shown
+}
+
+/// A length in pixels as computed style gives it, `0.0` for anything else.
+fn pixels(style: &web_sys::CssStyleDeclaration, name: &str) -> f64 {
+    style
+        .get_property_value(name)
+        .ok()
+        .and_then(|v| v.strip_suffix("px").and_then(|v| v.trim().parse().ok()))
+        .unwrap_or(0.0)
+}
+
+fn measure(list: &Element) -> Option<Room> {
+    let style = web_sys::window()?.get_computed_style(list).ok()??;
+    let width = |node: web_sys::Node| {
+        node.dyn_into::<Element>()
+            .map_or(0.0, |e| e.get_bounding_client_rect().width())
+    };
+    let tabs = list.query_selector_all(":scope > [role=tab]").ok()?;
+    let more = list
+        .query_selector(&format!(":scope > .{}", class::TAB_MORE))
+        .ok()
+        .flatten()
+        .map_or(0.0, |e| width(e.into()));
+    let edges = [
+        "padding-left",
+        "padding-right",
+        "border-left-width",
+        "border-right-width",
+    ];
+    Some(Room {
+        tabs: (0..tabs.length())
+            .filter_map(|i| tabs.item(i))
+            .map(width)
+            .collect(),
+        gap: pixels(&style, "column-gap"),
+        more,
+        inside: list.get_bounding_client_rect().width()
+            - edges.iter().map(|e| pixels(&style, e)).sum::<f64>(),
+    })
+}
+
+/// For an overflowing list (`on`), which of `count` tabs show in the row,
+/// measured after every render and on every resize; all of them until the
+/// first measurement, which comes before the first paint.
+#[hook]
+fn use_overflow(on: bool, list: &NodeRef, count: usize, selected: Option<usize>) -> Vec<bool> {
+    let room = use_state(|| None::<Room>);
+    let unobserved = use_node_ref();
+    crate::size::use_width(if on { list } else { &unobserved });
+
+    {
+        let room = room.clone();
+        let list = list.clone();
+        use_effect(move || {
+            if on
+                && let Some(measured) = list.cast::<Element>().and_then(|l| measure(&l))
+                && !room.as_ref().is_some_and(|r| r.near(&measured))
+            {
+                room.set(Some(measured));
+            }
+        });
+    }
+
+    match room.as_ref() {
+        Some(room) if on && room.tabs.len() == count => {
+            fit(&room.tabs, room.gap, room.more, room.inside, selected)
+        }
+        _ => vec![true; count],
+    }
+}
+
+/// Gives focus to the selected tab once it is `pending`'s: a tab chosen by
+/// key or from the menu while out of the row, so not focusable when chosen.
+#[hook]
+fn use_focus_chosen(
+    list: &NodeRef,
+    value: Option<AttrValue>,
+) -> std::rc::Rc<std::cell::RefCell<Option<AttrValue>>> {
+    let pending = use_mut_ref(|| None::<AttrValue>);
+
+    {
+        let (list, pending) = (list.clone(), pending.clone());
+        use_effect_with(value, move |value| {
+            let chosen = pending.borrow_mut().take();
+            if chosen.is_some()
+                && chosen == *value
+                && let Some(tab) = list
+                    .cast::<Element>()
+                    .and_then(|l| l.query_selector(SELECTED_TAB).ok().flatten())
+                    .and_then(|t| t.dyn_into::<HtmlElement>().ok())
+            {
+                _ = tab.focus();
+            }
+        });
+    }
+
+    pending
+}
+
+#[hook]
+fn use_tab_list(props: &TabsProps, small: bool) -> Html {
+    let selected = selected(&props.tabs, props.value.as_ref());
+    let list_ref = use_reveal_selected(selected, SELECTED_TAB);
+    let overflow = props.overflow && cfg!(feature = "menu") && !props.fill && !props.stacked;
+    let shown = use_overflow(overflow, &list_ref, props.tabs.len(), selected);
+    let pending = use_focus_chosen(&list_ref, props.value.clone());
+
     let off = disabled(&props.tabs);
-    let stop = roving::stop(&off, selected(&props.tabs, props.value.as_ref()));
+    let stop = roving::stop(&off, selected);
+
+    let choose = {
+        let on_change = props.on_change.clone();
+        Callback::from(move |value: AttrValue| {
+            if overflow {
+                *pending.borrow_mut() = Some(value.clone());
+            }
+            on_change.emit(value);
+        })
+    };
 
     let onkeydown = {
-        let on_change = props.on_change.clone();
+        let choose = choose.clone();
         let tabs = props.tabs.clone();
         Callback::from(move |e: KeyboardEvent| {
             let off = disabled(&tabs);
             if let Some(tab) = roving::keydown(&e, "tablist", "tab", &off, stop, Arrows::Horizontal)
                 .and_then(|next| tabs.get(next))
             {
-                on_change.emit(tab.value.clone());
+                choose.emit(tab.value.clone());
             }
         })
     };
 
     with_testid(
         html! {
-            <div ref={list_ref} role="tablist" class={list(small, props.segmented, props.fill, props.stacked, &props.class)}
+            <div ref={list_ref} role="tablist" class={list(small, props.segmented, props.fill, props.stacked, overflow, &props.class)}
                 aria-label={props.label.clone()}
                 {onkeydown}>
                 { for props.tabs.iter().enumerate().map(|(i, tab)| {
                     let selected = props.value.as_ref() == Some(&tab.value);
+                    let shown = shown.get(i).copied().unwrap_or(true);
                     let onclick = {
                         let on_change = props.on_change.clone();
                         let value = tab.value.clone();
@@ -315,42 +503,141 @@ fn render(props: &TabsProps, small: bool, list_ref: NodeRef) -> Html {
                     };
                     html! {
                         <>
-                        { with_testid(html! { <button type="button" role="tab" class={classes!(class::TAB, props.stacked.then_some(class::STACKED), tab.invalid.then_some(class::INVALID), tab.class.clone())}
+                        { with_testid(html! { <button type="button" role="tab" class={classes!(class::TAB, props.stacked.then_some(class::STACKED), tab.invalid.then_some(class::INVALID), (!shown).then_some(class::OVERFLOWED), tab.class.clone())}
                             aria-selected={selected.to_string()}
                             aria-invalid={tab.invalid.then_some("true")}
                             aria-label={name(tab)}
                             data-tip={tab.tip.clone()}
                             data-value={tab.value.clone()}
-                            tabindex={if stop == Some(i) { "0" } else { "-1" }}
+                            tabindex={if stop == Some(i) && shown { "0" } else { "-1" }}
                             disabled={tab.disabled}
                             {onclick}>
                             { face(tab, props.stacked) }
                         </button> }, tab.testid.clone()) }
-                        { after(tab, selected) }
+                        if shown {
+                            { after(tab, selected) }
+                        }
                         </>
                     }
                 }) }
+                if overflow {
+                    { more(&props.tabs, &shown, choose, props.testid.as_ref()) }
+                }
             </div>
         },
         props.testid.clone(),
     )
 }
 
+/// The "More" tab and its menu of the tabs out of the row; itself out of
+/// the row, but measured, while every tab fits.
+#[cfg(feature = "menu")]
+fn more(
+    tabs: &[TabItem],
+    shown: &[bool],
+    on_pick: Callback<AttrValue>,
+    testid: Option<&AttrValue>,
+) -> Html {
+    let hidden: Vec<TabItem> = tabs
+        .iter()
+        .zip(shown)
+        .filter(|(_, shown)| !**shown)
+        .map(|(tab, _)| tab.clone())
+        .collect();
+    html! {
+        <More {hidden} {on_pick} testid={testid.cloned()} />
+    }
+}
+
+#[cfg(not(feature = "menu"))]
+fn more(_: &[TabItem], _: &[bool], _: Callback<AttrValue>, _: Option<&AttrValue>) -> Html {
+    Html::default()
+}
+
+#[cfg(feature = "menu")]
+#[derive(Properties, PartialEq)]
+struct MoreProps {
+    hidden: Vec<TabItem>,
+    on_pick: Callback<AttrValue>,
+    testid: Option<AttrValue>,
+}
+
+#[cfg(feature = "menu")]
+#[function_component]
+fn More(props: &MoreProps) -> Html {
+    use crate::l10n::{Say, id, use_translator};
+    use crate::{Dismiss, Glyph, Icon, MenuItem, MenuPopup, PopoverAlign};
+
+    let opener = use_node_ref();
+    let open = use_state_eq(|| false);
+    let phrases = use_translator();
+    let label = AttrValue::from(phrases.say(id!("sockel-tabs-more-label")));
+
+    let onclick = {
+        let open = open.clone();
+        Callback::from(move |_: MouseEvent| open.set(!*open))
+    };
+    let on_dismiss = {
+        let open = open.clone();
+        Callback::from(move |_: Dismiss| open.set(false))
+    };
+    let testid = |suffix: &str| {
+        props
+            .testid
+            .as_ref()
+            .map(|t| AttrValue::from(format!("{t}-{suffix}")))
+    };
+
+    html! {
+        <>
+            { with_testid(html! {
+                <button ref={opener.clone()} type="button"
+                    class={classes!(class::TAB, class::TAB_MORE, props.hidden.is_empty().then_some(class::OVERFLOWED))}
+                    aria-haspopup="menu" aria-expanded={open.to_string()} aria-label={label.clone()}
+                    tabindex="-1" {onclick}>
+                    <span class={class::TAB_LABEL}>
+                        { phrases.say(id!("sockel-tabs-more")) }
+                        <Icon glyph={Glyph::ChevronDown} />
+                    </span>
+                </button>
+            }, testid("more")) }
+            <MenuPopup anchor={opener} open={*open} {on_dismiss} align={PopoverAlign::End}
+                label={Some(label)} testid={testid("more-menu")}>
+                { for props.hidden.iter().map(|tab| {
+                    let onclick = {
+                        let on_pick = props.on_pick.clone();
+                        let value = tab.value.clone();
+                        Callback::from(move |_: MouseEvent| on_pick.emit(value.clone()))
+                    };
+                    html! {
+                        <MenuItem icon={tab.icon.clone()} disabled={tab.disabled}
+                            aria_label={name(tab)} {onclick}>
+                            { match &tab.content {
+                                Some(content) => content.clone(),
+                                None => html! { { tab.label.clone() } },
+                            } }
+                        </MenuItem>
+                    }
+                }) }
+            </MenuPopup>
+        </>
+    }
+}
+
 /// A row of tabs (`role="tablist"`): the selected one marked by its colour
 /// and an underline drawn inside its box, so none changes size when selected.
-/// One tab stop; Left, Right, Home and End select and focus a tab. Tabs past the
-/// width scroll sideways, none is hidden.
+/// One tab stop; Left, Right, Home and End select and focus a tab. Tabs past
+/// the width scroll sideways, none is hidden, unless
+/// [`overflow`](TabsProps::overflow) moves them into a menu.
 #[function_component]
 pub fn Tabs(props: &TabsProps) -> Html {
-    let list_ref = use_reveal_selected(selected(&props.tabs, props.value.as_ref()), SELECTED_TAB);
-    render(props, false, list_ref)
+    use_tab_list(props, false)
 }
 
 /// [`Tabs`] at the small control height, for tabs inside a panel.
 #[function_component]
 pub fn SubTabs(props: &TabsProps) -> Html {
-    let list_ref = use_reveal_selected(selected(&props.tabs, props.value.as_ref()), SELECTED_TAB);
-    render(props, true, list_ref)
+    use_tab_list(props, true)
 }
 
 /// Tabs that are links to pages, drawn as [`Tabs`]: a `nav` of links, the
@@ -366,7 +653,7 @@ pub fn LinkTabs(props: &LinkTabsProps) -> Html {
     );
     with_testid(
         html! {
-            <nav ref={list_ref} class={list(props.small, props.segmented, props.fill, props.stacked, &props.class)}
+            <nav ref={list_ref} class={list(props.small, props.segmented, props.fill, props.stacked, false, &props.class)}
                 aria-label={props.label.clone()}>
                 { for props.tabs.iter().map(|tab| {
                     let current = props.value.as_ref() == Some(&tab.value);
@@ -441,6 +728,65 @@ mod tests {
         assert_eq!(reveal(20.0, 60.0, 100.0, 100.0), Some(20.0));
         // Wider than the bar: its start shows.
         assert_eq!(reveal(50.0, 250.0, 0.0, 100.0), Some(50.0));
+    }
+
+    fn shown(widths: &[f64], inside: f64, selected: Option<usize>) -> Vec<usize> {
+        fit(widths, 4.0, 60.0, inside, selected)
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| s.then_some(i))
+            .collect()
+    }
+
+    #[test]
+    fn fit_shows_every_tab_that_fits_and_keeps_the_selected() {
+        // Kanban's card detail: five tabs, 419px with their gaps.
+        let tabs = [80.0, 110.0, 60.0, 90.0, 63.0];
+        assert_eq!(shown(&tabs, 419.0, Some(4)), [0, 1, 2, 3, 4]);
+        // A phone's 358px: the first three beside the "More" tab.
+        assert_eq!(shown(&tabs, 358.0, Some(0)), [0, 1, 2]);
+        // The last selected displaces the third.
+        assert_eq!(shown(&tabs, 358.0, Some(4)), [0, 1, 4]);
+        // The row stops at the first that does not fit, keeping its order.
+        assert_eq!(shown(&[80.0, 300.0, 20.0], 200.0, Some(0)), [0]);
+        // Too narrow for anything but the selected one.
+        assert_eq!(shown(&tabs, 50.0, Some(3)), [3]);
+        assert_eq!(shown(&tabs, 50.0, None), Vec::<usize>::new());
+        // Half a pixel of rounding still fits.
+        assert_eq!(shown(&tabs, 418.6, None), [0, 1, 2, 3, 4]);
+        assert!(fit(&[], 4.0, 60.0, 0.0, None).is_empty());
+    }
+
+    #[cfg(feature = "menu")]
+    #[test]
+    fn overflow_is_a_class_and_shows_every_tab_until_measured() {
+        let mut p = props(Some("b"), items());
+        p.overflow = true;
+        p.testid = Some("sections".into());
+        let html = html_of::<Tabs>(p);
+        assert!(html.contains(class::OVERFLOW), "{html}");
+        // Only the "More" tab is out of the row, and it is no tab.
+        assert_eq!(html.matches(class::OVERFLOWED).count(), 1, "{html}");
+        assert!(
+            html.find(class::TAB_MORE) > html.rfind("role=\"tab\""),
+            "{html}"
+        );
+        assert_eq!(html.matches("role=\"tab\"").count(), 3, "{html}");
+        assert!(html.contains("aria-label=\"More tabs\""), "{html}");
+        assert!(
+            html.contains(&format!("{}=\"sections-more\"", crate::testid::ATTR)),
+            "{html}"
+        );
+        assert_eq!(html.matches("tabindex=\"0\"").count(), 1, "{html}");
+
+        // Off by default, and with the width shared out.
+        assert!(!html_of::<Tabs>(props(Some("b"), items())).contains(class::OVERFLOW));
+        let mut p = props(Some("b"), items());
+        p.overflow = true;
+        p.fill = true;
+        let html = html_of::<Tabs>(p);
+        assert!(!html.contains(class::OVERFLOW), "{html}");
+        assert!(!html.contains(class::TAB_MORE), "{html}");
     }
 
     #[test]

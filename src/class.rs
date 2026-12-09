@@ -810,6 +810,10 @@ pub const OPTION_CARD_LABEL: &str = "sockel-option-card-label";
 pub const OPTION_CARD_TEXT: &str = "sockel-option-card-text";
 /// `.sockel-over`
 pub const OVER: &str = "sockel-over";
+/// `.sockel-overflow`
+pub const OVERFLOW: &str = "sockel-overflow";
+/// `.sockel-overflowed`
+pub const OVERFLOWED: &str = "sockel-overflowed";
 /// `.sockel-overlay`
 pub const OVERLAY: &str = "sockel-overlay";
 /// `.sockel-overlay-host`
@@ -1206,6 +1210,8 @@ pub const TAB_AFTER: &str = "sockel-tab-after";
 pub const TAB_ICON: &str = "sockel-tab-icon";
 /// `.sockel-tab-label`
 pub const TAB_LABEL: &str = "sockel-tab-label";
+/// `.sockel-tab-more`
+pub const TAB_MORE: &str = "sockel-tab-more";
 /// `.sockel-tall`
 pub const TALL: &str = "sockel-tall";
 /// `.sockel-textarea`

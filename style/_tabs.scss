@@ -28,6 +28,11 @@
 //   `$tab-bar-icon-size`) over its one-line, truncated label
 //   (`-label.sockel-stacked`), `$tab-bar-gap` apart. The underline is the
 //   same inset shadow, so no tab changes size when selected.
+// - `.sockel-overflow` on a `.sockel-tabs` (`overflow`): the list spans
+//   its container. A tab past its width is `.sockel-overflowed`: out of the
+//   flow and hidden, yet laid out at its own width (at most the list's) to
+//   be measured. After the tabs comes `.sockel-tab-more`, a tab opening a
+//   menu of the hidden ones, itself `.sockel-overflowed` while all fit.
 // - `.sockel-nav-list`: a `nav` of a column of `.sockel-nav-item`s (links
 //   or buttons, in `.sockel-nav-list-items`); the current one
 //   (`aria-current`) takes `$nav-current-ink` (the accent drawn toward
@@ -179,6 +184,25 @@
     display: block;
     max-width: 100%;
     @include base.truncate($tight: true);
+}
+
+.sockel-tabs.sockel-overflow {
+    position: relative;
+    width: 100%;
+}
+
+.sockel-tab.sockel-overflowed {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    max-width: 100%;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.sockel-tab-more {
+    padding-inline-end: var(--space-2);
 }
 
 .sockel-tab-icon {

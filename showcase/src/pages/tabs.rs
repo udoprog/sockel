@@ -1,7 +1,8 @@
 use yew::prelude::*;
 
 use sockel::{
-    Gap, Glyph, Icon, LinkTabs, NavItem, NavList, Stack, SubTabs, TabItem, Tabs, nav_list, tabs,
+    Count, Gap, Glyph, Icon, LinkTabs, NavItem, NavList, Stack, SubTabs, TabItem, Tabs, nav_list,
+    tabs,
 };
 
 use super::reference::prose;
@@ -33,6 +34,7 @@ pub fn TabsPage() -> Html {
     let fill = use_state(|| false);
     let stacked = use_state(|| false);
     let links = use_state(|| false);
+    let overflow = use_state(|| false);
 
     let controls = html! {
         <>
@@ -46,6 +48,7 @@ pub fn TabsPage() -> Html {
             <Toggle label="fill" value={*fill} on_change={bind(&fill)} />
             <Toggle label="stacked" value={*stacked} on_change={bind(&stacked)} />
             <Toggle label="links" value={*links} on_change={bind(&links)} />
+            <Toggle label="overflow" value={*overflow} on_change={bind(&overflow)} />
         </>
     };
 
@@ -124,6 +127,7 @@ pub fn TabsPage() -> Html {
             .expr("value", format!("Some(\"tab-{current}\".into())"))
             .text("label", "Sections")
             .expr("on_change", "on_change")
+            .flag("overflow", *overflow)
     };
     let code = snippet(
         &lets,
@@ -154,14 +158,71 @@ pub fn TabsPage() -> Html {
                         segmented={*segmented} fill={*fill} stacked={*stacked} />
                 } else if *small {
                     <SubTabs tabs={items} {value} label="Sections" {on_change}
-                        segmented={*segmented} fill={*fill} stacked={*stacked} />
+                        segmented={*segmented} fill={*fill} stacked={*stacked} overflow={*overflow} />
                 } else {
                     <Tabs tabs={items} {value} label="Sections" {on_change}
-                        segmented={*segmented} fill={*fill} stacked={*stacked} />
+                        segmented={*segmented} fill={*fill} stacked={*stacked} overflow={*overflow} />
                 }
                 <span class={class::CONTROL_LABEL}>{ "Focus the tab bar with Tab, then move between tabs using the arrow keys, Home, and End." }</span>
             </Demo>
+            <p class={class::PROSE}>
+                { prose("Set `overflow` when the tabs may not fit their container, such as a side \
+                   pane or a phone. The tabs that don't fit move into a menu opened from a last \
+                   \"More\" tab, measured against the container rather than the viewport, and \
+                   the selected tab always stays in the row. The arrow keys still step across \
+                   every tab, bringing a hidden one into the row as it is selected. Drag the \
+                   corner of a frame below to see tabs move in and out.") }
+            </p>
+            <OverflowFrame theme={Theme::Light} />
+            <OverflowFrame theme={Theme::Dark} />
         </Stack>
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Theme {
+    Light,
+    Dark,
+}
+
+#[derive(Properties, PartialEq)]
+struct OverflowFrameProps {
+    theme: Theme,
+}
+
+/// Six tabs, two with counts, `overflow` in a narrow frame of one theme.
+#[function_component]
+fn OverflowFrame(props: &OverflowFrameProps) -> Html {
+    let value = use_state(|| AttrValue::from("overview"));
+    let (theme, scope) = match props.theme {
+        Theme::Light => ("light", class::THEME_LIGHT),
+        Theme::Dark => ("dark", class::THEME_DARK),
+    };
+    let counted = |value: &'static str, label: &'static str, n: u32| {
+        TabItem::new(value, label).content(html! {
+            <>{ label }<Count value={n} /></>
+        })
+    };
+    let items = vec![
+        TabItem::new("overview", "Overview"),
+        counted("links", "Links & files", 4),
+        TabItem::new("work", "Work"),
+        counted("history", "History", 27),
+        TabItem::new("notes", "Notes"),
+        TabItem::new("settings", "Settings"),
+    ];
+    let on_change = {
+        let value = value.clone();
+        Callback::from(move |next: AttrValue| value.set(next))
+    };
+    html! {
+        <div class={classes!(class::SCOPE, scope)}>
+            <section class={classes!(class::FRAME, class::NARROW)} aria-label={format!("Overflow, {theme}")}>
+                <span class={class::FRAME_LABEL}>{ format!("Overflow, {theme} (drag the corner)") }</span>
+                <Tabs tabs={items} value={Some((*value).clone())} label={format!("Card, {theme}")}
+                    {on_change} overflow={true} />
+            </section>
+        </div>
     }
 }
 
