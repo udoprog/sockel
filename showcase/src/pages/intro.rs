@@ -39,7 +39,7 @@ const STRENGTHS: &[(&str, &str)] = &[
 /// Starter setup for a small Yew app using Sockel.
 const GETTING_STARTED: &str = r#"# Cargo.toml
 [dependencies]
-sockel = { version = "0.11", default-features = false, features = ["button", "layout"] }
+sockel = { version = "0.23", default-features = false, features = ["button", "layout"] }
 yew = { version = "0.23", features = ["csr"] }
 
 <!-- index.html -->
