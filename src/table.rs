@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::badge::Tone;
+use crate::Tone;
 use crate::class;
 use crate::testid::with_testid;
 use yew::html::IntoPropValue;

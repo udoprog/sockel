@@ -1,7 +1,8 @@
 //! StatusLabel (`style/_badges.scss`): a status whose width is the widest of
 //! its states.
 
-use crate::badge::{PillFace, Tone};
+use crate::Tone;
+use crate::badge::PillFace;
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
 use yew::prelude::*;

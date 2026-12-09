@@ -1,6 +1,16 @@
 /// Declares a class-option struct: `#[non_exhaustive]`, so a field can be
 /// added later without breaking anyone, with a chainable setter per field,
 /// built as `InputBox::default().invalid(true)`.
+#[cfg_attr(
+    not(any(
+        feature = "action-group",
+        feature = "badge",
+        feature = "chip",
+        feature = "input",
+        feature = "search-select"
+    )),
+    allow(unused_macros)
+)]
 macro_rules! class_options {
     (
         $(#[$meta:meta])*

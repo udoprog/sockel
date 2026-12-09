@@ -1,5 +1,7 @@
 //! Every component keeps the classes passed in its `class` prop beside its own.
 
+#![cfg(feature = "full")]
+
 use sockel::*;
 use yew::LocalServerRenderer;
 use yew::prelude::*;

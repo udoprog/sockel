@@ -435,10 +435,12 @@ mod ids;
 mod navigate;
 #[allow(dead_code)]
 mod testid;
+mod tone;
 
 pub use breakpoint::{BREAKPOINTS, above_query, breakpoint, use_breakpoint};
 pub use field_context::{FieldContext, use_field};
 pub use navigate::{Navigate, NavigateRequest, plain_click, use_navigate};
+pub use tone::Tone;
 
 #[cfg(feature = "action-group")]
 mod action_group;
@@ -595,7 +597,7 @@ pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
 #[cfg(feature = "badge")]
 pub use badge::{
     Badge, BadgeFace, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillFace, PillProps,
-    Tone, count, count_text, dot,
+    count, count_text, dot,
 };
 #[cfg(feature = "button")]
 pub use button::{Button, ButtonFace, ButtonProps, ButtonSize, ButtonVariant};
@@ -830,6 +832,7 @@ pub use tooltip::{
 };
 
 #[cfg(test)]
+#[cfg(all(feature = "card-grid", feature = "media"))]
 mod props_default {
     use super::*;
     use yew::prelude::*;

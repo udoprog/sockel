@@ -43,6 +43,13 @@ jobs:
     - run: cargo clippy --all-targets
     - run: cargo clippy --target wasm32-unknown-unknown --workspace
 
+  features:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: dtolnay/rust-toolchain@stable
+    - run: bash scripts/check-features.sh
+
   rustfmt:
     runs-on: ubuntu-latest
     steps:

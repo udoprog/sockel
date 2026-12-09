@@ -1,5 +1,7 @@
 //! The icon set: the built-in one without a provider, the app's with one.
 
+#![cfg(feature = "full")]
+
 use sockel::*;
 use yew::LocalServerRenderer;
 use yew::prelude::*;
