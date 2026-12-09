@@ -191,7 +191,7 @@ pub const PAGES: &[Page] = &[
         title: "Stack",
         group: Group::Layout,
         about: "A vertical layout container that stacks child elements with consistent spacing from Sockel's gap scale. Use it for forms, page sections, and lists instead of adding manual margins between items.",
-        covers: &["Stack", "StackProps", "Gap"],
+        covers: &["Stack", "StackProps", "StackBox", "Gap"],
         render: || html! { <layout::StackPage /> },
         holds: &[
             hold(sockel::class::STACK, Size::Width, Across::All),
@@ -204,7 +204,7 @@ pub const PAGES: &[Page] = &[
         title: "Cluster",
         group: Group::Layout,
         about: "A horizontal flex row that wraps onto new lines when space runs out and aligns its items consistently. Use it for tag groups, metadata rows, and inline controls.",
-        covers: &["Cluster", "ClusterProps", "Justify", "Align"],
+        covers: &["Cluster", "ClusterProps", "ClusterBox", "Justify", "Align"],
         render: || html! { <layout::ClusterPage /> },
         holds: &[
             hold(
@@ -221,7 +221,7 @@ pub const PAGES: &[Page] = &[
         title: "ActionGroup",
         group: Group::Actions,
         about: "A horizontal group for the action buttons at the foot of a form, panel, or section, placing the primary action first.",
-        covers: &["ActionGroup", "ActionGroupProps"],
+        covers: &["ActionGroup", "ActionGroupProps", "ActionGroupBox"],
         render: || html! { <actions::ActionGroupPage /> },
         holds: &[hold(
             sockel::class::ICONED,
@@ -234,7 +234,13 @@ pub const PAGES: &[Page] = &[
         title: "Button",
         group: Group::Actions,
         about: "A button—or a link styled like one—for triggering actions, toggling state, or navigating. It holds its width when showing a loading spinner or changing state, so neighbouring controls do not shift.",
-        covers: &["Button", "ButtonProps", "ButtonVariant", "ButtonSize"],
+        covers: &[
+            "Button",
+            "ButtonProps",
+            "ButtonFace",
+            "ButtonVariant",
+            "ButtonSize",
+        ],
         render: || html! { <buttons::ButtonPage /> },
         holds: &[
             hold(
@@ -270,7 +276,7 @@ pub const PAGES: &[Page] = &[
         title: "Switch",
         group: Group::Inputs,
         about: "An immediate on/off toggle switch with a built-in busy spinner for asynchronous saves. Its track and thumb stay the same size in every state so nearby labels never move.",
-        covers: &["Switch", "SwitchProps"],
+        covers: &["Switch", "SwitchProps", "SwitchFace"],
         render: || html! { <toggles::SwitchPage /> },
         holds: &[
             hold(sockel::class::SWITCH_TRACK, Size::Both, Across::All),
@@ -285,6 +291,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "Choice",
             "ChoiceProps",
+            "ChoiceBox",
             "ChoiceOption",
             "ChoiceFit",
             "ChoiceStack",
@@ -308,7 +315,12 @@ pub const PAGES: &[Page] = &[
         title: "OptionCard",
         group: Group::Inputs,
         about: "A radio button or checkbox presented as a clickable card with a label and optional description. Selection updates only its border and fill colours so the card never resizes.",
-        covers: &["OptionCard", "OptionCardProps", "OptionCardKind"],
+        covers: &[
+            "OptionCard",
+            "OptionCardProps",
+            "OptionCardBox",
+            "OptionCardKind",
+        ],
         render: || html! { <toggles::OptionCardPage /> },
         holds: &[
             hold(sockel::class::CHECKBOX_MARK, Size::Both, Across::All),
@@ -352,7 +364,7 @@ pub const PAGES: &[Page] = &[
         title: "Chip",
         group: Group::Inputs,
         about: "A compact chip for displaying a tag, person, link, button, or removable item with an optional leading avatar or icon. Every variant shares the same height so rows stay aligned.",
-        covers: &["Chip", "ChipProps"],
+        covers: &["Chip", "ChipProps", "ChipFace"],
         render: || html! { <toggles::ChipItemPage /> },
         holds: &[hold(sockel::class::CHIP, Size::Height, Across::All)],
     },
@@ -364,6 +376,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "Field",
             "FieldProps",
+            "FieldBox",
             "FieldContext",
             "use_field",
             "field_error",
@@ -416,7 +429,7 @@ pub const PAGES: &[Page] = &[
         title: "Pill",
         group: Group::Feedback,
         about: "A tinted status or category tag with a leading tone dot or icon, or an interactive button when onclick is set. It keeps the same height and box across tones and hover states.",
-        covers: &["Pill", "PillProps", "Tone"],
+        covers: &["Pill", "PillProps", "PillFace", "Tone"],
         render: || html! { <badges::PillPage /> },
         holds: &[
             hold(sockel::class::PILL, Size::Height, Across::All),
@@ -435,8 +448,10 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "TextInput",
             "TextInputProps",
+            "TextInputField",
             "Textarea",
             "TextareaProps",
+            "TextareaField",
             "InputKind",
             "InputSize",
             "InputBox",
@@ -471,7 +486,7 @@ pub const PAGES: &[Page] = &[
         title: "Badge",
         group: Group::Feedback,
         about: "A compact bordered badge for short counts or labels (with solid and corner-anchored styles), paired with Dot for minimal filled or hollow status indicators.",
-        covers: &["Badge", "BadgeProps", "Dot", "DotProps", "dot"],
+        covers: &["Badge", "BadgeProps", "BadgeFace", "Dot", "DotProps", "dot"],
         render: || html! { <badges::BadgePage /> },
         holds: &[
             hold(
@@ -553,6 +568,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "Stepper",
             "StepperProps",
+            "StepperField",
             "step_from",
             "step_by",
             "step_within",
@@ -664,6 +680,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "ColorSelect",
             "ColorSelectProps",
+            "ColorSelectField",
             "ColorSelectWidth",
             "ColorOption",
             "color_swatch",
@@ -1263,6 +1280,7 @@ pub const PAGES: &[Page] = &[
             "PropertyRowProps",
             "InlineEdit",
             "InlineEditProps",
+            "InlineEditField",
             "EditKey",
             "edit_key",
             "property_list",
@@ -1384,6 +1402,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "SaveBar",
             "SaveBarProps",
+            "SaveBarBox",
             "UnloadGuard",
             "unsaved",
             "use_unload_guard",
@@ -1411,6 +1430,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "RowList",
             "RowListProps",
+            "RowListBox",
             "RowListItem",
             "RowListItemProps",
             "row_list_item",
@@ -1456,7 +1476,7 @@ pub const PAGES: &[Page] = &[
         title: "SelectionBar",
         group: Group::Lists,
         about: "A bulk-action bar placed below a list to show how many items are selected and offer batch actions. It reserves its height in the flow even when nothing is selected, so checking the first row never shifts the page.",
-        covers: &["SelectionBar", "SelectionBarProps"],
+        covers: &["SelectionBar", "SelectionBarProps", "SelectionBarBox"],
         render: || html! { <rows::SelectionBarPage /> },
         holds: &[
             hold(sockel::class::SELECTION_BAR, Size::Height, Across::All),
@@ -1477,7 +1497,7 @@ pub const PAGES: &[Page] = &[
         title: "ActionRow",
         group: Group::Lists,
         about: "A compact group of action buttons for a row or item, optionally overlaying the end of its row on hover or focus so long titles keep their full width.",
-        covers: &["ActionRow", "ActionRowProps"],
+        covers: &["ActionRow", "ActionRowProps", "ActionRowBox"],
         render: || html! { <rows::ActionRowPage /> },
         holds: &[
             hold(
@@ -1632,10 +1652,13 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "Table",
             "TableProps",
+            "TableBox",
             "TableRow",
             "TableRowProps",
+            "TableRowBox",
             "TableCell",
             "TableCellProps",
+            "TableCellBox",
             "Col",
             "Columns",
             "table",
@@ -1694,6 +1717,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "Pager",
             "PagerProps",
+            "PagerBox",
             "PagerSummary",
             "PagerCounts",
             "Slot",
@@ -1774,6 +1798,7 @@ pub const PAGES: &[Page] = &[
         covers: &[
             "Toolbar",
             "ToolbarProps",
+            "ToolbarBox",
             "ToolbarSpacer",
             "ToolbarSpacerProps",
         ],
@@ -1792,7 +1817,7 @@ pub const PAGES: &[Page] = &[
         title: "ToolBand",
         group: Group::Layout,
         about: "A wrapping toolbar built from Toolbar and ToolbarPart for dense views whose controls need to reflow cleanly onto extra lines instead of scrolling. Disabled buttons keep their width so the band never rewraps unexpectedly.",
-        covers: &["ToolbarPart", "ToolbarPartProps"],
+        covers: &["ToolbarPart", "ToolbarPartProps", "ToolbarPartBox"],
         render: || html! { <structures::ToolBandPage /> },
         holds: &[
             hold(sockel::class::TOOLBAR, Size::Width, Across::All),
@@ -1813,7 +1838,7 @@ pub const PAGES: &[Page] = &[
         title: "Panel",
         group: Group::Layout,
         about: "A compact bordered container placed above a list or view to hold filters or a short inline form. Its border is always reserved so switching backgrounds never shifts its size.",
-        covers: &["Panel", "PanelProps", "PanelGround"],
+        covers: &["Panel", "PanelProps", "PanelBox", "PanelGround"],
         render: || html! { <structures::PanelPage /> },
         holds: &[hold(
             sockel::class::PANEL_BOX,
@@ -1897,7 +1922,7 @@ pub const PAGES: &[Page] = &[
         title: "Card",
         group: Group::Layout,
         about: "A raised, bordered surface for grouping related content off the page background. Use it for summary blocks, settings panels, or grid items.",
-        covers: &["Card", "CardProps", "Inset"],
+        covers: &["Card", "CardProps", "CardBox", "Inset"],
         render: || html! { <layout::CardPage /> },
         holds: &[
             hold(sockel::class::CARD, Size::Width, Across::All),

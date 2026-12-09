@@ -4,8 +4,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, ButtonProps, ButtonSize, ButtonVariant, Cluster, DataTips, Gap, HoverCard,
-    PopoverAlign, ReasonButton, Side, Stack, Tooltip,
+    Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, DataTips, Gap, HoverCard, PopoverAlign,
+    ReasonButton, Side, Stack, Tooltip,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -40,7 +40,7 @@ struct TooltipDemoProps {
 fn TooltipDemo(props: &TooltipDemoProps) -> Html {
     let anchor = use_node_ref();
     let text = props.text.of("Remove from the list");
-    let classes = ButtonProps::default().classes();
+    let classes = ButtonFace::default().classes();
 
     html! {
         <Stack>

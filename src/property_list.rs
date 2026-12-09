@@ -171,18 +171,36 @@ pub struct InlineEditProps {
     pub testid: Option<AttrValue>,
 }
 
-impl InlineEditProps {
-    /// Its face's classes, for markup that is not an [`InlineEdit`]: the
-    /// input's box (so reading and editing are one box), `inline-edit`,
-    /// `empty` with no value, `multiline` for long text, and `busy`.
+class_options! {
+    /// An [`InlineEdit`]'s face's classes, for markup that is not one: the
+    /// input's box (so reading and editing are one box), `inline-edit`, `empty`
+    /// with no value, `multiline` for long text, and `busy`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct InlineEditField {
+        pub empty: bool,
+        pub multiline: bool,
+        pub busy: bool,
+    }
+}
+
+impl InlineEditField {
     pub fn classes(&self) -> Classes {
         classes!(
             class::INPUT,
             class::INLINE_EDIT,
-            self.value.is_empty().then_some(class::EMPTY),
+            self.empty.then_some(class::EMPTY),
             self.multiline.then_some(class::MULTILINE),
             self.busy.then_some(class::BUSY)
         )
+    }
+}
+
+impl InlineEditProps {
+    fn options(&self) -> InlineEditField {
+        InlineEditField::default()
+            .empty(self.value.is_empty())
+            .multiline(self.multiline)
+            .busy(self.busy)
     }
 }
 
@@ -371,7 +389,7 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
     with_testid(
         html! {
             <button ref={face} type="button"
-                class={classes!(props.classes(), class)}
+                class={classes!(props.options().classes(), class)}
                 aria-label={name} {title} disabled={props.disabled}
                 aria-busy={props.busy.then_some("true")} onclick={start}>
                 <span class={class::INLINE_EDIT_TEXT}>
@@ -420,7 +438,7 @@ mod tests {
             names(property_row(true)),
             [class::PROPERTY_ROW, class::STACKED]
         );
-        let face = names(InlineEditProps::default().classes());
+        let face = names(InlineEditField::default().empty(true).classes());
         assert!(face.contains(&class::INPUT.to_owned()));
         assert!(face.contains(&class::INLINE_EDIT.to_owned()));
         assert!(face.contains(&class::EMPTY.to_owned()));

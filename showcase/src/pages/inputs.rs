@@ -83,7 +83,7 @@ fn TextCase(props: &TextCaseProps) -> Html {
             </Field>
             <Field id={select_id.clone()} label={html! { "Unit" }} error={error.clone()}
                 reserve_error=true disabled={s.disabled} busy={s.busy}>
-                <select id={select_id} class={sockel::NativeSelect { size: s.size, invalid: s.invalid, fill: false }.classes()}
+                <select id={select_id} class={sockel::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()}
                     disabled={s.disabled} aria-invalid={s.invalid.then_some("true")}
                     aria-describedby={describedby.clone()}>
                     <option>{ "Milliseconds" }</option>
@@ -206,7 +206,7 @@ pub fn TextInputPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Use `TextInput` for single-line text entry, `Textarea` for multi-line \
-                   notes, and `NativeSelect { .. }.classes()` when you want a native `<select>` that matches \
+                   notes, and `NativeSelect::default().classes()` when you want a native `<select>` that matches \
                    Sockel's control height and borders. Pass `value` and `on_input` (plus optional \
                    `on_change` on commit), choose a `size` (`InputSize::Regular`, `Small`, or \
                    `Touch`) and `kind` (`InputKind::Text`, `Email`, `Url`, `Tel`, `Number`, or \
@@ -218,18 +218,10 @@ pub fn TextInputPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-                { shown("TextInputProps { size, invalid, busy, .. }.classes()", &sockel::TextInputProps {
-                    size: s.size, invalid: s.invalid, busy: s.busy, ..Default::default()
-                }.classes()) }
-                { shown("InputBox { size, invalid, disabled, busy }.classes()", &sockel::InputBox {
-                    size: s.size, invalid: s.invalid, disabled: s.disabled, busy: s.busy
-                }.classes()) }
-                { shown("TextareaProps { size, invalid, busy, .. }.classes()", &sockel::TextareaProps {
-                    size: s.size, invalid: s.invalid, busy: s.busy, ..Default::default()
-                }.classes()) }
-                { shown("NativeSelect { size, invalid, fill }.classes()", &sockel::NativeSelect {
-                    size: s.size, invalid: s.invalid, fill: false
-                }.classes()) }
+                { shown("TextInputField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel::TextInputField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
+                { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
+                { shown("TextareaField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel::TextareaField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
+                { shown("NativeSelect::default().size(size).invalid(invalid).fill(fill).classes()", &sockel::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()) }
             </Demo>
             <p class={class::PROSE}>
                 { prose("With `quiet`, a `TextInput`, `Textarea` or `SearchSelect` reads as the \
@@ -444,9 +436,7 @@ pub fn SearchFieldPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-                { shown("InputBox { size, invalid, disabled, busy }.classes()", &sockel::InputBox {
-                    size: s.size, invalid: s.invalid, disabled: s.disabled, busy: s.busy
-                }.classes()) }
+                { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
                 <p class={class::CONTROL_LABEL}>{ format!("Current query: {:?}", *value) }</p>
             </Demo>
         </Stack>

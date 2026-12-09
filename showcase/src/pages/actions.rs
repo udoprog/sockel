@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{ActionGroup, ActionGroupProps, Cluster, Gap, IconButton, Stack, icon_button};
+use sockel::{ActionGroup, ActionGroupBox, Cluster, Gap, IconButton, Stack, icon_button};
 
 use crate::code::{El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
@@ -93,13 +93,11 @@ pub fn ActionGroupPage() -> Html {
                    trailing edge of its row, `quiet` to tighten spacing for low-emphasis icon \
                    buttons, or `nowrap` to keep buttons on a single line. If you want the same \
                    classes on your own container element, call \
-                   `ActionGroupProps { end, quiet, nowrap, .. }.classes()` directly. Use the controls below to preview each option and copy \
+                   `ActionGroupBox::default().end(end).quiet(quiet).nowrap(nowrap).classes()` directly. Use the controls below to preview each option and copy \
                    the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                { shown("ActionGroupProps { end, quiet, nowrap, .. }.classes()", &ActionGroupProps {
-                    end: *end, quiet: *quiet, nowrap: *nowrap, ..Default::default()
-                }.classes()) }
+                { shown("ActionGroupBox::default().end(end).quiet(quiet).nowrap(nowrap).classes()", &ActionGroupBox::default().end(*end).quiet(*quiet).nowrap(*nowrap).classes()) }
                 if *in_row {
                     <Cluster class={class::OUTLINED}>
                         <span>{ "Saved two minutes ago" }</span>

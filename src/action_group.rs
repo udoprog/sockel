@@ -22,9 +22,27 @@ pub struct ActionGroupProps {
     pub children: Html,
 }
 
-impl ActionGroupProps {
-    /// Its classes, for markup that is not an [`ActionGroup`]: `end` at its
+class_options! {
+    /// An [`ActionGroup`]'s classes, for markup that is not one: `end` at its
     /// row's end, `quiet` for quiet icon actions, `nowrap` on one line.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ActionGroupBox {
+        pub end: bool,
+        pub quiet: bool,
+        pub nowrap: bool,
+    }
+}
+
+impl ActionGroupProps {
+    fn options(&self) -> ActionGroupBox {
+        ActionGroupBox::default()
+            .end(self.end)
+            .quiet(self.quiet)
+            .nowrap(self.nowrap)
+    }
+}
+
+impl ActionGroupBox {
     pub fn classes(&self) -> Classes {
         classes!(
             class::ACTION_GROUP,
@@ -40,7 +58,7 @@ impl ActionGroupProps {
 pub fn ActionGroup(props: &ActionGroupProps) -> Html {
     with_testid(
         html! {
-            <div class={classes!(props.classes(), props.class.clone())}>
+            <div class={classes!(props.options().classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -59,18 +77,16 @@ mod tests {
     #[test]
     fn modifiers_follow_the_props() {
         assert_eq!(
-            names(ActionGroupProps::default().classes()),
+            names(ActionGroupBox::default().classes()),
             [class::ACTION_GROUP]
         );
         assert_eq!(
             names(
-                ActionGroupProps {
-                    end: true,
-                    quiet: true,
-                    nowrap: true,
-                    ..Default::default()
-                }
-                .classes()
+                ActionGroupBox::default()
+                    .end(true)
+                    .quiet(true)
+                    .nowrap(true)
+                    .classes()
             ),
             [class::ACTION_GROUP, class::END, class::QUIET, class::NOWRAP]
         );

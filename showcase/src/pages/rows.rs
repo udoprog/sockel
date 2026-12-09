@@ -4,9 +4,9 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    ActionRow, ActionRowProps, Button, ButtonSize, ButtonVariant, Card, CardGrid, Checkbox,
-    EmptyState, ErrorBox, Gap, Glyph, GridSize, Icon, PickRow, RowList, RowListItem, RowListProps,
-    SelectionBar, SelectionBarProps, Stack, card_grid, pick_row, row_list_item,
+    ActionRow, ActionRowBox, Button, ButtonSize, ButtonVariant, Card, CardGrid, Checkbox,
+    EmptyState, ErrorBox, Gap, Glyph, GridSize, Icon, PickRow, RowList, RowListBox, RowListItem,
+    SelectionBar, SelectionBarBox, Stack, card_grid, pick_row, row_list_item,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -128,14 +128,12 @@ pub fn RowListPage() -> Html {
                    surface. On each `RowListItem`, pass `name`, optional `detail`, optional \
                    `start` (for a leading icon or drag handle), `top=true` for taller wrapped \
                    rows, and trailing controls such as `ActionRow` or a `Checkbox` as children. \
-                   Use `RowListProps { divided, boxed, .. }.classes()` and `row_list_item(top)` when applying classes \
+                   Use `RowListBox::default().divided(divided).boxed(boxed).classes()` and `row_list_item(top)` when applying classes \
                    to your own elements. Try the controls below and copy the generated Yew markup \
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                { shown("RowListProps { divided, boxed, .. }.classes()", &RowListProps {
-                    divided: *divided, boxed: *boxed, ..Default::default()
-                }.classes()) }
+                { shown("RowListBox::default().divided(divided).boxed(boxed).classes()", &RowListBox::default().divided(*divided).boxed(*boxed).classes()) }
                 { shown("row_list_item(top)", &row_list_item(*top)) }
                 <RowList divided={*divided} boxed={*boxed}>{ body }</RowList>
                 <span class={class::CONTROL_LABEL}>{ "Hover or tab to a row to reveal its overlay actions." }</span>
@@ -291,7 +289,7 @@ pub fn SelectionBarPage() -> Html {
                    with `idle`), a formatted `label` such as `\"3 selected\"` announced via \
                    `role=\"status\"`, `inset=true` to align with list row padding, and \
                    `sticky=true` to pin it to the bottom of a scroll container. Place bulk action \
-                   buttons in `children`, or use `SelectionBarProps { count, inset, sticky, .. }.classes()` directly. \
+                   buttons in `children`, or use `SelectionBarBox::default().idle(idle).inset(inset).sticky(sticky).classes()` directly. \
                    Toggle row checkboxes or controls below and copy the generated Yew markup from \
                    the Code panel.") }
             </p>
@@ -302,10 +300,7 @@ pub fn SelectionBarPage() -> Html {
                     <Button size={ButtonSize::Small} busy={*busy} disabled={*disabled}>{ "Move" }</Button>
                     <Button size={ButtonSize::Small} variant={ButtonVariant::Danger} disabled={*disabled}>{ "Delete" }</Button>
                 </SelectionBar>
-                { shown("SelectionBarProps { count, idle, inset, sticky, .. }.classes()", &SelectionBarProps {
-                    count: *picked, idle: shown_idle.then_some(false), inset: *inset, sticky: *sticky,
-                    ..Default::default()
-                }.classes()) }
+                { shown("SelectionBarBox::default().idle(idle).inset(inset).sticky(sticky).classes()", &SelectionBarBox::default().idle(*picked == 0 && !*shown_idle).inset(*inset).sticky(*sticky).classes()) }
             </Demo>
         </Stack>
     }
@@ -350,15 +345,13 @@ pub fn ActionRowPage() -> Html {
                    Set `overlay=true` inside a `RowListItem` to float the actions over the row's \
                    trailing edge—hidden and non-interactive until the row is hovered or focused—\
                    without shifting row dimensions. Pass `nowrap=true` to keep actions on one \
-                   line, or use `ActionRowProps { overlay, nowrap, .. }.classes()` directly. This page also \
+                   line, or use `ActionRowBox::default().overlay(overlay).nowrap(nowrap).classes()` directly. This page also \
                    demonstrates the companion `REVEAL_HOST`/`REVEAL` hover-reveal classes and \
                    `MENU_ROW` button style. Try hovering or tabbing into the rows below, then \
                    copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                { shown("ActionRowProps { overlay, nowrap, .. }.classes()", &ActionRowProps {
-                    overlay: *overlay, nowrap: *nowrap, ..Default::default()
-                }.classes()) }
+                { shown("ActionRowBox::default().overlay(overlay).nowrap(nowrap).classes()", &ActionRowBox::default().overlay(*overlay).nowrap(*nowrap).classes()) }
                 <RowList divided=true boxed=true>
                     <RowListItem name={html! { { "A row with actions" } }}>
                         <ActionRow overlay={*overlay} nowrap={*nowrap}>{ buttons }</ActionRow>

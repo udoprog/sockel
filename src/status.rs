@@ -1,7 +1,7 @@
 //! StatusLabel (`style/_badges.scss`): a status whose width is the widest of
 //! its states.
 
-use crate::badge::{PillProps, Tone};
+use crate::badge::{PillFace, Tone};
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
 use yew::prelude::*;
@@ -12,12 +12,7 @@ pub fn status_label(tone: Tone, as_pill: bool) -> Classes {
     if as_pill {
         classes!(
             class::STATUS_LABEL,
-            PillProps {
-                tone,
-                plain: true,
-                ..Default::default()
-            }
-            .classes()
+            PillFace::default().tone(tone).plain(true).classes()
         )
     } else {
         classes!(class::STATUS_LABEL, tone.class())

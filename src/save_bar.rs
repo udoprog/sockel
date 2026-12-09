@@ -290,9 +290,23 @@ impl Default for SaveBarProps {
     }
 }
 
-impl SaveBarProps {
-    /// Its classes, for markup that is not a [`SaveBar`]: `idle` while not
+class_options! {
+    /// A [`SaveBar`]'s classes, for markup that is not one: `idle` while not
     /// `dirty`, and `sticky`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct SaveBarBox {
+        pub dirty: bool,
+        pub sticky: bool,
+    }
+}
+
+impl SaveBarProps {
+    fn options(&self) -> SaveBarBox {
+        SaveBarBox::default().dirty(self.dirty).sticky(self.sticky)
+    }
+}
+
+impl SaveBarBox {
     pub fn classes(&self) -> Classes {
         classes!(
             class::SAVE_BAR,
@@ -326,7 +340,7 @@ pub fn SaveBar(props: &SaveBarProps) -> Html {
 
     with_testid(
         html! {
-            <div ref={bar} class={classes!(props.classes(), props.class.clone())}>
+            <div ref={bar} class={classes!(props.options().classes(), props.class.clone())}>
                 <span class={class::SAVE_BAR_NOTE} role="status">{ label(&phrases, &props.label, id!("sockel-save-bar-unsaved")) }</span>
                 <span class={class::SAVE_BAR_STATUS} role="status">{ props.status.clone() }</span>
                 <span class={class::SAVE_BAR_ACTIONS}>
@@ -360,23 +374,11 @@ mod tests {
     #[test]
     fn save_bar_modifiers() {
         assert_eq!(
-            names(
-                SaveBarProps {
-                    dirty: true,
-                    ..Default::default()
-                }
-                .classes()
-            ),
+            names(SaveBarBox::default().dirty(true).classes()),
             [class::SAVE_BAR]
         );
         assert_eq!(
-            names(
-                SaveBarProps {
-                    sticky: true,
-                    ..Default::default()
-                }
-                .classes()
-            ),
+            names(SaveBarBox::default().sticky(true).classes()),
             [class::SAVE_BAR, class::IDLE, class::STICKY]
         );
     }

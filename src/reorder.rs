@@ -17,7 +17,7 @@ use crate::l10n::CATALOG;
 use crate::slide::{self, Cell, Flow, Point};
 use crate::timer::{Ticker, Timer};
 use crate::tooltip::next_id;
-use crate::{Glyph, Icon, RowListItem, RowListProps, class};
+use crate::{Glyph, Icon, RowListBox, RowListItem, class};
 
 /// How far a pointer travels before a press on a handle becomes a drag.
 pub(crate) const SLOP: f64 = 4.0;
@@ -1861,11 +1861,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
     with_testid(
         html! {
             <div class={classes!(class::REORDER, props.class.clone())}>
-                <ul ref={list.clone()} class={RowListProps {
-                    divided: props.divided,
-                    boxed: props.boxed,
-                    ..Default::default()
-                }.classes()}>{ rows }</ul>
+                <ul ref={list.clone()} class={RowListBox::default().divided(props.divided).boxed(props.boxed).classes()}>{ rows }</ul>
                 { status }
             </div>
         },

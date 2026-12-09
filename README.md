@@ -316,9 +316,10 @@ Label props still override them.
 - **Test ids.** Every component takes a `testid` prop, written to
   `data-testid`. Set `SOCKEL_TEST_ID_ATTR` in the build environment to use
   another attribute name.
-- **Props.** Nearly every props struct implements `Default`, so a struct
-  literal ending in `..Default::default()` keeps compiling when a release adds
-  a prop.
+- **Props.** Props are built with `html!`, never as a struct literal, so a
+  release can add a prop with a default without breaking anyone. Markup of
+  one's own takes a component's classes from its class options, such as
+  [`ButtonFace`]: `ButtonFace::default().variant(ButtonVariant::Primary).classes()`.
 - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
   renders each with [`MaskIcon`], in the text's colour.
@@ -350,6 +351,7 @@ bash scripts/check-packaged.sh
 `trug check` in the repository's root checks [`class`] against sockel's Sass,
 both ways.
 
+[`ButtonFace`]: https://docs.rs/sockel/latest/sockel/struct.ButtonFace.html
 [`class`]: https://docs.rs/sockel/latest/sockel/class/index.html
 [`l10n::missing`]: https://docs.rs/sockel/latest/sockel/l10n/fn.missing.html
 [`MaskIcon`]: https://docs.rs/sockel/latest/sockel/struct.MaskIcon.html

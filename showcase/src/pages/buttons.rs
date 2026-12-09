@@ -4,7 +4,7 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Badge, Button, ButtonProps, ButtonSize, ButtonVariant, Cluster, Gap, Glyph, Icon, Stack,
+    Badge, Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, Gap, Glyph, Icon, Stack,
 };
 
 use crate::code::{El, snippet, text_node};
@@ -96,21 +96,18 @@ pub fn ButtonPage() -> Html {
     };
 
     let label = text.of("Save the draft");
-    let classes = ButtonProps {
-        variant: *variant,
-        size: *size,
-        icon: (*placement != Placement::None).then(|| html! { <Icon glyph={Glyph::Check} /> }),
-        fold: *fold,
-        fold_wide: *fold_wide,
-        justify: *justify,
-        labelled: *labelled,
-        selected: *selected,
-        link: *link_look,
-        after: (*badge).then(|| html! { <Badge>{ "3" }</Badge> }),
-        children: html! { { label.clone() } },
-        ..Default::default()
-    }
-    .classes();
+    let classes = ButtonFace::default()
+        .variant(*variant)
+        .size(*size)
+        .icon(*placement != Placement::None)
+        .fold(*fold)
+        .fold_wide(*fold_wide)
+        .justify(*justify)
+        .label(true)
+        .selected(*selected)
+        .link(*link_look)
+        .after(*badge)
+        .classes();
 
     let code = snippet(
         &[],
@@ -158,7 +155,7 @@ pub fn ButtonPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("ButtonProps {{ variant, size, icon, fold, .. }}.classes() → \"{}\"", classes.to_string()) }
+                    { format!("ButtonFace::default().variant(variant).size(size).icon(icon).fold(fold).classes() → \"{}\"", classes.to_string()) }
                 </code>
                 <Cluster>
                     <Button variant={*variant} size={*size}

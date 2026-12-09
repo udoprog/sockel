@@ -34,8 +34,22 @@ pub struct SwitchProps {
     pub children: Html,
 }
 
+class_options! {
+    /// A [`Switch`]'s classes, for markup that is not one.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct SwitchFace {
+        pub on: bool,
+        pub invalid: bool,
+    }
+}
+
 impl SwitchProps {
-    /// Its classes, for markup that is not a [`Switch`].
+    fn options(&self) -> SwitchFace {
+        SwitchFace::default().on(self.on).invalid(self.invalid)
+    }
+}
+
+impl SwitchFace {
     pub fn classes(&self) -> Classes {
         classes!(
             class::SWITCH,
@@ -63,7 +77,7 @@ pub fn Switch(props: &SwitchProps) -> Html {
 
     with_testid(
         html! {
-            <button type="button" role="switch" class={classes!(props.classes(), props.class.clone())}
+            <button type="button" role="switch" class={classes!(props.options().classes(), props.class.clone())}
                 aria-checked={props.on.to_string()}
                 aria-busy={props.busy.then_some("true")}
                 aria-invalid={props.invalid.then_some("true")}
@@ -103,16 +117,7 @@ mod tests {
 
     #[test]
     fn a_switch_marks_on_and_invalid() {
-        let of = |on, invalid| {
-            names(
-                SwitchProps {
-                    on,
-                    invalid,
-                    ..Default::default()
-                }
-                .classes(),
-            )
-        };
+        let of = |on, invalid| names(SwitchFace::default().on(on).invalid(invalid).classes());
         assert_eq!(of(false, false), [class::SWITCH]);
         assert_eq!(of(true, false), [class::SWITCH, class::ON]);
         assert_eq!(of(false, true), [class::SWITCH, class::INVALID]);

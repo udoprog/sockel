@@ -218,26 +218,27 @@ impl PickerVariant {
     }
 }
 
-/// The field of a [`Picker`] or [`PickerMenu`], for markup of one's own:
-/// `PickerField { fill: true, ..Default::default() }.classes()`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PickerField {
-    pub variant: PickerVariant,
-    pub fill: bool,
-    pub invalid: bool,
-    pub disabled: bool,
+class_options! {
+    /// The field of a [`Picker`] or [`PickerMenu`], for markup of one's own:
+    /// `PickerField::default().fill(true).classes()`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct PickerField {
+        pub variant: PickerVariant,
+        pub fill: bool,
+        pub invalid: bool,
+        pub disabled: bool,
+    }
 }
 
 impl PickerField {
     pub fn classes(&self) -> Classes {
         classes!(
-            InputBox {
-                size: self.variant.size(),
-                invalid: self.invalid,
-                disabled: self.disabled,
-                busy: false,
-            }
-            .classes(),
+            InputBox::default()
+                .size(self.variant.size())
+                .invalid(self.invalid)
+                .disabled(self.disabled)
+                .busy(false)
+                .classes(),
             class::PICKER,
             self.fill.then_some(class::FILL)
         )
@@ -1055,13 +1056,7 @@ where
         <>
             { with_testid(html! { <button ref={face.clone()} type="button" id={field_id.clone()}
                 class={classes!(
-                    PickerField {
-                        variant: props.variant,
-                        fill: props.fill,
-                        invalid,
-                        disabled: props.disabled,
-                    }
-                    .classes(),
+                    PickerField::default().variant(props.variant).fill(props.fill).invalid(invalid).disabled(props.disabled).classes(),
                     props.class.clone()
                 )}
                 aria-haspopup="listbox" aria-expanded={open.to_string()}
@@ -1285,12 +1280,7 @@ where
             html! {
                 <button ref={opener.clone()} type="button"
                     class={classes!(
-                        PickerField {
-                            fill: props.fill,
-                            disabled: props.disabled,
-                            ..Default::default()
-                        }
-                        .classes(),
+                        PickerField::default().fill(props.fill).disabled(props.disabled).classes(),
                         props.class.clone()
                     )}
                     aria-haspopup="listbox" aria-expanded={is_open.to_string()}
@@ -1430,13 +1420,12 @@ mod tests {
     }
 
     fn picker(variant: PickerVariant, fill: bool, invalid: bool, disabled: bool) -> Classes {
-        PickerField {
-            variant,
-            fill,
-            invalid,
-            disabled,
-        }
-        .classes()
+        PickerField::default()
+            .variant(variant)
+            .fill(fill)
+            .invalid(invalid)
+            .disabled(disabled)
+            .classes()
     }
 
     fn render(props: ChoiceListProps<u32>) -> String {

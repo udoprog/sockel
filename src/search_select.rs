@@ -168,13 +168,15 @@ pub fn offers_new<T>(options: &[SearchOption<T>], query: &str) -> bool {
             .any(|o| o.label.trim().to_lowercase() == needle)
 }
 
-/// A row after a [`SearchSelect`]'s options, for markup of one's own: the
-/// listbox option's classes and `search-select-create` (a new value), or
-/// `search-select-more` (more results) when `more`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SearchSelectRow {
-    pub active: bool,
-    pub more: bool,
+class_options! {
+    /// A row after a [`SearchSelect`]'s options, for markup of one's own: the
+    /// listbox option's classes and `search-select-create` (a new value), or
+    /// `search-select-more` (more results) when `more`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct SearchSelectRow {
+        pub active: bool,
+        pub more: bool,
+    }
 }
 
 impl SearchSelectRow {
@@ -190,28 +192,29 @@ impl SearchSelectRow {
     }
 }
 
-/// The field of a [`SearchSelect`], for markup of one's own:
-/// `SearchSelectField { fill: true, ..Default::default() }.classes()`. The
-/// input box's classes, `search-select` and `fill`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SearchSelectField {
-    pub size: InputSize,
-    pub fill: bool,
-    pub invalid: bool,
-    pub disabled: bool,
-    pub busy: bool,
+class_options! {
+    /// The field of a [`SearchSelect`], for markup of one's own:
+    /// `SearchSelectField::default().fill(true).classes()`. The
+    /// input box's classes, `search-select` and `fill`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct SearchSelectField {
+        pub size: InputSize,
+        pub fill: bool,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub busy: bool,
+    }
 }
 
 impl SearchSelectField {
     pub fn classes(&self) -> Classes {
         classes!(
-            InputBox {
-                size: self.size,
-                invalid: self.invalid,
-                disabled: self.disabled,
-                busy: self.busy,
-            }
-            .classes(),
+            InputBox::default()
+                .size(self.size)
+                .invalid(self.invalid)
+                .disabled(self.disabled)
+                .busy(self.busy)
+                .classes(),
             class::SEARCH_SELECT,
             self.fill.then_some(class::FILL)
         )
@@ -789,7 +792,7 @@ where
             let (onclick, onmousemove) = handlers(i, disabled);
             html! {
                 <div id={option_id(&id, i)} role="option"
-                    class={SearchSelectRow { active: active == Some(i), more: i == more_row }.classes()}
+                    class={SearchSelectRow::default().active(active == Some(i)).more(i == more_row).classes()}
                     aria-selected="false" aria-disabled={disabled.then_some("true")}
                     {onclick} {onmousemove}>
                     <span class={class::LISTBOX_OPTION_MARK} aria-hidden="true">
@@ -852,14 +855,7 @@ where
     html! {
         <>
             <span ref={field} class={classes!(
-                SearchSelectField {
-                    size: props.size,
-                    fill: props.fill,
-                    invalid,
-                    disabled: props.disabled,
-                    busy: props.busy,
-                }
-                .classes(),
+                SearchSelectField::default().size(props.size).fill(props.fill).invalid(invalid).disabled(props.disabled).busy(props.busy).classes(),
                 quiet,
                 props.class.clone()
             )} aria-busy={props.busy.then_some("true")} onmousedown={box_onmousedown} onclick={box_onclick}>
@@ -952,14 +948,13 @@ mod tests {
         );
         assert_eq!(
             names(
-                SearchSelectField {
-                    size: InputSize::Small,
-                    fill: true,
-                    invalid: true,
-                    disabled: true,
-                    busy: true,
-                }
-                .classes()
+                SearchSelectField::default()
+                    .size(InputSize::Small)
+                    .fill(true)
+                    .invalid(true)
+                    .disabled(true)
+                    .busy(true)
+                    .classes()
             ),
             [
                 class::INPUT_BOX,
@@ -1083,13 +1078,7 @@ mod tests {
             [class::LISTBOX_OPTION, class::SEARCH_SELECT_CREATE]
         );
         assert_eq!(
-            names(
-                SearchSelectRow {
-                    active: true,
-                    more: true
-                }
-                .classes()
-            ),
+            names(SearchSelectRow::default().active(true).more(true).classes()),
             [
                 class::LISTBOX_OPTION,
                 class::ACTIVE,

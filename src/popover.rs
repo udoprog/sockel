@@ -1042,16 +1042,18 @@ fn first_of(surface: &HtmlElement) -> HtmlElement {
 /// What a press in a `keep_focus` popover may still focus.
 const KEEPS_PRESS: &str = "input, button, textarea, select, a[href], [tabindex], [contenteditable]";
 
-/// A popover's surface, for markup of one's own:
-/// `PopoverSurface { placed, ..Default::default() }.classes()`. `popover`,
-/// `sheet` when it becomes one on a phone, `match-anchor` when as wide as
-/// its anchor, and `placed` once it has been measured and placed (it is
-/// hidden until then).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PopoverSurface {
-    pub sheet: bool,
-    pub match_anchor: bool,
-    pub placed: bool,
+class_options! {
+    /// A popover's surface, for markup of one's own:
+    /// `PopoverSurface::default().placed(placed).classes()`. `popover`,
+    /// `sheet` when it becomes one on a phone, `match-anchor` when as wide as
+    /// its anchor, and `placed` once it has been measured and placed (it is
+    /// hidden until then).
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct PopoverSurface {
+        pub sheet: bool,
+        pub match_anchor: bool,
+        pub placed: bool,
+    }
 }
 
 impl PopoverSurface {
@@ -1170,12 +1172,7 @@ pub fn Popover(props: &PopoverProps) -> Html {
             }
             { with_testid(html! { <div ref={node}
                 class={classes!(
-                    PopoverSurface {
-                        sheet: props.sheet,
-                        match_anchor: props.match_anchor,
-                        placed: placed.is_some(),
-                    }
-                    .classes(),
+                    PopoverSurface::default().sheet(props.sheet).match_anchor(props.match_anchor).placed(placed.is_some()).classes(),
                     props.class.clone()
                 )}
                 role={props.role.clone()} aria-label={props.title.clone()} {style} {onkeydown} {onmousedown}
@@ -1532,12 +1529,11 @@ mod tests {
     fn sheet_and_placed_are_modifiers() {
         let of = |sheet, match_anchor, placed| {
             names(
-                PopoverSurface {
-                    sheet,
-                    match_anchor,
-                    placed,
-                }
-                .classes(),
+                PopoverSurface::default()
+                    .sheet(sheet)
+                    .match_anchor(match_anchor)
+                    .placed(placed)
+                    .classes(),
             )
         };
         assert_eq!(of(false, false, false), [class::POPOVER]);

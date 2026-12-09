@@ -16,10 +16,9 @@ let classes = sockel::pill(tone, !dot, false);
 
 // 0.11
 html! { <sockel::Notice on_dismiss={close}>{ text }</sockel::Notice> }
-let classes = sockel::PillProps { tone, plain: !dot, ..Default::default() }.classes();"#;
+let classes = sockel::PillFace::default().tone(tone).plain(!dot).classes();"#;
 
-/// A change and what replaces it, in the page's `code` markup; `..` is
-/// `..Default::default()`.
+/// A change and what replaces it, in the page's `code` markup.
 type Change = (&'static str, &'static str);
 
 const CALLBACKS: &[Change] = &[
@@ -50,152 +49,155 @@ const CALLBACKS: &[Change] = &[
 const BUILDERS: &[Change] = &[
     (
         "`stack_with(gap, flush)`",
-        "`StackProps { gap, flush, .. }.classes()`",
+        "`StackBox::default().gap(gap).flush(flush).classes()`",
     ),
     (
         "`cluster(gap, justify, align, wrap, inline)`",
-        "`ClusterProps { gap, justify, align, nowrap: !wrap, inline, .. }.classes()`: `wrap` is now `nowrap`, inverted",
+        "`ClusterBox::default().gap(gap).justify(justify).align(align).nowrap(!wrap).inline(inline).classes()`: `wrap` is now `nowrap`, inverted",
     ),
     (
         "`cluster_with(gap, justify, align, wrap, inline, lines, flush)`",
         "the same, with `lines` and `flush`",
     ),
-    ("`toolbar(boxed)`", "`ToolbarProps { boxed, .. }.classes()`"),
+    (
+        "`toolbar(boxed)`",
+        "`ToolbarBox::default().boxed(boxed).classes()`",
+    ),
     (
         "`tool_band(chrome, search)`",
-        "`ToolbarProps { band: true, chrome, search, .. }.classes()`",
+        "`ToolbarBox::default().band(true).chrome(chrome).search(search).classes()`",
     ),
     (
         "`toolbar_part(ruled)`",
-        "`ToolbarPartProps { ruled, .. }.classes()`",
+        "`ToolbarPartBox::default().ruled(ruled).classes()`",
     ),
     (
         "`card(inset, link)`",
-        "`CardProps { inset, link, .. }.classes()`",
+        "`CardBox::default().inset(inset).link(link).classes()`",
     ),
     (
         "`panel(ground, line, centered)`",
-        "`PanelProps { ground, line, centered, .. }.classes()`",
+        "`PanelBox::default().ground(ground).line(line).centered(centered).classes()`",
     ),
     (
         "`input(size, invalid, busy)`",
-        "`TextInputProps { size, invalid, busy, .. }.classes()`",
+        "`TextInputField::default().size(size).invalid(invalid).busy(busy).classes()`",
     ),
     (
         "`input_box(size, invalid, disabled, busy)`",
-        "`InputBox { size, invalid, disabled, busy }.classes()`",
+        "`InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`textarea(size, invalid, busy)`",
-        "`TextareaProps { size, invalid, busy, .. }.classes()`",
+        "`TextareaField::default().size(size).invalid(invalid).busy(busy).classes()`",
     ),
     (
         "`native_select(size, invalid, fill)`",
-        "`NativeSelect { size, invalid, fill }.classes()`",
+        "`NativeSelect::default().size(size).invalid(invalid).fill(fill).classes()`",
     ),
     (
         "`stepper(size, invalid, disabled, busy)`",
-        "`StepperProps { size, invalid, disabled, busy, .. }.classes()`",
+        "`StepperField::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`picker(variant, fill, invalid, disabled)`",
-        "`PickerField { variant, fill, invalid, disabled }.classes()`",
+        "`PickerField::default().variant(variant).fill(fill).invalid(invalid).disabled(disabled).classes()`",
     ),
     (
         "`choice(fit, small, invalid, disabled)`",
-        "`ChoiceProps { fit, small, invalid, disabled, .. }.classes()`",
+        "`ChoiceBox::default().fit(fit).small(small).invalid(invalid).disabled(disabled).classes()`",
     ),
     (
         "`option_card(checked, disabled, invalid)`",
-        "`OptionCardProps { checked, disabled, invalid, .. }.classes()`",
+        "`OptionCardBox::default().checked(checked).disabled(disabled).invalid(invalid).classes()`",
     ),
     (
         "`switch(on, invalid)`",
-        "`SwitchProps { on, invalid, .. }.classes()`",
+        "`SwitchFace::default().on(on).invalid(invalid).classes()`",
     ),
     (
         "`field(disabled, busy)`",
-        "`FieldProps { disabled, busy, .. }.classes()`",
+        "`FieldBox::default().disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`form_row(disabled, busy)`",
-        "`FieldProps { disabled, busy, .. }.row_classes()`",
+        "`FieldBox::default().disabled(disabled).busy(busy).row_classes()`",
     ),
     (
         "`pill(tone, plain, button)`",
-        "`PillProps { tone, plain, button, .. }.classes()`",
+        "`PillFace::default().tone(tone).plain(plain).button(button).classes()`",
     ),
     (
         "`badge(tone, solid, corner)`",
-        "`BadgeProps { tone, solid, corner, .. }.classes()`",
+        "`BadgeFace::default().tone(tone).solid(solid).corner(corner).classes()`",
     ),
     (
         "`chip(still, media, icon)`",
-        "`ChipProps { href, onclick, media, icon, .. }.classes()`: a chip with no `href` and no `onclick` is static, so `still: false` becomes an `href`; with no content to hand, `media: Some(Html::default())`",
+        "`ChipFace::default().clickable(!still).media(media).icon(icon).classes()`",
     ),
     (
         "`menu(width, tight, placed)`",
-        "`MenuSurface { width, tight, placed, .. }.classes()`",
+        "`MenuSurface::default().width(width).tight(tight).placed(placed).classes()`",
     ),
     (
         "`popover(sheet, placed)`",
-        "`PopoverSurface { sheet, placed, .. }.classes()`",
+        "`PopoverSurface::default().sheet(sheet).placed(placed).classes()`",
     ),
     (
         "`select(size, width, invalid, disabled, busy)`",
-        "`SelectFace { size, width, invalid, disabled, busy }.classes()`",
+        "`SelectFace::default().size(size).width(width).invalid(invalid).disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`search_select(size, fill, invalid, disabled, busy)`",
-        "`SearchSelectField { size, fill, invalid, disabled, busy }.classes()`",
+        "`SearchSelectField::default().size(size).fill(fill).invalid(invalid).disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`search_select_row(active, more)`",
-        "`SearchSelectRow { active, more }.classes()`",
+        "`SearchSelectRow::default().active(active).more(more).classes()`",
     ),
     (
         "`color_select(size, width, invalid, disabled, busy)`",
-        "`ColorSelectProps { size, width, invalid, disabled, busy, .. }.classes()`",
+        "`ColorSelectField::default().size(size).width(width).invalid(invalid).disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`table(fixed)` with `table_mode(cards, foot, top)`",
-        "`TableProps { fixed, cards, foot, top, .. }.table_classes()`, the whole `<table>` class list",
+        "`TableBox::default().fixed(fixed).cards(cards).foot(foot).top(top).classes()`, the whole `<table>` class list",
     ),
     (
         "`table_cell(head, numeric, cut)`, `table_cell_part(wrap, title, actions, full, hidden)`",
-        "`TableCellProps { head, numeric, cut, wrap, title, actions, full, hidden, .. }.classes()`",
+        "`TableCellBox::default().head(head).numeric(numeric).cut(cut).wrap(wrap).title(title).actions(actions).full(full).classes()`: `hidden` is not on the cell",
     ),
     (
         "`row_list(divided, boxed)`",
-        "`RowListProps { divided, boxed, .. }.classes()`",
+        "`RowListBox::default().divided(divided).boxed(boxed).classes()`",
     ),
     (
         "`inline_edit(empty, multiline)`",
-        "`InlineEditProps { value, multiline, .. }.classes()`: empty when `value` is",
+        "`InlineEditField::default().empty(empty).multiline(multiline).classes()`",
     ),
     (
         "`selection_bar(idle, inset, sticky)`",
-        "`SelectionBarProps { idle: Some(idle), inset, sticky, .. }.classes()`",
+        "`SelectionBarBox::default().idle(idle).inset(inset).sticky(sticky).classes()`",
     ),
     (
         "`action_row(overlay, nowrap)`",
-        "`ActionRowProps { overlay, nowrap, .. }.classes()`",
+        "`ActionRowBox::default().overlay(overlay).nowrap(nowrap).classes()`",
     ),
     (
         "`save_bar(idle, sticky)`",
-        "`SaveBarProps { dirty: !idle, sticky, .. }.classes()`",
+        "`SaveBarBox::default().dirty(!idle).sticky(sticky).classes()`",
     ),
     (
         "`pager(disabled, busy)`",
-        "`PagerProps { disabled, busy, .. }.classes()`",
+        "`PagerBox::default().disabled(disabled).busy(busy).classes()`",
     ),
     (
         "`button(variant, size, icon_only, fold)`",
-        "`ButtonProps { variant, size, .. }.classes()`: icon-only from an `icon` with no label, `fold` with an `icon` and a label",
+        "`ButtonFace::default().variant(variant).size(size).icon(true).label(!icon_only).fold(fold).classes()`: icon-only from an `icon` with no `label`, `fold` with both",
     ),
     (
         "`action_group(end, quiet, wrap)`",
-        "`ActionGroupProps { end, quiet, nowrap: !wrap, .. }.classes()`",
+        "`ActionGroupBox::default().end(end).quiet(quiet).nowrap(!wrap).classes()`",
     ),
 ];
 
@@ -336,7 +338,7 @@ pub fn MigratingPage() -> Html {
             <p class={class::PROSE}>
                 { prose("From 0.10 to 0.11. Nearly every change below is a rename or a removed \
                    function, so the compiler names each place to change; work down its \
-                   list. A `..` below is `..Default::default()`. Releases before 0.10 have \
+                   list. Releases before 0.10 have \
                    no list here: move to 0.10 first, then follow this one.") }
             </p>
             <CodeCard code={EXAMPLE} />
@@ -354,9 +356,10 @@ pub fn MigratingPage() -> Html {
                 { section_head(ID, "Class builders") }
                 <p class={class::PROSE}>
                     { prose("The class functions taking positional flags are gone. A \
-                       component's props struct gives its classes with `classes()`, the \
-                       same classes the component renders, and a builder with no component \
-                       has a small option struct. Builders with one argument or one flag \
+                       component's classes come from its class options (`ButtonFace`, \
+                       `StackBox`, `InputBox`, ...): set what differs from the default with \
+                       its setters, then call `classes()` for the same classes the \
+                       component renders. Builders with one argument or one flag \
                        stay as they were: `stack(gap)`, `notice(tone)`, `toast(tone)`, \
                        `dot`, `count`, `checkbox`, `menu_item`, `dialog` and the like. \
                        Several `classes()` give more than the old function did (a \

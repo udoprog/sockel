@@ -4,8 +4,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Align, Card, CardProps, Cluster, ClusterProps, Gap, Inset, Justify, Stack, StackProps,
-    TextInput, Toolbar, ToolbarProps, ToolbarSpacer,
+    Align, Card, CardBox, Cluster, ClusterBox, Gap, Inset, Justify, Stack, StackBox, TextInput,
+    Toolbar, ToolbarBox, ToolbarSpacer,
 };
 
 use crate::code::{El, each, snippet, text_node};
@@ -294,7 +294,7 @@ pub fn CardPage() -> Html {
                    Pass `gap` (such as `Some(Gap::Normal)`) to lay the card's children out \
                    vertically like a `Stack` without nesting an extra wrapper, and `tag` to pick \
                    the HTML element (`div`, `section`, `li`, and so on). For a card that acts as \
-                   a link or button itself, apply `CardProps { link: true, .. }.classes()` \
+                   a link or button itself, apply `CardBox::default().link(true).classes()` \
                    directly to your element. Try the controls below and copy the generated Yew markup from \
                    the Code panel.") }
             </p>
@@ -340,39 +340,23 @@ pub fn ClassesPage() -> Html {
         </>
     };
 
-    let stack = StackProps {
-        gap: *gap,
-        flush: *flush,
-        ..Default::default()
-    }
-    .classes();
-    let cluster = ClusterProps {
-        gap: *gap,
-        justify: *justify,
-        align: *align,
-        nowrap: !*wrap,
-        inline: *inline,
-        flush: *flush,
-        ..Default::default()
-    }
-    .classes();
-    let toolbar = ToolbarProps {
-        boxed: *boxed,
-        ..Default::default()
-    }
-    .classes();
-    let card = CardProps {
-        inset: *inset,
-        link: *link,
-        ..Default::default()
-    }
-    .classes();
+    let stack = StackBox::default().gap(*gap).flush(*flush).classes();
+    let cluster = ClusterBox::default()
+        .gap(*gap)
+        .justify(*justify)
+        .align(*align)
+        .nowrap(!*wrap)
+        .inline(*inline)
+        .flush(*flush)
+        .classes();
+    let toolbar = ToolbarBox::default().boxed(*boxed).classes();
+    let card = CardBox::default().inset(*inset).link(*link).classes();
     let stack_call = format!(
-        "StackProps {{ gap: Gap::{:?}, flush: {}, ..Default::default() }}.classes()",
+        "StackBox::default().gap(Gap::{:?}).flush({}).classes()",
         *gap, *flush
     );
     let cluster_call = format!(
-        "ClusterProps {{ gap: Gap::{:?}, justify: Justify::{:?}, align: Align::{:?}, nowrap: {}, inline: {}, flush: {}, ..Default::default() }}.classes()",
+        "ClusterBox::default().gap(Gap::{:?}).justify(Justify::{:?}).align(Align::{:?}).nowrap({}).inline({}).flush({}).classes()",
         *gap, *justify, *align, !*wrap, *inline, *flush
     );
     let shown = |call: &str, classes: &Classes| {
@@ -384,11 +368,11 @@ pub fn ClassesPage() -> Html {
             format!("let stack = {stack_call};"),
             format!("let cluster = {cluster_call};"),
             format!(
-                "let toolbar = ToolbarProps {{ boxed: {}, ..Default::default() }}.classes();",
+                "let toolbar = ToolbarBox::default().boxed({}).classes();",
                 *boxed
             ),
             format!(
-                "let card = CardProps {{ inset: Inset::{:?}, link: {}, ..Default::default() }}.classes();",
+                "let card = CardBox::default().inset(Inset::{:?}).link({}).classes();",
                 *inset, *link
             ),
         ],
@@ -407,26 +391,26 @@ pub fn ClassesPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { prose("Call `classes()` on `StackProps`, `ClusterProps`, `ToolbarProps`, or \
-                   `CardProps` when you want Sockel's layout styling on an existing HTML \
+                { prose("Call `classes()` on `StackBox`, `ClusterBox`, `ToolbarBox`, or \
+                   `CardBox` when you want Sockel's layout styling on an existing HTML \
                    element—such as a `<ul>`, `<nav>`, or `<a>`—without adding an extra wrapper \
-                   node. Fill in the options you need and leave the rest to \
-                   `..Default::default()`; each returns a Yew `Classes` value. Adjust the controls \
+                   node. Start from `default()` and set the options you need with their \
+                   setters; each returns a Yew `Classes` value. Adjust the controls \
                    below to inspect the generated class lists and copy the Yew markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack gap={Gap::Loose}>
-                    { shown("StackProps { gap, flush, .. }.classes()", &stack) }
+                    { shown("StackBox::default().gap(gap).flush(flush).classes()", &stack) }
                     <ul class={classes!(stack, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, false, false) }</ul>
-                    { shown("ClusterProps { gap, justify, align, nowrap, inline, flush, .. }.classes()", &cluster) }
+                    { shown("ClusterBox::default().gap(gap).justify(justify).align(align).nowrap(nowrap).inline(inline).flush(flush).classes()", &cluster) }
                     <ul class={classes!(cluster, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, true, false) }</ul>
-                    { shown("ToolbarProps { boxed, .. }.classes()", &toolbar) }
+                    { shown("ToolbarBox::default().boxed(boxed).classes()", &toolbar) }
                     <nav class={toolbar} aria-label="Toolbar classes">
                         { button("One".into(), false, false) }
                         { button("Two".into(), false, false) }
                     </nav>
-                    { shown("CardProps { inset, link, .. }.classes()", &card) }
+                    { shown("CardBox::default().inset(inset).link(link).classes()", &card) }
                     <a href="#classes" class={card} onclick={Callback::from(|e: MouseEvent| e.prevent_default())}>
                         { "A card styled as a link. Hover or focus it to see the interactive state." }
                     </a>

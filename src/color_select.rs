@@ -170,22 +170,28 @@ impl Default for ColorSelectProps {
     }
 }
 
-impl ColorSelectProps {
-    /// Its face's classes, for markup that is not a [`ColorSelect`]: the
+class_options! {
+    /// A [`ColorSelect`]'s face's classes, for markup that is not one: the
     /// input box's, `color-select`, and `fill` or `swatch-only`.
-    pub fn classes(&self) -> Classes {
-        self.classes_with(self.invalid)
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ColorSelectField {
+        pub size: InputSize,
+        pub width: ColorSelectWidth,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub busy: bool,
     }
+}
 
-    fn classes_with(&self, invalid: bool) -> Classes {
+impl ColorSelectField {
+    pub fn classes(&self) -> Classes {
         classes!(
-            InputBox {
-                size: self.size,
-                invalid,
-                disabled: self.disabled,
-                busy: self.busy,
-            }
-            .classes(),
+            InputBox::default()
+                .size(self.size)
+                .invalid(self.invalid)
+                .disabled(self.disabled)
+                .busy(self.busy)
+                .classes(),
             class::COLOR_SELECT,
             match self.width {
                 ColorSelectWidth::Fixed => None,
@@ -193,6 +199,17 @@ impl ColorSelectProps {
                 ColorSelectWidth::Swatch => Some(class::SWATCH_ONLY),
             }
         )
+    }
+}
+
+impl ColorSelectProps {
+    fn options(&self) -> ColorSelectField {
+        ColorSelectField::default()
+            .size(self.size)
+            .width(self.width)
+            .invalid(self.invalid)
+            .disabled(self.disabled)
+            .busy(self.busy)
     }
 }
 
@@ -493,7 +510,7 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
     html! {
         <>
             { with_testid(html! { <button ref={face} type="button" id={field_id.clone()}
-                class={classes!(props.classes_with(invalid), props.class.clone())}
+                class={classes!(props.options().invalid(invalid).classes(), props.class.clone())}
                 role="combobox" aria-haspopup="listbox" aria-expanded={open.to_string()}
                 aria-controls={open.then(|| list_id.clone())}
                 aria-activedescendant={open.then(|| active.map(|i| option_id(&id, i))).flatten()}
@@ -545,12 +562,10 @@ mod tests {
     fn width_and_the_input_box_states_are_modifiers() {
         let fixed = |size| {
             names(
-                ColorSelectProps {
-                    size,
-                    width: ColorSelectWidth::Fixed,
-                    ..Default::default()
-                }
-                .classes(),
+                ColorSelectField::default()
+                    .size(size)
+                    .width(ColorSelectWidth::Fixed)
+                    .classes(),
             )
         };
         assert_eq!(
@@ -563,14 +578,12 @@ mod tests {
         );
         let all = |width| {
             names(
-                ColorSelectProps {
-                    width,
-                    invalid: true,
-                    disabled: true,
-                    busy: true,
-                    ..Default::default()
-                }
-                .classes(),
+                ColorSelectField::default()
+                    .width(width)
+                    .invalid(true)
+                    .disabled(true)
+                    .busy(true)
+                    .classes(),
             )
         };
         assert_eq!(

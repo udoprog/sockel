@@ -1,6 +1,6 @@
 //! Stepper (`style/_stepper.scss`).
 
-use crate::input::{InputBox, InputSize, quiet_classes};
+use crate::input::{InputBox, InputSize, quiet_classes, shows_nothing};
 use crate::l10n::id;
 use crate::l10n::use_phrases_with;
 use crate::l10n::{CATALOG, label};
@@ -365,32 +365,56 @@ impl Default for StepperProps {
     }
 }
 
-impl StepperProps {
-    /// Its box's classes, for markup that is not a [`Stepper`].
-    pub fn classes(&self) -> Classes {
-        self.classes_with(self.invalid)
+class_options! {
+    /// A [`Stepper`]'s box's classes, for markup that is not one. `empty` marks
+    /// a `quiet` one that shows neither a number nor a placeholder.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct StepperField {
+        pub size: InputSize,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub busy: bool,
+        pub fill: bool,
+        pub quiet: bool,
+        pub faint: bool,
+        pub empty: bool,
     }
+}
 
-    fn classes_with(&self, invalid: bool) -> Classes {
-        let empty = self.mixed && self.text.is_none();
-        let shown = if empty { "" } else { "0" };
+impl StepperField {
+    pub fn classes(&self) -> Classes {
         classes!(
-            InputBox {
-                size: if self.quiet {
+            InputBox::default()
+                .size(if self.quiet {
                     InputSize::Regular
                 } else {
                     self.size
-                },
-                invalid,
-                disabled: self.disabled,
-                busy: self.busy,
-            }
-            .classes(),
+                })
+                .invalid(self.invalid)
+                .disabled(self.disabled)
+                .busy(self.busy)
+                .classes(),
             class::STEPPER,
             (self.fill && !self.quiet).then_some(class::FILL),
-            quiet_classes(self.quiet, shown, self.placeholder.as_deref()),
+            quiet_classes(self.quiet, self.empty),
             self.faint.then_some(class::FAINT)
         )
+    }
+}
+
+impl StepperProps {
+    fn options(&self) -> StepperField {
+        StepperField::default()
+            .size(self.size)
+            .invalid(self.invalid)
+            .disabled(self.disabled)
+            .busy(self.busy)
+            .fill(self.fill)
+            .quiet(self.quiet)
+            .faint(self.faint)
+            .empty(
+                self.mixed && self.text.is_none() && shows_nothing("", self.placeholder.as_deref()),
+            )
     }
 }
 
@@ -687,7 +711,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
 
     let stepper = html! {
         <span class={classes!(
-            props.classes_with(invalid),
+            props.options().invalid(invalid).classes(),
             props.class.clone()
         )} role="group" aria-busy={props.busy.then_some("true")} {onfocusout} {onmousedown}
             style={format!("--stepper-chars: {chars}")}>
@@ -736,14 +760,12 @@ mod tests {
     }
 
     fn stepper(size: InputSize, invalid: bool, disabled: bool, busy: bool) -> Classes {
-        StepperProps {
-            size,
-            invalid,
-            disabled,
-            busy,
-            ..Default::default()
-        }
-        .classes()
+        StepperField::default()
+            .size(size)
+            .invalid(invalid)
+            .disabled(disabled)
+            .busy(busy)
+            .classes()
     }
 
     fn render(props: StepperProps) -> String {
@@ -1067,8 +1089,9 @@ mod tests {
                     fill: true,
                     mixed,
                     placeholder: placeholder.map(Into::into),
-                    ..Default::default()
+                    ..props(0)
                 }
+                .options()
                 .classes(),
             )
         };

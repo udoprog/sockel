@@ -4,8 +4,8 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Button, Field, Gap, Glyph, Icon, SaveBar, SaveBarProps, Stack, TextInput, Toast, ToastHost,
-    Tone, field_describedby, toast, toast_host,
+    Button, Field, Gap, Glyph, Icon, SaveBar, SaveBarBox, Stack, TextInput, Toast, ToastHost, Tone,
+    field_describedby, toast, toast_host,
 };
 
 use super::fields::use_control_id;
@@ -194,9 +194,7 @@ pub fn SaveBarPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                { shown("SaveBarProps { dirty, sticky, .. }.classes()", &SaveBarProps {
-                    dirty: *dirty, sticky: *sticky, ..Default::default()
-                }.classes()) }
+                { shown("SaveBarBox::default().dirty(dirty).sticky(sticky).classes()", &SaveBarBox::default().dirty(*dirty).sticky(*sticky).classes()) }
                 <Field id={name_id.clone()} label={html! { "Name" }}
                     hint={html! { "When sticky is enabled in a short window, focusing this field scrolls it clear of the save bar." }}>
                     <TextInput id={name_id.clone()} value={(*name).clone()} on_input={on_name}

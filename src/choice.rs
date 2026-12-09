@@ -152,8 +152,19 @@ pub struct ChoiceProps {
     pub testid: Option<AttrValue>,
 }
 
-impl ChoiceProps {
-    /// Its classes, for markup that is not a [`Choice`].
+class_options! {
+    /// A [`Choice`]'s classes, for markup that is not one.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ChoiceBox {
+        pub fit: ChoiceFit,
+        pub small: bool,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub stack: ChoiceStack,
+    }
+}
+
+impl ChoiceBox {
     pub fn classes(&self) -> Classes {
         let fit = match self.fit {
             ChoiceFit::Equal => None,
@@ -168,6 +179,17 @@ impl ChoiceProps {
             self.disabled.then_some(class::DISABLED),
             self.stack.class()
         )
+    }
+}
+
+impl ChoiceProps {
+    fn options(&self) -> ChoiceBox {
+        ChoiceBox::default()
+            .fit(self.fit)
+            .small(self.small)
+            .invalid(self.invalid)
+            .disabled(self.disabled)
+            .stack(self.stack)
     }
 }
 
@@ -218,7 +240,7 @@ pub fn Choice(props: &ChoiceProps) -> Html {
     with_testid(
         html! {
             <div role={if multiple { "group" } else { "radiogroup" }}
-                class={classes!(props.classes(), props.class.clone())}
+                class={classes!(props.options().classes(), props.class.clone())}
                 aria-label={props.labelled_by.is_none().then(|| props.label.clone())}
                 aria-labelledby={props.labelled_by.clone()}
                 aria-invalid={props.invalid.then_some("true")}
@@ -302,14 +324,12 @@ mod tests {
     fn each_modifier_is_its_class() {
         let of = |fit, small, invalid, disabled| {
             names(
-                ChoiceProps {
-                    fit,
-                    small,
-                    invalid,
-                    disabled,
-                    ..Default::default()
-                }
-                .classes(),
+                ChoiceBox::default()
+                    .fit(fit)
+                    .small(small)
+                    .invalid(invalid)
+                    .disabled(disabled)
+                    .classes(),
             )
         };
         assert_eq!(of(ChoiceFit::Equal, false, false, false), [class::CHOICE]);

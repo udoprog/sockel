@@ -259,13 +259,7 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
 
     html! {
         <span class={classes!(
-            InputBox {
-                size: props.size,
-                invalid,
-                disabled: props.disabled,
-                busy: props.busy,
-            }
-            .classes(),
+            InputBox::default().size(props.size).invalid(invalid).disabled(props.disabled).busy(props.busy).classes(),
             props.class.clone()
         )} aria-busy={props.busy.then_some("true")}>
             { with_testid(html! { <input class={class::INPUT_CONTROL} type={if shown { "text" } else { "password" }}

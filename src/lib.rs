@@ -316,9 +316,10 @@
 //! - **Test ids.** Every component takes a `testid` prop, written to
 //!   `data-testid`. Set `SOCKEL_TEST_ID_ATTR` in the build environment to use
 //!   another attribute name.
-//! - **Props.** Nearly every props struct implements `Default`, so a struct
-//!   literal ending in `..Default::default()` keeps compiling when a release adds
-//!   a prop.
+//! - **Props.** Props are built with `html!`, never as a struct literal, so a
+//!   release can add a prop with a default without breaking anyone. Markup of
+//!   one's own takes a component's classes from its class options, such as
+//!   [`ButtonFace`]: `ButtonFace::default().variant(ButtonVariant::Primary).classes()`.
 //! - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
 //!   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
 //!   renders each with [`MaskIcon`], in the text's colour.
@@ -371,6 +372,9 @@
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects, clippy::string_slice))]
 
 pub mod class;
+
+#[macro_use]
+mod options;
 
 pub mod l10n;
 
@@ -536,24 +540,26 @@ mod tooltip;
 mod tree_slide;
 
 #[cfg(feature = "action-group")]
-pub use action_group::{ActionGroup, ActionGroupProps};
+pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
 #[cfg(feature = "badge")]
 pub use badge::{
-    Badge, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillProps, Tone, count, count_text,
-    dot,
+    Badge, BadgeFace, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillFace, PillProps,
+    Tone, count, count_text, dot,
 };
 #[cfg(feature = "button")]
-pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};
+pub use button::{Button, ButtonFace, ButtonProps, ButtonSize, ButtonVariant};
 #[cfg(feature = "card-grid")]
 pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
 #[cfg(feature = "checkbox")]
 pub use checkbox::{Checkbox, CheckboxProps, checkbox};
 #[cfg(feature = "chip")]
-pub use chip::{Chip, ChipList, ChipListProps, ChipProps, ChipToggle, ChipToggleProps, chip_count};
+pub use chip::{
+    Chip, ChipFace, ChipList, ChipListProps, ChipProps, ChipToggle, ChipToggleProps, chip_count,
+};
 #[cfg(feature = "chip-select")]
 pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 #[cfg(feature = "choice")]
-pub use choice::{Choice, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
+pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
 #[cfg(feature = "code-snippet")]
 pub use code::{CodeSpan, CodeToken, Diagnostic, Severity, char_to_byte};
 #[cfg(feature = "code-editor")]
@@ -565,8 +571,8 @@ pub use code_editor::{
 pub use code_snippet::{CodeSnippet, CodeSnippetProps, code_snippet};
 #[cfg(feature = "color-select")]
 pub use color_select::{
-    ColorOption, ColorSelect, ColorSelectProps, ColorSelectWidth, color_index, color_input_value,
-    color_key, color_list, color_name, color_option, color_swatch,
+    ColorOption, ColorSelect, ColorSelectField, ColorSelectProps, ColorSelectWidth, color_index,
+    color_input_value, color_key, color_list, color_name, color_option, color_swatch,
 };
 #[cfg(feature = "composer")]
 pub use composer::{
@@ -591,8 +597,8 @@ pub use empty_state::{EmptyState, EmptyStateProps, empty_state};
 pub use error_box::{ErrorBox, ErrorBoxProps, error_box};
 #[cfg(feature = "field")]
 pub use field::{
-    Field, FieldCheck, FieldCheckProps, FieldInputs, FieldProps, Fieldset, FieldsetProps, FormRow,
-    FormRows, FormRowsProps, field_describedby, field_error, field_inputs, form_rows,
+    Field, FieldBox, FieldCheck, FieldCheckProps, FieldInputs, FieldProps, Fieldset, FieldsetProps,
+    FormRow, FormRows, FormRowsProps, field_describedby, field_error, field_inputs, form_rows,
 };
 #[cfg(feature = "file-browser")]
 pub use file_browser::{
@@ -616,14 +622,16 @@ pub use image::{
 #[cfg(feature = "input")]
 pub use input::{
     InputBox, InputGroup, InputGroupProps, InputKind, InputSize, NativeSelect, SearchField,
-    SearchFieldProps, TextInput, TextInputProps, Textarea, TextareaProps, group_classes,
+    SearchFieldProps, TextInput, TextInputField, TextInputProps, Textarea, TextareaField,
+    TextareaProps, group_classes,
 };
 #[cfg(feature = "lanes")]
 pub use lanes::{Lane, LaneProps, Lanes, LanesProps, lanes};
 #[cfg(feature = "layout")]
 pub use layout::{
-    Align, Card, CardProps, Cluster, ClusterProps, Gap, Inset, Justify, Stack, StackProps, Toolbar,
-    ToolbarPart, ToolbarPartProps, ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, stack,
+    Align, Card, CardBox, CardProps, Cluster, ClusterBox, ClusterProps, Gap, Inset, Justify, Stack,
+    StackBox, StackProps, Toolbar, ToolbarBox, ToolbarPart, ToolbarPartBox, ToolbarPartProps,
+    ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, stack,
 };
 #[cfg(feature = "library-toolbar")]
 pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, LibraryToolbarProps};
@@ -659,7 +667,7 @@ pub use nav_list::{NavItem, NavList, NavListProps, nav_list};
 #[cfg(feature = "notice")]
 pub use notice::{Notice, NoticeProps, notice};
 #[cfg(feature = "checkbox")]
-pub use option_card::{OptionCard, OptionCardKind, OptionCardProps};
+pub use option_card::{OptionCard, OptionCardBox, OptionCardKind, OptionCardProps};
 #[cfg(feature = "overlay")]
 pub use overlay::{
     OVERLAY_ID, OverlayHost, OverlayHostProps, Overlays, overlay, overlay_host, use_overlay,
@@ -667,11 +675,11 @@ pub use overlay::{
 };
 #[cfg(feature = "pager")]
 pub use pager::{
-    MIN_SLOTS, Pager, PagerCounts, PagerProps, PagerSummary, Slot, page_count, pager_button,
-    pager_slots,
+    MIN_SLOTS, Pager, PagerBox, PagerCounts, PagerProps, PagerSummary, Slot, page_count,
+    pager_button, pager_slots,
 };
 #[cfg(feature = "panel")]
-pub use panel::{Panel, PanelGround, PanelProps};
+pub use panel::{Panel, PanelBox, PanelGround, PanelProps};
 #[cfg(feature = "picker")]
 pub use picker::{
     ChoiceList, ChoiceListProps, ChoicePopup, ChoicePopupProps, Picker, PickerDialog,
@@ -685,8 +693,8 @@ pub use popover::{
 };
 #[cfg(feature = "property-list")]
 pub use property_list::{
-    EditKey, InlineEdit, InlineEditProps, PropertyList, PropertyListProps, PropertyRow,
-    PropertyRowProps, edit_key, property_list, property_row,
+    EditKey, InlineEdit, InlineEditField, InlineEditProps, PropertyList, PropertyListProps,
+    PropertyRow, PropertyRowProps, edit_key, property_list, property_row,
 };
 #[cfg(feature = "quantity")]
 pub use quantity::{
@@ -708,11 +716,11 @@ pub use reorder_tree::{
 pub use roving::{menu_step, printable, typeahead};
 #[cfg(feature = "rows")]
 pub use rows::{
-    PickRow, PickRowProps, RowList, RowListItem, RowListItemProps, RowListProps, pick_row,
-    row_list_item,
+    PickRow, PickRowProps, RowList, RowListBox, RowListItem, RowListItemProps, RowListProps,
+    pick_row, row_list_item,
 };
 #[cfg(feature = "save-bar")]
-pub use save_bar::{SaveBar, SaveBarProps, UnloadGuard, unsaved, use_unload_guard};
+pub use save_bar::{SaveBar, SaveBarBox, SaveBarProps, UnloadGuard, unsaved, use_unload_guard};
 #[cfg(feature = "seam")]
 pub use seam::{Seam, SeamAxis, SeamProps, seam};
 #[cfg(feature = "search-select")]
@@ -727,7 +735,9 @@ pub use select::{
     Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
 };
 #[cfg(feature = "rows")]
-pub use selection::{ActionRow, ActionRowProps, SelectionBar, SelectionBarProps};
+pub use selection::{
+    ActionRow, ActionRowBox, ActionRowProps, SelectionBar, SelectionBarBox, SelectionBarProps,
+};
 #[cfg(feature = "shell")]
 pub use shell::{
     AppShell, AppShellProps, BottomNav, BottomNavItem, BottomNavProps, app_shell, bottom_nav,
@@ -752,15 +762,15 @@ pub use split_view::{SplitView, SplitViewProps, split_view};
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "stepper")]
 pub use stepper::{
-    Stepper, StepperProps, format_number, key_step, key_value, parse_decimal, parse_number,
-    step_by, step_from, step_within,
+    Stepper, StepperField, StepperProps, format_number, key_step, key_value, parse_decimal,
+    parse_number, step_by, step_from, step_within,
 };
 #[cfg(feature = "switch")]
-pub use switch::{Switch, SwitchProps};
+pub use switch::{Switch, SwitchFace, SwitchProps};
 #[cfg(feature = "table")]
 pub use table::{
-    Col, Columns, Table, TableCell, TableCellProps, TableProps, TableRow, TableRowProps, table,
-    table_bulk, table_frame, table_wrap,
+    Col, Columns, Table, TableBox, TableCell, TableCellBox, TableCellProps, TableProps, TableRow,
+    TableRowBox, TableRowProps, table, table_bulk, table_frame, table_wrap,
 };
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};

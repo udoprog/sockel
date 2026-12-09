@@ -41,8 +41,28 @@ pub struct PanelProps {
     pub children: Html,
 }
 
+class_options! {
+    /// A [`Panel`]'s classes, for markup that is not one.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct PanelBox {
+        pub ground: PanelGround,
+        pub line: bool,
+        pub centered: bool,
+        pub small: bool,
+    }
+}
+
 impl PanelProps {
-    /// Its classes, for markup that is not a [`Panel`].
+    fn options(&self) -> PanelBox {
+        PanelBox::default()
+            .ground(self.ground)
+            .line(self.line)
+            .centered(self.centered)
+            .small(self.small)
+    }
+}
+
+impl PanelBox {
     pub fn classes(&self) -> Classes {
         let ground = match self.ground {
             PanelGround::Sunk => None,
@@ -68,7 +88,7 @@ pub fn Panel(props: &PanelProps) -> Html {
     with_testid(
         html! {
             <div {role} aria-label={props.label.clone()}
-                class={classes!(props.classes(), props.class.clone())}>
+                class={classes!(props.options().classes(), props.class.clone())}>
                 { props.children.clone() }
             </div>
         },
@@ -85,13 +105,11 @@ mod tests {
     }
 
     fn panel(ground: PanelGround, line: bool, centered: bool) -> Classes {
-        PanelProps {
-            ground,
-            line,
-            centered,
-            ..Default::default()
-        }
-        .classes()
+        PanelBox::default()
+            .ground(ground)
+            .line(line)
+            .centered(centered)
+            .classes()
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
 use sockel::{
-    Cluster, Gap, InputSize, Justify, SecretInput, Stack, Stepper, StepperProps, format_number,
+    Cluster, Gap, InputSize, Justify, SecretInput, Stack, Stepper, StepperField, format_number,
     key_step, parse_decimal, step_by,
 };
 
@@ -121,10 +121,7 @@ pub fn StepperPage() -> Html {
                     disabled={*disabled} busy={*busy} live={*live} strict={*strict}
                     unit={unit.then_some(AttrValue::from("cm"))} fill={*fill} faint={*faint} text={shown_text}
                     chars={text.then_some(chars)} />
-                { shown("StepperProps { size, invalid, disabled, busy, fill, faint, .. }.classes()", &StepperProps {
-                    size: *size, invalid: *invalid, disabled: *disabled, busy: *busy,
-                    fill: *fill, faint: *faint, ..Default::default()
-                }.classes()) }
+                { shown("StepperField::default().size(size).invalid(invalid).disabled(disabled).busy(busy).fill(fill).faint(faint).classes()", &StepperField::default().size(*size).invalid(*invalid).disabled(*disabled).busy(*busy).fill(*fill).faint(*faint).classes()) }
                 <code class={class::CLASS_CALL}>
                     { format!("format_number(1250, 2, 3) → \"{}\"; parse_decimal(\"12,5\", 2) → {:?}",
                         format_number(1250, 2, 3), parse_decimal("12,5", 2)) }

@@ -213,11 +213,23 @@ pub fn table(fixed: bool) -> Classes {
     classes!(class::TABLE, fixed.then_some(class::FIXED))
 }
 
-impl TableProps {
-    /// The classes of its `<table>` element, for markup that is not a
-    /// [`Table`]: `fixed`, `grid` for sized columns, and `cards`, `foot`,
-    /// `stacked` and `top`. Pair it with [`table_style`](Self::table_style).
-    pub fn table_classes(&self) -> Classes {
+class_options! {
+    /// A [`Table`]'s `<table>` element, for markup that is not a [`Table`]: its
+    /// classes (`fixed`, `grid` for sized columns, and `cards`, `foot`,
+    /// `stacked` and `top`) and, with sized columns, its style.
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct TableBox {
+        pub columns: Columns,
+        pub fixed: bool,
+        pub cards: bool,
+        pub foot: bool,
+        pub top: bool,
+        pub stacked: bool,
+    }
+}
+
+impl TableBox {
+    pub fn classes(&self) -> Classes {
         classes!(
             table(self.fixed),
             self.template().is_some().then_some(class::GRID),
@@ -228,15 +240,26 @@ impl TableProps {
         )
     }
 
-    /// The style of its `<table>` element with sized columns, for markup that
-    /// is not a [`Table`]: their `--table-columns`.
-    pub fn table_style(&self) -> Option<String> {
+    /// Its style with sized columns: their `--table-columns`.
+    pub fn style(&self) -> Option<String> {
         self.template()
             .map(|template| format!("--table-columns: {template}"))
     }
 
     fn template(&self) -> Option<String> {
         self.columns.template(self.fixed)
+    }
+}
+
+impl TableProps {
+    fn options(&self) -> TableBox {
+        TableBox::default()
+            .columns(self.columns.clone())
+            .fixed(self.fixed)
+            .cards(self.cards)
+            .foot(self.foot)
+            .top(self.top)
+            .stacked(self.stacked)
     }
 }
 
@@ -275,7 +298,7 @@ pub fn Table(props: &TableProps) -> Html {
                     <div class={table_bulk(!props.bulk_active)} role="status">{ bulk.clone() }</div>
                 }
                 <div class={table_wrap(props.sticky)}>
-                    <table class={props.table_classes()} style={props.table_style()}
+                    <table class={props.options().classes()} style={props.options().style()}
                         role="table" aria-label={props.label.clone()}>
                         <thead role="rowgroup"><tr role="row">{ props.head.clone() }</tr></thead>
                         <tbody role="rowgroup">{ rows }</tbody>
@@ -308,9 +331,17 @@ pub struct TableRowProps {
     pub children: Html,
 }
 
-impl TableRowProps {
-    /// Its classes, for markup that is not a [`TableRow`]: `flagged`, and
+class_options! {
+    /// A [`TableRow`]'s classes, for markup that is not one: `flagged`, and
     /// with it its `tone`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct TableRowBox {
+        pub flagged: bool,
+        pub tone: Tone,
+    }
+}
+
+impl TableRowBox {
     pub fn classes(&self) -> Classes {
         classes!(
             class::TABLE_ROW,
@@ -320,12 +351,18 @@ impl TableRowProps {
     }
 }
 
+impl TableRowProps {
+    fn options(&self) -> TableRowBox {
+        TableRowBox::default().flagged(self.flagged).tone(self.tone)
+    }
+}
+
 /// A table row, tinted on hover and focus.
 #[function_component]
 pub fn TableRow(props: &TableRowProps) -> Html {
     with_testid(
         html! {
-            <tr role="row" class={classes!(props.classes(), props.class.clone())}
+            <tr role="row" class={classes!(props.options().classes(), props.class.clone())}
                 data-value={props.value.clone()}>
                 { props.children.clone() }
             </tr>
@@ -385,11 +422,24 @@ pub struct TableCellProps {
     pub children: Html,
 }
 
-impl TableCellProps {
-    /// Its classes, for markup that is not a [`TableCell`]: a heading's or a
+class_options! {
+    /// A [`TableCell`]'s classes, for markup that is not one: a heading's or a
     /// cell's, `numeric`, `cut`, `wrap`, `title`, `actions` and `full`. Not
     /// `hidden`, which is not on the cell: wrap its content in a span of
     /// `sockel-visually-hidden` instead.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct TableCellBox {
+        pub head: bool,
+        pub numeric: bool,
+        pub cut: bool,
+        pub wrap: bool,
+        pub title: bool,
+        pub actions: bool,
+        pub full: bool,
+    }
+}
+
+impl TableCellBox {
     pub fn classes(&self) -> Classes {
         classes!(
             if self.head {
@@ -407,10 +457,23 @@ impl TableCellProps {
     }
 }
 
+impl TableCellProps {
+    fn options(&self) -> TableCellBox {
+        TableCellBox::default()
+            .head(self.head)
+            .numeric(self.numeric)
+            .cut(self.cut)
+            .wrap(self.wrap)
+            .title(self.title)
+            .actions(self.actions)
+            .full(self.full)
+    }
+}
+
 /// A cell of a row, or a heading (`head`) of the table's head.
 #[function_component]
 pub fn TableCell(props: &TableCellProps) -> Html {
-    let class = classes!(props.classes(), props.class.clone());
+    let class = classes!(props.options().classes(), props.class.clone());
     let style = cell_style(props.width.as_deref(), props.colspan);
     let colspan = props.colspan.map(|n| n.to_string());
 
@@ -503,18 +566,16 @@ mod tests {
 
     #[test]
     fn modes_are_modifiers() {
-        assert_eq!(names(TableProps::default().table_classes()), [class::TABLE]);
+        assert_eq!(names(TableBox::default().classes()), [class::TABLE]);
         assert_eq!(
             names(
-                TableProps {
-                    fixed: true,
-                    cards: true,
-                    foot: true,
-                    top: true,
-                    stacked: true,
-                    ..Default::default()
-                }
-                .table_classes()
+                TableBox::default()
+                    .fixed(true)
+                    .cards(true)
+                    .foot(true)
+                    .top(true)
+                    .stacked(true)
+                    .classes()
             ),
             [
                 class::TABLE,
@@ -529,16 +590,8 @@ mod tests {
 
     #[test]
     fn a_flagged_row_has_its_tone() {
-        let row = |flagged, tone| {
-            names(
-                TableRowProps {
-                    flagged,
-                    tone,
-                    ..Default::default()
-                }
-                .classes(),
-            )
-        };
+        let row =
+            |flagged, tone| names(TableRowBox::default().flagged(flagged).tone(tone).classes());
         assert_eq!(row(false, Tone::Warning), [class::TABLE_ROW]);
         assert_eq!(
             row(true, Tone::default()),
@@ -561,8 +614,8 @@ mod tests {
             columns,
             ..Default::default()
         };
-        assert_eq!(names(props.table_classes()), [class::TABLE]);
-        assert_eq!(props.table_style(), None);
+        assert_eq!(names(props.options().classes()), [class::TABLE]);
+        assert_eq!(props.options().style(), None);
     }
 
     #[test]
@@ -588,9 +641,12 @@ mod tests {
             columns: vec![Col::fill(), Col::fit()].into(),
             ..Default::default()
         };
-        assert_eq!(names(props.table_classes()), [class::TABLE, class::GRID]);
         assert_eq!(
-            props.table_style().as_deref(),
+            names(props.options().classes()),
+            [class::TABLE, class::GRID]
+        );
+        assert_eq!(
+            props.options().style().as_deref(),
             Some("--table-columns: minmax(0, 1fr) max-content")
         );
     }
@@ -660,23 +716,20 @@ mod tests {
     #[test]
     fn a_cell_has_its_parts_by_modifier() {
         assert_eq!(
-            names(TableCellProps::default().classes()),
+            names(TableCellBox::default().classes()),
             [class::TABLE_CELL]
         );
         assert_eq!(
             names(
-                TableCellProps {
-                    head: true,
-                    numeric: true,
-                    cut: true,
-                    wrap: true,
-                    title: true,
-                    actions: true,
-                    full: true,
-                    hidden: true,
-                    ..Default::default()
-                }
-                .classes()
+                TableCellBox::default()
+                    .head(true)
+                    .numeric(true)
+                    .cut(true)
+                    .wrap(true)
+                    .title(true)
+                    .actions(true)
+                    .full(true)
+                    .classes()
             ),
             [
                 class::TABLE_HEAD_CELL,
@@ -689,13 +742,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            names(
-                TableCellProps {
-                    full: true,
-                    ..Default::default()
-                }
-                .classes()
-            ),
+            names(TableCellBox::default().full(true).classes()),
             [class::TABLE_CELL, class::FULL]
         );
     }

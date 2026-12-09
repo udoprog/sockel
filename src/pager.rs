@@ -201,19 +201,38 @@ impl Default for PagerProps {
     }
 }
 
-impl PagerProps {
-    /// Its classes, for markup that is not a [`Pager`]: `pager`, `disabled`
-    /// and `busy`, then `summary` with a `summary` or `counts`, else
-    /// `ranged` with a `range`.
+class_options! {
+    /// A [`Pager`]'s classes, for markup that is not one: `pager`, `disabled`
+    /// and `busy`, then `summary` for one with a summary or counts, else
+    /// `ranged` for one with a range.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct PagerBox {
+        pub disabled: bool,
+        pub busy: bool,
+        pub summary: bool,
+        pub range: bool,
+    }
+}
+
+impl PagerBox {
     pub fn classes(&self) -> Classes {
-        let summary = self.summary.is_some() || self.counts.is_some();
         classes!(
             class::PAGER,
             self.disabled.then_some(class::DISABLED),
             self.busy.then_some(class::BUSY),
-            summary.then_some(class::SUMMARY),
-            (!summary && self.range.is_some()).then_some(class::RANGED)
+            self.summary.then_some(class::SUMMARY),
+            (!self.summary && self.range).then_some(class::RANGED)
         )
+    }
+}
+
+impl PagerProps {
+    fn options(&self) -> PagerBox {
+        PagerBox::default()
+            .disabled(self.disabled)
+            .busy(self.busy)
+            .summary(self.summary.is_some() || self.counts.is_some())
+            .range(self.range.is_some())
     }
 }
 
@@ -341,7 +360,7 @@ pub fn Pager(props: &PagerProps) -> Html {
 
     with_testid(
         html! {
-            <nav class={classes!(props.classes(), props.class.clone())}
+            <nav class={classes!(props.options().classes(), props.class.clone())}
                 aria-label={nav_label} aria-busy={props.busy.then_some("true")}
                 style={format!("--pager-chars: {}", pages.to_string().len())}
                 ref={props.nav_ref.clone()}>
@@ -385,7 +404,7 @@ fn summary_pager(
 
     with_testid(
         html! {
-            <nav class={classes!(props.classes(), props.class.clone())}
+            <nav class={classes!(props.options().classes(), props.class.clone())}
                 aria-label={nav_label.clone()} aria-busy={props.busy.then_some("true")}
                 style="--pager-chars: 1"
                 ref={props.nav_ref.clone()}>
@@ -644,28 +663,19 @@ mod tests {
 
     #[test]
     fn disabled_busy_and_edge_are_modifiers() {
-        assert_eq!(names(PagerProps::default().classes()), [class::PAGER]);
+        assert_eq!(names(PagerBox::default().classes()), [class::PAGER]);
         assert_eq!(
             names(
-                PagerProps {
-                    disabled: true,
-                    busy: true,
-                    range: Some(AttrValue::from("1–25 of 80")),
-                    ..Default::default()
-                }
-                .classes()
+                PagerBox::default()
+                    .disabled(true)
+                    .busy(true)
+                    .range(true)
+                    .classes()
             ),
             [class::PAGER, class::DISABLED, class::BUSY, class::RANGED]
         );
         assert_eq!(
-            names(
-                PagerProps {
-                    counts: Some(PagerCounts::new(80, 25)),
-                    range: Some(AttrValue::from("1–25 of 80")),
-                    ..Default::default()
-                }
-                .classes()
-            ),
+            names(PagerBox::default().summary(true).range(true).classes()),
             [class::PAGER, class::SUMMARY]
         );
         assert_eq!(names(pager_button(false)), [class::PAGER_BUTTON]);

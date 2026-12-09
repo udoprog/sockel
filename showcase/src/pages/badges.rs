@@ -4,7 +4,7 @@ use super::reference::prose;
 use crate::class;
 
 use sockel::{
-    Badge, BadgeProps, Cluster, Count, Dot, Gap, Glyph, Icon, Pill, PillProps, Stack, StatusLabel,
+    Badge, BadgeFace, Cluster, Count, Dot, Gap, Glyph, Icon, Pill, PillFace, Stack, StatusLabel,
     Tone, count, count_text, dot, status_label,
 };
 
@@ -66,19 +66,13 @@ pub fn PillPage() -> Html {
                    or `Unset`) to colour the tint and leading dot, pass `plain` to omit the dot, \
                    or pass `icon` to replace the dot with an icon. Add `onclick` (and optionally \
                    `disabled`) to render the pill as an interactive button without changing its \
-                   size, or call `PillProps { tone, plain, button, .. }.classes()` if you need the classes \
+                   size, or call `PillFace::default().tone(tone).plain(plain).button(button).classes()` if you need the classes \
                    on your own element. \
                    Try the controls below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("PillProps {{ tone, plain, icon, button, .. }}.classes() → \"{}\"", PillProps {
-                        tone: *tone,
-                        plain: *plain,
-                        icon: icon.then(Html::default),
-                        button: *button,
-                        ..Default::default()
-                    }.classes().to_string()) }
+                    { format!("PillFace::default().tone(tone).plain(plain).button(button).classes() → \"{}\"", PillFace::default().tone(*tone).plain(*plain || *icon).button(*button).classes().to_string()) }
                 </code>
                 <Cluster>
                     <Pill tone={*tone} plain={*plain} {onclick} disabled={*disabled}
@@ -145,12 +139,7 @@ pub fn BadgePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
-                    { format!("BadgeProps {{ tone, solid, corner, .. }}.classes() → \"{}\"", BadgeProps {
-                        tone: *tone,
-                        solid: *solid,
-                        corner: *corner,
-                        ..Default::default()
-                    }.classes().to_string()) }
+                    { format!("BadgeFace::default().tone(tone).solid(solid).corner(corner).classes() → \"{}\"", BadgeFace::default().tone(*tone).solid(*solid).corner(*corner).classes().to_string()) }
                 </code>
                 <code class={class::CLASS_CALL}>
                     { format!("dot(tone, on) → \"{}\"", dot(*tone, *on).to_string()) }

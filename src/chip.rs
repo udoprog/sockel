@@ -63,21 +63,38 @@ pub struct ChipProps {
     pub children: Html,
 }
 
-impl ChipProps {
-    /// Its classes, for markup that is not a [`Chip`]: `chip`, `static`
-    /// without an `href` or `onclick`, `lead-media` with `media`,
+class_options! {
+    /// A [`Chip`]'s classes, for markup that is not one: `chip`, `static`
+    /// unless `clickable` (a link or a button), `lead-media` with `media`,
     /// `lead-icon` with an `icon` and no `media`, and `trim`.
-    pub fn classes(&self) -> Classes {
-        let still = self.href.is_none() && self.onclick.is_none();
-        let media = self.media.is_some();
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ChipFace {
+        pub clickable: bool,
+        pub media: bool,
+        pub icon: bool,
+        pub trim: bool,
+    }
+}
 
+impl ChipFace {
+    pub fn classes(&self) -> Classes {
         classes!(
             class::CHIP,
-            still.then_some(class::STATIC),
-            media.then_some(class::LEAD_MEDIA),
-            (self.icon.is_some() && !media).then_some(class::LEAD_ICON),
+            (!self.clickable).then_some(class::STATIC),
+            self.media.then_some(class::LEAD_MEDIA),
+            (self.icon && !self.media).then_some(class::LEAD_ICON),
             self.trim.then_some(class::TRIM)
         )
+    }
+}
+
+impl ChipProps {
+    fn options(&self) -> ChipFace {
+        ChipFace::default()
+            .clickable(self.href.is_some() || self.onclick.is_some())
+            .media(self.media.is_some())
+            .icon(self.icon.is_some())
+            .trim(self.trim)
     }
 }
 
@@ -89,7 +106,7 @@ pub fn Chip(props: &ChipProps) -> Html {
     let phrases = use_phrases_with(&CATALOG);
     let navigate = crate::use_navigate();
     let still = props.href.is_none() && props.onclick.is_none();
-    let class = classes!(props.classes(), props.class.clone());
+    let class = classes!(props.options().classes(), props.class.clone());
 
     let remove = props.on_remove.as_ref().filter(|_| still).map(|on_remove| {
         let name = label(&phrases, &props.remove_label, id!("sockel-chip-remove-label"));
@@ -244,7 +261,8 @@ mod tests {
     #[test]
     fn an_item_chip_is_static_and_a_link_is_not() {
         let names = |p: ChipProps| {
-            p.classes()
+            p.options()
+                .classes()
                 .into_iter()
                 .map(|c| c.to_string())
                 .collect::<Vec<_>>()

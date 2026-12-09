@@ -41,8 +41,26 @@ pub struct OptionCardProps {
     pub testid: Option<AttrValue>,
 }
 
+class_options! {
+    /// An [`OptionCard`]'s classes, for markup that is not one.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct OptionCardBox {
+        pub checked: bool,
+        pub disabled: bool,
+        pub invalid: bool,
+    }
+}
+
 impl OptionCardProps {
-    /// Its classes, for markup that is not an [`OptionCard`].
+    fn options(&self) -> OptionCardBox {
+        OptionCardBox::default()
+            .checked(self.checked)
+            .disabled(self.disabled)
+            .invalid(self.invalid)
+    }
+}
+
+impl OptionCardBox {
     pub fn classes(&self) -> Classes {
         classes!(
             class::OPTION_CARD,
@@ -65,7 +83,7 @@ pub fn OptionCard(props: &OptionCardProps) -> Html {
     let radio = props.kind == OptionCardKind::Radio;
 
     html! {
-        <label class={classes!(props.classes(), props.class.clone())}>
+        <label class={classes!(props.options().classes(), props.class.clone())}>
             <span class={class::CHECKBOX_MARK}>
                 { with_testid(html! { <input type={if radio { "radio" } else { "checkbox" }}
                     class={classes!(class::CHECKBOX_INPUT, radio.then_some(class::RADIO))}
@@ -95,13 +113,11 @@ mod tests {
     }
 
     fn option_card(checked: bool, disabled: bool, invalid: bool) -> Classes {
-        OptionCardProps {
-            checked,
-            disabled,
-            invalid,
-            ..Default::default()
-        }
-        .classes()
+        OptionCardBox::default()
+            .checked(checked)
+            .disabled(disabled)
+            .invalid(invalid)
+            .classes()
     }
 
     fn render(kind: OptionCardKind, checked: bool) -> String {

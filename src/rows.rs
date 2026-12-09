@@ -36,9 +36,25 @@ impl Default for RowListProps {
     }
 }
 
-impl RowListProps {
-    /// Its classes, for markup that is not a [`RowList`]: `divided` draws
+class_options! {
+    /// A [`RowList`]'s classes, for markup that is not one: `divided` draws
     /// lines between rows, `boxed` a surface.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct RowListBox {
+        pub divided: bool,
+        pub boxed: bool,
+    }
+}
+
+impl RowListProps {
+    fn options(&self) -> RowListBox {
+        RowListBox::default()
+            .divided(self.divided)
+            .boxed(self.boxed)
+    }
+}
+
+impl RowListBox {
     pub fn classes(&self) -> Classes {
         classes!(
             class::ROW_LIST,
@@ -54,7 +70,7 @@ impl RowListProps {
 pub fn RowList(props: &RowListProps) -> Html {
     with_testid(
         html! {
-            <@{props.tag} class={classes!(props.classes(), props.class.clone())}>
+            <@{props.tag} class={classes!(props.options().classes(), props.class.clone())}>
                 { props.children.clone() }
             </@>
         },
@@ -201,16 +217,9 @@ mod tests {
 
     #[test]
     fn divided_and_boxed_are_modifiers() {
-        assert_eq!(names(RowListProps::default().classes()), [class::ROW_LIST]);
+        assert_eq!(names(RowListBox::default().classes()), [class::ROW_LIST]);
         assert_eq!(
-            names(
-                RowListProps {
-                    divided: true,
-                    boxed: true,
-                    ..Default::default()
-                }
-                .classes()
-            ),
+            names(RowListBox::default().divided(true).boxed(true).classes()),
             [class::ROW_LIST, class::DIVIDED, class::BOXED]
         );
     }

@@ -55,9 +55,9 @@ pub struct PillProps {
     /// Only for a pill with `onclick`.
     #[prop_or_default]
     pub disabled: bool,
-    /// `pill-button` in [`PillProps::classes`] without an `onclick`, for a
-    /// `<button>` of the app's own that wears a pill's classes. A [`Pill`]
-    /// is a button only with `onclick`.
+    /// `pill-button` without an `onclick`, for a `<button>` of the app's own
+    /// that wears a pill's classes. A [`Pill`] is a button only with
+    /// `onclick`.
     #[prop_or_default]
     pub button: bool,
     /// A native `title`: the full text of a cut label, or what it means.
@@ -73,17 +73,35 @@ pub struct PillProps {
     pub children: Html,
 }
 
-impl PillProps {
-    /// Its classes, for markup that is not a [`Pill`]: `pill`, its tone,
-    /// `plain` without the dot (or with an `icon`) and `pill-button` with
-    /// `button` or an `onclick`.
+class_options! {
+    /// A [`Pill`]'s classes, for markup that is not one: `pill`, its tone,
+    /// `plain` without the dot (a pill with an `icon` is plain) and `pill-button`
+    /// for one that is a button (as is a pill with an `onclick`).
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct PillFace {
+        pub tone: Tone,
+        pub plain: bool,
+        pub button: bool,
+    }
+}
+
+impl PillFace {
     pub fn classes(&self) -> Classes {
         classes!(
             class::PILL,
             self.tone.class(),
-            (self.plain || self.icon.is_some()).then_some(class::PLAIN),
-            (self.button || self.onclick.is_some()).then_some(class::PILL_BUTTON)
+            self.plain.then_some(class::PLAIN),
+            self.button.then_some(class::PILL_BUTTON)
         )
+    }
+}
+
+impl PillProps {
+    fn options(&self) -> PillFace {
+        PillFace::default()
+            .tone(self.tone)
+            .plain(self.plain || self.icon.is_some())
+            .button(self.button || self.onclick.is_some())
     }
 }
 
@@ -91,7 +109,7 @@ impl PillProps {
 /// change with its tone or hover.
 #[function_component]
 pub fn Pill(props: &PillProps) -> Html {
-    let class = classes!(props.classes(), props.class.clone());
+    let class = classes!(props.options().classes(), props.class.clone());
     let (title, tip) = (props.title.clone(), props.tip.clone());
     let label = html! {
         <>
@@ -145,9 +163,18 @@ pub struct BadgeProps {
     pub children: Html,
 }
 
-impl BadgeProps {
-    /// Its classes, for markup that is not a [`Badge`]: `badge`, `solid`,
+class_options! {
+    /// A [`Badge`]'s classes, for markup that is not one: `badge`, `solid`,
     /// `corner` and its tone.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct BadgeFace {
+        pub solid: bool,
+        pub corner: bool,
+        pub tone: Tone,
+    }
+}
+
+impl BadgeFace {
     pub fn classes(&self) -> Classes {
         classes!(
             class::BADGE,
@@ -158,12 +185,21 @@ impl BadgeProps {
     }
 }
 
+impl BadgeProps {
+    fn options(&self) -> BadgeFace {
+        BadgeFace::default()
+            .solid(self.solid)
+            .corner(self.corner)
+            .tone(self.tone)
+    }
+}
+
 /// A short text or figure in a bordered pill, as wide as tall at least.
 #[function_component]
 pub fn Badge(props: &BadgeProps) -> Html {
     with_testid(
         html! {
-            <span class={classes!(props.classes(), props.class.clone())}
+            <span class={classes!(props.options().classes(), props.class.clone())}
                 title={props.title.clone()} data-tip={props.tip.clone()}>
                 { props.children.clone() }
             </span>
@@ -322,23 +358,19 @@ mod tests {
     }
 
     fn pill(tone: Tone, plain: bool, button: bool) -> Classes {
-        PillProps {
-            tone,
-            plain,
-            button,
-            ..Default::default()
-        }
-        .classes()
+        PillFace::default()
+            .tone(tone)
+            .plain(plain)
+            .button(button)
+            .classes()
     }
 
     fn badge(tone: Tone, solid: bool, corner: bool) -> Classes {
-        BadgeProps {
-            tone,
-            solid,
-            corner,
-            ..Default::default()
-        }
-        .classes()
+        BadgeFace::default()
+            .tone(tone)
+            .solid(solid)
+            .corner(corner)
+            .classes()
     }
 
     fn render<C: BaseComponent>(props: C::Properties) -> String {
@@ -509,13 +541,7 @@ mod tests {
 
     #[test]
     fn a_button_pill_has_its_class_without_on_click() {
-        let classes = names(
-            PillProps {
-                button: true,
-                ..Default::default()
-            }
-            .classes(),
-        );
+        let classes = names(PillFace::default().button(true).classes());
         assert!(
             classes.contains(&class::PILL_BUTTON.to_string()),
             "{classes:?}"

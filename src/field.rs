@@ -62,13 +62,22 @@ pub struct FieldProps {
     pub children: Html,
 }
 
-impl FieldProps {
-    /// Its classes as a [`Field`], for markup that is not one.
+class_options! {
+    /// A [`Field`]'s classes, or with `row_classes` a [`FormRow`]'s, for
+    /// markup that is not one.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct FieldBox {
+        pub disabled: bool,
+        pub busy: bool,
+    }
+}
+
+impl FieldBox {
     pub fn classes(&self) -> Classes {
         self.classes_as(class::FIELD)
     }
 
-    /// Its classes as a [`FormRow`], for markup that is not one.
+    /// The classes of a [`FormRow`].
     pub fn row_classes(&self) -> Classes {
         self.classes_as(class::FORM_ROW)
     }
@@ -79,6 +88,12 @@ impl FieldProps {
             self.disabled.then_some(class::DISABLED),
             self.busy.then_some(class::BUSY)
         )
+    }
+}
+
+impl FieldProps {
+    fn options(&self) -> FieldBox {
+        FieldBox::default().disabled(self.disabled).busy(self.busy)
     }
 }
 
@@ -181,7 +196,7 @@ fn messages(props: &FieldProps) -> Html {
 pub fn Field(props: &FieldProps) -> Html {
     with_testid(
         html! {
-            <div class={classes!(props.classes(), props.class.clone())}
+            <div class={classes!(props.options().classes(), props.class.clone())}
                 role={props.group.then_some("group")}
                 aria-labelledby={props.group.then(|| label_id(props))}
                 aria-busy={props.busy.then_some("true")}>
@@ -225,7 +240,7 @@ pub fn FormRows(props: &FormRowsProps) -> Html {
 pub fn FormRow(props: &FieldProps) -> Html {
     with_testid(
         html! {
-            <div class={classes!(props.row_classes(), props.class.clone())}
+            <div class={classes!(props.options().row_classes(), props.class.clone())}
                 role={props.group.then_some("group")}
                 aria-labelledby={props.group.then(|| label_id(props))}
                 aria-busy={props.busy.then_some("true")}>
@@ -335,11 +350,7 @@ mod tests {
 
     #[test]
     fn field_modifiers() {
-        let of = |disabled, busy| FieldProps {
-            disabled,
-            busy,
-            ..Default::default()
-        };
+        let of = |disabled, busy| FieldBox::default().disabled(disabled).busy(busy);
         assert_eq!(names(of(false, false).classes()), [class::FIELD]);
         assert_eq!(
             names(of(true, false).classes()),

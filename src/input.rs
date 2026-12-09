@@ -63,23 +63,29 @@ fn input_classes(size: InputSize, invalid: bool, busy: bool) -> Classes {
     )
 }
 
-/// A quiet field's classes, one with neither text nor placeholder marked.
-pub(crate) fn quiet_classes(quiet: bool, value: &str, placeholder: Option<&str>) -> Classes {
-    let empty = value.is_empty() && placeholder.is_none_or(str::is_empty);
+/// Whether a field shows neither text nor placeholder.
+pub(crate) fn shows_nothing(value: &str, placeholder: Option<&str>) -> bool {
+    value.is_empty() && placeholder.is_none_or(str::is_empty)
+}
+
+/// A quiet field's classes, one that shows nothing marked.
+pub(crate) fn quiet_classes(quiet: bool, empty: bool) -> Classes {
     classes!(
         quiet.then_some(class::QUIET),
         (quiet && empty).then_some(class::EMPTY)
     )
 }
 
-/// The box around an input and its marks (`input-box`), for markup of
-/// one's own: `InputBox { invalid: true, ..Default::default() }.classes()`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct InputBox {
-    pub size: InputSize,
-    pub invalid: bool,
-    pub disabled: bool,
-    pub busy: bool,
+class_options! {
+    /// The box around an input and its marks (`input-box`), for markup of
+    /// one's own: `InputBox::default().invalid(true).classes()`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct InputBox {
+        pub size: InputSize,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub busy: bool,
+    }
 }
 
 impl InputBox {
@@ -94,13 +100,15 @@ impl InputBox {
     }
 }
 
-/// A native `<select>` styled as an input; `fill` takes its container's
-/// width (otherwise as wide as its widest option).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct NativeSelect {
-    pub size: InputSize,
-    pub invalid: bool,
-    pub fill: bool,
+class_options! {
+    /// A native `<select>` styled as an input; `fill` takes its container's
+    /// width (otherwise as wide as its widest option).
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct NativeSelect {
+        pub size: InputSize,
+        pub invalid: bool,
+        pub fill: bool,
+    }
 }
 
 impl NativeSelect {
@@ -236,28 +244,35 @@ pub struct TextInputProps {
     pub node_ref: NodeRef,
 }
 
-impl TextInputProps {
-    /// Its classes, for markup that is not a [`TextInput`]: the input's, or
-    /// with a `unit` the box's.
-    pub fn classes(&self) -> Classes {
-        self.classes_with(self.invalid)
+class_options! {
+    /// A [`TextInput`]'s classes, for markup that is not one: the input's,
+    /// or with a `unit` the box's. `empty` marks a `quiet` one that shows
+    /// neither text nor placeholder.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct TextInputField {
+        pub size: InputSize,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub busy: bool,
+        pub unit: bool,
+        pub quiet: bool,
+        pub empty: bool,
     }
+}
 
-    fn classes_with(&self, invalid: bool) -> Classes {
-        let own = match self.unit {
-            None => input_classes(self.size, invalid, self.busy),
-            Some(_) => InputBox {
-                size: self.size,
-                invalid,
-                disabled: self.disabled,
-                busy: self.busy,
-            }
-            .classes(),
+impl TextInputField {
+    pub fn classes(&self) -> Classes {
+        let own = if self.unit {
+            InputBox::default()
+                .size(self.size)
+                .invalid(self.invalid)
+                .disabled(self.disabled)
+                .busy(self.busy)
+                .classes()
+        } else {
+            input_classes(self.size, self.invalid, self.busy)
         };
-        classes!(
-            own,
-            quiet_classes(self.quiet, &self.value, self.placeholder.as_deref())
-        )
+        classes!(own, quiet_classes(self.quiet, self.empty))
     }
 }
 
@@ -321,7 +336,15 @@ pub fn TextInput(props: &TextInputProps) -> Html {
         };
     }
 
-    let own = classes!(props.classes_with(invalid), props.class.clone());
+    let field = TextInputField::default()
+        .size(props.size)
+        .invalid(invalid)
+        .disabled(props.disabled)
+        .busy(props.busy)
+        .unit(props.unit.is_some())
+        .quiet(props.quiet)
+        .empty(shows_nothing(&props.value, props.placeholder.as_deref()));
+    let own = classes!(field.classes(), props.class.clone());
     match &props.unit {
         None => field!(own),
         Some(unit) => html! {
@@ -438,34 +461,40 @@ impl Default for TextareaProps {
     }
 }
 
-impl TextareaProps {
-    /// Its classes, for markup that is not a [`Textarea`]: the textarea's,
-    /// or with `grow` the box's.
-    pub fn classes(&self) -> Classes {
-        self.classes_with(self.invalid)
+class_options! {
+    /// A [`Textarea`]'s classes, for markup that is not one: the textarea's,
+    /// or with `grow` the box's. `empty` marks a `quiet` one that shows
+    /// neither text nor placeholder.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct TextareaField {
+        pub size: InputSize,
+        pub invalid: bool,
+        pub disabled: bool,
+        pub busy: bool,
+        pub grow: bool,
+        pub quiet: bool,
+        pub empty: bool,
     }
+}
 
-    fn classes_with(&self, invalid: bool) -> Classes {
+impl TextareaField {
+    pub fn classes(&self) -> Classes {
         let own = if self.grow {
-            let input_box = InputBox {
-                size: self.size,
-                invalid,
-                disabled: self.disabled,
-                busy: self.busy,
-            };
+            let input_box = InputBox::default()
+                .size(self.size)
+                .invalid(self.invalid)
+                .disabled(self.disabled)
+                .busy(self.busy);
             classes!(input_box.classes(), class::TEXTAREA_GROW)
         } else {
             classes!(
                 class::TEXTAREA,
                 size_class(self.size),
-                invalid.then_some(class::INVALID),
+                self.invalid.then_some(class::INVALID),
                 self.busy.then_some(class::BUSY)
             )
         };
-        classes!(
-            own,
-            quiet_classes(self.quiet, &self.value, self.placeholder.as_deref())
-        )
+        classes!(own, quiet_classes(self.quiet, self.empty))
     }
 }
 
@@ -539,7 +568,15 @@ pub fn Textarea(props: &TextareaProps) -> Html {
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
-    let own = classes!(props.classes_with(invalid), props.class.clone());
+    let field = TextareaField::default()
+        .size(props.size)
+        .invalid(invalid)
+        .disabled(props.disabled)
+        .busy(props.busy)
+        .grow(props.grow)
+        .quiet(props.quiet)
+        .empty(shows_nothing(&props.value, props.placeholder.as_deref()));
+    let own = classes!(field.classes(), props.class.clone());
     let (outer, class) = if props.grow {
         (Some(own), classes!(class::INPUT_CONTROL))
     } else {
@@ -721,13 +758,12 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
 
     html! {
         <span class={classes!(
-            InputBox {
-                size: props.size,
-                invalid: props.invalid,
-                disabled: props.disabled,
-                busy: props.busy,
-            }
-            .classes(),
+            InputBox::default()
+                .size(props.size)
+                .invalid(props.invalid)
+                .disabled(props.disabled)
+                .busy(props.busy)
+                .classes(),
             props.class.clone()
         )} aria-busy={props.busy.then_some("true")}>
             <span class={class::INPUT_MARK}><Icon {glyph} /></span>
@@ -764,42 +800,36 @@ mod tests {
     }
 
     fn input(size: InputSize, invalid: bool, busy: bool) -> Classes {
-        TextInputProps {
-            size,
-            invalid,
-            busy,
-            ..Default::default()
-        }
-        .classes()
+        TextInputField::default()
+            .size(size)
+            .invalid(invalid)
+            .busy(busy)
+            .classes()
     }
 
     fn textarea(size: InputSize, invalid: bool, busy: bool) -> Classes {
-        TextareaProps {
-            size,
-            invalid,
-            busy,
-            ..Default::default()
-        }
-        .classes()
+        TextareaField::default()
+            .size(size)
+            .invalid(invalid)
+            .busy(busy)
+            .classes()
     }
 
     fn input_box(size: InputSize, invalid: bool, disabled: bool, busy: bool) -> Classes {
-        InputBox {
-            size,
-            invalid,
-            disabled,
-            busy,
-        }
-        .classes()
+        InputBox::default()
+            .size(size)
+            .invalid(invalid)
+            .disabled(disabled)
+            .busy(busy)
+            .classes()
     }
 
     fn native_select(size: InputSize, invalid: bool, fill: bool) -> Classes {
-        NativeSelect {
-            size,
-            invalid,
-            fill,
-        }
-        .classes()
+        NativeSelect::default()
+            .size(size)
+            .invalid(invalid)
+            .fill(fill)
+            .classes()
     }
 
     fn render<C: BaseComponent>(props: C::Properties) -> String {
@@ -964,13 +994,10 @@ mod tests {
     fn a_quiet_field_is_marked_empty_without_text_or_placeholder() {
         let input = |value: &'static str, placeholder: Option<&'static str>| {
             names(
-                TextInputProps {
-                    value: value.into(),
-                    placeholder: placeholder.map(AttrValue::from),
-                    quiet: true,
-                    ..Default::default()
-                }
-                .classes(),
+                TextInputField::default()
+                    .quiet(true)
+                    .empty(shows_nothing(value, placeholder))
+                    .classes(),
             )
         };
         assert_eq!(input("Ada", None), [class::INPUT, class::QUIET]);
@@ -981,10 +1008,9 @@ mod tests {
                 [class::INPUT, class::QUIET, class::EMPTY]
             );
         }
-        let area = TextareaProps {
-            quiet: true,
-            ..Default::default()
-        };
+        let area = TextareaField::default()
+            .quiet(true)
+            .empty(shows_nothing("", None));
         assert_eq!(
             names(area.classes()),
             [class::TEXTAREA, class::QUIET, class::EMPTY]
@@ -1000,9 +1026,14 @@ mod tests {
             grow: true,
             ..Default::default()
         };
-        assert_eq!(
-            names(area("").classes()),
-            [class::INPUT_BOX, class::TEXTAREA_GROW]
+        let html = render::<Textarea>(area(""));
+        assert!(
+            html.contains(&format!(
+                "class=\"{} {}\"",
+                class::INPUT_BOX,
+                class::TEXTAREA_GROW
+            )),
+            "{html}"
         );
         let html = render::<Textarea>(area("one\ntwo"));
         assert!(html.contains("data-text=\"one\ntwo\""), "{html}");

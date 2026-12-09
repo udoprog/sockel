@@ -5,9 +5,9 @@ use crate::class;
 
 use sockel::{
     Align, Button, ButtonSize, ButtonVariant, Checkbox, Cluster, Col, Columns, EmptyState,
-    ErrorBox, Gap, Glyph, Icon, SortDirection, SortHeader, Stack, Table, TableCell, TableCellProps,
-    TableProps, TableRow, Tone, next_sort, sort_header, sort_mark, table, table_bulk, table_frame,
-    table_wrap,
+    ErrorBox, Gap, Glyph, Icon, SortDirection, SortHeader, Stack, Table, TableBox, TableCell,
+    TableCellBox, TableRow, Tone, next_sort, sort_header, sort_mark, table, table_bulk,
+    table_frame, table_wrap,
 };
 
 use crate::code::{CodeCard, El, each, snippet, text_node};
@@ -349,13 +349,8 @@ pub fn TablePage() -> Html {
                 { shown("table_frame(framed)", &table_frame(*framed)) }
                 { shown("table_wrap(sticky)", &table_wrap(*sticky)) }
                 { shown("table_bulk(idle)", &table_bulk(!*picked)) }
-                { shown("TableProps { fixed, cards, foot, stacked, top, .. }.table_classes()", &TableProps {
-                    fixed: *fixed, cards: *cards, foot: *foot, stacked: *stacked, top: *top,
-                    ..Default::default()
-                }.table_classes()) }
-                { shown("TableCellProps { numeric, cut, title, full, .. }.classes()", &TableCellProps {
-                    numeric: true, cut: true, title: true, full: *charted, ..Default::default()
-                }.classes()) }
+                { shown("TableBox::default().fixed(fixed).cards(cards).foot(foot).stacked(stacked).top(top).classes()", &TableBox::default().fixed(*fixed).cards(*cards).foot(*foot).stacked(*stacked).top(*top).classes()) }
+                { shown("TableCellBox::default().numeric(numeric).cut(cut).title(title).full(full).classes()", &TableCellBox::default().numeric(true).cut(true).title(true).full(*charted).classes()) }
             </Demo>
             <p class={class::PROSE}>
                 { prose("A table's head (its fill, type, weight, ink, case and height), its rows' \
