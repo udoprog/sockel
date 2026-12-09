@@ -75,25 +75,27 @@ html! {
     <ContextProvider<Phrases> context={phrases}>{ app }</ContextProvider<Phrases>>
 }
 
-// 0.24: phrasebook's sockel-core feature holds the glue.
+// 0.24: phrasebook 0.3's `sockel024` feature holds the glue.
+static SOCKEL: Catalog = phrasebook::sockel024::catalog!(sockel::l10n::SOURCES);
+
 let book = Phrasebook::builder()
     .catalog(&APP)
-    .catalog(&phrasebook::sockel::CATALOG)
+    .catalog(&SOCKEL)
     .build();
 html! {
     <ContextProvider<Phrases> context={phrases}>
-        <phrasebook::sockel::Provide>{ app }</phrasebook::sockel::Provide>
+        <phrasebook::sockel024::Provide>{ app }</phrasebook::sockel024::Provide>
     </ContextProvider<Phrases>>
 }"#;
 
 const L10N_RUST_0_24: &[Change] = &[
     (
         "`ContextProvider<Phrases>` translating sockel's components",
-        "`ContextProvider<Translator>`: `Translator::new` wraps any `Translate`, which phrasebook's sockel-core feature implements for `Phrases`",
+        "`ContextProvider<Translator>`: `Translator::new` wraps any `Translate`, which phrasebook's `sockel024` feature implements for `Phrases`",
     ),
     (
         "`sockel::l10n::CATALOG`",
-        "phrasebook's catalog of sockel's messages, built from `sockel::l10n::SOURCES` (the Fluent sources, prefix `sockel::l10n::PREFIX`)",
+        "`phrasebook::sockel024::catalog!(sockel::l10n::SOURCES)`, added after the app's own catalogs",
     ),
     (
         "`sockel::l10n::Phrases`, `Phrases::empty()`, `Phrases::text`",
@@ -101,7 +103,7 @@ const L10N_RUST_0_24: &[Change] = &[
     ),
     (
         "`sockel::l10n::missing(lang, catalogs)`",
-        "phrasebook's sockel-core feature; `sockel::l10n::ids()` still lists the ids the build's features say",
+        "`phrasebook::sockel024::missing(lang, sockel::l10n::ids(), &[&APP, &SOCKEL])`: `ids()` lists the ids the build's features say",
     ),
     (
         "`manual_title(&phrases, ..)`",
@@ -529,10 +531,11 @@ pub fn MigratingPage() -> Html {
                 <p class={class::PROSE}>
                     { prose("sockel no longer depends on phrasebook. With `l10n`, components \
                        ask a `Translator` the app provides, and the glue to phrasebook moved \
-                       into phrasebook, behind its sockel-core feature. An app on phrasebook \
-                       turns that feature on, takes sockel's catalog from there, and wraps its \
-                       root in the bridge, inside the existing `ContextProvider<Phrases>`. Its \
-                       own words still read `Phrases`.") }
+                       into phrasebook 0.3, behind its `sockel024` feature. An app on phrasebook \
+                       turns that feature on, builds sockel's catalog with \
+                       `phrasebook::sockel024::catalog!`, and wraps its root in \
+                       `phrasebook::sockel024::Provide`, inside the existing \
+                       `ContextProvider<Phrases>`. Its own words still read `Phrases`.") }
                 </p>
                 <CodeCard code={L10N_0_24} />
                 { table("Translations, 0.23 to 0.24", &["0.23", "0.24"], L10N_RUST_0_24) }
