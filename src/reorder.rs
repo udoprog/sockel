@@ -1007,6 +1007,18 @@ struct Landing {
     props: usize,
 }
 
+/// A row just moved, whose handle is focused wherever the app's new order
+/// puts it.
+#[derive(Clone)]
+struct Moved {
+    key: AttrValue,
+    /// The keys before the move.
+    before: Vec<AttrValue>,
+    to: usize,
+    /// Moved by the pointer, which has the row in view.
+    pointer: bool,
+}
+
 /// A row moved past the list's end, whose handle is focused where the app
 /// shows it next.
 struct Follow {
@@ -1140,9 +1152,7 @@ struct Live {
     lift: Option<Lift>,
     drag: Option<Drag>,
     status: String,
-    /// The key of a row just moved and the keys before the move: its
-    /// handle is focused wherever the app's new order puts it.
-    focus: Option<(AttrValue, Vec<AttrValue>, usize)>,
+    focus: Option<Moved>,
     follow: Option<Follow>,
     /// The keys as last rendered.
     keys: Vec<AttrValue>,
@@ -1461,7 +1471,31 @@ fn follow(live: &RefCell<Live>, list: &NodeRef, keys: &[AttrValue]) {
         live.borrow_mut().follow = None;
     } else if arrived && let Some(handle) = own.filter(|h| !h.has_attribute("disabled")) {
         live.borrow_mut().follow = None;
-        let _ = handle.focus();
+        focus_shown(list, &handle);
+    }
+}
+
+/// Focuses the `handle` of a row that is home, and scrolls the row into view
+/// at once: Firefox scrolls to a focus a frame later, when the row is back
+/// where it slides from.
+fn focus_shown(list: &NodeRef, handle: &HtmlElement) {
+    let options = web_sys::FocusOptions::new();
+    options.set_prevent_scroll(true);
+    let _ = handle.focus_with_options(&options);
+    let Some(list) = list.cast::<Element>() else {
+        return;
+    };
+    let options = web_sys::ScrollIntoViewOptions::new();
+    options.set_behavior(web_sys::ScrollBehavior::Instant);
+    options.set_block(web_sys::ScrollLogicalPosition::Nearest);
+    options.set_inline(web_sys::ScrollLogicalPosition::Nearest);
+    let rows = list.children();
+    let row = (0..rows.length())
+        .filter_map(|i| rows.item(i))
+        .find(|row| row.contains(Some(handle)));
+    // The handle last: a row may be higher than what scrolls it.
+    for el in row.iter().chain([AsRef::<Element>::as_ref(handle)]) {
+        el.scroll_into_view_with_scroll_into_view_options(&options);
     }
 }
 
@@ -1642,7 +1676,13 @@ pub fn Reorder(props: &ReorderProps) -> Html {
                 }
             }
             let pending = live.borrow().focus.clone();
-            if let Some((key, before, to)) = pending {
+            if let Some(Moved {
+                key,
+                before,
+                to,
+                pointer,
+            }) = pending
+            {
                 if keys != before {
                     let handle = keys
                         .iter()
@@ -1652,9 +1692,13 @@ pub fn Reorder(props: &ReorderProps) -> Html {
                     // focus: keep it pending for the render that enables it.
                     if handle.as_ref().is_none_or(|h| !h.has_attribute("disabled")) {
                         live.borrow_mut().focus = None;
-                    }
-                    if let Some(handle) = handle {
-                        let _ = handle.focus();
+                        match handle {
+                            Some(handle) if pointer => {
+                                let _ = handle.focus();
+                            }
+                            Some(handle) => focus_shown(&list, &handle),
+                            None => {}
+                        }
                     }
                 } else if in_place && let Some(window) = web_sys::window() {
                     // Keys that never change (an app keying rows by index)
@@ -2130,7 +2174,16 @@ impl Ctx {
 
     /// Ends a lift at `to`: the one place the order changes.
     fn drop_at(&self, to: usize) {
-        let before = self.live.borrow().keys.clone();
+        let (before, pointer) = {
+            let live = self.live.borrow();
+            (live.keys.clone(), live.lift.is_some_and(|l| l.pointer))
+        };
+        let moved = |to| Moved {
+            key: self.key.clone(),
+            before,
+            to,
+            pointer,
+        };
         self.set_down();
         if self.picked() {
             let at = carried_landing(&self.carried, self.index, to);
@@ -2140,12 +2193,12 @@ impl Ctx {
                     .collect();
                 self.land_at(to);
                 self.on_move_picked.emit((rows, at));
-                self.live.borrow_mut().focus = Some((self.key.clone(), before, at));
+                self.live.borrow_mut().focus = Some(moved(at));
             }
         } else if to != self.index {
             self.land_at(to);
             self.on_move.emit((self.index, to));
-            self.live.borrow_mut().focus = Some((self.key.clone(), before, to));
+            self.live.borrow_mut().focus = Some(moved(to));
         }
         self.announce(self.dropped(to));
         self.redraw.force_update();
