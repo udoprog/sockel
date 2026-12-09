@@ -1,16 +1,105 @@
 use yew::prelude::*;
 
-use sockel::{Cluster, Gap, Stack, Table, TableCell, TableRow};
+use sockel::{Cluster, Gap, HeadLevel, SectionHead, Stack, Table, TableCell, TableRow};
 
 use super::reference::{PROP_PARTS, head, prose};
 use crate::class;
 use crate::code::CodeCard;
-use crate::controls::section_head;
+use crate::controls::{heading_link, section_head};
 
 const ID: &str = "migrating";
 
-/// Two typical changes, before and after.
-const EXAMPLE: &str = r#"// 0.10
+/// Typical 0.24 changes, before and after.
+const EXAMPLE_0_24: &str = r#"// 0.23
+let classes = ButtonProps { variant, ..Default::default() }.classes();
+let anchor = Rect { left, top, width, height };
+match tone { Tone::Neutral => .., Tone::Accent => .., /* every variant */ }
+
+// 0.24
+let classes = ButtonFace::default().variant(variant).classes();
+let anchor = Rect::new(left, top, width, height);
+match tone { Tone::Neutral => .., Tone::Accent => .., _ => .. }"#;
+
+const RUST_0_24: &[Change] = &[
+    (
+        "`classes()` on a props struct (`ButtonProps`, `StackProps`, ...), `FieldProps::row_classes`, `TableProps::table_classes`, `table_style`",
+        "the component's class options: `ButtonFace::default().variant(v).classes()`, `FieldBox::default().row_classes()`, `TableBox::default()..`. The classes are the same",
+    ),
+    (
+        "a class option built as a struct literal (`InputBox { invalid: true, .. }`)",
+        "`InputBox::default().invalid(true)`: a setter per field",
+    ),
+    (
+        "an exhaustive `match` on a sockel enum",
+        "a `_` arm: every public enum is `#[non_exhaustive]`, so a minor release can add a variant",
+    ),
+    (
+        "a data struct built as a struct literal, or with `..Default::default()` (`PickerOption`, `TabItem`, `SelectOption`, `NavItem`, `Listing`, `Rect`, `Chord`, ...)",
+        "`new` with the required fields, then a setter per optional one: `Listing::new(path, \"/\").entries(entries)`. The fields stay readable",
+    ),
+    (
+        "`CompletionQuery`, `ListRequest`, `ReorderSpot`, `ReorderTreeMove` built in a test",
+        "their `new`: `CompletionQuery::new(text, cursor, false)`; destructure with `..`",
+    ),
+    (
+        "`RowAction::danger()`; `Shortcut::always()`, `in_fields()`, `hidden()`",
+        "the flag as an argument: `.danger(true)`, `.always(true)`, `.in_fields(true)`, `.hidden(true)`",
+    ),
+    (
+        "`Phrases::default()`, `Phrases` compared with `Eq`",
+        "`Phrases::empty()`; `PartialEq`. The two now have the same API with `l10n` on or off",
+    ),
+    ("`key_value`", "`key_step` with `step_by` or `step_within`"),
+    ("`pager_slots`, `Slot`", "`page_count` and `Pager`"),
+    (
+        "`compose_key`, `ComposeKey`",
+        "`Composer`'s `enter_sends` with `send_chord`",
+    ),
+    (
+        "`edge_step`, `key_target`, `slot_at`, `tree_slots`, `TreeList`, `swipe_step`, `at_end`, `follows`, `listbox_sized`, `landing`, `grid_target`, `step_from`",
+        "no longer exported: copy the function if the app needs it",
+    ),
+    (
+        "`TOOLTIP_DELAY`, `REVEAL_MS`, `LOG_END_SLOP`, `LISTBOX_PAGE`, `MIN_SLOTS`, `JUST_NOW`, `LIGHTBOX_ZOOMS`",
+        "no longer exported: copy the value",
+    ),
+];
+
+const SASS_0_24: &[Change] = &[
+    (
+        "`button-part`, `code-empty-mark`, `code-mark`, `quiet-field`, `quiet-rest`, `scrim-blur`, `scroll-fade`, `sheet`, `sheet-scrim`, `tones` mixins",
+        "no longer forwarded by `pkg:sockel`: the mixins reference lists the public ones",
+    ),
+    (
+        "`emits`, `quiet-out`, `quiet-pad`, `quiet-width`, `table-cell-room` functions",
+        "no longer forwarded by `pkg:sockel`",
+    ),
+    (
+        "`@use \"pkg:sockel/tokens\"`",
+        "`@use \"sockel\" as p;`: only what `pkg:sockel` forwards is API, `pkg:sockel/tokens` is not",
+    ),
+];
+
+/// The defaults 0.16 changed, and the value that brings the 0.15 look back.
+const DEFAULTS_0_16: &[Change] = &[
+    ("`$choice-fill`", "`var(--surface)`"),
+    ("`$choice-edge` (new)", "`var(--field-border)`"),
+    ("`$choice-radius`", "`var(--radius-md)`"),
+    ("`$choice-ink`", "`var(--text)`"),
+    ("`$choice-hover-ink`", "`null`"),
+    ("`$choice-selected-fill`", "`var(--accent)`"),
+    ("`$choice-selected-ink`", "`var(--on-accent)`"),
+    ("`$dialog-shadow`", "`var(--shadow-1)`"),
+    ("`$popover-shadow`", "`var(--shadow-1)`"),
+    ("`$row-list-item-height`", "`var(--control-height)`"),
+    (
+        "`$row-list-hover-fill`",
+        "`color-mix(in srgb, var(--text) 4%, transparent)`",
+    ),
+];
+
+/// Two typical 0.11 changes, before and after.
+const EXAMPLE_0_11: &str = r#"// 0.10
 html! { <sockel::Notice onclose={close}>{ text }</sockel::Notice> }
 let classes = sockel::pill(tone, !dot, false);
 
@@ -330,75 +419,144 @@ fn table(label: &'static str, columns: &[&'static str], changes: &[Change]) -> H
     }
 }
 
+/// A subsection's head under a release's, linkable like a section's.
+fn sub_head(title: &'static str) -> Html {
+    html! {
+        <SectionHead
+            title={heading_link(crate::route::section(ID, title), title)}
+            level={HeadLevel::H3}
+        />
+    }
+}
+
 /// What a release that breaks asks of the apps on the one before.
+///
+/// One section per breaking release, newest first: a new one goes on top.
 #[function_component]
 pub fn MigratingPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { prose("From 0.10 to 0.11. Nearly every change below is a rename or a removed \
-                   function, so the compiler names each place to change; work down its \
-                   list. Releases before 0.10 have \
-                   no list here: move to 0.10 first, then follow this one.") }
+                { prose("What each breaking release changes that an app may meet, and what to \
+                   write instead, newest first. Releases not listed here only added things \
+                   or changed the look: they need no change. To cross several releases, \
+                   follow each section from the oldest up. Releases before 0.10 have no \
+                   list here: move to 0.10 first.") }
             </p>
-            <CodeCard code={EXAMPLE} />
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Callback props") }
+                { section_head(ID, "0.23 to 0.24") }
                 <p class={class::PROSE}>
-                    { prose("One rule names them now: a DOM event passed through keeps Yew's \
-                       name (`onclick`, `onkeydown`), a component's own event is `on_<verb>`, \
-                       and closing is always `on_dismiss`. `on_input`, `on_change` and the \
-                       existing `on_dismiss` props are unchanged.") }
+                    { prose("The last cleanup before 1.0: what an app builds is built through \
+                       `new`, `default()` and setters, and what an app matches on is \
+                       `#[non_exhaustive]`, so later releases can add without breaking. \
+                       The compiler names each place to change. sockel now declares its \
+                       minimum versions: Rust 1.88 and trug 0.4.0.") }
                 </p>
-                { table("Callback props", &["0.10", "0.11"], CALLBACKS) }
+                <CodeCard code={EXAMPLE_0_24} />
+                { sub_head("Rust in 0.24") }
+                { table("Rust, 0.23 to 0.24", &["0.23", "0.24"], RUST_0_24) }
+                { sub_head("Sass in 0.24") }
+                <p class={class::PROSE}>
+                    { prose("`$omit` naming a part sockel lacks, or one its feature already \
+                       leaves out, now warns instead of failing. sockel's own mixins and \
+                       functions are no longer forwarded:") }
+                </p>
+                { table("Sass, 0.23 to 0.24", &["0.23", "0.24"], SASS_0_24) }
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Class builders") }
+                { section_head(ID, "0.19 to 0.20") }
                 <p class={class::PROSE}>
-                    { prose("The class functions taking positional flags are gone. A \
-                       component's classes come from its class options (`ButtonFace`, \
-                       `StackBox`, `InputBox`, ...): set what differs from the default with \
-                       its setters, then call `classes()` for the same classes the \
-                       component renders. Builders with one argument or one flag \
-                       stay as they were: `stack(gap)`, `notice(tone)`, `toast(tone)`, \
-                       `dot`, `count`, `checkbox`, `menu_item`, `dialog` and the like. \
-                       Several `classes()` give more than the old function did (a \
-                       stepper's `fill`, a card's `gap`), always what the component draws.") }
+                    { prose("`PickerOption` gained a `group` field. A `PickerOption` built as a \
+                       struct literal must set it (`group: None`); one built with \
+                       `PickerOption::new` needs no change.") }
                 </p>
-                { table("Class builders", &["0.10", "0.11"], BUILDERS) }
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Translations and styles") }
-                { table("Translations and styles", &["0.10", "0.11"], OTHER) }
+                { section_head(ID, "0.15 to 0.16") }
+                <p class={class::PROSE}>
+                    { prose("No Sass variable was removed, but several defaults changed: \
+                       `Choice` took the segmented look it shares with `Tabs` `segmented`, \
+                       and dialogs, popovers and row lists read the new elevation and table \
+                       settings. An app that wants the 0.15 look back sets these in its \
+                       `style/_sockel.scss`:") }
+                </p>
+                { table("Defaults, 0.15 to 0.16", &["Variable", "0.15 value"], DEFAULTS_0_16) }
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "Leaving parts out") }
+                { section_head(ID, "0.14 to 0.15") }
                 <p class={class::PROSE}>
-                    { prose("`$omit` names whole parts \
-                       only. A style a component's prop turns on is always emitted now, so \
-                       a prop never renders unstyled; naming one warns and is otherwise \
-                       ignored. Drop these from the list:") }
+                    { prose("`Table`'s `columns` is a `Columns` rather than a `usize`. Markup \
+                       is unchanged (`columns=3` and `columns={n}` still take a count), but \
+                       code that reads `props.columns` as a number calls \
+                       `props.columns.len()`, and a `TableProps` built in Rust takes \
+                       `Columns::from(n)`.") }
                 </p>
-                <Cluster gap={Gap::Tight}>
-                    { for PROP_PARTS.iter().map(|part| html! { <code>{ *part }</code> }) }
-                </Cluster>
             </Stack>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "trug") }
+                { section_head(ID, "0.10 to 0.11") }
                 <p class={class::PROSE}>
-                    { prose("sockel-build is retired: trug compiles the app's Sass with \
-                       sockel's, and checks its classes. An app on sockel-build moves \
-                       over as follows. The published sockel-build 0.10 keeps working \
-                       with sockel 0.10.") }
+                    { prose("Nearly every change below is a rename or a removed function, so \
+                       the compiler names each place to change; work down its list.") }
                 </p>
-                { table("trug", &["0.10", "0.11"], BUILD) }
-            </Stack>
-            <Stack gap={Gap::Snug}>
-                { section_head(ID, "New in 0.11") }
-                <p class={class::PROSE}>
-                    { "Nothing here needs a change; each replaces something apps built themselves." }
-                </p>
-                { table("New in 0.11", &["Added", "What it is for"], ADDED) }
+                <CodeCard code={EXAMPLE_0_11} />
+                <Stack gap={Gap::Snug}>
+                    { sub_head("Callback props") }
+                    <p class={class::PROSE}>
+                        { prose("One rule names them now: a DOM event passed through keeps Yew's \
+                           name (`onclick`, `onkeydown`), a component's own event is `on_<verb>`, \
+                           and closing is always `on_dismiss`. `on_input`, `on_change` and the \
+                           existing `on_dismiss` props are unchanged.") }
+                    </p>
+                    { table("Callback props", &["0.10", "0.11"], CALLBACKS) }
+                </Stack>
+                <Stack gap={Gap::Snug}>
+                    { sub_head("Class builders") }
+                    <p class={class::PROSE}>
+                        { prose("The class functions taking positional flags are gone. A \
+                           component's classes come from its class options (`ButtonFace`, \
+                           `StackBox`, `InputBox`, ...): set what differs from the default with \
+                           its setters, then call `classes()` for the same classes the \
+                           component renders. Builders with one argument or one flag \
+                           stay as they were: `stack(gap)`, `notice(tone)`, `toast(tone)`, \
+                           `dot`, `count`, `checkbox`, `menu_item`, `dialog` and the like. \
+                           Several `classes()` give more than the old function did (a \
+                           stepper's `fill`, a card's `gap`), always what the component draws.") }
+                    </p>
+                    { table("Class builders", &["0.10", "0.11"], BUILDERS) }
+                </Stack>
+                <Stack gap={Gap::Snug}>
+                    { sub_head("Translations and styles") }
+                    { table("Translations and styles", &["0.10", "0.11"], OTHER) }
+                </Stack>
+                <Stack gap={Gap::Snug}>
+                    { sub_head("Leaving parts out") }
+                    <p class={class::PROSE}>
+                        { prose("`$omit` names whole parts \
+                           only. A style a component's prop turns on is always emitted now, so \
+                           a prop never renders unstyled; naming one warns and is otherwise \
+                           ignored. Drop these from the list:") }
+                    </p>
+                    <Cluster gap={Gap::Tight}>
+                        { for PROP_PARTS.iter().map(|part| html! { <code>{ *part }</code> }) }
+                    </Cluster>
+                </Stack>
+                <Stack gap={Gap::Snug}>
+                    { sub_head("trug") }
+                    <p class={class::PROSE}>
+                        { prose("sockel-build is retired: trug compiles the app's Sass with \
+                           sockel's, and checks its classes. An app on sockel-build moves \
+                           over as follows. The published sockel-build 0.10 keeps working \
+                           with sockel 0.10.") }
+                    </p>
+                    { table("trug", &["0.10", "0.11"], BUILD) }
+                </Stack>
+                <Stack gap={Gap::Snug}>
+                    { sub_head("New in 0.11") }
+                    <p class={class::PROSE}>
+                        { "Nothing here needs a change; each replaces something apps built themselves." }
+                    </p>
+                    { table("New in 0.11", &["Added", "What it is for"], ADDED) }
+                </Stack>
             </Stack>
         </Stack>
     }

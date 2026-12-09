@@ -331,6 +331,40 @@ Label props still override them.
 
 <br>
 
+## Stability
+
+sockel follows semantic versioning, judged on what a component *means*,
+never on how it looks. Until 1.0, a major release below is the next 0.x
+and a minor one a patch.
+
+- **Guaranteed:** what each component is and does. A `Dialog` is a modal
+  dialog, a `Select` picks one option, and a component keeps its size as its
+  content and state change. Sizes, colours, spacing, motion and defaults may
+  change in any release, so an app may look different after an upgrade.
+- **Props** are built with `html!` only, never as a struct literal. A new
+  prop with a default is a minor release; removing, renaming or requiring a
+  prop, or changing its type, is a major one.
+- **Enums and data structs** are `#[non_exhaustive]`. Class options and data
+  structs are built with `new()` or `default()` and setters. New variants,
+  fields and setters arrive in minor releases.
+- **CSS and Sass:** class names in [`class`], the app's colour properties,
+  the documented custom properties, Sass variable names, `$omit` part names
+  and the mixins and functions `pkg:sockel` forwards are stable. Their values
+  are not, nor is the markup inside a component or which inner element
+  carries a part's class. Other Sass paths, such as `pkg:sockel/tokens`, are
+  not API.
+- **Translations:** message ids (`sockel-*`) are stable; their wording is
+  not.
+- **Features** are never removed or renamed in a minor release, and `full`
+  only grows.
+- **Dependencies:** a new yew 0.x is a major release. Raising the minimum
+  Rust or trug version is a minor one.
+- **Not covered:** the `l10n` feature's Rust API, which hands out
+  phrasebook's types. Nor, for now, the `manual` and `manual-loading`
+  features, which hand out trug-manual's.
+
+<br>
+
 ## Working on sockel
 
 The documentation site is built from `showcase/` and served locally with
