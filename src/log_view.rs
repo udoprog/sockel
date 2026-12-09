@@ -39,7 +39,7 @@ use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 /// How near its end, in pixels, a log still counts as at it: a row's
 /// rounding or a trackpad's last pixels do not stop it taking the end back
 /// on a scroll down.
-pub const LOG_END_SLOP: f64 = 24.0;
+pub(crate) const LOG_END_SLOP: f64 = 24.0;
 
 /// How near its end, in pixels, a scroll up still leaves a log following:
 /// a fractional scroll rounding to whole pixels, or the end clamped up by
@@ -48,7 +48,7 @@ const AT_END: f64 = 2.0;
 
 /// Whether a scroll at `top` of `height`, shown `client` tall, is at its
 /// end.
-pub fn at_end(top: f64, height: f64, client: f64) -> bool {
+pub(crate) fn at_end(top: f64, height: f64, client: f64) -> bool {
     height - top - client <= LOG_END_SLOP
 }
 
@@ -57,7 +57,7 @@ pub fn at_end(top: f64, height: f64, client: f64) -> bool {
 /// it: at its very end it does; a scroll up lets go, however small; a
 /// scroll down keeps it while it followed, and takes it back once
 /// [`at_end`].
-pub fn follows(following: bool, last_top: f64, top: f64, height: f64, client: f64) -> bool {
+pub(crate) fn follows(following: bool, last_top: f64, top: f64, height: f64, client: f64) -> bool {
     if height - top - client <= AT_END {
         true
     } else if top < last_top {

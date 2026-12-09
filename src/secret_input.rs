@@ -13,7 +13,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 /// How long a revealed secret stays visible, in milliseconds.
-pub const REVEAL_MS: u32 = 3000;
+pub(crate) const REVEAL_MS: u32 = 3000;
 
 /// Whether the secret is shown. Each show has a generation, so an expiry
 /// that belongs to an earlier show does not hide a later one.

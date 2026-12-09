@@ -42,7 +42,7 @@ pub fn set_composer_draft(key: &str, text: &str) {
 /// What Enter does in a composer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ComposeKey {
+pub(crate) enum ComposeKey {
     Send,
     /// A newline (Shift or Alt+Enter, or Enter when it does not send).
     Newline,
@@ -54,7 +54,7 @@ pub enum ComposeKey {
 /// or Alt+Enter is a newline (terminals and keyboards differ, so both);
 /// without it Enter is a newline and Ctrl or Cmd+Enter sends. A press
 /// while composing is the input method's.
-pub fn compose_key(
+pub(crate) fn compose_key(
     key: &str,
     enter_sends: bool,
     shift: bool,

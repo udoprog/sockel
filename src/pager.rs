@@ -11,12 +11,12 @@ use yew::prelude::*;
 
 /// The fewest slots a pager can lay out: first, a gap, the current page, a
 /// gap and last.
-pub const MIN_SLOTS: usize = 5;
+pub(crate) const MIN_SLOTS: usize = 5;
 
 /// One numbered slot of a pager.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum Slot {
+pub(crate) enum Slot {
     /// A page, counted from 0.
     Page(usize),
     /// A run of pages left out.
@@ -32,7 +32,7 @@ pub fn page_count(total: usize, size: usize) -> usize {
 /// they fit in `slots`, otherwise exactly `slots` entries, the first and last
 /// page always among them and a gap hiding at least two pages. Because the
 /// count never changes with `page`, nor does the pager's width.
-pub fn pager_slots(pages: usize, page: usize, slots: usize) -> Vec<Slot> {
+pub(crate) fn pager_slots(pages: usize, page: usize, slots: usize) -> Vec<Slot> {
     let slots = slots.max(MIN_SLOTS);
     let page = page.min(pages.saturating_sub(1));
 
@@ -108,7 +108,7 @@ pub struct PagerProps {
     pub pages: usize,
     /// Called with the page asked for, counted from 0.
     pub on_page: Callback<usize>,
-    /// How many numbered slots there are at most ([`MIN_SLOTS`] or more).
+    /// How many numbered slots there are at most (5 or more).
     #[prop_or(7)]
     pub slots: usize,
     /// First and last page buttons, hidden on a phone.

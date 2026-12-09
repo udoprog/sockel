@@ -581,8 +581,8 @@ pub use color_select::{
 };
 #[cfg(feature = "composer")]
 pub use composer::{
-    ComposeKey, Composer, ComposerMessage, ComposerProps, compose_key, composed, composer,
-    composer_draft, send_chord, set_composer_draft,
+    Composer, ComposerMessage, ComposerProps, composed, composer, composer_draft, send_chord,
+    set_composer_draft,
 };
 #[cfg(feature = "confirm")]
 pub use confirm::{
@@ -641,20 +641,15 @@ pub use layout::{
 #[cfg(feature = "library-toolbar")]
 pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, LibraryToolbarProps};
 #[cfg(feature = "lightbox")]
-pub use lightbox::{
-    LIGHTBOX_ZOOMS, Lightbox, LightboxItem, LightboxKey, LightboxProps, lightbox, lightbox_key,
-    swipe_step,
-};
+pub use lightbox::{Lightbox, LightboxItem, LightboxKey, LightboxProps, lightbox, lightbox_key};
 #[cfg(feature = "select")]
-pub use listbox::{
-    LISTBOX_PAGE, ListKey, Listbox, listbox, listbox_option, listbox_sized, option_id,
-};
+pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "log-view")]
 pub use log_view::{
-    LOG_END_SLOP, LOG_ROW_KEY, LogGroup, LogGroupProps, LogRow, LogRowProps, LogView, LogViewProps,
-    at_end, follows, log_group, log_view,
+    LOG_ROW_KEY, LogGroup, LogGroupProps, LogRow, LogRowProps, LogView, LogViewProps, log_group,
+    log_view,
 };
 #[cfg(feature = "manual")]
 pub use manual::{Manual, ManualProps, ManualRef, manual, manual_title};
@@ -679,10 +674,7 @@ pub use overlay::{
     use_overlays,
 };
 #[cfg(feature = "pager")]
-pub use pager::{
-    MIN_SLOTS, Pager, PagerBox, PagerCounts, PagerProps, PagerSummary, Slot, page_count,
-    pager_button, pager_slots,
-};
+pub use pager::{Pager, PagerBox, PagerCounts, PagerProps, PagerSummary, page_count, pager_button};
 #[cfg(feature = "panel")]
 pub use panel::{Panel, PanelBox, PanelGround, PanelProps};
 #[cfg(feature = "picker")]
@@ -709,14 +701,13 @@ pub use quantity::{
 #[cfg(feature = "reorder")]
 pub use reorder::{
     DragHandle, DragHandleProps, Reorder, ReorderHandle, ReorderHandleProps, ReorderItem,
-    ReorderItemProps, ReorderProps, ReorderRow, ReorderText, drag_handle, drag_target, edge_step,
-    grid_target, key_target, landing, move_item, move_items, reorder_row, reorder_text, slot_at,
-    use_reorder_text,
+    ReorderItemProps, ReorderProps, ReorderRow, ReorderText, drag_handle, drag_target, move_item,
+    move_items, reorder_row, reorder_text, use_reorder_text,
 };
 #[cfg(feature = "reorder")]
 pub use reorder_tree::{
     ReorderList, ReorderListProps, ReorderSpot, ReorderTree, ReorderTreeHandle,
-    ReorderTreeHandleProps, ReorderTreeMove, ReorderTreeProps, TreeList, tree_slots,
+    ReorderTreeHandleProps, ReorderTreeMove, ReorderTreeProps,
 };
 pub use roving::{menu_step, printable, typeahead};
 #[cfg(feature = "rows")]
@@ -734,7 +725,7 @@ pub use search_select::{
     listed, offers_new, search_matches,
 };
 #[cfg(feature = "input")]
-pub use secret_input::{REVEAL_MS, Reveal, SecretInput, SecretInputProps};
+pub use secret_input::{Reveal, SecretInput, SecretInputProps};
 #[cfg(feature = "select")]
 pub use select::{
     Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
@@ -767,8 +758,8 @@ pub use split_view::{SplitView, SplitViewProps, split_view};
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "stepper")]
 pub use stepper::{
-    Stepper, StepperField, StepperProps, format_number, key_step, key_value, parse_decimal,
-    parse_number, step_by, step_from, step_within,
+    Stepper, StepperField, StepperProps, format_number, key_step, parse_decimal, parse_number,
+    step_by, step_within,
 };
 #[cfg(feature = "switch")]
 pub use switch::{Switch, SwitchFace, SwitchProps};
@@ -781,15 +772,14 @@ pub use table::{
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
 #[cfg(feature = "time")]
 pub use time::{
-    JUST_NOW, Time, TimeProps, TimeStyle, TimeText, now_seconds, time, time_next, time_text,
-    use_wake_at,
+    Time, TimeProps, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,
 };
 #[cfg(feature = "toasts")]
 pub use toast::{TOAST_MS, Toast, ToastHost, ToastHostProps, ToastProps, toast, toast_host};
 #[cfg(feature = "tooltip")]
 pub use tooltip::{
     DataTips, HOVER_CARD_DELAY, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps,
-    TOOLTIP_DELAY, Tooltip, TooltipProps, hover_card, reason_text, tooltip,
+    Tooltip, TooltipProps, hover_card, reason_text, tooltip,
 };
 
 #[cfg(test)]

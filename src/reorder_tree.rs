@@ -102,31 +102,15 @@ impl Aim {
 /// One list of a tree in document order: where it sits (the list and row
 /// it is inside, by index into the same slice) and how many rows it has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct TreeList {
-    pub parent: Option<(usize, usize)>,
-    pub len: usize,
-}
-
-impl TreeList {
-    /// A top-level list of `len` rows.
-    #[must_use]
-    pub fn new(len: usize) -> Self {
-        Self { parent: None, len }
-    }
-
-    /// Nested inside row `row` of list `list`.
-    #[must_use]
-    pub fn parent(mut self, list: usize, row: usize) -> Self {
-        self.parent = Some((list, row));
-        self
-    }
+pub(crate) struct TreeList {
+    pub(crate) parent: Option<(usize, usize)>,
+    pub(crate) len: usize,
 }
 
 /// Every drop gap of a tree's lists in reading order, as (list, slot): a
 /// list's gap before row `k`, then the lists inside row `k`, then the gap
 /// after it, so the arrows step into a nested list and back out of it.
-pub fn tree_slots(lists: &[TreeList]) -> Vec<(usize, usize)> {
+pub(crate) fn tree_slots(lists: &[TreeList]) -> Vec<(usize, usize)> {
     fn walk(lists: &[TreeList], at: usize, out: &mut Vec<(usize, usize)>) {
         let Some(&TreeList { len, .. }) = lists.get(at) else {
             return;
@@ -1646,6 +1630,21 @@ fn lane_step(steps: &[Aim], at: usize, key: &str) -> Option<Aim> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl TreeList {
+        /// A top-level list of `len` rows.
+        #[must_use]
+        fn new(len: usize) -> Self {
+            Self { parent: None, len }
+        }
+
+        /// Nested inside row `row` of list `list`.
+        #[must_use]
+        fn parent(mut self, list: usize, row: usize) -> Self {
+            self.parent = Some((list, row));
+            self
+        }
+    }
 
     #[test]
     fn a_tree_rerenders_its_handles_when_tips_change() {

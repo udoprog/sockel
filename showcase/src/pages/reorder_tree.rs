@@ -2,7 +2,7 @@ use yew::prelude::*;
 
 use sockel::{
     Gap, ReorderItem, ReorderList, ReorderSpot, ReorderTree, ReorderTreeHandle, ReorderTreeMove,
-    Stack, TreeList, tree_slots,
+    Stack,
 };
 
 use super::reference::prose;
@@ -84,7 +84,6 @@ pub fn ReorderTreePage() -> Html {
             .flag("disabled", *disabled)
             .flag("titles", *titles),
     );
-    let shape = [TreeList::new(2), TreeList::new(1).parent(0, 0)];
     let spot = ReorderSpot::new("groups", 0);
 
     html! {
@@ -132,7 +131,7 @@ pub fn ReorderTreePage() -> Html {
                     } }
                 </p>
                 <code class={class::CLASS_CALL}>
-                    { format!("tree_slots([2 rows, 1 inside row 0]) = {:?}; {spot:?}", tree_slots(&shape)) }
+                    { format!("{spot:?}") }
                 </code>
             </Demo>
         </Stack>

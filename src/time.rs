@@ -61,7 +61,7 @@ fn unit(seconds: i64) -> (i64, &'static str, &'static str) {
 }
 
 /// Below this many seconds a past moment is "just now".
-pub const JUST_NOW: i64 = 5;
+pub(crate) const JUST_NOW: i64 = 5;
 
 /// What `style` says of `at` (seconds since the epoch) at `now`; `None` for
 /// [`TimeStyle::At`], which is the date itself.

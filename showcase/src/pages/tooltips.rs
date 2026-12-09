@@ -102,7 +102,7 @@ pub fn TooltipPage() -> Html {
             <p class={class::PROSE}>
                 { prose("Use `Tooltip` to attach a brief text hint to an icon button or control \
                    via its `anchor` (`NodeRef`) and `text` props. By default it opens above the \
-                   trigger (`side`, defaulting to `Side::Above`) after `TOOLTIP_DELAY` (250 ms) \
+                   trigger (`side`, defaulting to `Side::Above`) after 250 ms \
                    on hover, immediately on keyboard focus, and closes on Escape; override the \
                    hover delay with `delay`. For lightweight tips across many elements without \
                    wiring up individual `NodeRef`s, mount `DataTips` once in your app and add a \

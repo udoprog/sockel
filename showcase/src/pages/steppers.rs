@@ -259,7 +259,7 @@ pub fn SecretInputPage() -> Html {
                    slots always keep their space—even when the field is empty or toggled between \
                    dots and plain text—so nothing shifts while typing or inspecting a value. A \
                    revealed secret automatically masks itself again after `reveal_ms` (default \
-                   `REVEAL_MS`, `3000` ms) or when cleared. Pass `value`, `on_input`, `label`, \
+                   `3000` ms) or when cleared. Pass `value`, `on_input`, `label`, \
                    and optional `on_copy`; enable `commit` to emit `on_input` only on blur or \
                    Enter (while still emitting immediately on clear), and `titles` to repeat \
                    button names as native tooltips. Try the controls below and copy the generated \

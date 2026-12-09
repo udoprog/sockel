@@ -17,7 +17,7 @@ use crate::{
 
 /// How long a pointer rests on the anchor before a tooltip shows, in
 /// milliseconds.
-pub const TOOLTIP_DELAY: u32 = 250;
+pub(crate) const TOOLTIP_DELAY: u32 = 250;
 /// How long a hover card waits to open, and to close after the pointer left
 /// the anchor and the card.
 pub const HOVER_CARD_DELAY: u32 = 400;

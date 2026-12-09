@@ -12,24 +12,6 @@ use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
-/// The multiple of `step` one step from `value` in `dir` (`1` or `-1`):
-/// from 7 by 5 it is 10 up and 5 down, from 10 it is 15 and 5. Within
-/// `min..=max`. `count` steps at once for the paging keys.
-pub fn step_from(value: i64, dir: i64, count: i64, step: i64, min: i64, max: i64) -> i64 {
-    let step = step.max(1);
-    let mut next = value;
-    for _ in 0..count.max(1) {
-        next = if dir > 0 {
-            next.div_euclid(step).saturating_add(1).saturating_mul(step)
-        } else if next.rem_euclid(step) == 0 {
-            next.saturating_sub(step)
-        } else {
-            next.div_euclid(step).saturating_mul(step)
-        };
-    }
-    next.clamp(min, max.max(min))
-}
-
 /// The number in typed `text`, if it is one.
 pub fn parse_number(text: &str) -> Option<i64> {
     parse_decimal(text, 0)
@@ -171,16 +153,6 @@ pub fn key_step(key: &str, step: i64, snap: i64, arrow: Option<i64>) -> Option<(
         "PageDown" => (by.saturating_mul(10).saturating_neg(), snap),
         _ => return None,
     })
-}
-
-/// The value a key moves a stepper to, if it is one of its keys: the arrows
-/// step, Page Up and Down ten steps, Home and End go to the bounds.
-pub fn key_value(key: &str, value: i64, step: i64, min: i64, max: i64) -> Option<i64> {
-    match key {
-        "Home" => Some(min),
-        "End" => Some(max.max(min)),
-        _ => key_step(key, step, step, None).map(|(by, snap)| step_by(value, by, snap, min, max)),
-    }
 }
 
 /// The value to report as committed: `pending` (the last number stepped or
@@ -848,29 +820,6 @@ mod tests {
             names(stepper(InputSize::Small, false, false, false)),
             [class::INPUT_BOX, class::SMALL, class::STEPPER]
         );
-    }
-
-    #[test]
-    fn steps_clamp_at_the_bounds() {
-        assert_eq!(step_from(99, 1, 1, 1, 0, 100), 100);
-        assert_eq!(step_from(100, 1, 1, 1, 0, 100), 100);
-        assert_eq!(step_from(0, -1, 1, 1, 0, 100), 0);
-        assert_eq!(step_from(5, 1, 10, 1, 0, 8), 8);
-        assert_eq!(key_value("Home", 40, 1, 0, 100), Some(0));
-        assert_eq!(key_value("End", 40, 1, 0, 100), Some(100));
-        assert_eq!(key_value("a", 40, 1, 0, 100), None);
-    }
-
-    #[test]
-    fn steps_round_onto_multiples_of_the_step() {
-        assert_eq!(step_from(7, 1, 1, 5, 0, 100), 10);
-        assert_eq!(step_from(7, -1, 1, 5, 0, 100), 5);
-        assert_eq!(step_from(10, 1, 1, 5, 0, 100), 15);
-        assert_eq!(step_from(10, -1, 1, 5, 0, 100), 5);
-        assert_eq!(step_from(-7, -1, 1, 5, -100, 100), -10);
-        assert_eq!(step_from(7, 1, 10, 5, 0, 100), 55);
-        assert_eq!(key_value("ArrowUp", 7, 5, 0, 100), Some(10));
-        assert_eq!(key_value("PageDown", 60, 5, 0, 100), Some(10));
     }
 
     #[test]

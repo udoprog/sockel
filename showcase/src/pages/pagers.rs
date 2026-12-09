@@ -1,8 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
-    Gap, Pager, PagerBox, PagerCounts, PagerSummary, Stack, page_count, pager_button, pager_slots,
-};
+use sockel::{Gap, Pager, PagerBox, PagerCounts, PagerSummary, Stack, page_count, pager_button};
 
 use super::reference::prose;
 use crate::class;
@@ -85,11 +83,6 @@ pub fn PagerPage() -> Html {
         )
     });
     let tally = counted.then(|| PagerCounts::new(50 * *pages, 50));
-    let layout = pager_slots(*pages, current, *slots)
-        .iter()
-        .map(|slot| format!("{slot:?}"))
-        .collect::<Vec<_>>()
-        .join(" ");
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -98,7 +91,7 @@ pub fn PagerPage() -> Html {
                    shifting width as the current page changes. Pass the zero-based `page`, the \
                    total number of `pages` (which you can compute with `page_count`), and an \
                    `on_page` callback. Tune the number of visible page `slots` (default `7`, \
-                   minimum `MIN_SLOTS`), toggle `edges` for First/Last buttons or `phone_steps` on \
+                   minimum `5`), toggle `edges` for First/Last buttons or `phone_steps` on \
                    narrow screens, and pass `summary` (`PagerSummary`) or `counts` (`PagerCounts`) \
                    for an item-range readout. Set `busy` or `disabled` while fetching the next \
                    page. Experiment with the controls below and copy the generated Yew markup from \
@@ -109,7 +102,6 @@ pub fn PagerPage() -> Html {
                     disabled={*disabled} busy={*busy} summary={counts} counts={tally} on_page={bind(&page)} />
                 <span class={class::CONTROL_LABEL}>{ format!("Page {} of {}", current + 1, *pages) }</span>
                 <span class={class::CONTROL_LABEL}>{ format!("Showing items 1–50 of {} ({} pages total)", 50 * *pages, page_count(50 * *pages, 50)) }</span>
-                <code class={class::CLASS_CALL}>{ format!("pager_slots({}, {current}, {}) → {layout}", *pages, *slots) }</code>
                 { shown("PagerBox::default().disabled(disabled).busy(busy).classes()", &PagerBox::default().disabled(*disabled).busy(*busy).classes()) }
                 { shown("pager_button(edge)", &pager_button(true)) }
             </Demo>

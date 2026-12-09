@@ -340,19 +340,9 @@ fn phrase_args(text: &ReorderText) -> Args<'_> {
     args
 }
 
-/// The index a row lifted from `from` lands at when dropped in `slot` (the
-/// gap before row `slot`, `0..=len`): an index in the list without it.
-pub fn landing(from: usize, slot: usize) -> usize {
-    if slot > from {
-        slot.saturating_sub(1)
-    } else {
-        slot
-    }
-}
-
 /// The slot a lifted row's middle at `y` falls in, among the rows' middles
 /// measured at the press.
-pub fn slot_at(middles: &[f64], y: f64) -> usize {
+pub(crate) fn slot_at(middles: &[f64], y: f64) -> usize {
     middles.iter().filter(|m| **m < y).count()
 }
 
@@ -360,7 +350,7 @@ pub fn slot_at(middles: &[f64], y: f64) -> usize {
 /// `bottom`, among the rows' middles measured at the press: above every row
 /// whose middle its top has passed, or below every one its bottom has, so a
 /// drag kept within the list reaches either end whatever the rows'
-/// heights. An index in the list without the row, as [`landing`] gives.
+/// heights. An index in the list without the row.
 pub fn drag_target(middles: &[f64], from: usize, top: f64, bottom: f64) -> usize {
     let Some((before, rest)) = middles.split_at_checked(from) else {
         return from;
@@ -373,27 +363,10 @@ pub fn drag_target(middles: &[f64], from: usize, top: f64, bottom: f64) -> usize
     from.saturating_sub(up).saturating_add(down)
 }
 
-/// The index a row lifted from `from` lands at in a wrapping layout while
-/// its middle is at (`x`, `y`), among the rows' `centers` measured at the
-/// press: that of the nearest cell (one without a box, `NaN`, is none), as
-/// an index in the list without the row.
-pub fn grid_target(centers: &[(f64, f64)], from: usize, x: f64, y: f64) -> usize {
-    centers
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| !c.0.is_nan() && !c.1.is_nan())
-        .min_by(|(_, a), (_, b)| {
-            (a.0 - x)
-                .hypot(a.1 - y)
-                .total_cmp(&(b.0 - x).hypot(b.1 - y))
-        })
-        .map_or(from, |(at, _)| at)
-}
-
 /// How far to scroll for a pointer at `y` when what scrolls shows `top` to
 /// `bottom`: up (negative) or down (positive) by up to a step, more the
 /// nearer the edge, none away from them.
-pub fn edge_step(y: f64, top: f64, bottom: f64) -> f64 {
+pub(crate) fn edge_step(y: f64, top: f64, bottom: f64) -> f64 {
     if y < top + EDGE {
         -STEP * ((top + EDGE - y) / EDGE).min(1.0)
     } else if y > bottom - EDGE {
@@ -559,7 +532,7 @@ pub(crate) fn with_data(mut html: Html, data: &[(&'static str, AttrValue)]) -> H
 }
 
 /// Where a lifted row aims after `key`, from `to` among `count` rows.
-pub fn key_target(key: &str, to: usize, count: usize) -> Option<usize> {
+pub(crate) fn key_target(key: &str, to: usize, count: usize) -> Option<usize> {
     let last = count.checked_sub(1)?;
     match key {
         "ArrowUp" => Some(to.saturating_sub(1)),
@@ -2646,17 +2619,10 @@ mod tests {
 
     #[test]
     fn a_drop_lands_at_an_index_without_the_row() {
-        // Slots either side of the lifted row are no move.
-        assert_eq!(landing(2, 2), 2);
-        assert_eq!(landing(2, 3), 2);
-        assert_eq!(landing(2, 0), 0);
-        assert_eq!(landing(0, 4), 3);
-
         let middles = [10.0, 30.0, 50.0, 70.0];
         assert_eq!(slot_at(&middles, 5.0), 0);
         assert_eq!(slot_at(&middles, 55.0), 3);
         assert_eq!(slot_at(&middles, 90.0), 4);
-        assert_eq!(landing(0, slot_at(&middles, 10.0 + 65.0)), 3);
 
         for (from, to, order) in [
             (0, 3, ["b", "c", "d", "a"]),
@@ -2835,29 +2801,6 @@ mod tests {
         assert!(!follow.ignores(&key, true, 10.0));
         follow.note(&["d".into()]);
         assert!(!follow.ignores(&key, true, 9.0));
-    }
-
-    #[test]
-    fn a_grid_drag_lands_in_the_nearest_cell() {
-        // Two rows of three cells, 50 apart across and 40 down.
-        let centers = [
-            (25.0, 20.0),
-            (75.0, 20.0),
-            (125.0, 20.0),
-            (25.0, 60.0),
-            (75.0, 60.0),
-            (125.0, 60.0),
-        ];
-        assert_eq!(grid_target(&centers, 0, 25.0, 20.0), 0);
-        assert_eq!(grid_target(&centers, 0, 70.0, 25.0), 1);
-        assert_eq!(grid_target(&centers, 0, 125.0, 60.0), 5);
-        assert_eq!(grid_target(&centers, 5, 20.0, 15.0), 0);
-        assert_eq!(grid_target(&centers, 2, 30.0, 70.0), 3);
-        assert_eq!(grid_target(&[], 3, 0.0, 0.0), 3);
-        assert_eq!(
-            grid_target(&[(25.0, 20.0), (f64::NAN, f64::NAN)], 0, 0.0, 0.0),
-            0
-        );
     }
 
     #[test]

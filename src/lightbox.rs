@@ -55,7 +55,7 @@ impl LightboxItem {
 
 /// The zoom steps: the image fitted to the screen, then these times as
 /// wide.
-pub const LIGHTBOX_ZOOMS: [f64; 5] = [1.0, 1.5, 2.0, 3.0, 4.0];
+pub(crate) const LIGHTBOX_ZOOMS: [f64; 5] = [1.0, 1.5, 2.0, 3.0, 4.0];
 
 /// What a key does in a lightbox.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +83,7 @@ pub fn lightbox_key(key: &str, zoomed: bool) -> Option<LightboxKey> {
 
 /// The step a swipe of `dx` by `dy` pixels makes: one image back or on for
 /// a mostly sideways swipe of at least 48 pixels.
-pub fn swipe_step(dx: f64, dy: f64) -> Option<isize> {
+pub(crate) fn swipe_step(dx: f64, dy: f64) -> Option<isize> {
     (dx.abs() >= 48.0 && dx.abs() > dy.abs() * 1.5).then_some(if dx < 0.0 { 1 } else { -1 })
 }
 

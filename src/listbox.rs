@@ -15,7 +15,7 @@ use crate::input::{InputSize, size_class};
 use crate::roving::{self, Typeahead, typeahead};
 
 /// How far PageUp and PageDown move.
-pub const LISTBOX_PAGE: usize = 10;
+pub(crate) const LISTBOX_PAGE: usize = 10;
 
 /// The id of option `index` of the list whose ids start with `base`.
 pub fn option_id(base: &str, index: usize) -> String {
@@ -28,7 +28,7 @@ pub fn listbox(placed: bool) -> Classes {
 }
 
 /// [`listbox`] at its field's size: `small` or `touch`.
-pub fn listbox_sized(placed: bool, size: InputSize) -> Classes {
+pub(crate) fn listbox_sized(placed: bool, size: InputSize) -> Classes {
     classes!(listbox(placed), size_class(size))
 }
 

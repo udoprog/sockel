@@ -6,9 +6,8 @@ use yew::prelude::*;
 
 use sockel::{
     Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Gap, Pager, Reorder, ReorderHandle,
-    ReorderItem, ReorderRow, ReorderText, Stack, Textarea, drag_handle, drag_target, edge_step,
-    grid_target, key_target, landing, move_item, move_items, reorder_row, slot_at,
-    use_reorder_text,
+    ReorderItem, ReorderRow, ReorderText, Stack, Textarea, drag_handle, drag_target, move_item,
+    move_items, reorder_row, use_reorder_text,
 };
 
 use super::reference::prose;
@@ -398,22 +397,8 @@ pub fn ReorderPage() -> Html {
                 { shown("drag_handle(true)", &drag_handle(true)) }
                 <code class={class::CLASS_CALL}>
                     { format!(
-                        "landing(1, slot_at(middles, y)) = {}; key_target(\"End\", 1, 5) = {:?}",
-                        landing(1, slot_at(&[10.0, 30.0, 50.0], 45.0)),
-                        key_target("End", 1, 5),
-                    ) }
-                </code>
-                <code class={class::CLASS_CALL}>
-                    { format!(
                         "drag_target(middles, 0, top, bottom) = {}",
                         drag_target(&[10.0, 30.0, 50.0], 0, 34.0, 52.0),
-                    ) }
-                </code>
-                <code class={class::CLASS_CALL}>
-                    { format!(
-                        "grid_target(centers, 0, x, y) = {}; edge_step(y, top, bottom) = {}",
-                        grid_target(&[(10.0, 10.0), (30.0, 10.0), (10.0, 30.0)], 0, 12.0, 28.0),
-                        edge_step(105.0, 100.0, 500.0),
                     ) }
                 </code>
                 <DragHandle label="Standalone drag handle" />

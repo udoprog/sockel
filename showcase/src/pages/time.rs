@@ -1,8 +1,7 @@
 use yew::prelude::*;
 
 use sockel::{
-    Gap, JUST_NOW, Stack, Time, TimeStyle, TimeText, now_seconds, time, time_next, time_text,
-    use_wake_at,
+    Gap, Stack, Time, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,
 };
 
 use super::reference::prose;
@@ -110,7 +109,7 @@ pub fn TimePage() -> Html {
                     </ul>
                     <Ticks style={*style} {at} />
                     <code class={class::CLASS_CALL}>
-                        { format!("time(style, end) → \"{}\" · reads \"just now\" below {JUST_NOW} s", time(*style, *end).to_string()) }
+                        { format!("time(style, end) → \"{}\" · reads \"just now\" below 5 s", time(*style, *end).to_string()) }
                     </code>
                 </Stack>
             </Demo>

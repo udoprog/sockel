@@ -4,10 +4,9 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, ComposeKey, Composer, ComposerMessage, Gap, Glyph, Icon, Image, LIGHTBOX_ZOOMS,
-    LOG_END_SLOP, Lightbox, LightboxItem, LightboxKey, LogGroup, LogRow, LogView, Ratio, Stack,
-    at_end, compose_key, composed, composer, composer_draft, follows, lightbox, lightbox_key,
-    log_group, log_view, set_composer_draft, swipe_step,
+    Button, Composer, ComposerMessage, Gap, Glyph, Icon, Image, Lightbox, LightboxItem,
+    LightboxKey, LogGroup, LogRow, LogView, Ratio, Stack, composed, composer, composer_draft,
+    lightbox, lightbox_key, log_group, log_view, send_chord, set_composer_draft,
 };
 
 use super::reference::prose;
@@ -91,11 +90,9 @@ pub fn LightboxPage() -> Html {
         Callback::from(move |()| index.set(None))
     };
     let keys = format!(
-        "lightbox(zoomed) → \"{}\" · zooms {:?} · ArrowRight → {:?} · a swipe of -80 px → {:?}",
+        "lightbox(zoomed) → \"{}\" · ArrowRight → {:?}",
         lightbox(true).to_string(),
-        LIGHTBOX_ZOOMS,
         lightbox_key("ArrowRight", false).map(|k| k == LightboxKey::Next),
-        swipe_step(-80.0, 0.0),
     );
 
     html! {
@@ -106,8 +103,8 @@ pub fn LightboxPage() -> Html {
                    and optional `.caption(...)` and `.href(...)` for opening the original in a \
                    new tab), `index` (`Option<usize>`—`None` keeps the lightbox closed), \
                    `on_index` to change the active image, and `on_dismiss` to dismiss it. Users \
-                   can step with Left/Right arrows or horizontal swipes (`swipe_step`), zoom \
-                   through `LIGHTBOX_ZOOMS` with `+`, `-`, or double-click, reset with `0`, pan \
+                   can step with Left/Right arrows or horizontal swipes, zoom \
+                   through 1×, 1.5×, 2×, 3× and 4× with `+`, `-`, or double-click, reset with `0`, pan \
                    zoomed images by scrolling, and press Escape or click the backdrop to close \
                    while focus returns to the trigger. Click any thumbnail below to try it, and \
                    copy the generated Yew markup from the Code panel.") }
@@ -242,11 +239,9 @@ pub fn LogViewPage() -> Html {
                 </span>
                 <code class={class::CLASS_CALL}>
                     { format!(
-                        "log_view(true) → \"{}\" · log_group(true) → \"{}\" · at_end within {LOG_END_SLOP} px → {} · follows after 1 px up → {}",
+                        "log_view(true) → \"{}\" · log_group(true) → \"{}\"",
                         log_view(true).to_string(),
                         log_group(true).to_string(),
-                        at_end(980.0, 1000.0, 0.0),
-                        follows(true, 480.0, 479.0, 1000.0, 500.0),
                     ) }
                 </code>
             </Demo>
@@ -329,9 +324,9 @@ pub fn ComposerPage() -> Html {
         set_composer_draft("session-b", "A draft kept for session B");
     }
     let rule = format!(
-        "Enter → {:?}, Shift+Enter → {:?}; composed(\"\\nhi\\n\") = {:?}; composer(busy) → \"{}\"",
-        compose_key("Enter", *enter_sends, false, false, false, false) == ComposeKey::Send,
-        compose_key("Enter", *enter_sends, true, false, false, false),
+        "send_chord({}) = {:?}; composed(\"\\nhi\\n\") = {:?}; composer(busy) → \"{}\"",
+        *enter_sends,
+        send_chord(*enter_sends),
         composed("\nhi\n"),
         composer(true).to_string(),
     );

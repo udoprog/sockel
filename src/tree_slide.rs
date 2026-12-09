@@ -510,7 +510,7 @@ impl Scan {
                         _ => f64::NAN,
                     })
                     .collect();
-                let slot = crate::slot_at(&middles, if list.across { at.0 } else { at.1 });
+                let slot = crate::reorder::slot_at(&middles, if list.across { at.0 } else { at.1 });
                 let mut all: Vec<usize> = (0..=list.rows.len()).collect();
                 all.sort_by_key(|i| i.abs_diff(slot));
                 return all;
