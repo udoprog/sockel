@@ -5,12 +5,11 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::CATALOG;
 use crate::reorder::{
     AWAY, CONTROLS, HOLD, ReorderItem, ReorderText, SLOP, SURFACE, beside, is_page, phrase,
     phrase_in, place, scroller_of, shown, with_data,
@@ -427,7 +426,7 @@ pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
     let redraw = use_force_update();
     let root = use_node_ref();
     let hint = use_state(|| next_id("reorder-hint"));
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let say_in: Option<SayIn> = match &props.text {
         Some(_) => None,
         None => {

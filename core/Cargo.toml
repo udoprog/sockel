@@ -1,0 +1,16 @@
+[package]
+name = "sockel-core"
+version = "0.23.1"
+authors = ["John-John Tedro <udoprog@tedro.se>"]
+edition = "2024"
+rust-version = "1.88"
+description = "The integration points of sockel: the traits and data a translation engine or a manual implements to plug into sockel's components."
+documentation = "https://docs.rs/sockel"
+readme = "README.md"
+repository = "https://github.com/udoprog/sockel"
+license = "MIT OR Apache-2.0"
+keywords = ["components", "l10n", "wasm", "yew"]
+categories = ["gui", "wasm", "web-programming"]
+
+[dependencies]
+yew = "0.23.0"

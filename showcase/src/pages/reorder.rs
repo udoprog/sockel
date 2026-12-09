@@ -1,4 +1,4 @@
-use phrasebook02::{Args, Phrases, yew023::use_phrases_with};
+use sockel::l10n::{Args, Translator};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{Element, KeyboardEvent, KeyboardEventInit};
@@ -21,7 +21,11 @@ const NAMES: &[&str] = &[
 
 /// What `use_reorder_text` says, in the provided language: the text callback
 /// overrides sockel's own words, so the page looks up the same messages.
-fn say(phrases: &Phrases, fallback: &Callback<ReorderText, String>, text: &ReorderText) -> String {
+fn say(
+    translator: Option<&Translator>,
+    fallback: &Callback<ReorderText, String>,
+    text: &ReorderText,
+) -> String {
     let (id, name, place) = match text {
         ReorderText::Handle { name } => ("sockel-reorder-handle", Some(name), None),
         ReorderText::Hint => ("sockel-reorder-hint", None, None),
@@ -71,7 +75,9 @@ fn say(phrases: &Phrases, fallback: &Callback<ReorderText, String>, text: &Reord
     if let Some((position, count)) = place {
         args.set("position", position).set("count", count);
     }
-    phrases.msg(id, &args)
+    translator
+        .and_then(|t| t.message(id, &args))
+        .unwrap_or_else(|| fallback.emit(text.clone()))
 }
 
 /// The fixed heading's place in the order, among the names' indices.
@@ -214,12 +220,12 @@ pub fn ReorderPage() -> Html {
             take(*takes, &order, reshown(&order, &shown_at, shown));
         })
     };
-    let phrases = use_phrases_with(&sockel::l10n::CATALOG);
+    let translator = use_context::<Translator>();
     let fallback = use_reorder_text();
     let text_cb = {
         let said = said.clone();
         Callback::from(move |t: ReorderText| {
-            let words = say(&phrases, &fallback, &t);
+            let words = say(translator.as_ref(), &fallback, &t);
             if !matches!(t, ReorderText::Handle { .. } | ReorderText::Hint) {
                 said.set(words.clone());
             }

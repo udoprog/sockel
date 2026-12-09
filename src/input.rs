@@ -1,8 +1,8 @@
 //! TextInput, Textarea, SearchField and InputGroup (`style/_inputs.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class, use_field};
 use web_sys::{HtmlInputElement, HtmlTextAreaElement};
@@ -715,7 +715,7 @@ impl Default for SearchFieldProps {
 /// text.
 #[function_component]
 pub fn SearchField(props: &SearchFieldProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let own = use_node_ref();
     let input = props.input_ref.clone().unwrap_or(own);
     let empty = props.value.is_empty();

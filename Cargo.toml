@@ -104,14 +104,14 @@ file-browser = "`FileBrowser`: a dialog choosing a path the app lists."
 head = "`PageHead` and `SectionHead`."
 icons = "The icons of sockel's own chrome, and the `IconSet` an app replaces them with."
 input = "`TextInput`, `Textarea`, `SearchField`, `SecretInput` and `InputGroup`."
-l10n = "The components' words from the app's phrasebook, in its language, with `l10n::CATALOG`. Without it they are English, and neither phrasebook nor fluent is built."
+l10n = "The components' words from the app's `l10n::Translator`, in its language, with sockel's catalogs as `l10n::SOURCES`. Without it they are English and the message ids are left out."
 lanes = "`Lanes`: lists side by side whose rows move within and between them."
 layout = "`Stack`, `Cluster`, `Toolbar` and `Card`: the layout primitives."
 library-toolbar = "`LibraryToolbar` and `FilterField`: a list's search, and its filters behind a Filters toggle."
 lightbox = "`Lightbox`: a full-screen viewer of a set of images."
 loadable = "`Loadable`: a skeleton while loading, an error or the content."
 log-view = "`LogView` and `LogGroup`: an append-only scroll that follows its end."
-manual = "`Manual`: a trug-manual manual's navigation and pages. Not in `full`: it adds the `trug-manual` dependency."
+manual = "`Manual`: a manual's navigation and pages, from any `ManualSource` such as trug-manual's. Not in `full`: it adds the manual's CSS."
 manual-loading = "`Manual`'s `state`, `error_cause` and `on_retry`: a skeleton while the manual loads, an error and its retry. For a manual fetched at run time; one from `trug_manual::include!()` never loads."
 mask-icon = "`MaskIcon`: an icon from a URL, drawn in the text's colour, such as one of sockel's `icons/` set an app bundles with trug-icons."
 media = "`Image` and `Avatar`, in a box sized before they load."
@@ -166,14 +166,14 @@ file-browser = ["badge", "button", "confirm", "field", "icons", "input", "layout
 head = ["layout"]
 icons = []
 input = ["icons"]
-l10n = ["dep:phrasebook02", "dep:phrasebookcatalog01"]
+l10n = []
 lanes = ["badge", "reorder"]
 layout = []
 library-toolbar = ["badge", "button", "input", "layout"]
 lightbox = ["overlay"]
 loadable = ["notice", "skeleton"]
 log-view = ["button"]
-manual = ["dep:trug-manual", "head", "layout", "tabs"]
+manual = ["head", "layout", "tabs"]
 manual-loading = ["loadable", "manual"]
 mask-icon = []
 media = ["icons"]
@@ -207,20 +207,18 @@ tooltip = ["overlay"]
 
 [dependencies]
 js-sys = "0.3.77"
-phrasebook02 = { package = "phrasebook", version = "0.2.1", features = ["yew023"], optional = true }
-phrasebookcatalog01 = { package = "phrasebook-catalog", version = "0.1.0", optional = true }
-trug-manual = { version = "0.3", default-features = false, optional = true }
+sockel-core = { version = "0.23.1", path = "core" }
 wasm-bindgen = "0.2.100"
 web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "WheelEvent", "Window"] }
 yew = "0.23.0"
 
 [dev-dependencies]
 futures = "0.3"
+phrasebook = "0.2.1"
 sasso = { version = "=0.22.1", default-features = false }
-trug-manual = { version = "0.3", default-features = false, features = ["json"] }
 yew = { version = "0.23.0", features = ["ssr"] }
 
 [workspace]
 resolver = "3"
-members = [".", "showcase"]
+members = [".", "core", "showcase"]
 exclude = [".claude"]

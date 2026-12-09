@@ -3,9 +3,8 @@
 use crate::testid::with_testid;
 use std::cell::Cell;
 
-use crate::l10n::CATALOG;
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::timer::use_timeout;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class, use_overlays};
 use wasm_bindgen::JsCast;
@@ -214,7 +213,7 @@ impl Drop for UndoKey {
 /// maximum width.
 #[function_component]
 pub fn Toast(props: &ToastProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let holds = use_state(Holds::default);
     let once = use_memo((), |()| Once::default());
 

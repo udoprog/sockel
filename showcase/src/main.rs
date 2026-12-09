@@ -2,6 +2,7 @@
 
 mod code;
 mod controls;
+mod glue;
 mod pages;
 mod probe;
 mod route;
@@ -44,7 +45,7 @@ fn phrasebook() -> Phrasebook {
     for &(name, lang) in LANGUAGES {
         builder = builder.language(lang, name);
     }
-    builder.catalog(&sockel::l10n::CATALOG).build()
+    builder.catalog(&glue::CATALOG).build()
 }
 
 fn apply(theme: Theme) {
@@ -169,6 +170,7 @@ fn App() -> Html {
 
     html! {
         <ContextProvider<Phrases> context={(*phrases).clone()}>
+        <glue::Provide>
         <OverlayHost>
         <div class={class::SHELL}>
             <nav class={class::NAV} aria-label="Components">
@@ -215,6 +217,7 @@ fn App() -> Html {
             }
         </div>
         </OverlayHost>
+        </glue::Provide>
         </ContextProvider<Phrases>>
     }
 }

@@ -7,14 +7,13 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
-use phrasebook02::yew023::use_phrases_with;
-use sockel::l10n::CATALOG;
+use sockel::l10n::Translator;
 use sockel::{Gap, LoadState, Manual, Stack, manual, manual_title};
 
 use super::reference::prose;
-use crate::class;
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, bind};
+use crate::{class, glue};
 
 const PREFIX: &str = "#Manual/";
 
@@ -25,7 +24,7 @@ const JSON: &str = r##"{
          "html": "<h1 id=\"the-manual\">The manual</h1>\n<p>Start with <a href=\"#Manual/installing\">Installing</a>, then read the <a href=\"#Manual/reference/\">reference</a>.</p>\n<h2 id=\"learning\">Learning</h2>\n<ul><li><a href=\"#Manual/installing\">Installing</a></li></ul>\n<h2 id=\"reference\">Reference</h2>\n<ul><li><a href=\"#Manual/reference/\">Reference</a></li></ul>",
          "blob": "https://github.com/udoprog/sockel/blob/main/README.md"},
         {"route": "installing", "path": "installing.md", "title": "Installing", "heading": false,
-         "html": "<p>Add it with cargo:</p>\n<pre><code>cargo add sockel --features manual\n</code></pre>\n<p>The <code>manual</code> feature brings in <code>trug-manual</code>'s types.</p>\n<blockquote><p>It is not in <code>full</code>.</p></blockquote>",
+         "html": "<p>Add it with cargo:</p>\n<pre><code>cargo add sockel --features manual\n</code></pre>\n<p>trug-manual's <code>sockel</code> feature makes its manuals a <code>ManualSource</code>.</p>\n<blockquote><p>It is not in <code>full</code>.</p></blockquote>",
          "blob": "https://github.com/udoprog/sockel/blob/main/Cargo.toml"},
         {"route": "reference/", "path": "reference/README.md", "title": "Reference", "heading": true,
          "html": "<h1 id=\"reference\">Reference</h1>\n<table><thead><tr><th>prop</th><th>what</th></tr></thead><tbody><tr><td><code>manual</code></td><td>the manual, once the app has it</td></tr><tr><td><code>route</code></td><td>the current page</td></tr></tbody></table>\n<h2 id=\"props\">Props</h2>\n<p>See <a href=\"#Manual/reference/props\">Props</a>.</p>",
@@ -61,10 +60,10 @@ const STATES: &[(&str, LoadState)] = &[
 ];
 
 /// The manual as `trug_manual::include!()` gives it: decoded once, `&'static`.
-fn sample() -> Option<&'static trug_manual::Manual> {
-    static MANUAL: OnceLock<Option<trug_manual::Manual>> = OnceLock::new();
+fn sample() -> Option<&'static glue::Manual> {
+    static MANUAL: OnceLock<Option<glue::Manual>> = OnceLock::new();
     MANUAL
-        .get_or_init(|| trug_manual::Manual::from_json(JSON).ok())
+        .get_or_init(|| trug_manual::Manual::from_json(JSON).ok().map(glue::Manual))
         .as_ref()
 }
 
@@ -82,7 +81,7 @@ fn hash_route() -> String {
 #[function_component]
 pub fn ManualPage() -> Html {
     let state = use_state(|| LoadState::Ready);
-    let phrases = use_phrases_with(&CATALOG);
+    let translator = use_context::<Translator>();
     let route = use_state(hash_route);
     {
         let route = route.clone();
@@ -126,7 +125,12 @@ pub fn ManualPage() -> Html {
 
     let ready = *state == LoadState::Ready;
     let shown = ready.then(sample).flatten();
-    let title = manual_title(&phrases, shown, &route, "sockel");
+    let title = manual_title(
+        translator.as_ref(),
+        shown.map(|m| m as &dyn sockel::ManualSource),
+        &route,
+        "sockel",
+    );
     let code = snippet(
         &[],
         El::new("Manual")
@@ -139,8 +143,9 @@ pub fn ManualPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Enable the opt-in `manual` Cargo feature (not included in `full`) to render \
-                   a documentation bundle produced by `trug-manual`. Pass the decoded manual in \
-                   `manual` (for example from `trug_manual::include!()`) and the active page path \
+                   a manual: any `ManualSource`, such as a documentation bundle produced by \
+                   `trug-manual`. Pass the manual in `manual` (for example from \
+                   `trug_manual::include!()`) and the active page path \
                    in `route`; your app remains in charge of URL routing and heading scroll \
                    behaviour. With the `manual-loading` feature enabled, you can also pass `state`, \
                    `error_cause`, and `on_retry` for asynchronously fetched manuals, and use \

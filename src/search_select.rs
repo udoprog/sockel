@@ -2,13 +2,13 @@
 //! (`style/_search-select.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use crate::use_field;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::listbox::{ListKey, Listbox, listbox_option, listbox_sized, option_id};
 use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
@@ -256,7 +256,7 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     /// A placeholder other than the `label`; empty shows none.
     #[prop_or_default]
     pub placeholder: Option<AttrValue>,
-    /// The loading row's words (the app's phrasebook).
+    /// The loading row's words (the app's translator).
     #[prop_or_default]
     pub loading_label: Option<AttrValue>,
     /// Said when nothing matches.
@@ -288,7 +288,7 @@ pub struct SearchSelectProps<T: PartialEq + 'static> {
     pub more: bool,
     #[prop_or_default]
     pub on_more: Callback<()>,
-    /// The more-results row's words (the app's phrasebook).
+    /// The more-results row's words (the app's translator).
     #[prop_or_default]
     pub more_label: Option<AttrValue>,
     /// Offers what is typed as a new value, in a row after the options,
@@ -392,7 +392,7 @@ where
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let id = use_state(|| crate::tooltip::next_id("search-select"));
     let overlays = use_overlays();
     let field = use_node_ref();

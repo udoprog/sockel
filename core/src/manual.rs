@@ -1,0 +1,286 @@
+use std::fmt;
+use std::rc::Rc;
+
+use yew::html::{ImplicitClone, IntoPropValue};
+
+/// A manual: its pages by route and its navigation, as sockel's `Manual`
+/// component reads them. A manual format implements it for its manual type.
+///
+/// A route is a page's path without the manual's prefix; `""` is the
+/// contents.
+pub trait ManualSource {
+    /// The link to `route`, the manual's prefix included.
+    fn href(&self, route: &str) -> String;
+
+    /// The page at `route`, if there is one.
+    fn page(&self, route: &str) -> Option<ManualPage<'_>>;
+
+    /// The navigation: the groups shown after the contents.
+    fn navigation(&self) -> Vec<ManualGroup<'_>>;
+}
+
+/// A page of a [`ManualSource`], borrowed from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ManualPage<'a> {
+    /// The page's title, for its head and the window title.
+    pub title: &'a str,
+    /// Whether `html` starts with its own heading, so the page shows no head
+    /// of its own.
+    pub heading: bool,
+    /// The page's content, as trusted HTML.
+    pub html: &'a str,
+    /// A link to the page's source.
+    pub blob: Option<&'a str>,
+}
+
+impl<'a> ManualPage<'a> {
+    /// The page `title` with the content `html`, without a heading of its own
+    /// and without a link to its source.
+    pub const fn new(title: &'a str, html: &'a str) -> Self {
+        Self {
+            title,
+            heading: false,
+            html,
+            blob: None,
+        }
+    }
+
+    /// Whether `html` starts with its own heading.
+    pub const fn heading(mut self, heading: bool) -> Self {
+        self.heading = heading;
+        self
+    }
+
+    /// The link to the page's source.
+    pub const fn blob(mut self, blob: &'a str) -> Self {
+        self.blob = Some(blob);
+        self
+    }
+}
+
+/// A group of a [`ManualSource`]'s navigation, under a title.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ManualGroup<'a> {
+    /// The group's title.
+    pub title: &'a str,
+    /// The pages in the group.
+    pub items: Vec<ManualItem<'a>>,
+}
+
+impl<'a> ManualGroup<'a> {
+    /// The group `title` with `items`.
+    pub fn new(title: &'a str, items: Vec<ManualItem<'a>>) -> Self {
+        Self { title, items }
+    }
+}
+
+/// A page in a [`ManualSource`]'s navigation, and the pages under it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ManualItem<'a> {
+    /// The page's route.
+    pub route: &'a str,
+    /// The page's name in the navigation.
+    pub label: &'a str,
+    /// The pages under it.
+    pub children: Vec<ManualItem<'a>>,
+}
+
+impl<'a> ManualItem<'a> {
+    /// The page at `route`, named `label`, with no pages under it.
+    pub fn new(route: &'a str, label: &'a str) -> Self {
+        Self {
+            route,
+            label,
+            children: Vec::new(),
+        }
+    }
+
+    /// The pages under it.
+    pub fn children(mut self, children: Vec<ManualItem<'a>>) -> Self {
+        self.children = children;
+        self
+    }
+}
+
+/// The `Manual` component's manual, or none while it loads: a `&'static` one,
+/// or an `Rc` of one, of any [`ManualSource`]. Equal when they are the same
+/// manual.
+///
+/// An `Rc` of a manual, or an `Option` of an `Rc` or a `&'static` one, goes
+/// into the `manual` prop as it is. A bare `&'static` one needs its format to
+/// add the conversion, which the orphan rule leaves to the crate defining the
+/// manual type:
+///
+/// ```
+/// # use sockel_core::{ManualGroup, ManualPage, ManualRef, ManualSource};
+/// # struct Manual;
+/// # impl ManualSource for Manual {
+/// #     fn href(&self, route: &str) -> String { route.to_owned() }
+/// #     fn page(&self, _: &str) -> Option<ManualPage<'_>> { None }
+/// #     fn navigation(&self) -> Vec<ManualGroup<'_>> { Vec::new() }
+/// # }
+/// impl yew::html::IntoPropValue<ManualRef> for &'static Manual {
+///     fn into_prop_value(self) -> ManualRef {
+///         ManualRef::from(self)
+///     }
+/// }
+/// ```
+#[derive(Clone, Default)]
+pub struct ManualRef(Option<Shared>);
+
+#[derive(Clone)]
+enum Shared {
+    Static(&'static dyn ManualSource),
+    Rc(Rc<dyn ManualSource>),
+}
+
+impl ManualRef {
+    /// No manual: the component shows it loading.
+    pub const NONE: Self = Self(None);
+
+    /// A `&'static` manual.
+    pub const fn new_static(manual: &'static dyn ManualSource) -> Self {
+        Self(Some(Shared::Static(manual)))
+    }
+
+    /// A shared manual.
+    pub fn new(manual: Rc<dyn ManualSource>) -> Self {
+        Self(Some(Shared::Rc(manual)))
+    }
+
+    /// The manual, if there is one.
+    pub fn get(&self) -> Option<&dyn ManualSource> {
+        match &self.0 {
+            Some(Shared::Static(manual)) => Some(*manual),
+            Some(Shared::Rc(manual)) => Some(&**manual),
+            None => None,
+        }
+    }
+}
+
+impl PartialEq for ManualRef {
+    fn eq(&self, other: &Self) -> bool {
+        match (self.get(), other.get()) {
+            (Some(a), Some(b)) => std::ptr::addr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+impl ImplicitClone for ManualRef {}
+
+impl fmt::Debug for ManualRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.get() {
+            Some(manual) => f
+                .debug_tuple("ManualRef")
+                .field(&(manual as *const dyn ManualSource))
+                .finish(),
+            None => f.write_str("ManualRef::NONE"),
+        }
+    }
+}
+
+impl<T> From<&'static T> for ManualRef
+where
+    T: ManualSource + 'static,
+{
+    fn from(manual: &'static T) -> Self {
+        Self::new_static(manual)
+    }
+}
+
+impl<T> From<Rc<T>> for ManualRef
+where
+    T: ManualSource + 'static,
+{
+    fn from(manual: Rc<T>) -> Self {
+        Self::new(manual)
+    }
+}
+
+impl<T> From<Option<T>> for ManualRef
+where
+    ManualRef: From<T>,
+{
+    fn from(manual: Option<T>) -> Self {
+        manual.map_or(Self::NONE, Self::from)
+    }
+}
+
+impl<T> IntoPropValue<ManualRef> for Rc<T>
+where
+    T: ManualSource + 'static,
+{
+    fn into_prop_value(self) -> ManualRef {
+        ManualRef::from(self)
+    }
+}
+
+impl<T> IntoPropValue<ManualRef> for Option<&'static T>
+where
+    T: ManualSource + 'static,
+{
+    fn into_prop_value(self) -> ManualRef {
+        ManualRef::from(self)
+    }
+}
+
+impl<T> IntoPropValue<ManualRef> for Option<Rc<T>>
+where
+    T: ManualSource + 'static,
+{
+    fn into_prop_value(self) -> ManualRef {
+        ManualRef::from(self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct One(#[allow(dead_code)] u8);
+
+    impl ManualSource for One {
+        fn href(&self, route: &str) -> String {
+            format!("#/{route}")
+        }
+
+        fn page(&self, route: &str) -> Option<ManualPage<'_>> {
+            (route.is_empty()).then(|| ManualPage::new("Contents", "<p>Hi</p>"))
+        }
+
+        fn navigation(&self) -> Vec<ManualGroup<'_>> {
+            Vec::new()
+        }
+    }
+
+    static ONE: One = One(1);
+    static OTHER: One = One(2);
+
+    #[test]
+    fn manuals_are_equal_when_they_are_the_same_one() {
+        let shared = Rc::new(One(3));
+        assert_eq!(ManualRef::from(&ONE), ManualRef::from(&ONE));
+        assert_ne!(ManualRef::from(&ONE), ManualRef::from(&OTHER));
+        assert_eq!(ManualRef::from(shared.clone()), ManualRef::from(shared));
+        assert_ne!(ManualRef::from(&ONE), ManualRef::NONE);
+        assert_eq!(ManualRef::from(None::<Rc<One>>), ManualRef::NONE);
+        assert_eq!(
+            ManualRef::from(&ONE).get().and_then(|m| m.page("")),
+            Some(ManualPage::new("Contents", "<p>Hi</p>"))
+        );
+    }
+
+    #[test]
+    fn a_manual_is_a_prop_value() {
+        let manual: ManualRef = Some(&ONE).into_prop_value();
+        assert_eq!(manual, ManualRef::from(&ONE));
+        let manual: ManualRef = None::<&'static One>.into_prop_value();
+        assert_eq!(manual, ManualRef::NONE);
+    }
+}

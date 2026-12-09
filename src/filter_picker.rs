@@ -2,12 +2,12 @@
 //! choices to check (`style/_filter-picker.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 use crate::picker::{ChoiceList, ChoicePopup, PickerOption, SEARCH_FROM};
 use crate::roving::printable;
@@ -68,7 +68,7 @@ pub struct FilterPickerProps<T: PartialEq + 'static> {
     /// The button's accessible name, before what it says: "Genre".
     pub label: AttrValue,
     /// The button's words when nothing is chosen, and the all option's
-    /// (the app's phrasebook).
+    /// (the app's translator).
     #[prop_or_default]
     pub all: Option<AttrValue>,
     #[prop_or_default]
@@ -106,7 +106,7 @@ pub fn FilterPicker<T>(props: &FilterPickerProps<T>) -> Html
 where
     T: PartialEq + Clone + 'static,
 {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let all = label(&phrases, &props.all, id!("sockel-filter-picker-all"));
     let id = use_state(|| crate::tooltip::next_id("filter-picker"));
     let overlays = use_overlays();

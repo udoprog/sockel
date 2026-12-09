@@ -3,14 +3,14 @@
 //! a dialog (`style/_picker.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use crate::use_field;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::input::size_class;
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::listbox::{
     ListKey, Listbox, group_runs, heading_id, listbox_group, listbox_option, option_id,
 };
@@ -281,7 +281,7 @@ pub struct ChoiceListProps<T: PartialEq + 'static> {
     /// past [`SEARCH_FROM`] anyway).
     #[prop_or_default]
     pub always_search: bool,
-    /// The search field's placeholder and name (the app's phrasebook).
+    /// The search field's placeholder and name (the app's translator).
     #[prop_or_default]
     pub search_label: Option<AttrValue>,
     /// Said when nothing matches.
@@ -372,7 +372,7 @@ pub fn ChoiceList<T>(props: &ChoiceListProps<T>) -> Html
 where
     T: PartialEq + Clone + 'static,
 {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let search_label = label(&phrases, &props.search_label, id!("sockel-picker-search"));
     let id = use_state(|| crate::tooltip::next_id("choice-list"));
     let query = use_state_eq(String::new);
@@ -744,7 +744,7 @@ pub struct ChoicePopupProps {
 /// focused once placed, and Tab closes it and moves on from `anchor`.
 #[function_component]
 pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let overlays = use_overlays();
     let popup = use_node_ref();
     let head = use_node_ref();

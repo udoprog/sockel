@@ -1,11 +1,11 @@
 //! Notice (`style/_notices.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class};
 
 #[derive(Properties, PartialEq)]
@@ -75,7 +75,7 @@ pub fn notice(tone: Tone) -> Classes {
 /// A warning or an error (or any with `alert`) is announced as an alert, the others as a status.
 #[function_component]
 pub fn Notice(props: &NoticeProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let role = match props.tone {
         _ if props.status => "status",
         Tone::Warning | Tone::Danger => "alert",

@@ -5,13 +5,13 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{Element, HtmlElement, Node};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::overlay::Shown;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlays};
 
@@ -1088,7 +1088,7 @@ impl PopoverSurface {
 /// anchor; dismissed by a press outside or Escape; a sheet on a phone.
 #[function_component]
 pub fn Popover(props: &PopoverProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let node = use_node_ref();
     let overlays = use_overlays();
     let anchor = Anchor::new(props.anchor.clone(), props.anchor_element.clone());

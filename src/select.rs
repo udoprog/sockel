@@ -2,14 +2,14 @@
 //! its options (`style/_select.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use crate::use_field;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::listbox::{
     ListKey, Listbox, face_label, listbox_group, listbox_option, listbox_sized, option_id,
 };
@@ -325,7 +325,7 @@ where
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let filter_label = label(
         &phrases,
         &props.filter_label,

@@ -8,12 +8,12 @@ use std::rc::Rc;
 use crate::l10n::Args;
 use crate::l10n::Say;
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::{Button, ButtonSize, ButtonVariant, class};
 
 /// A property list's classes: `property-list`, `boxed` when its fields show
@@ -217,7 +217,7 @@ fn focus(node: &NodeRef) {
 /// it. Long text (`multiline`) opens a textarea with Save and Cancel.
 #[function_component]
 pub fn InlineEdit(props: &InlineEditProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let editing = use_state(|| false);
     let draft = use_mut_ref(String::new);
     // Whether the open edit is still to end: Enter then the field's blur

@@ -20,14 +20,14 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlDocument, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::code::{CodeSpan, Diagnostic, Piece, Severity, floor, pieces};
 use crate::input::size_class;
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::tooltip::next_id;
 use crate::{
     Dismiss, InputSize, PopoverAlign, Side, class, listbox, listbox_option, option_id,
@@ -226,7 +226,7 @@ pub struct CodeEditorProps {
 /// ```
 #[function_component]
 pub fn CodeEditor(props: &CodeEditorProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let field = use_field().unwrap_or_default();
     let ids = use_state(|| (next_id("code-editor-list"), next_id("code-editor-notes")));
     let (list_id, notes_id) = (ids.0.clone(), ids.1.clone());

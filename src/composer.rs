@@ -7,12 +7,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use web_sys::{File, HtmlTextAreaElement};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::{
     Button, ButtonSize, ButtonVariant, DropZone, Glyph, Icon, Refusal, button::is_empty, class,
 };
@@ -247,7 +247,7 @@ fn fit(area: &HtmlTextAreaElement) {
 /// removable, and go with the message. Its draft is kept per `draft_key`.
 #[function_component]
 pub fn Composer(props: &ComposerProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let key = props.draft_key.clone();
     let own = use_state(|| key.as_deref().and_then(composer_draft).unwrap_or_default());
     let controlled = props.value.is_some();

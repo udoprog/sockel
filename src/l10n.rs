@@ -1,113 +1,45 @@
-//! The components' words, and sockel's catalog of them.
+//! The components' words, and sockel's catalogs of them.
 //!
-//! With the `l10n` feature they are read from the app's phrasebook, which
-//! adds [`CATALOG`], and [`Phrases`] is phrasebook 0.2's. Without it they are
-//! sockel's English messages, compiled in, and neither phrasebook nor fluent
-//! is built; [`Phrases`] is then a stand-in holding nothing, for the
-//! functions that take one.
+//! Every word a component shows or announces is a message in sockel's
+//! catalogs, under the `sockel-` [`PREFIX`]: English and Swedish, in Fluent,
+//! as [`SOURCES`]. Without anything else a component says its English
+//! message, compiled in.
 //!
-//! Cargo turns `l10n` on for every dependent once any one does, so the
-//! stand-in has only what phrasebook's `Phrases` also has: `Clone`, `Debug`,
-//! `PartialEq`, [`Phrases::empty`] and [`Phrases::text`]. Code using just
-//! those compiles with the feature on and off:
+//! With the `l10n` feature, components first ask the [`Translator`] the app
+//! provides with `ContextProvider<Translator>`, and say the English message
+//! only when there is none or it lacks the id. A translator wraps any
+//! [`Translate`]: a translation engine implements it, and loads [`SOURCES`]
+//! into its own catalogs. Without `l10n` the message ids are left out of the
+//! build and a provided translator changes nothing.
 //!
-//! ```
-//! use sockel::l10n::Phrases;
-//! use yew::prelude::*;
-//!
-//! let phrases = Phrases::empty();
-//! let _ = html! {
-//!     <ContextProvider<Phrases> context={phrases.clone()}>{ "…" }</ContextProvider<Phrases>>
-//! };
-//! // phrasebook's empty handle has no catalogs, and renders the id; the
-//! // stand-in says sockel's English message.
-//! let next = phrases.text("sockel-pager-next");
-//! assert!(&*next == "sockel-pager-next" || &*next == "Next page");
-//! ```
+//! See the crate's [Translations](crate#translations) for an example.
 //!
 //! ## Another language
 //!
-//! sockel ships English and Swedish. An app in another language translates
-//! the `sockel-*` ids its components say in its own catalog, which it adds
-//! before [`CATALOG`]. [`ids`] lists the ids this build's features say (cargo
-//! builds sockel once, with every feature any dependent turns on), and
-//! [`missing`] those a language lacks, for a test:
-//!
-//! ```
-//! # #[cfg(feature = "l10n")] {
-//! use phrasebook02::{Catalog, Lang, Source};
-//!
-//! static APP: Catalog = Catalog::new("app", &[
-//!     Source::new(Lang::new("ja"), "sockel-pager-next = 次のページ\n"),
-//! ]);
-//!
-//! let missing = sockel::l10n::missing(Lang::new("ja"), &[&APP]);
-//! assert!(!missing.contains(&"sockel-pager-next"));
-//! # }
-//! ```
-//!
-//! An id missing in the app's language falls back to the phrasebook's
-//! fallback language without a word. [`IDS`] groups every id by the feature
-//! whose components say it.
+//! An app in a language sockel lacks translates the `sockel-*` ids in its own
+//! catalog. [`ids`] lists the ids this build's features say (cargo builds
+//! sockel once, with every feature any dependent turns on), and [`IDS`]
+//! groups every id by the feature whose components say it.
 
-/// The handle components read their words from: phrasebook's.
-#[cfg(feature = "l10n")]
-pub use phrasebook02::Phrases;
-#[cfg(feature = "l10n")]
-use phrasebook02::check;
-#[cfg(feature = "l10n")]
-pub(crate) use phrasebook02::yew023::use_phrases_with;
-#[cfg(feature = "l10n")]
-pub(crate) use phrasebook02::{Args, args};
-#[cfg(feature = "l10n")]
-use phrasebookcatalog01::{Catalog, Lang, Source};
-#[cfg(feature = "l10n")]
+use std::rc::Rc;
+
 use yew::AttrValue;
+use yew::prelude::*;
 
-#[cfg(not(feature = "l10n"))]
-pub use english::Phrases;
-#[cfg(not(feature = "l10n"))]
-pub(crate) use english::{Args, CATALOG, Msg, Part, args, label, use_phrases_with};
+pub use sockel_core::l10n::{Args, Source, Translate, Translator, Value};
 
-#[cfg(feature = "l10n")]
-const SV_SE: Lang = Lang::new("sv-SE");
+/// sockel's catalogs: every message its components say, in English and
+/// Swedish, in Fluent. A translation engine loads them, under [`PREFIX`],
+/// after the app's own catalogs, so the app's own `sockel-*` messages win.
+///
+/// Only text, `{ $variable }` and `{"literal"}` placeables are used.
+pub const SOURCES: &[Source] = &[
+    Source::new("en-US", include_str!("../locales/en-US.ftl")),
+    Source::new("sv-SE", include_str!("../locales/sv-SE.ftl")),
+];
 
-/// sockel's messages, in English and Swedish, with every id under the
-/// `sockel-` prefix.
-///
-/// sockel's components look their words up in the `Phrases` the app provides
-/// with `ContextProvider<Phrases>`, and fall back to these messages for any
-/// id the app's phrasebook lacks, or when nothing is provided. A label prop
-/// (`close_label`, `save_label`, ...) given on a use wins over both. An app
-/// adds this catalog after its own, so its own `sockel-*` translations win:
-///
-/// ```
-/// use phrasebook02::{Lang, Phrasebook};
-/// use phrasebookcatalog01::{Catalog, Source};
-///
-/// const SV_SE: Lang = Lang::new("sv-SE");
-///
-/// static APP: Catalog = Catalog::new("app", &[
-///     Source::new(Lang::EN_US, "title = Hello\n"),
-///     Source::new(SV_SE, "title = Hej\n"),
-/// ]);
-///
-/// let book = Phrasebook::builder()
-///     .language(Lang::EN_US, "English")
-///     .language(SV_SE, "Svenska")
-///     .catalog(&APP)
-///     .catalog(&sockel::l10n::CATALOG)
-///     .build();
-/// ```
-#[cfg(feature = "l10n")]
-pub static CATALOG: Catalog = Catalog::new(
-    "sockel",
-    &[
-        Source::new(Lang::EN_US, include_str!("../locales/en-US.ftl")),
-        Source::new(SV_SE, include_str!("../locales/sv-SE.ftl")),
-    ],
-)
-.with_prefix("sockel-");
+/// The prefix of every id in [`SOURCES`].
+pub const PREFIX: &str = "sockel-";
 
 include!(concat!(env!("OUT_DIR"), "/feature_ids.rs"));
 
@@ -116,413 +48,231 @@ pub fn ids() -> &'static [&'static str] {
     BUILT
 }
 
-/// The ids of [`ids`] that neither `catalogs` nor [`CATALOG`] define in
-/// `lang`: what an app in `lang` has left to translate.
-#[cfg(feature = "l10n")]
-pub fn missing(lang: Lang, catalogs: &[&Catalog]) -> Vec<&'static str> {
-    let defined = catalogs
-        .iter()
-        .copied()
-        .chain([&CATALOG])
-        .flat_map(|catalog| check::ids(catalog, lang))
-        .collect::<std::collections::HashSet<_>>();
-    BUILT
-        .iter()
-        .copied()
-        .filter(|id| !defined.contains(*id))
-        .collect()
-}
-
-/// The label given on a use, else `id`'s message from `phrases`: how a
-/// component honours an `Option<AttrValue>` label prop.
-#[cfg(feature = "l10n")]
-pub(crate) fn label(phrases: &Phrases, given: &Option<AttrValue>, id: &str) -> AttrValue {
-    match given {
-        Some(given) => given.clone(),
-        None => AttrValue::from(phrases.text(id)),
-    }
-}
-
-// `id!("sockel-..")`: a message of the catalog, for `Say` and `label`. With
-// `l10n` it is the id, which the app's phrasebook looks up; without, the
-// English message itself, so a build keeps only the messages its components
-// name, not the whole catalog. An id the catalog lacks fails to compile.
+// `id!("sockel-..")`: a message of the catalog, for `Say` and `label`: its
+// English message, and with `l10n` its id too, for the translator. A build
+// keeps only the messages its components name, not the whole catalog. An id
+// the catalog lacks fails to compile.
 include!(concat!(env!("OUT_DIR"), "/id.rs"));
 pub(crate) use id;
 
+/// A message's id and its English, as `id!` names it.
 #[cfg(feature = "l10n")]
-pub(crate) type Id = &'static str;
+#[derive(Clone, Copy)]
+pub(crate) struct Id {
+    pub(crate) id: &'static str,
+    pub(crate) en: Msg,
+}
+
+#[cfg(feature = "l10n")]
+impl Id {
+    fn en(self) -> Msg {
+        self.en
+    }
+}
+
+/// A message's English: without `l10n`, there is nothing to look up.
 #[cfg(not(feature = "l10n"))]
 pub(crate) type Id = Msg;
 
+#[cfg(not(feature = "l10n"))]
+impl Msg {
+    fn en(self) -> Msg {
+        self
+    }
+}
+
+/// A piece of an English message.
+pub(crate) enum Part {
+    Text(&'static str),
+    Var(&'static str),
+}
+
+/// An English message, compiled in from `locales/en-US.ftl`.
+#[derive(Clone, Copy)]
+pub(crate) struct Msg(pub(crate) &'static [Part]);
+
+impl Msg {
+    /// The message with `args`. A variable without an argument renders as
+    /// `{$name}`, as fluent does.
+    pub(crate) fn render(self, args: &Args<'_>) -> String {
+        use std::fmt::Write;
+
+        let mut out = String::new();
+        for part in self.0 {
+            match part {
+                Part::Text(text) => out.push_str(text),
+                Part::Var(name) => {
+                    let _ = match args.get(name) {
+                        Some(value) => write!(out, "{value}"),
+                        None => write!(out, "{{${name}}}"),
+                    };
+                }
+            }
+        }
+        out
+    }
+}
+
+/// The translator the app provides, if any; with `l10n` off, none is read.
+#[hook]
+pub(crate) fn use_translator() -> Option<Translator> {
+    #[cfg(feature = "l10n")]
+    {
+        use_context::<Translator>()
+    }
+    #[cfg(not(feature = "l10n"))]
+    {
+        None
+    }
+}
+
+/// Arguments from same-typed `(name, value)` pairs.
+pub(crate) fn args<'a, V>(pairs: impl IntoIterator<Item = (&'a str, V)>) -> Args<'a>
+where
+    V: Into<Value<'a>>,
+{
+    pairs.into_iter().collect()
+}
+
+/// The label given on a use, else `id`'s message: how a component honours an
+/// `Option<AttrValue>` label prop.
+pub(crate) fn label(
+    translator: &Option<Translator>,
+    given: &Option<AttrValue>,
+    id: Id,
+) -> AttrValue {
+    match given {
+        Some(given) => given.clone(),
+        None => AttrValue::from(translator.say(id)),
+    }
+}
+
 /// The components' lookups, by [`Id`].
 pub(crate) trait Say {
-    fn say(&self, id: Id) -> std::rc::Rc<str>;
+    fn say(&self, id: Id) -> Rc<str>;
 
     fn say_with(&self, id: Id, args: &Args<'_>) -> String;
 }
 
-#[cfg(feature = "l10n")]
-impl Say for Phrases {
-    fn say(&self, id: Id) -> std::rc::Rc<str> {
-        self.text(id)
+impl Say for Option<Translator> {
+    fn say(&self, id: Id) -> Rc<str> {
+        #[cfg(feature = "l10n")]
+        if let Some(text) = self.as_ref().and_then(|t| t.text(id.id)) {
+            return text;
+        }
+        Rc::from(id.en().render(&Args::new()))
     }
 
     fn say_with(&self, id: Id, args: &Args<'_>) -> String {
-        self.msg(id, args)
+        #[cfg(feature = "l10n")]
+        if let Some(text) = self.as_ref().and_then(|t| t.message(id.id, args)) {
+            return text;
+        }
+        id.en().render(args)
     }
 }
 
-#[cfg(not(feature = "l10n"))]
-impl Say for Phrases {
-    fn say(&self, id: Id) -> std::rc::Rc<str> {
-        std::rc::Rc::from(id.render(&Args::new()))
-    }
-
-    fn say_with(&self, id: Id, args: &Args<'_>) -> String {
-        id.render(args)
-    }
-}
-
-/// The English catalog as code. Built in tests with `l10n` too, where it is
-/// checked against phrasebook's rendering of the same catalog.
-#[cfg(any(not(feature = "l10n"), test))]
-#[cfg_attr(feature = "l10n", allow(dead_code))]
-mod english {
-    use std::borrow::Cow;
-    use std::fmt::Write;
+/// A translator over phrasebook and sockel's [`SOURCES`], for tests.
+#[cfg(test)]
+pub(crate) mod testing {
     use std::rc::Rc;
 
-    use yew::AttrValue;
-    use yew::functional::{Hook, HookContext};
+    use phrasebook::{Catalog, Lang, Phrasebook, Phrases, Source};
 
-    /// A piece of a message.
-    pub(crate) enum Part {
-        Text(&'static str),
-        Var(&'static str),
+    use super::{Args, Translate, Translator, Value};
+
+    pub(crate) const SV_SE: Lang = Lang::new("sv-SE");
+
+    const fn source(n: usize) -> Source {
+        let source = &super::SOURCES[n];
+        Source::new(Lang::new(source.lang()), source.ftl())
     }
 
-    /// `id`'s message in the English catalog.
-    pub(crate) fn message(id: &str) -> Option<&'static [Part]> {
-        include!(concat!(env!("OUT_DIR"), "/english.rs"))
-    }
+    pub(crate) static CATALOG: Catalog =
+        Catalog::new("sockel", &[source(0), source(1)]).with_prefix(super::PREFIX);
 
-    #[derive(Clone, Copy)]
-    pub(crate) struct Msg(pub(crate) &'static [Part]);
+    #[derive(PartialEq)]
+    pub(crate) struct Book(pub(crate) Phrases);
 
-    impl Msg {
-        /// The message with `args`. A variable without an argument renders
-        /// as `{$name}`, as fluent does.
-        pub(crate) fn render(self, args: &Args<'_>) -> String {
-            let mut out = String::new();
-            for part in self.0 {
-                match part {
-                    Part::Text(text) => out.push_str(text),
-                    Part::Var(name) => match args.get(name) {
-                        Some(value) => out.push_str(value),
-                        None => {
-                            let _ = write!(out, "{{${name}}}");
-                        }
-                    },
-                }
-            }
-            out
+    impl Translate for Book {
+        fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
+            self.0.try_msg(id, &convert(args))
+        }
+
+        fn text(&self, id: &str) -> Option<Rc<str>> {
+            self.0.try_text(id)
         }
     }
 
-    /// Stands in for sockel's catalog: there is only the one.
-    pub(crate) struct Catalog;
-
-    pub(crate) static CATALOG: Catalog = Catalog;
-
-    /// sockel's English messages, without the `l10n` feature.
-    ///
-    /// Its public API is a subset of phrasebook's `Phrases`, which replaces
-    /// it when anything turns `l10n` on.
-    #[derive(Clone, Debug, PartialEq)]
-    pub struct Phrases(());
-
-    /// Cheap to clone, as phrasebook's is.
-    impl yew::html::ImplicitClone for Phrases {}
-
-    impl Phrases {
-        /// The handle there is: it says sockel's English messages.
-        /// Phrasebook's `Phrases::empty` has no catalogs instead, and says
-        /// every id as itself.
-        pub fn empty() -> Phrases {
-            Phrases(())
+    pub(crate) fn convert<'a>(args: &'a Args<'_>) -> phrasebook::Args<'a> {
+        let mut out = phrasebook::Args::new();
+        for (name, value) in args.iter() {
+            match value {
+                Value::Str(text) => out.set(name, &**text),
+                Value::Int(n) => out.set(name, *n),
+                Value::Float(n) => out.set(name, *n),
+                _ => out.set(name, value.to_string()),
+            };
         }
-
-        pub(crate) fn from_catalog(_: &'static Catalog) -> Phrases {
-            Phrases(())
-        }
-
-        /// The English message `id`, or `id` if sockel has none.
-        ///
-        /// This looks in the whole catalog, so a build that calls it keeps
-        /// every message; the components name theirs with `id!`.
-        pub fn text(&self, id: &str) -> Rc<str> {
-            Rc::from(self.msg(id, &Args::new()))
-        }
-
-        /// A message with arguments, or its id if there is none.
-        pub(crate) fn msg(&self, id: &str, args: &Args<'_>) -> String {
-            match message(id) {
-                Some(parts) => Msg(parts).render(args),
-                None => id.to_owned(),
-            }
-        }
+        out
     }
 
-    /// The label given on a use, else `id`'s message.
-    pub(crate) fn label(_: &Phrases, given: &Option<AttrValue>, id: Msg) -> AttrValue {
-        match given {
-            Some(given) => given.clone(),
-            None => AttrValue::from(id.render(&Args::new())),
-        }
+    pub(crate) fn book() -> Phrasebook {
+        Phrasebook::builder()
+            .language(Lang::EN_US, "English")
+            .language(SV_SE, "Svenska")
+            .catalog(&CATALOG)
+            .build()
     }
 
-    /// The English messages; there is nothing to read from the context.
-    pub(crate) fn use_phrases_with(_: &'static Catalog) -> impl Hook<Output = Phrases> {
-        struct UsePhrases;
-
-        impl Hook for UsePhrases {
-            type Output = Phrases;
-
-            fn run(self, _: &mut HookContext) -> Phrases {
-                Phrases(())
-            }
-        }
-
-        UsePhrases
-    }
-
-    /// A message's arguments, by name.
-    #[derive(Default)]
-    pub(crate) struct Args<'a> {
-        values: Vec<(&'a str, Cow<'a, str>)>,
-    }
-
-    impl<'a> Args<'a> {
-        pub(crate) fn new() -> Self {
-            Args { values: Vec::new() }
-        }
-
-        /// Set the variable `name` to `value`, replacing any earlier value.
-        pub(crate) fn set(&mut self, name: &'a str, value: impl Into<Value<'a>>) -> &mut Self {
-            let value = value.into().0;
-            match self.values.iter_mut().find(|(n, _)| *n == name) {
-                Some((_, old)) => *old = value,
-                None => self.values.push((name, value)),
-            }
-            self
-        }
-
-        fn get(&self, name: &str) -> Option<&str> {
-            self.values
-                .iter()
-                .find(|(n, _)| *n == name)
-                .map(|(_, value)| &**value)
-        }
-    }
-
-    /// Arguments from same-typed `(name, value)` pairs.
-    pub(crate) fn args<'a, V>(pairs: impl IntoIterator<Item = (&'a str, V)>) -> Args<'a>
-    where
-        V: Into<Value<'a>>,
-    {
-        let mut args = Args::new();
-        for (name, value) in pairs {
-            args.set(name, value);
-        }
-        args
-    }
-
-    /// An argument's value, a number formatted as fluent formats it.
-    pub(crate) struct Value<'a>(Cow<'a, str>);
-
-    macro_rules! number {
-        ($($ty:ty),*) => {
-            $(
-                impl From<$ty> for Value<'_> {
-                    fn from(value: $ty) -> Self {
-                        Value(Cow::Owned(value.to_string()))
-                    }
-                }
-            )*
-        };
-    }
-
-    number!(i32, i64, u32, u64, usize, f64);
-
-    impl<'a> From<&'a str> for Value<'a> {
-        fn from(value: &'a str) -> Self {
-            Value(Cow::Borrowed(value))
-        }
-    }
-
-    impl From<String> for Value<'_> {
-        fn from(value: String) -> Self {
-            Value(Cow::Owned(value))
-        }
+    /// sockel in `lang`, through phrasebook.
+    pub(crate) fn translator(lang: Lang) -> Translator {
+        Translator::new(Book(book().phrases(lang)))
     }
 }
 
 #[cfg(test)]
-#[cfg(feature = "l10n")]
 mod tests {
-    use phrasebook02::{Lang, Phrasebook, check};
+    use phrasebook::{Lang, check};
 
-    use super::CATALOG;
-    use super::english;
+    use super::testing::{CATALOG, SV_SE, book, convert};
+    use super::{Args, Msg, Part};
+
+    /// `id`'s message in the English catalog, as build.rs compiles it.
+    fn message(id: &str) -> Option<&'static [Part]> {
+        include!(concat!(env!("OUT_DIR"), "/english.rs"))
+    }
 
     /// Every English message renders the same through the generated code as
     /// through phrasebook, its variables filled in.
     #[test]
     fn the_generated_english_is_the_catalog_s() {
-        let phrases = Phrasebook::builder()
-            .language(Lang::EN_US, "English")
-            .catalog(&CATALOG)
-            .build()
-            .phrases(Lang::EN_US);
+        let phrases = book().phrases(Lang::EN_US);
         let names = [
             "page", "start", "end", "total", "pages", "name", "folder", "n", "span", "label",
             "value", "position", "count", "site", "list", "carried", "fixed",
         ];
-        let mut ours = english::Args::new();
-        let mut theirs = phrasebook02::Args::new();
+        let mut args = Args::new();
         for (n, name) in names.iter().enumerate() {
-            ours.set(name, n * 1000 + 7);
-            theirs.set(name, n * 1000 + 7);
+            args.set(name, n * 1000 + 7);
         }
-        ours.set("name", "Ada");
-        theirs.set("name", "Ada");
+        args.set("name", "Ada");
 
         let ids = check::ids(&CATALOG, Lang::EN_US);
         assert!(ids.len() > 100, "{}", ids.len());
         for id in &ids {
-            let expected = phrases.msg(id, &theirs);
-            assert_eq!(english::Phrases::empty().msg(id, &ours), expected, "{id}");
+            let expected = phrases.msg(id, &convert(&args));
+            let ours = message(id).map(|parts| Msg(parts).render(&args));
+            assert_eq!(ours.as_deref(), Some(&*expected), "{id}");
             assert!(!expected.contains('{'), "{id}: {expected}");
         }
-        assert_eq!(
-            &*english::Phrases::empty().text("sockel-nope"),
-            "sockel-nope"
-        );
-    }
-}
-
-#[cfg(test)]
-#[cfg(feature = "l10n")]
-mod catalog_tests {
-    use phrasebook02::{Lang, Phrasebook, Phrases, check};
-    use yew::prelude::*;
-
-    use super::{CATALOG, SV_SE};
-    use crate::{Pager, SaveBar};
-
-    #[derive(Properties, PartialEq)]
-    struct Shown {
-        phrases: Option<Phrases>,
-        label: Option<AttrValue>,
-    }
-
-    #[function_component]
-    fn Show(props: &Shown) -> Html {
-        let bar = html! { <SaveBar dirty=true guard=false label={props.label.clone()} /> };
-        match &props.phrases {
-            Some(phrases) => html! {
-                <ContextProvider<Phrases> context={phrases.clone()}>{ bar }</ContextProvider<Phrases>>
-            },
-            None => bar,
-        }
-    }
-
-    fn render(phrases: Option<Phrases>, label: Option<&'static str>) -> String {
-        let label = label.map(AttrValue::from);
-        futures::executor::block_on(
-            yew::LocalServerRenderer::<Show>::with_props(Shown { phrases, label })
-                .hydratable(false)
-                .render(),
-        )
+        assert!(message("sockel-nope").is_none());
     }
 
     #[test]
-    fn components_read_the_provided_language_else_english() {
-        let book = Phrasebook::builder()
-            .language(Lang::EN_US, "English")
-            .language(SV_SE, "Svenska")
-            .catalog(&CATALOG)
-            .build();
-
-        let en = render(None, None);
-        assert!(
-            en.contains(">Unsaved changes<") && en.contains(">Save<"),
-            "{en}"
-        );
-        let sv = render(Some(book.phrases(SV_SE)), None);
-        assert!(
-            sv.contains(">Osparade ändringar<") && sv.contains(">Spara<"),
-            "{sv}"
-        );
-        let given = render(Some(book.phrases(SV_SE)), Some("Changed"));
-        assert!(
-            given.contains(">Changed<") && given.contains(">Spara<"),
-            "{given}"
-        );
-    }
-
-    #[derive(Properties, PartialEq)]
-    struct Paged {
-        phrases: Option<Phrases>,
-        page_label: Option<AttrValue>,
-    }
-
-    #[function_component]
-    fn ShowPager(props: &Paged) -> Html {
-        let pager = html! {
-            <Pager page={0} pages={3} on_page={Callback::noop()}
-                page_label={props.page_label.clone()} />
-        };
-        match &props.phrases {
-            Some(phrases) => html! {
-                <ContextProvider<Phrases> context={phrases.clone()}>{ pager }</ContextProvider<Phrases>>
-            },
-            None => pager,
-        }
-    }
-
-    #[test]
-    fn a_numbered_page_is_named_in_the_language() {
-        let render = |phrases, page_label: Option<&'static str>| {
-            let page_label = page_label.map(AttrValue::from);
-            futures::executor::block_on(
-                yew::LocalServerRenderer::<ShowPager>::with_props(Paged {
-                    phrases,
-                    page_label,
-                })
-                .hydratable(false)
-                .render(),
-            )
-        };
-        let book = Phrasebook::builder()
-            .language(Lang::EN_US, "English")
-            .language(SV_SE, "Svenska")
-            .catalog(&CATALOG)
-            .build();
-
-        let en = render(None, None);
-        assert!(
-            en.contains("aria-label=\"Page 2\"") && en.contains("aria-label=\"Next page\""),
-            "{en}"
-        );
-        let sv = render(Some(book.phrases(SV_SE)), None);
-        assert!(
-            sv.contains("aria-label=\"Sida 2\"") && sv.contains("aria-label=\"Nästa sida\""),
-            "{sv}"
-        );
-        let given = render(Some(book.phrases(SV_SE)), Some("Blad"));
-        assert!(given.contains("aria-label=\"Blad 2\""), "{given}");
+    fn sources_are_english_then_swedish() {
+        let langs: Vec<_> = super::SOURCES.iter().map(|s| s.lang()).collect();
+        assert_eq!(langs, ["en-US", "sv-SE"]);
     }
 
     #[test]
@@ -557,109 +307,118 @@ mod catalog_tests {
         assert!(ids("overlay").contains(&"sockel-dialog-close"));
         assert!(!ids("pager").contains(&"sockel-dialog-close"));
     }
-
-    #[cfg(all(feature = "pager", feature = "save-bar"))]
-    #[test]
-    fn missing_lists_what_a_language_lacks() {
-        use phrasebookcatalog01::{Catalog, Lang, Source};
-
-        static APP: Catalog = Catalog::new(
-            "app",
-            &[Source::new(
-                Lang::new("ja"),
-                "sockel-pager-next = 次のページ\n",
-            )],
-        );
-
-        assert!(super::missing(SV_SE, &[]).is_empty());
-        let ja = super::missing(Lang::new("ja"), &[&APP]);
-        assert!(!ja.contains(&"sockel-pager-next"), "{ja:?}");
-        assert!(ja.contains(&"sockel-pager-previous"), "{ja:?}");
-        assert!(ja.contains(&"sockel-save-bar-save"), "{ja:?}");
-        assert_eq!(ja.len() + 1, super::ids().len());
-    }
 }
 
-/// Without `l10n`, the components still say their English words.
+/// Components in the provided language, else English.
 #[cfg(test)]
-#[cfg(not(feature = "l10n"))]
-mod english_tests {
+mod catalog_tests {
     use yew::prelude::*;
 
-    fn render<C>(props: C::Properties) -> String
-    where
-        C: BaseComponent,
-    {
+    use super::Translator;
+    use super::testing::{SV_SE, translator};
+
+    #[derive(Properties, PartialEq)]
+    struct Shown {
+        translator: Option<Translator>,
+        children: Html,
+    }
+
+    #[function_component]
+    fn Show(props: &Shown) -> Html {
+        match &props.translator {
+            Some(translator) => html! {
+                <ContextProvider<Translator> context={translator.clone()}>
+                    { props.children.clone() }
+                </ContextProvider<Translator>>
+            },
+            None => props.children.clone(),
+        }
+    }
+
+    fn render(translator: Option<Translator>, children: Html) -> String {
         futures::executor::block_on(
-            yew::LocalServerRenderer::<C>::with_props(props)
-                .hydratable(false)
-                .render(),
+            yew::LocalServerRenderer::<Show>::with_props(Shown {
+                translator,
+                children,
+            })
+            .hydratable(false)
+            .render(),
         )
-    }
-
-    #[test]
-    fn messages_and_their_arguments_are_the_catalog_s() {
-        let phrases = super::Phrases::empty();
-        assert_eq!(&*phrases.text("sockel-save-bar-save"), "Save");
-        assert_eq!(
-            &*phrases.text("sockel-manual-not-found-before"),
-            "There is no such page in the manual. Start from "
-        );
-        let args = super::args([("start", 1), ("end", 20), ("total", 300)]);
-        assert_eq!(
-            phrases.msg("sockel-pager-counts-shown", &args),
-            "1–20 of 300"
-        );
-        let mut args = super::Args::new();
-        args.set("page", "Guide");
-        assert_eq!(
-            phrases.msg("sockel-manual-title", &args),
-            "Guide · {$site} manual"
-        );
-        assert_eq!(&*phrases.text("sockel-nope"), "sockel-nope");
-    }
-
-    #[cfg(feature = "manual")]
-    #[test]
-    fn the_manual_is_in_english() {
-        let manual =
-            trug_manual::Manual::from_json(r##"{"prefix": "#/", "pages": [], "navigation": []}"##)
-                .unwrap();
-        let html = render::<crate::Manual>(yew::props!(crate::ManualProps {
-            manual: std::rc::Rc::new(manual.clone()),
-            route: "nope"
-        }));
-        assert!(html.contains("aria-label=\"The manual\""), "{html}");
-        assert!(html.contains(">Page not found</h1>"), "{html}");
-        assert!(html.contains(">its contents</a>"), "{html}");
-        assert_eq!(
-            crate::manual_title(&super::Phrases::empty(), Some(&manual), "nope", "kick"),
-            "Not found · kick manual"
-        );
-    }
-
-    #[cfg(feature = "pager")]
-    #[test]
-    fn the_pager_is_in_english() {
-        let html = render::<crate::Pager>(yew::props!(crate::PagerProps {
-            page: 0,
-            pages: 3,
-            on_page: Callback::noop()
-        }));
-        assert!(html.contains("aria-label=\"Page 2\""), "{html}");
-        assert!(html.contains("aria-label=\"Next page\""), "{html}");
     }
 
     #[cfg(feature = "save-bar")]
     #[test]
-    fn the_save_bar_is_in_english() {
-        let html = render::<crate::SaveBar>(yew::props!(crate::SaveBarProps {
-            dirty: true,
-            guard: false
-        }));
+    fn components_read_the_provided_language_else_english() {
+        use crate::SaveBar;
+
+        let bar = |label: Option<&'static str>| {
+            html! { <SaveBar dirty=true guard=false label={label.map(AttrValue::from)} /> }
+        };
+
+        let en = render(None, bar(None));
         assert!(
-            html.contains(">Unsaved changes<") && html.contains(">Save<"),
-            "{html}"
+            en.contains(">Unsaved changes<") && en.contains(">Save<"),
+            "{en}"
         );
+        let sv = render(Some(translator(SV_SE)), bar(None));
+        #[cfg(feature = "l10n")]
+        assert!(
+            sv.contains(">Osparade ändringar<") && sv.contains(">Spara<"),
+            "{sv}"
+        );
+        #[cfg(not(feature = "l10n"))]
+        assert_eq!(sv, en);
+        let given = render(Some(translator(SV_SE)), bar(Some("Changed")));
+        assert!(given.contains(">Changed<"), "{given}");
+    }
+
+    #[cfg(feature = "pager")]
+    #[test]
+    fn a_numbered_page_is_named_in_the_language() {
+        use crate::Pager;
+
+        let pager = |page_label: Option<&'static str>| {
+            html! {
+                <Pager page={0} pages={3} on_page={Callback::noop()}
+                    page_label={page_label.map(AttrValue::from)} />
+            }
+        };
+
+        let en = render(None, pager(None));
+        assert!(
+            en.contains("aria-label=\"Page 2\"") && en.contains("aria-label=\"Next page\""),
+            "{en}"
+        );
+        #[cfg(feature = "l10n")]
+        {
+            let sv = render(Some(translator(SV_SE)), pager(None));
+            assert!(
+                sv.contains("aria-label=\"Sida 2\"") && sv.contains("aria-label=\"Nästa sida\""),
+                "{sv}"
+            );
+            let given = render(Some(translator(SV_SE)), pager(Some("Blad")));
+            assert!(given.contains("aria-label=\"Blad 2\""), "{given}");
+        }
+    }
+
+    /// A message the translator lacks is sockel's English.
+    #[cfg(feature = "save-bar")]
+    #[test]
+    fn a_translator_without_the_id_leaves_it_english() {
+        use super::{Args, Translate};
+        use crate::SaveBar;
+
+        #[derive(PartialEq)]
+        struct Nothing;
+
+        impl Translate for Nothing {
+            fn message(&self, _: &str, _: &Args<'_>) -> Option<String> {
+                None
+            }
+        }
+
+        let bar = html! { <SaveBar dirty=true guard=false /> };
+        let html = render(Some(Translator::new(Nothing)), bar.clone());
+        assert_eq!(html, render(None, bar));
     }
 }

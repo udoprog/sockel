@@ -4,12 +4,12 @@ use crate::testid::with_testid;
 use std::rc::Rc;
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::layer::Layer;
 use crate::overlay::Shown;
 use crate::popover::{Listener, focus_lost};
@@ -281,7 +281,7 @@ fn from_elsewhere(layer: &NodeRef, e: &web_sys::KeyboardEvent) -> bool {
 /// not close it.
 #[function_component]
 pub fn Dialog(props: &DialogProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let layer_ref = use_node_ref();
     let panel_ref = use_node_ref();
     let overlays = use_overlays();

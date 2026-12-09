@@ -3,8 +3,8 @@
 # an app depending on it from a registry gets it, with trug. The app's files
 # are the README's getting-started blocks, each marked `<!-- check: FILE -->`;
 # blocks marked with the same file are joined in order. The app's
-# `[patch.crates-io]` points at the unpacked package, so a path reaching
-# outside it fails.
+# `[patch.crates-io]` points at the unpacked packages of sockel and
+# sockel-core, so a path reaching outside them fails.
 # Usage: check-packaged.sh [README]; the blocks come from README.md unless
 # another file is given.
 # Needs trug with `trug check` (on PATH, or $TRUG). Works offline from
@@ -25,10 +25,12 @@ fi
 rm -rf "$scratch/crates" "$scratch/app"
 mkdir -p "$scratch/crates/sockel" "$scratch/app"
 
-cargo package --offline --no-verify --allow-dirty --exclude-lockfile --quiet -p sockel
+cargo package --offline --no-verify --allow-dirty --exclude-lockfile --quiet -p sockel-core -p sockel
 sockel_version=$(cargo pkgid --offline -p sockel | sed 's/.*[@#]//')
+core_version=$(cargo pkgid --offline -p sockel-core | sed 's/.*[@#]//')
 # Fresh mtimes, so a changed package rebuilds in the kept target.
 tar -xzmf "target/package/sockel-$sockel_version.crate" -C "$scratch/crates/sockel"
+tar -xzmf "target/package/sockel-core-$core_version.crate" -C "$scratch/crates/sockel"
 
 awk -v app="$scratch/app" '
     /^<!-- check: [^ ]+ -->$/ { file = app "/" $3; next }
@@ -56,7 +58,8 @@ sed -i \
 cat >> Cargo.toml <<EOF
 
 [patch.crates-io]
-sockel = { path = "$(echo "$scratch"/crates/sockel/sockel-*)" }
+sockel = { path = "$scratch/crates/sockel/sockel-$sockel_version" }
+sockel-core = { path = "$scratch/crates/sockel/sockel-core-$core_version" }
 
 [workspace]
 EOF

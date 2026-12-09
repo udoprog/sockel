@@ -4,13 +4,13 @@ use crate::testid::with_testid;
 use std::cell::Cell;
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::{Button, ButtonVariant, class};
 
 thread_local! {
@@ -323,7 +323,7 @@ impl SaveBarBox {
 #[function_component]
 pub fn SaveBar(props: &SaveBarProps) -> Html {
     use_unload_guard(props.guard && props.dirty);
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let bar = use_node_ref();
     use_effect_with(
         (props.sticky && props.dirty, bar.clone()),

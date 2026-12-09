@@ -11,15 +11,15 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-use crate::l10n::Phrases;
-use crate::l10n::use_phrases_with;
+use crate::l10n::Translator;
+use crate::l10n::use_translator;
 use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::timer::Timer;
 use crate::{Dialog, Dismiss, Overlays, class, use_overlays};
 
@@ -233,7 +233,7 @@ impl Chord {
     /// The keycaps the chord is drawn as, in order: Apple's symbols there,
     /// the catalog's words elsewhere. A capital letter stands for Shift
     /// with it when nothing else is held.
-    fn caps(&self, phrases: &Phrases, apple: bool) -> Vec<String> {
+    fn caps(&self, phrases: &Option<Translator>, apple: bool) -> Vec<String> {
         let letter = self.key.chars().count() == 1 && self.key.chars().all(char::is_alphabetic);
         let lone_shift = letter && !self.ctrl && !self.alt && !self.meta && !self.primary;
         let text = |id: Id| phrases.say(id).to_string();
@@ -673,7 +673,7 @@ pub struct KbdProps {
 /// (Ctrl, Shift).
 #[function_component]
 pub fn Kbd(props: &KbdProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let caps = Chord::parse(&props.keys).caps(&phrases, is_apple());
     with_testid(
         html! {
@@ -721,7 +721,7 @@ fn grouped(list: Vec<Shortcut>) -> Vec<(Option<AttrValue>, Vec<Shortcut>)> {
 /// does, under its group's heading.
 #[function_component]
 pub fn ShortcutHelp(props: &ShortcutHelpProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let list = use_shortcut_list();
     let title = label(&phrases, &props.title, id!("sockel-shortcut-help-title"));
     let body = if list.is_empty() {
@@ -844,7 +844,7 @@ mod tests {
 
     #[test]
     fn caps_are_symbols_on_apple_and_words_elsewhere() {
-        let phrases = Phrases::from_catalog(&CATALOG);
+        let phrases = None::<Translator>;
         assert_eq!(
             Chord::parse("Mod+Enter").caps(&phrases, false),
             ["Ctrl", "Enter"]

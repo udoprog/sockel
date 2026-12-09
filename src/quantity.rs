@@ -2,8 +2,8 @@
 
 use crate::field_context::NoField;
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
+use crate::l10n::use_translator;
 use crate::stepper::number_width;
 use crate::{InputSize, Select, SelectOption, Stepper, class};
 use yew::prelude::*;
@@ -148,7 +148,7 @@ pub struct QuantityFieldProps {
 /// The select and the number keep their width across units.
 #[function_component]
 pub fn QuantityField(props: &QuantityFieldProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let unit_label = label(&phrases, &props.unit_label, id!("sockel-quantity-unit"));
     let units = &props.units;
     let last = units.len().saturating_sub(1);

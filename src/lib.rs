@@ -200,15 +200,16 @@
 //!
 //! Every component, or family of components that only work together, is a Cargo
 //! feature. `full`, the default, enables them all but `manual` and
-//! `manual-loading`, which add the `trug-manual` dependency. A feature gates a
+//! `manual-loading`, which add the manual's CSS. A feature gates a
 //! component's Rust and its CSS together, so a component whose feature is off does
 //! not compile, rather than rendering unstyled. Each feature brings in the
 //! features it needs; the [features reference](https://udoprog.github.io/sockel/#features)
 //! lists them all. `l10n`, in `full`, reads the components' words from the app's
-//! phrasebook (see [Translations](#translations)); without it they are English,
-//! and neither phrasebook nor fluent is built. `manual` renders a manual the app
-//! already has, as `trug_manual::include!()` gives it; `manual-loading` adds its
-//! loading, error and retry views, for one fetched at run time.
+//! translator (see [Translations](#translations)); without it they are English,
+//! and their message ids are left out. `manual` renders a manual the app already
+//! has, any [`ManualSource`], such as one `trug_manual::include!()` gives with
+//! trug-manual's `sockel` feature; `manual-loading` adds its loading, error and
+//! retry views, for one fetched at run time.
 //!
 //! The stylesheet follows the features: trug emits only the CSS of the features
 //! Cargo enables for the app. So the way to leave out a component the app never
@@ -274,38 +275,44 @@
 //!
 //! ## Translations
 //!
-//! With the `l10n` feature (in `full`), every word a component shows or announces
-//! is a message in a [phrasebook-catalog] catalog,
-//! `sockel::l10n::CATALOG`, in English and Swedish. The app adds it
-//! after its own catalog, and can reword any of sockel's messages by defining the
-//! same id itself:
+//! Every word a component shows or announces is a message with an id, such as
+//! `sockel-save-bar-save`, in sockel's catalogs: English and Swedish, in
+//! Fluent, as [`l10n::SOURCES`]. Without anything else, components say the
+//! English, compiled in.
+//!
+//! With the `l10n` feature (in `full`), components first ask the
+//! [`l10n::Translator`] the app provides with `ContextProvider<Translator>`.
+//! A translator wraps any [`l10n::Translate`], so sockel works with any
+//! translation engine: [phrasebook] implements it behind a feature, and loads
+//! [`l10n::SOURCES`] into a catalog of its own. An engine of the app's own
+//! takes a few lines:
 //!
 //! ```rust
-//! # #[cfg(feature = "l10n")] fn main() {
-//! # use phrasebook02::{Lang, Phrasebook};
-//! # use phrasebookcatalog01::Catalog;
-//! # static APP: Catalog = Catalog::new("app", &[]);
-//! let book = Phrasebook::builder()
-//!     .language(Lang::EN_US, "English")
-//!     .language(Lang::new("sv-SE"), "Svenska")
-//!     .catalog(&APP)
-//!     .catalog(&sockel::l10n::CATALOG)
-//!     .build();
-//! # }
-//! # #[cfg(not(feature = "l10n"))] fn main() {}
+//! use sockel::l10n::{Args, Translate, Translator};
+//! use yew::prelude::*;
+//!
+//! #[derive(PartialEq)]
+//! struct Swedish;
+//!
+//! impl Translate for Swedish {
+//!     fn message(&self, id: &str, _: &Args<'_>) -> Option<String> {
+//!         (id == "sockel-save-bar-save").then(|| String::from("Spara"))
+//!     }
+//! }
+//!
+//! # let app = Html::default();
+//! let _ = html! {
+//!     <ContextProvider<Translator> context={Translator::new(Swedish)}>
+//!         { app }
+//!     </ContextProvider<Translator>>
+//! };
 //! ```
 //!
-//! Components read the `Phrases` provided with `ContextProvider<Phrases>`. Label
-//! props (`close_label` and the like) override a single use. A library built on
-//! sockel ships its own catalog the same way.
-//!
-//! An app in another language translates sockel's ids in its own catalog.
-//! [`l10n::missing`] lists the ids the app's features say that it lacks, for a
-//! test.
-//!
-//! Without `l10n`, the components say the same English messages, compiled in from
-//! the catalog's `en-US.ftl`, and a `ContextProvider<Phrases>` changes nothing.
-//! Label props still override them.
+//! The app can reword any of sockel's messages by defining the same id in its
+//! own catalog, and translate them into another language; [`l10n::ids`] lists
+//! the ids its features say. Label props (`close_label` and the like)
+//! override a single use. Without `l10n`, the message ids are left out of the
+//! build and a provided translator changes nothing.
 //!
 //! <br>
 //!
@@ -362,9 +369,11 @@
 //!   only grows.
 //! - **Dependencies:** a new yew 0.x is a major release. Raising the minimum
 //!   Rust or trug version is a minor one.
-//! - **Not covered:** the `l10n` feature's Rust API, which hands out
-//!   phrasebook's types. Nor, for now, the `manual` and `manual-loading`
-//!   features, which hand out trug-manual's.
+//! - **Integrations:** the types a translation engine or a manual format
+//!   implements, such as [`l10n::Translate`] and [`ManualSource`], live in
+//!   [sockel-core], which sockel re-exports and releases in lockstep. An
+//!   integration depends on sockel-core alone. The `l10n`, `manual` and
+//!   `manual-loading` features are covered like every other.
 //!
 //! <br>
 //!
@@ -394,8 +403,8 @@
 //! both ways.
 //!
 //! [Yew]: https://yew.rs
-//! [phrasebook-catalog]: ::phrasebookcatalog01
-//! [`sockel::l10n::CATALOG`]: crate::l10n::CATALOG
+//! [phrasebook]: https://docs.rs/phrasebook
+//! [sockel-core]: https://docs.rs/sockel-core
 //! [trug]: https://crates.io/crates/trug
 //! [trug-icons]: https://docs.rs/trug-icons
 
@@ -689,7 +698,7 @@ pub use log_view::{
     log_view,
 };
 #[cfg(feature = "manual")]
-pub use manual::{Manual, ManualProps, ManualRef, manual, manual_title};
+pub use manual::{Manual, ManualProps, manual, manual_title};
 #[cfg(feature = "mask-icon")]
 pub use mask_icon::{MaskIcon, MaskIconProps, mask_icon_style};
 #[cfg(feature = "menu")]
@@ -783,6 +792,7 @@ pub use shortcuts::{
 pub use size::use_width;
 #[cfg(feature = "skeleton")]
 pub use skeleton::{Skeleton, SkeletonProps, SkeletonShape, skeleton};
+pub use sockel_core::{ManualGroup, ManualItem, ManualPage, ManualRef, ManualSource};
 #[cfg(feature = "table")]
 pub use sort_header::{
     SortDirection, SortHeader, SortHeaderProps, next_sort, sort_header, sort_mark,

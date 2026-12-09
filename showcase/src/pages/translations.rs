@@ -6,28 +6,24 @@ use crate::code::CodeCard;
 
 use sockel::{Card, Cluster, Gap, Inset, Pager, Stack, Stepper};
 
-/// The app's setup: a phrasebook with sockel's catalog after its own.
-const SETUP: &str = r#"use phrasebook::{Catalog, Lang, Phrasebook, Phrases, Source, browser};
+/// The app's setup: any engine behind sockel's `Translator`, here a
+/// phrasebook loading sockel's catalogs after its own.
+const SETUP: &str = r#"use sockel::l10n::{Args, Translate, Translator};
 
-const SV_SE: Lang = Lang::new("sv-SE");
+#[derive(PartialEq)]
+struct Words(phrasebook::Phrases);
 
-static APP: Catalog = Catalog::new("app", &[
-    Source::new(Lang::EN_US, include_str!("../locales/en-US.ftl")),
-    Source::new(SV_SE, include_str!("../locales/sv-SE.ftl")),
-]);
-
-let book = Phrasebook::builder()
-    .language(Lang::EN_US, "English")
-    .language(SV_SE, "Svenska")
-    .catalog(&APP)
-    .catalog(&sockel::l10n::CATALOG)
-    .build();
-let phrases = use_state(|| browser::initial(&book));
+impl Translate for Words {
+    fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
+        let args = args.iter().map(|(name, value)| (name, value.to_string()));
+        self.0.try_msg(id, &args.collect())
+    }
+}
 
 html! {
-    <ContextProvider<Phrases> context={(*phrases).clone()}>
+    <ContextProvider<Translator> context={Translator::new(Words(phrases))}>
         <App />
-    </ContextProvider<Phrases>>
+    </ContextProvider<Translator>>
 }"#;
 
 /// How an app gives sockel its language, with components in the language
@@ -49,21 +45,20 @@ pub fn TranslationsPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Built-in component labels—such as Close, Cancel, pager buttons, \
-                   stepper controls, and screen-reader announcements—live in \
-                   `sockel::l10n::CATALOG`. This `phrasebook-catalog` 0.1 catalog \
-                   ships with `en-US` and `sv-SE` translations, with every message ID prefixed \
-                   by `sockel-`. Components read strings from the `phrasebook` 0.2 `Phrases` \
-                   context supplied via `ContextProvider<Phrases>`; if no provider or catalog \
-                   is present, Sockel falls back to English and logs a single warning.") }
+                   stepper controls, and screen-reader announcements—are messages in \
+                   `sockel::l10n::SOURCES`: Fluent catalogs in `en-US` and `sv-SE`, with every \
+                   message ID prefixed by `sockel-`. With the `l10n` feature, components ask the \
+                   `Translator` supplied via `ContextProvider<Translator>`, which wraps any \
+                   engine implementing `Translate`; without one, or for an ID it lacks, they \
+                   say sockel's English.") }
             </p>
             <p class={class::PROSE}>
-                { prose("Register `CATALOG` after your app's own catalog so any `sockel-` message \
-                   ID defined in your `.ftl` files takes precedence. This lets you translate \
-                   Sockel into additional languages or customise individual strings, and you \
-                   can list what a language still lacks with `sockel::l10n::missing(lang, &[&APP])`, \
-                   which checks the ids your build's features say. Explicit \
+                { prose("An engine loads `SOURCES` after the app's own catalogs, so any `sockel-` \
+                   message ID defined in the app's `.ftl` files takes precedence. This lets you \
+                   translate Sockel into additional languages or customise individual strings; \
+                   `sockel::l10n::ids()` lists the ids your build's features say. Explicit \
                    label props on a component (such as `close_label` or `less_label`) always \
-                   override the catalog.") }
+                   override the translator.") }
             </p>
             <p class={class::PROSE}>
                 { "Switch the Language selector in the sidebar to Svenska to see the Stepper \

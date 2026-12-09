@@ -4,8 +4,8 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::l10n::use_phrases_with;
-use crate::l10n::{Args, Phrases};
+use crate::l10n::use_translator;
+use crate::l10n::{Args, Translator};
 use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -13,7 +13,6 @@ use web_sys::js_sys::Date;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::CATALOG;
 use crate::slide::{self, Cell, Flow, Point};
 use crate::timer::{Ticker, Timer};
 use crate::tooltip::next_id;
@@ -163,7 +162,7 @@ pub enum ReorderText {
 /// The catalog's English text of a [`ReorderText`], whatever language the app
 /// is in. In a component use [`use_reorder_text`] for the app's own.
 pub fn reorder_text(text: &ReorderText) -> String {
-    phrase(&Phrases::from_catalog(&CATALOG), text)
+    phrase(&None::<Translator>, text)
 }
 
 /// The text of a [`ReorderText`] in the app's language, as [`Reorder`] says it
@@ -180,14 +179,14 @@ pub fn reorder_text(text: &ReorderText) -> String {
 /// ```
 #[hook]
 pub fn use_reorder_text() -> Callback<ReorderText, String> {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     Callback::from(move |t: ReorderText| phrase(&phrases, &t))
 }
 
 /// [`phrase`] for a row in a named list (a
 /// [`ReorderList`](crate::ReorderList)'s `name`): the announcements that
 /// place it say the list's name too.
-pub(crate) fn phrase_in(phrases: &Phrases, text: &ReorderText, list: &str) -> String {
+pub(crate) fn phrase_in(phrases: &Option<Translator>, text: &ReorderText, list: &str) -> String {
     let (id, id_in) = phrase_ids(text);
     let mut args = phrase_args(text);
     let Some(id_in) = id_in else {
@@ -197,7 +196,7 @@ pub(crate) fn phrase_in(phrases: &Phrases, text: &ReorderText, list: &str) -> St
     phrases.say_with(id_in, &args)
 }
 
-pub(crate) fn phrase(phrases: &Phrases, text: &ReorderText) -> String {
+pub(crate) fn phrase(phrases: &Option<Translator>, text: &ReorderText) -> String {
     phrases.say_with(phrase_ids(text).0, &phrase_args(text))
 }
 
@@ -1579,7 +1578,7 @@ pub fn Reorder(props: &ReorderProps) -> Html {
     } else {
         props.rows.len()
     };
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let say: Rc<dyn Fn(ReorderText) -> String> = match &props.text {
         Some(text) => {
             let text = text.clone();
@@ -2922,7 +2921,7 @@ mod tests {
             };
             assert_eq!(reorder_text(&said), text);
         }
-        let phrases = Phrases::from_catalog(&CATALOG);
+        let phrases = None::<Translator>;
         let text = ReorderText::DroppedBeside {
             name,
             fixed: "Done".into(),
@@ -2951,7 +2950,7 @@ mod tests {
     #[cfg(feature = "l10n")]
     #[derive(Properties, PartialEq)]
     struct Said {
-        phrases: Option<Phrases>,
+        translator: Option<Translator>,
     }
 
     #[cfg(feature = "l10n")]
@@ -2964,18 +2963,18 @@ mod tests {
     #[cfg(feature = "l10n")]
     #[function_component]
     fn Provided(props: &Said) -> Html {
-        match &props.phrases {
-            Some(phrases) => html! {
-                <ContextProvider<Phrases> context={phrases.clone()}><Say phrases={None} /></ContextProvider<Phrases>>
+        match &props.translator {
+            Some(translator) => html! {
+                <ContextProvider<Translator> context={translator.clone()}><Say translator={None} /></ContextProvider<Translator>>
             },
-            None => html! { <Say phrases={None} /> },
+            None => html! { <Say translator={None} /> },
         }
     }
 
     #[cfg(feature = "l10n")]
-    fn said(phrases: Option<Phrases>) -> String {
+    fn said(translator: Option<Translator>) -> String {
         futures::executor::block_on(
-            yew::LocalServerRenderer::<Provided>::with_props(Said { phrases })
+            yew::LocalServerRenderer::<Provided>::with_props(Said { translator })
                 .hydratable(false)
                 .render(),
         )
@@ -2984,15 +2983,9 @@ mod tests {
     #[cfg(feature = "l10n")]
     #[test]
     fn the_fallback_hook_reads_the_provided_language_else_english() {
-        use phrasebook02::{Lang, Phrasebook};
+        use crate::l10n::testing::{SV_SE, translator};
 
-        let sv = Lang::new("sv-SE");
-        let book = Phrasebook::builder()
-            .language(Lang::EN_US, "English")
-            .language(sv, "Svenska")
-            .catalog(&CATALOG)
-            .build();
-        let text = said(Some(book.phrases(sv)));
+        let text = said(Some(translator(SV_SE)));
         assert!(text.contains("Alfa tillbaka på plats 2 av 5"), "{text}");
         let text = said(None);
         assert!(
@@ -3008,21 +3001,15 @@ mod tests {
     #[cfg(feature = "l10n")]
     #[test]
     fn the_announcements_are_in_the_provided_language() {
-        use phrasebook02::{Lang, Phrasebook};
+        use crate::l10n::testing::{SV_SE, translator};
 
-        let sv = Lang::new("sv-SE");
-        let book = Phrasebook::builder()
-            .language(Lang::EN_US, "English")
-            .language(sv, "Svenska")
-            .catalog(&CATALOG)
-            .build();
         let text = ReorderText::Cancelled {
             name: "Alfa".into(),
             position: 2,
             count: 5,
         };
         assert_eq!(
-            phrase(&book.phrases(sv), &text),
+            phrase(&Some(translator(SV_SE)), &text),
             "Alfa tillbaka på plats 2 av 5"
         );
     }

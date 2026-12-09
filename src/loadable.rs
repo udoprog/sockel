@@ -1,12 +1,12 @@
 //! Loadable (`style/_skeleton.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::timer::Timer;
 use crate::{EmptyState, ErrorBox, Skeleton, SkeletonShape, class};
 
@@ -136,7 +136,7 @@ pub fn Loadable(props: &LoadableProps) -> Html {
     let phase = phase(props.state, waited);
     let root = use_node_ref();
     let kept = use_mut_ref(|| 0.0_f64);
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
 
     {
         let root = root.clone();

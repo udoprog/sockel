@@ -1,0 +1,322 @@
+//! Translation: how sockel's components get their words from an app's engine.
+//!
+//! Every word a sockel component shows or announces is a message with an id
+//! (`sockel-save-bar-save`) and, for some, named arguments. An app that wants
+//! them in its language provides a [`Translator`] with
+//! `ContextProvider<Translator>`, wrapping any [`Translate`]. A component asks
+//! it first, and says sockel's own English message when there is no translator
+//! or it has no message for the id.
+
+use std::any::Any;
+use std::borrow::Cow;
+use std::fmt;
+use std::rc::Rc;
+
+use yew::html::ImplicitClone;
+
+/// Says sockel's messages: what a translation engine implements.
+pub trait Translate {
+    /// The message `id` with `args`, or `None` to leave it to sockel's own
+    /// English.
+    fn message(&self, id: &str, args: &Args<'_>) -> Option<String>;
+
+    /// The message `id` without arguments. Override it to hand out a cached
+    /// string.
+    fn text(&self, id: &str) -> Option<Rc<str>> {
+        self.message(id, &Args::new()).map(Rc::from)
+    }
+}
+
+/// A [`Translate`], shared: what an app provides to sockel's components with
+/// `ContextProvider<Translator>`.
+///
+/// Two translators are equal when they wrap equal values of the same type, so
+/// components re-render when the app switches language.
+#[derive(Clone)]
+pub struct Translator(Rc<dyn DynTranslate>);
+
+impl Translator {
+    /// Wrap `translate`.
+    pub fn new<T>(translate: T) -> Self
+    where
+        T: Translate + PartialEq + 'static,
+    {
+        Self(Rc::new(translate))
+    }
+
+    /// The message `id` with `args`, if the translator has it.
+    pub fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
+        self.0.message(id, args)
+    }
+
+    /// The message `id` without arguments, if the translator has it.
+    pub fn text(&self, id: &str) -> Option<Rc<str>> {
+        self.0.text(id)
+    }
+}
+
+impl PartialEq for Translator {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0) || self.0.dyn_eq(other.0.as_any())
+    }
+}
+
+impl ImplicitClone for Translator {}
+
+impl fmt::Debug for Translator {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Translator").finish_non_exhaustive()
+    }
+}
+
+trait DynTranslate {
+    fn message(&self, id: &str, args: &Args<'_>) -> Option<String>;
+
+    fn text(&self, id: &str) -> Option<Rc<str>>;
+
+    fn as_any(&self) -> &dyn Any;
+
+    fn dyn_eq(&self, other: &dyn Any) -> bool;
+}
+
+impl<T> DynTranslate for T
+where
+    T: Translate + PartialEq + 'static,
+{
+    fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
+        Translate::message(self, id, args)
+    }
+
+    fn text(&self, id: &str) -> Option<Rc<str>> {
+        Translate::text(self, id)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn dyn_eq(&self, other: &dyn Any) -> bool {
+        other.downcast_ref::<T>().is_some_and(|other| self == other)
+    }
+}
+
+/// A message's arguments, by name.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Args<'a> {
+    values: Vec<(&'a str, Value<'a>)>,
+}
+
+impl<'a> Args<'a> {
+    /// No arguments.
+    pub fn new() -> Self {
+        Self { values: Vec::new() }
+    }
+
+    /// Set the argument `name` to `value`, replacing any earlier value.
+    pub fn set(&mut self, name: &'a str, value: impl Into<Value<'a>>) -> &mut Self {
+        let value = value.into();
+        match self.values.iter_mut().find(|(n, _)| *n == name) {
+            Some((_, old)) => *old = value,
+            None => self.values.push((name, value)),
+        }
+        self
+    }
+
+    /// With the argument `name` set to `value`.
+    pub fn with(mut self, name: &'a str, value: impl Into<Value<'a>>) -> Self {
+        self.set(name, value);
+        self
+    }
+
+    /// The argument `name`.
+    pub fn get(&self, name: &str) -> Option<&Value<'a>> {
+        self.values
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, value)| value)
+    }
+
+    /// The arguments in the order they were first set.
+    pub fn iter(&self) -> impl Iterator<Item = (&'a str, &Value<'a>)> {
+        self.values.iter().map(|(name, value)| (*name, value))
+    }
+}
+
+impl<'a, V> FromIterator<(&'a str, V)> for Args<'a>
+where
+    V: Into<Value<'a>>,
+{
+    fn from_iter<I: IntoIterator<Item = (&'a str, V)>>(iter: I) -> Self {
+        let mut args = Self::new();
+        for (name, value) in iter {
+            args.set(name, value);
+        }
+        args
+    }
+}
+
+/// An argument's value.
+///
+/// Its [`Display`](fmt::Display) is how sockel's English says it.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Value<'a> {
+    /// Text.
+    Str(Cow<'a, str>),
+    /// A whole number.
+    Int(i64),
+    /// A number with a fraction, or a whole one too large for an `i64`.
+    Float(f64),
+}
+
+impl fmt::Display for Value<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Str(text) => f.write_str(text),
+            Value::Int(n) => n.fmt(f),
+            Value::Float(n) => n.fmt(f),
+        }
+    }
+}
+
+macro_rules! int {
+    ($($ty:ty),*) => {$(
+        impl From<$ty> for Value<'_> {
+            fn from(value: $ty) -> Self {
+                Value::Int(i64::from(value))
+            }
+        }
+    )*};
+}
+
+int!(i8, i16, i32, i64, u8, u16, u32);
+
+macro_rules! wide {
+    ($($ty:ty),*) => {$(
+        impl From<$ty> for Value<'_> {
+            #[allow(clippy::cast_precision_loss)]
+            fn from(value: $ty) -> Self {
+                i64::try_from(value).map_or(Value::Float(value as f64), Value::Int)
+            }
+        }
+    )*};
+}
+
+wide!(u64, usize, isize);
+
+impl From<f32> for Value<'_> {
+    fn from(value: f32) -> Self {
+        Value::Float(f64::from(value))
+    }
+}
+
+impl From<f64> for Value<'_> {
+    fn from(value: f64) -> Self {
+        Value::Float(value)
+    }
+}
+
+impl<'a> From<&'a str> for Value<'a> {
+    fn from(value: &'a str) -> Self {
+        Value::Str(Cow::Borrowed(value))
+    }
+}
+
+impl<'a> From<&'a String> for Value<'a> {
+    fn from(value: &'a String) -> Self {
+        Value::Str(Cow::Borrowed(value))
+    }
+}
+
+impl From<String> for Value<'_> {
+    fn from(value: String) -> Self {
+        Value::Str(Cow::Owned(value))
+    }
+}
+
+impl<'a> From<Cow<'a, str>> for Value<'a> {
+    fn from(value: Cow<'a, str>) -> Self {
+        Value::Str(value)
+    }
+}
+
+/// A catalog in Fluent: its language tag and source, as data for an engine
+/// to load.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Source {
+    lang: &'static str,
+    ftl: &'static str,
+}
+
+impl Source {
+    /// The catalog in `lang` (a BCP 47 tag such as `sv-SE`) with the Fluent
+    /// source `ftl`.
+    pub const fn new(lang: &'static str, ftl: &'static str) -> Self {
+        Self { lang, ftl }
+    }
+
+    /// The language tag.
+    pub const fn lang(&self) -> &'static str {
+        self.lang
+    }
+
+    /// The Fluent source.
+    pub const fn ftl(&self) -> &'static str {
+        self.ftl
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(PartialEq)]
+    struct Fixed(&'static str);
+
+    impl Translate for Fixed {
+        fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
+            let n = args.get("n").map(ToString::to_string).unwrap_or_default();
+            (id == "a").then(|| format!("{}{n}", self.0))
+        }
+    }
+
+    #[test]
+    fn a_translator_says_what_it_has() {
+        let t = Translator::new(Fixed("A"));
+        assert_eq!(
+            t.message("a", &Args::new().with("n", 3)).as_deref(),
+            Some("A3")
+        );
+        assert_eq!(t.text("a").as_deref(), Some("A"));
+        assert_eq!(t.text("b"), None);
+    }
+
+    #[test]
+    fn translators_are_equal_by_type_and_value() {
+        assert_eq!(Translator::new(Fixed("A")), Translator::new(Fixed("A")));
+        assert_ne!(Translator::new(Fixed("A")), Translator::new(Fixed("B")));
+
+        #[derive(PartialEq)]
+        struct Other;
+
+        impl Translate for Other {
+            fn message(&self, _: &str, _: &Args<'_>) -> Option<String> {
+                None
+            }
+        }
+
+        assert_ne!(Translator::new(Fixed("A")), Translator::new(Other));
+    }
+
+    #[test]
+    fn arguments_replace_and_keep_their_order() {
+        let mut args = Args::new();
+        args.set("a", "x").set("b", 2).set("a", u64::MAX);
+        let all: Vec<_> = args.iter().map(|(n, v)| (n, v.to_string())).collect();
+        assert_eq!(
+            all,
+            [("a", (u64::MAX as f64).to_string()), ("b", "2".into())]
+        );
+        assert_eq!(args.get("b"), Some(&Value::Int(2)));
+    }
+}

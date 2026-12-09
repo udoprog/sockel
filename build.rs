@@ -35,13 +35,13 @@ fn features(cargo: std::path::PathBuf) -> Vec<String> {
         .collect()
 }
 
-/// The English catalog as code, for the components' words without the
-/// `l10n` feature (see src/l10n.rs):
+/// The English catalog as code, for the components' own words (see
+/// src/l10n.rs):
 ///
-/// - `$OUT_DIR/english.rs`, a match from any id to its message, for
-///   `Phrases::text`;
-/// - `$OUT_DIR/id.rs`, the `id!` macro, one arm per id: with `l10n` the id
-///   itself, else its message, so a build keeps only the messages it names.
+/// - `$OUT_DIR/id.rs`, the `id!` macro, one arm per id: its message, and with
+///   `l10n` the id beside it, so a build keeps only the messages it names;
+/// - `$OUT_DIR/english.rs`, a match from any id to its message, for the
+///   tests checking it against the catalog.
 ///
 /// A message is text, `{ $variable }` and `{"literal"}` placeables, which is
 /// all the catalog uses; anything else fails the build.
@@ -93,7 +93,9 @@ fn english(ftl: std::path::PathBuf) {
             .collect::<Vec<_>>()
             .join(", ");
         out.push_str(&format!("    {id:?} => Some(&[{parts}]),\n"));
-        ids.push_str(&format!("    ({id:?}) => {{ {id:?} }};\n"));
+        ids.push_str(&format!(
+            "    ({id:?}) => {{ $crate::l10n::Id {{ id: {id:?}, en: $crate::l10n::Msg(&[{parts}]) }} }};\n"
+        ));
         messages.push_str(&format!(
             "    ({id:?}) => {{ $crate::l10n::Msg(&[{parts}]) }};\n"
         ));

@@ -1,8 +1,8 @@
 //! Chip, ChipToggle and ChipList (`style/_chip.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use crate::{Glyph, Icon, class};
 use yew::prelude::*;
@@ -103,7 +103,7 @@ impl ChipProps {
 /// holds, as a [`ChipToggle`]'s.
 #[function_component]
 pub fn Chip(props: &ChipProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let navigate = crate::use_navigate();
     let still = props.href.is_none() && props.onclick.is_none();
     let class = classes!(props.options().classes(), props.class.clone());

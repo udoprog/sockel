@@ -11,15 +11,14 @@ use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use crate::l10n::use_phrases_with;
-use crate::l10n::{Args, Phrases};
+use crate::l10n::use_translator;
+use crate::l10n::{Args, Translator};
 use crate::l10n::{Id, Say, id};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
 use crate::class;
-use crate::l10n::CATALOG;
 
 /// How a [`Time`] says its moment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -140,7 +139,7 @@ pub fn time_next(style: TimeStyle, at: i64, now: i64) -> Option<i64> {
 }
 
 /// The words of `text` in `phrases`' language.
-fn say(phrases: &Phrases, text: &TimeText) -> String {
+fn say(phrases: &Option<Translator>, text: &TimeText) -> String {
     let msg = |id: &str, args: &Args<'_>| match message(id) {
         Some(id) => phrases.say_with(id, args),
         None => id.to_owned(),
@@ -378,7 +377,7 @@ pub struct TimeProps {
 /// else, at the instant its text next changes.
 #[function_component]
 pub fn Time(props: &TimeProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let now = props.now.unwrap_or_else(now_seconds);
     let next = match props.now {
         Some(_) => None,
@@ -415,7 +414,7 @@ mod tests {
     }
 
     fn english(style: TimeStyle, at: i64, now: i64) -> String {
-        let phrases = Phrases::from_catalog(&CATALOG);
+        let phrases = None::<Translator>;
         match time_text(style, at, now) {
             Some(text) => say(&phrases, &text),
             None => String::new(),

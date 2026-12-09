@@ -1,16 +1,14 @@
-//! Manual: a trug-manual manual's navigation and pages (`style/_manual.scss`).
-
-use std::rc::Rc;
+//! Manual: a manual's navigation and pages (`style/_manual.scss`).
 
 use crate::l10n::Say;
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
-use crate::l10n::{Args, Phrases};
-use trug_manual::Item;
-use yew::html::{ImplicitClone, IntoPropValue};
+use crate::l10n::use_translator;
+use crate::l10n::{Args, Translator};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::{ManualItem, ManualRef, ManualSource};
+
+use crate::l10n::label;
 use crate::testid::with_testid;
 use crate::{Gap, NavItem, NavList, PageHead, SectionHead, Stack, class};
 #[cfg(feature = "manual-loading")]
@@ -20,9 +18,10 @@ use crate::{LoadState, Loadable};
 pub struct ManualProps {
     #[prop_or_default]
     pub class: Classes,
-    /// The manual, once the app has it: what `trug_manual::include!()`
-    /// returns, an `Rc` of one or an `Option` of either. Without one the
-    /// navigation and page are empty, a skeleton with `manual-loading`.
+    /// The manual, once the app has it: any [`ManualSource`], `&'static`
+    /// (such as what `trug_manual::include!()` returns), an `Rc` of one or an
+    /// `Option` of either. Without one the navigation and page are empty, a
+    /// skeleton with `manual-loading`.
     #[prop_or_default]
     pub manual: ManualRef,
     /// The current page's route, without the manual's prefix: `""` is the
@@ -51,90 +50,6 @@ pub struct ManualProps {
     pub testid: Option<AttrValue>,
 }
 
-/// The [`Manual`] component's manual, or none while it loads: a
-/// `&'static trug_manual::Manual` (what `trug_manual::include!()` returns) or
-/// an `Rc` of one. Equal when they are the same manual or equal ones.
-#[derive(Clone, Debug, Default)]
-pub struct ManualRef(Option<Shared>);
-
-#[derive(Clone, Debug)]
-enum Shared {
-    Static(&'static trug_manual::Manual),
-    Rc(Rc<trug_manual::Manual>),
-}
-
-impl ManualRef {
-    /// No manual: the component shows it loading.
-    pub const NONE: Self = Self(None);
-
-    /// The manual, if there is one.
-    pub fn get(&self) -> Option<&trug_manual::Manual> {
-        match &self.0 {
-            Some(Shared::Static(manual)) => Some(manual),
-            Some(Shared::Rc(manual)) => Some(manual),
-            None => None,
-        }
-    }
-}
-
-impl PartialEq for ManualRef {
-    fn eq(&self, other: &Self) -> bool {
-        match (self.get(), other.get()) {
-            (Some(a), Some(b)) => std::ptr::eq(a, b) || a == b,
-            (None, None) => true,
-            _ => false,
-        }
-    }
-}
-
-impl ImplicitClone for ManualRef {}
-
-impl From<&'static trug_manual::Manual> for ManualRef {
-    fn from(manual: &'static trug_manual::Manual) -> Self {
-        Self(Some(Shared::Static(manual)))
-    }
-}
-
-impl From<Rc<trug_manual::Manual>> for ManualRef {
-    fn from(manual: Rc<trug_manual::Manual>) -> Self {
-        Self(Some(Shared::Rc(manual)))
-    }
-}
-
-impl From<trug_manual::Manual> for ManualRef {
-    fn from(manual: trug_manual::Manual) -> Self {
-        Self::from(Rc::new(manual))
-    }
-}
-
-impl<T> From<Option<T>> for ManualRef
-where
-    ManualRef: From<T>,
-{
-    fn from(manual: Option<T>) -> Self {
-        manual.map_or(Self::NONE, Self::from)
-    }
-}
-
-macro_rules! into_prop {
-    ($($ty:ty),*) => {$(
-        impl IntoPropValue<ManualRef> for $ty {
-            fn into_prop_value(self) -> ManualRef {
-                ManualRef::from(self)
-            }
-        }
-    )*};
-}
-
-into_prop!(
-    &'static trug_manual::Manual,
-    Rc<trug_manual::Manual>,
-    trug_manual::Manual,
-    Option<&'static trug_manual::Manual>,
-    Option<Rc<trug_manual::Manual>>,
-    Option<trug_manual::Manual>
-);
-
 /// A manual's classes.
 pub fn manual() -> Classes {
     classes!(class::MANUAL)
@@ -142,13 +57,15 @@ pub fn manual() -> Classes {
 
 /// The window title of `route`: `<page> · <site> manual`, `Not found ·
 /// <site> manual` for a route the manual lacks, and `<site> manual` while
-/// there is no manual yet.
+/// there is no manual yet. In the `translator`'s language with `l10n`, else
+/// English.
 pub fn manual_title(
-    phrases: &Phrases,
-    manual: Option<&trug_manual::Manual>,
+    translator: Option<&Translator>,
+    manual: Option<&dyn ManualSource>,
     route: &str,
     site: &str,
 ) -> String {
+    let phrases = translator.cloned();
     let mut args = Args::new();
     args.set("site", site);
 
@@ -158,14 +75,14 @@ pub fn manual_title(
 
     match manual.page(route) {
         Some(page) => {
-            args.set("page", page.title.as_str());
+            args.set("page", page.title);
             phrases.say_with(id!("sockel-manual-title"), &args)
         }
         None => phrases.say_with(id!("sockel-manual-title-not-found"), &args),
     }
 }
 
-/// A manual rendered by trug-manual: its navigation (the contents, then a
+/// A manual, such as trug-manual's: its navigation (the contents, then a
 /// group per heading of the contents page, the pages under a page indented
 /// below it, the current page marked by `aria-current`) beside the current
 /// page, with a link to its source, or a not-found page linking to the
@@ -177,7 +94,7 @@ pub fn manual_title(
 /// in the site's `<main>`, such as an [`AppShell`](crate::AppShell)'s.
 #[function_component]
 pub fn Manual(props: &ManualProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let manual = props.manual.get();
     #[cfg(feature = "manual-loading")]
     let state = props.state.unwrap_or(match manual {
@@ -220,10 +137,10 @@ pub fn Manual(props: &ManualProps) -> Html {
 }
 
 fn article(
-    manual: &trug_manual::Manual,
+    manual: &dyn ManualSource,
     route: &str,
     source_label: &Option<AttrValue>,
-    phrases: &Phrases,
+    phrases: &Option<Translator>,
 ) -> Html {
     let Some(page) = manual.page(route) else {
         return html! {
@@ -241,13 +158,13 @@ fn article(
     html! {
         <>
             if !page.heading {
-                <PageHead title={html! { page.title.clone() }} />
+                <PageHead title={html! { page.title.to_owned() }} />
             }
             <div class={class::MARKDOWN}>
-                { Html::from_html_unchecked(AttrValue::from(page.html.clone())) }
+                { Html::from_html_unchecked(AttrValue::from(page.html.to_owned())) }
             </div>
-            if let Some(blob) = &page.blob {
-                <a href={blob.clone()} class={class::MANUAL_SOURCE}>
+            if let Some(blob) = page.blob {
+                <a href={blob.to_owned()} class={class::MANUAL_SOURCE}>
                     { label(phrases, source_label, id!("sockel-manual-source-link")) }
                 </a>
             }
@@ -256,10 +173,10 @@ fn article(
 }
 
 fn navigation(
-    manual: &trug_manual::Manual,
+    manual: &dyn ManualSource,
     route: &AttrValue,
     label: &AttrValue,
-    phrases: &Phrases,
+    phrases: &Option<Translator>,
 ) -> Html {
     let contents = phrases.say(id!("sockel-manual-contents")).to_string();
 
@@ -267,10 +184,10 @@ fn navigation(
         <Stack gap={Gap::Loose}>
             <NavList label={label.clone()} value={route.clone()}
                 items={vec![NavItem::new("", contents).href(manual.href(""))]} />
-            { for manual.navigation.iter().map(|group| html! {
+            { for manual.navigation().iter().map(|group| html! {
                 <Stack gap={Gap::Snug}>
-                    <SectionHead title={html! { group.title.clone() }} class={class::LABEL} />
-                    { nav_tree(manual, &group.title, &group.items, route) }
+                    <SectionHead title={html! { group.title.to_owned() }} class={class::LABEL} />
+                    { nav_tree(manual, group.title, &group.items, route) }
                 </Stack>
             }) }
         </Stack>
@@ -280,9 +197,9 @@ fn navigation(
 /// `items` as navigation lists, the pages under an item in an indented
 /// branch after it.
 fn nav_tree(
-    manual: &trug_manual::Manual,
+    manual: &dyn ManualSource,
     label: &str,
-    items: &[Item],
+    items: &[ManualItem<'_>],
     current: &AttrValue,
 ) -> Html {
     let mut parts = Vec::new();
@@ -296,14 +213,15 @@ fn nav_tree(
 
     for item in items {
         run.push(
-            NavItem::new(item.route.clone(), item.label.clone()).href(manual.href(&item.route)),
+            NavItem::new(item.route.to_owned(), item.label.to_owned())
+                .href(manual.href(item.route)),
         );
 
         if !item.children.is_empty() {
             parts.push(list(&mut run));
             parts.push(html! {
                 <Stack gap={Gap::Snug} class={class::MANUAL_BRANCH}>
-                    { nav_tree(manual, &item.label, &item.children, current) }
+                    { nav_tree(manual, item.label, &item.children, current) }
                 </Stack>
             });
         }
@@ -318,30 +236,62 @@ fn nav_tree(
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use super::*;
+    use crate::{ManualGroup, ManualPage};
     use yew::LocalServerRenderer;
 
-    const JSON: &str = r##"{
-        "prefix": "#/manual/",
-        "pages": [
-            {"route": "", "path": "README.md", "title": "Contents", "heading": true,
-             "html": "<h1 id=\"contents\">Contents</h1>", "blob": "https://example.com/blob/main/manual/README.md"},
-            {"route": "guide", "path": "guide.md", "title": "Guide", "heading": false,
-             "html": "<p>Read <code>this</code>.</p>", "blob": "https://example.com/blob/main/manual/guide.md"},
-            {"route": "guide/deep", "path": "guide/deep.md", "title": "Deep", "heading": true,
-             "html": "<h1 id=\"deep\">Deep</h1>", "blob": null}
-        ],
-        "navigation": [
-            {"title": "Learning", "items": [
-                {"route": "guide", "label": "Guide", "children": [
-                    {"route": "guide/deep", "label": "Deep", "children": []}
-                ]}
-            ]}
-        ]
-    }"##;
+    /// A manual of three pages, as trug-manual's would be.
+    #[derive(PartialEq)]
+    struct Sample;
 
-    fn sample() -> Rc<trug_manual::Manual> {
-        Rc::new(trug_manual::Manual::from_json(JSON).unwrap())
+    const PAGES: [(&str, ManualPage<'static>); 3] = [
+        (
+            "",
+            ManualPage::new("Contents", "<h1 id=\"contents\">Contents</h1>")
+                .heading(true)
+                .blob("https://example.com/blob/main/manual/README.md"),
+        ),
+        (
+            "guide",
+            ManualPage::new("Guide", "<p>Read <code>this</code>.</p>")
+                .heading(false)
+                .blob("https://example.com/blob/main/manual/guide.md"),
+        ),
+        (
+            "guide/deep",
+            ManualPage::new("Deep", "<h1 id=\"deep\">Deep</h1>").heading(true),
+        ),
+    ];
+
+    impl ManualSource for Sample {
+        fn href(&self, route: &str) -> String {
+            format!("#/manual/{route}")
+        }
+
+        fn page(&self, route: &str) -> Option<ManualPage<'_>> {
+            PAGES
+                .iter()
+                .find(|(r, _)| *r == route)
+                .map(|(_, page)| *page)
+        }
+
+        fn navigation(&self) -> Vec<ManualGroup<'_>> {
+            vec![ManualGroup::new(
+                "Learning",
+                vec![
+                    ManualItem::new("guide", "Guide")
+                        .children(vec![ManualItem::new("guide/deep", "Deep")]),
+                ],
+            )]
+        }
+    }
+
+    static SAMPLE: Sample = Sample;
+
+    fn sample() -> Rc<Sample> {
+        Rc::new(Sample)
     }
 
     fn render(props: ManualProps) -> String {
@@ -361,18 +311,17 @@ mod tests {
 
     #[test]
     fn a_static_manual_renders_as_an_rc_one_does() {
-        static MANUAL: std::sync::OnceLock<trug_manual::Manual> = std::sync::OnceLock::new();
-        let manual: &'static trug_manual::Manual =
-            MANUAL.get_or_init(|| trug_manual::Manual::from_json(JSON).unwrap());
         let html = render(yew::props!(ManualProps {
-            manual: manual,
+            manual: Some(&SAMPLE),
             route: "guide"
         }));
         assert_eq!(html, at("guide"));
         assert!(!html.contains("<main"), "{html}");
-        assert_eq!(ManualRef::from(manual), ManualRef::from(sample()));
-        assert_ne!(ManualRef::from(manual), ManualRef::NONE);
-        assert_eq!(ManualRef::from(None::<Rc<_>>), ManualRef::NONE);
+        let html = render(yew::props!(ManualProps {
+            manual: ManualRef::from(&SAMPLE),
+            route: "guide"
+        }));
+        assert_eq!(html, at("guide"));
     }
 
     #[test]
@@ -462,11 +411,22 @@ mod tests {
 
     #[test]
     fn the_title_names_the_page_the_site_and_a_missing_page() {
-        let phrases = crate::l10n::Phrases::from_catalog(&CATALOG);
-        let manual = sample();
-        let title = |route| manual_title(&phrases, Some(&manual), route, "kick");
+        let title = |route| manual_title(None, Some(&SAMPLE), route, "kick");
         assert_eq!(title("guide"), "Guide · kick manual");
         assert_eq!(title("nope"), "Not found · kick manual");
-        assert_eq!(manual_title(&phrases, None, "guide", "kick"), "kick manual");
+        assert_eq!(manual_title(None, None, "guide", "kick"), "kick manual");
+    }
+
+    #[cfg(feature = "l10n")]
+    #[test]
+    fn the_title_is_in_the_translator_s_language() {
+        use crate::l10n::testing::{SV_SE, translator};
+
+        let sv = translator(SV_SE);
+        let title = manual_title(Some(&sv), Some(&SAMPLE), "guide", "kick");
+        assert!(
+            title.contains("Guide") && title.ends_with("s manual"),
+            "{title}"
+        );
     }
 }

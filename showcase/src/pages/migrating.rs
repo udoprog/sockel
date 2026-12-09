@@ -65,6 +65,69 @@ const RUST_0_24: &[Change] = &[
     ),
 ];
 
+/// The translator in 0.24, with phrasebook.
+const L10N_0_24: &str = r#"// 0.23
+let book = Phrasebook::builder()
+    .catalog(&APP)
+    .catalog(&sockel::l10n::CATALOG)
+    .build();
+html! {
+    <ContextProvider<Phrases> context={phrases}>{ app }</ContextProvider<Phrases>>
+}
+
+// 0.24: phrasebook's sockel-core feature holds the glue.
+let book = Phrasebook::builder()
+    .catalog(&APP)
+    .catalog(&phrasebook::sockel::CATALOG)
+    .build();
+html! {
+    <ContextProvider<Phrases> context={phrases}>
+        <phrasebook::sockel::Provide>{ app }</phrasebook::sockel::Provide>
+    </ContextProvider<Phrases>>
+}"#;
+
+const L10N_RUST_0_24: &[Change] = &[
+    (
+        "`ContextProvider<Phrases>` translating sockel's components",
+        "`ContextProvider<Translator>`: `Translator::new` wraps any `Translate`, which phrasebook's sockel-core feature implements for `Phrases`",
+    ),
+    (
+        "`sockel::l10n::CATALOG`",
+        "phrasebook's catalog of sockel's messages, built from `sockel::l10n::SOURCES` (the Fluent sources, prefix `sockel::l10n::PREFIX`)",
+    ),
+    (
+        "`sockel::l10n::Phrases`, `Phrases::empty()`, `Phrases::text`",
+        "`Option<Translator>` and `Translator::text`; without a translator, components say sockel's English",
+    ),
+    (
+        "`sockel::l10n::missing(lang, catalogs)`",
+        "phrasebook's sockel-core feature; `sockel::l10n::ids()` still lists the ids the build's features say",
+    ),
+    (
+        "`manual_title(&phrases, ..)`",
+        "`manual_title(translator.as_ref(), ..)`: an `Option<&Translator>`",
+    ),
+];
+
+const MANUAL_RUST_0_24: &[Change] = &[
+    (
+        "`manual={trug_manual::include!()}` with sockel's `manual` feature",
+        "the same, with trug-manual's sockel-core feature on: trug-manual's `Manual` is a `ManualSource`",
+    ),
+    (
+        "`ManualRef::get() -> Option<&trug_manual::Manual>`",
+        "`ManualRef::get() -> Option<&dyn ManualSource>`: a page is `ManualPage`, the navigation `ManualGroup`s of `ManualItem`s",
+    ),
+    (
+        "`manual_title(.., Some(&manual), ..)` with a `&trug_manual::Manual`",
+        "`Option<&dyn ManualSource>`",
+    ),
+    (
+        "two `ManualRef`s of equal manuals behind different pointers are equal",
+        "equal only when they are the same manual: a manual fetched again re-renders once",
+    ),
+];
+
 const SASS_0_24: &[Change] = &[
     (
         "`button-part`, `code-empty-mark`, `code-mark`, `quiet-field`, `quiet-rest`, `scrim-blur`, `scroll-fade`, `sheet`, `sheet-scrim`, `tones` mixins",
@@ -462,6 +525,24 @@ pub fn MigratingPage() -> Html {
                        functions are no longer forwarded:") }
                 </p>
                 { table("Sass, 0.23 to 0.24", &["0.23", "0.24"], SASS_0_24) }
+                { sub_head("Translations in 0.24") }
+                <p class={class::PROSE}>
+                    { prose("sockel no longer depends on phrasebook. With `l10n`, components \
+                       ask a `Translator` the app provides, and the glue to phrasebook moved \
+                       into phrasebook, behind its sockel-core feature. An app on phrasebook \
+                       turns that feature on, takes sockel's catalog from there, and wraps its \
+                       root in the bridge, inside the existing `ContextProvider<Phrases>`. Its \
+                       own words still read `Phrases`.") }
+                </p>
+                <CodeCard code={L10N_0_24} />
+                { table("Translations, 0.23 to 0.24", &["0.23", "0.24"], L10N_RUST_0_24) }
+                { sub_head("Manuals in 0.24") }
+                <p class={class::PROSE}>
+                    { prose("sockel no longer depends on trug-manual. `Manual` reads any \
+                       `ManualSource`, which trug-manual implements behind its sockel-core \
+                       feature. A site turns that feature on; its markup stays the same.") }
+                </p>
+                { table("Manuals, 0.23 to 0.24", &["0.23", "0.24"], MANUAL_RUST_0_24) }
             </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "0.19 to 0.20") }

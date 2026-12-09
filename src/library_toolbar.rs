@@ -2,7 +2,7 @@
 
 use crate::button::is_empty;
 use crate::ids::next_id;
-use crate::l10n::{CATALOG, id, label, use_phrases_with};
+use crate::l10n::{id, label, use_translator};
 use crate::testid::with_testid;
 use crate::{Button, Count, SearchField, class};
 use yew::prelude::*;
@@ -58,7 +58,7 @@ pub struct LibraryToolbarProps {
 /// use (`active`).
 #[function_component]
 pub fn LibraryToolbar(props: &LibraryToolbarProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let id = use_state(|| next_id("library-filters"));
     let kept = use_state(|| props.active > 0);
     let filtered = !is_empty(&props.children);

@@ -7,12 +7,12 @@ use std::rc::Rc;
 
 use crate::l10n::Args;
 use crate::l10n::Say;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::l10n::{Id, id};
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::layer::ScrollLock;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlay, use_overlays};
 
@@ -125,7 +125,7 @@ pub struct LightboxProps {
 /// overlays opened over it close first.
 #[function_component]
 pub fn Lightbox(props: &LightboxProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let overlays = use_overlays();
     let open = props.index.is_some_and(|i| i < props.items.len());
     let zoom = use_state(|| 0usize);

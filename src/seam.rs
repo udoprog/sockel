@@ -1,13 +1,13 @@
 //! Seam: two panes and the divider dragged between them (`style/_seam.scss`).
 
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::class;
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::size::Framed;
 
 /// Which way a seam divides its box.
@@ -165,7 +165,7 @@ fn along(e: &PointerEvent, axis: SeamAxis) -> f64 {
 /// `--seam-min` long, so neither collapses and the divider keeps its box.
 #[function_component]
 pub fn Seam(props: &SeamProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let root = use_node_ref();
     let grip = use_node_ref();
     let start = use_node_ref();

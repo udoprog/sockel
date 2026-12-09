@@ -24,7 +24,7 @@ use std::cell::{Cell, RefCell};
 use crate::l10n::Args;
 use crate::l10n::Say;
 use crate::l10n::id;
-use crate::l10n::use_phrases_with;
+use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{
@@ -33,7 +33,7 @@ use web_sys::{
 };
 use yew::prelude::*;
 
-use crate::l10n::{CATALOG, label};
+use crate::l10n::label;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 
 /// How near its end, in pixels, a log still counts as at it: a row's
@@ -206,7 +206,7 @@ fn to_end(scroll: &NodeRef, last_top: &Cell<f64>) {
 /// its container's height.
 #[function_component]
 pub fn LogView(props: &LogViewProps) -> Html {
-    let phrases = use_phrases_with(&CATALOG);
+    let phrases = use_translator();
     let scroll = use_node_ref();
     let content = use_node_ref();
     let following = use_state(|| true);
