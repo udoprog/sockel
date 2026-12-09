@@ -70,6 +70,17 @@ jobs:
     - run: cargo fetch
     - run: bash scripts/check-packaged.sh
 
+  # The API against each package's latest release on crates.io. Until 1.0 a
+  # breaking change is reported (job summary and a warning), not failed: see
+  # scripts/semver-checks.sh.
+  semver:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: taiki-e/install-action@cargo-semver-checks
+    - run: bash scripts/semver-checks.sh
+
   trug:
     runs-on: ubuntu-latest
     steps:
