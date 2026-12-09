@@ -31,7 +31,7 @@ pub struct NavigateRequest {
 ///
 ///     html! {
 ///         <ContextProvider<Navigate> context={(*navigate).clone()}>
-///             <sockel::Button href="/settings">{ "Settings" }</sockel::Button>
+///             <a href="/settings">{ "Settings" }</a>
 ///         </ContextProvider<Navigate>>
 ///     }
 /// }
