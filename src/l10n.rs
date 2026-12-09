@@ -4,11 +4,25 @@
 //! adds [`CATALOG`], and [`Phrases`] is phrasebook 0.2's. Without it they are
 //! sockel's English messages, compiled in, and neither phrasebook nor fluent
 //! is built; [`Phrases`] is then a stand-in holding nothing, for the
-//! functions that take one:
+//! functions that take one.
+//!
+//! Cargo turns `l10n` on for every dependent once any one does, so the
+//! stand-in has only what phrasebook's `Phrases` also has: `Clone`, `Debug`,
+//! `PartialEq`, [`Phrases::empty`] and [`Phrases::text`]. Code using just
+//! those compiles with the feature on and off:
 //!
 //! ```
-//! # #[cfg(not(feature = "l10n"))]
-//! assert_eq!(&*sockel::l10n::Phrases::default().text("sockel-pager-next"), "Next page");
+//! use sockel::l10n::Phrases;
+//! use yew::prelude::*;
+//!
+//! let phrases = Phrases::empty();
+//! let _ = html! {
+//!     <ContextProvider<Phrases> context={phrases.clone()}>{ "…" }</ContextProvider<Phrases>>
+//! };
+//! // phrasebook's empty handle has no catalogs, and renders the id; the
+//! // stand-in says sockel's English message.
+//! let next = phrases.text("sockel-pager-next");
+//! assert!(&*next == "sockel-pager-next" || &*next == "Next page");
 //! ```
 //!
 //! ## Another language
@@ -222,10 +236,23 @@ mod english {
     pub(crate) static CATALOG: Catalog = Catalog;
 
     /// sockel's English messages, without the `l10n` feature.
-    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    ///
+    /// Its public API is a subset of phrasebook's `Phrases`, which replaces
+    /// it when anything turns `l10n` on.
+    #[derive(Clone, Debug, PartialEq)]
     pub struct Phrases(());
 
+    /// Cheap to clone, as phrasebook's is.
+    impl yew::html::ImplicitClone for Phrases {}
+
     impl Phrases {
+        /// The handle there is: it says sockel's English messages.
+        /// Phrasebook's `Phrases::empty` has no catalogs instead, and says
+        /// every id as itself.
+        pub fn empty() -> Phrases {
+            Phrases(())
+        }
+
         pub(crate) fn from_catalog(_: &'static Catalog) -> Phrases {
             Phrases(())
         }
@@ -375,11 +402,11 @@ mod tests {
         assert!(ids.len() > 100, "{}", ids.len());
         for id in &ids {
             let expected = phrases.msg(id, &theirs);
-            assert_eq!(english::Phrases::default().msg(id, &ours), expected, "{id}");
+            assert_eq!(english::Phrases::empty().msg(id, &ours), expected, "{id}");
             assert!(!expected.contains('{'), "{id}: {expected}");
         }
         assert_eq!(
-            &*english::Phrases::default().text("sockel-nope"),
+            &*english::Phrases::empty().text("sockel-nope"),
             "sockel-nope"
         );
     }
@@ -572,7 +599,7 @@ mod english_tests {
 
     #[test]
     fn messages_and_their_arguments_are_the_catalog_s() {
-        let phrases = super::Phrases::default();
+        let phrases = super::Phrases::empty();
         assert_eq!(&*phrases.text("sockel-save-bar-save"), "Save");
         assert_eq!(
             &*phrases.text("sockel-manual-not-found-before"),
@@ -606,7 +633,7 @@ mod english_tests {
         assert!(html.contains(">Page not found</h1>"), "{html}");
         assert!(html.contains(">its contents</a>"), "{html}");
         assert_eq!(
-            crate::manual_title(&super::Phrases::default(), Some(&manual), "nope", "kick"),
+            crate::manual_title(&super::Phrases::empty(), Some(&manual), "nope", "kick"),
             "Not found · kick manual"
         );
     }
