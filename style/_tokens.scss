@@ -354,6 +354,12 @@ $corner-transform: translate(50%, -50%) !default;
 $count-height: var(--mark-height) !default;
 /// A count's inline padding, which its least width includes.
 $count-padding: var(--space-2) !default;
+/// A count's text: `--muted` mixed toward `--text`, so it reads at 4.5:1 on the count's fill over the usual surfaces.
+$count-ink: color-mix(in srgb, var(--muted) 70%, var(--text)) !default;
+/// A count's fill.
+$count-fill: color-mix(in srgb, var(--text) 9%, transparent) !default;
+/// A zero count's fill, lighter than `$count-fill` to dim it while its text keeps `$count-ink`.
+$count-zero-fill: color-mix(in srgb, var(--text) 4%, transparent) !default;
 
 //// Bands
 /// A chrome band's ground.

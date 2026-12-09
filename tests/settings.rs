@@ -756,6 +756,37 @@ fn a_stacked_card_gives_a_full_cell_its_whole_line() {
 }
 
 #[test]
+fn a_count_takes_its_ink_and_fills_from_settings() {
+    let plain = sockel().build().unwrap().css;
+    let count = declarations(&plain, ".sockel-count");
+    for line in [
+        "background: color-mix(in srgb, var(--text) 9%, transparent)",
+        "color: color-mix(in srgb, var(--muted) 70%, var(--text))",
+    ] {
+        assert!(count.contains(&line.to_owned()), "{line} in {count:?}");
+    }
+    // A zero count dims its fill, not its text.
+    let zero = declarations(&plain, ".sockel-count.sockel-zero");
+    assert!(!zero.iter().any(|d| d.starts_with("opacity")), "{zero:?}");
+    let tuned = sockel()
+        .with("count-ink", "var(--ink)")
+        .with("count-fill", "var(--tint)")
+        .with("count-zero-fill", "transparent")
+        .build()
+        .unwrap()
+        .css;
+    let count = declarations(&tuned, ".sockel-count");
+    for line in ["background: var(--tint)", "color: var(--ink)"] {
+        assert!(count.contains(&line.to_owned()), "{line} in {count:?}");
+    }
+    let zero = declarations(&tuned, ".sockel-count.sockel-zero");
+    assert!(
+        zero.contains(&"background: transparent".to_owned()),
+        "{zero:?}"
+    );
+}
+
+#[test]
 fn a_tinted_badge_takes_its_edge_and_ink_from_settings() {
     let selector = ".sockel-badge.sockel-accent:not(.sockel-solid), .sockel-badge.sockel-success:not(.sockel-solid), .sockel-badge.sockel-warning:not(.sockel-solid), .sockel-badge.sockel-danger:not(.sockel-solid)";
     let tinted = sockel().with("badge-tint", "12%").build().unwrap().css;

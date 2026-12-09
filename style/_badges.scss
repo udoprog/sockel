@@ -24,8 +24,10 @@
 //   top end corner of its positioned parent.
 // - `.sockel-dot`: a `--dot-size` circle, empty ring until `.sockel-on`.
 // - `.sockel-count`: a badge of figures, `--count-digits` wide for the
-//   digits of its largest value and one more for its `+`; `.sockel-zero`
-//   dims it, `.sockel-hidden` hides it, its box kept. `.sockel-inherit`
+//   digits of its largest value and one more for its `+`, its text
+//   `$count-ink` on `$count-fill`; `.sockel-zero` dims it to
+//   `$count-zero-fill`, its text kept readable, `.sockel-hidden` hides it,
+//   its box kept. `.sockel-inherit`
 //   draws it in its parent's ink on a tint of that ink, for a count inside
 //   a control whose fill changes (a selected button).
 // - `.sockel-status-label`: every state's text in one grid cell, so its
@@ -258,8 +260,8 @@ $-neutral-tinted: base.$badge-tint != null and base.$badge-neutral-tint != null;
         padding-block: 0;
         padding-inline: base.$count-padding;
         border-radius: var(--radius-pill);
-        background: color-mix(in srgb, var(--text) 9%, transparent);
-        color: var(--muted);
+        background: base.$count-fill;
+        color: base.$count-ink;
         font-size: var(--text-xs);
         font-weight: 600;
         line-height: 1;
@@ -267,7 +269,7 @@ $-neutral-tinted: base.$badge-tint != null and base.$badge-neutral-tint != null;
         @include base.numeric;
 
         &.sockel-zero {
-            opacity: 0.6;
+            background: base.$count-zero-fill;
         }
 
         &.sockel-inherit {
