@@ -32,7 +32,8 @@
 //! An app depends on `sockel`, and [trug] builds it: trug compiles the app's
 //! Sass with sockel's into one stylesheet, links it in the page, and writes a
 //! Rust constant per class of the app's own. The blocks below are the files of
-//! a complete app.
+//! a complete app. sockel builds on Rust 1.88 or later, and needs trug 0.4.0 or
+//! later.
 //!
 //! In `Cargo.toml`, pick the features the app renders (or leave out
 //! `default-features` and `features` to get all of them):

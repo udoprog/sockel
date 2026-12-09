@@ -3,6 +3,7 @@ name = "sockel"
 version = "0.23.1"
 authors = ["John-John Tedro <udoprog@tedro.se>"]
 edition = "2024"
+rust-version = "1.88"
 description = "Yew components that keep their size as their content and state change, each shipped with its Sass, so an app's pages never jitter."
 documentation = "https://docs.rs/sockel"
 readme = "README.md"
