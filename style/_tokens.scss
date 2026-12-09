@@ -1133,7 +1133,7 @@ $tooltip-max-width: 24rem !default;
 $layer: null !default;
 
 //// Leaving parts out
-/// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted, and naming a former part for one only warns.
+/// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted. Naming a part sockel does not have (a former or renamed one) or one its feature already leaves out only warns, so a part renamed or moved between features never fails the build.
 $omit: () !default;
 $-parts: (
     "badges.count", "badges.dot", "badges.pill", "badges.status",
@@ -1190,7 +1190,7 @@ $-prop-parts: (
     @if list.index($-prop-parts, $part) {
         @warn "$omit: #{$part} is no longer a part: it is always emitted, and its component's prop turns it on. Drop it from $omit.";
     } @else if not list.index($-parts, $part) {
-        @error "$omit: no part #{$part}";
+        @warn "$omit: no part #{$part}: nothing is left out for it. Drop it from $omit, or name the part it became.";
     }
 }
 
@@ -1217,7 +1217,7 @@ $-feature-parts: (
     "tokens.tooltip": ("tooltip",),
 );
 
-// An `$omit` naming a part its feature already leaves out is a mistake.
+// An `$omit` naming a part its feature already leaves out has nothing to do.
 @each $part in $omit {
     @if $features != null and map.has-key($-feature-parts, $part) {
         $on: false;
@@ -1229,7 +1229,7 @@ $-feature-parts: (
         }
 
         @if not $on {
-            @error "$omit: #{$part} is already left out, its feature is off";
+            @warn "$omit: #{$part} is already left out, its feature is off. Drop it from $omit.";
         }
     }
 }

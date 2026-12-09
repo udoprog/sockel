@@ -4,8 +4,10 @@
 
 #![allow(dead_code)]
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use sasso::{CanonicalUrl, CanonicalizeContext, FsImporter, Importer, ImporterError};
 use sasso::{ImporterResult, Syntax};
@@ -94,6 +96,24 @@ impl Sockel {
         let url = url.to_string_lossy();
         let options = sasso::Options::new().with_importer(self).with_url(&url);
         sasso::compile(source, &options)
+    }
+
+    /// Compiles `source` as [`Sockel::compile`] does, with the messages of
+    /// the `@warn`s it ran into.
+    pub fn compile_warned(&self, source: &str) -> Result<(String, Vec<String>), sasso::Error> {
+        let warnings = Rc::new(RefCell::new(Vec::new()));
+        let seen = warnings.clone();
+        let handler = Rc::new(move |event: &sasso::WarnEvent<'_>| {
+            seen.borrow_mut().push(event.message.to_owned());
+        });
+        let url = Path::new(ROOT).join("tests/probe.scss");
+        let url = url.to_string_lossy();
+        let options = sasso::Options::new()
+            .with_importer(self)
+            .with_url(&url)
+            .with_warn_handler(handler);
+        let css = sasso::compile(source, &options)?;
+        Ok((css, warnings.take()))
     }
 
     /// Compiles the file at `path`, relative to the package.

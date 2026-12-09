@@ -236,14 +236,19 @@ fn a_subset_leaves_out_its_parts_and_an_apps() {
     assert!(!omitted.contains("--band-chrome-gap:"));
 }
 
+/// Moving a part between features never fails an app's build: naming one
+/// its feature already leaves out warns.
 #[test]
-fn an_omit_of_a_part_its_feature_left_out_is_an_error() {
+fn an_omit_of_a_part_its_feature_left_out_warns() {
     let layout = Sockel::features(closure("layout"));
-    let error = layout
-        .compile("@use \"pkg:sockel\" as p with ($omit: (\"tokens.table\",));\n")
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("its feature is off"), "{error}");
+    let (css, warnings) = layout
+        .compile_warned("@use \"pkg:sockel\" as p with ($omit: (\"tokens.table\",));\n")
+        .unwrap();
+    assert_eq!(css, layout.css());
+    assert!(
+        matches!(&warnings[..], [w] if w.contains("its feature is off")),
+        "{warnings:?}"
+    );
 }
 
 #[test]

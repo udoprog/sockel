@@ -2,7 +2,16 @@
 // in the cascade layer `$layer` names, if any.
 
 @use "sass:meta";
-@forward "tokens";
+// Every `!default` variable is API by name: a retired one keeps compiling and
+// is ignored. The mixins and functions hidden here are sockel's own, shared
+// between its partials, and may change or go in any release; the rest are an
+// app's (the showcase's mixins page lists them).
+@forward "tokens" hide
+    // Functions.
+    emits, quiet-out, quiet-pad, quiet-width, table-cell-room,
+    // Mixins.
+    button-part, code-empty-mark, code-mark, quiet-field, quiet-rest,
+    scrim-blur, scroll-fade, sheet, sheet-scrim, tones;
 @use "tokens";
 
 @if tokens.$layer {

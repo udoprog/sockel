@@ -17,7 +17,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
 
-    let reference = reference(&source, &emitted)?;
+    let index = style.join("_index.scss");
+    println!("cargo::rerun-if-changed={}", index.display());
+    let index = fs::read_to_string(&index)?;
+    let reference = reference(&source, &emitted, &hidden(&index)?)?;
     fs::write(Path::new(&out_dir).join("reference.rs"), reference)?;
 
     let manifest = style.join("../Cargo.toml");
@@ -58,10 +61,29 @@ impl<'a, T> Groups<'a, T> {
     }
 }
 
+/// The mixins and functions `_index.scss` keeps from apps: the names after
+/// `@forward "tokens" hide`, up to its `;`.
+fn hidden(index: &str) -> Result<Vec<&str>, Box<dyn Error>> {
+    let (_, rest) = index
+        .split_once("@forward \"tokens\" hide")
+        .ok_or("_index.scss has no `@forward \"tokens\" hide`")?;
+    let (list, _) = rest
+        .split_once(';')
+        .ok_or("_index.scss: an unclosed hide list")?;
+    Ok(list
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .flat_map(|l| l.split(','))
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect())
+}
+
 /// The reference pages' data from `_tokens.scss`: every `!default` variable
 /// and public mixin with the `///` lines above it, grouped by the `////`
 /// headings, and the private lists of breakpoints, omittable and former parts.
-fn reference(source: &str, emitted: &str) -> Result<String, Box<dyn Error>> {
+/// A mixin in `hidden` is sockel's own and left out.
+fn reference(source: &str, emitted: &str, hidden: &[&str]) -> Result<String, Box<dyn Error>> {
     let mut sections = Groups::<Var>(Vec::new());
     let mut mixins = Groups::<Mixin>(Vec::new());
     let mut title = None;
@@ -120,6 +142,7 @@ fn reference(source: &str, emitted: &str) -> Result<String, Box<dyn Error>> {
                     doc: text,
                 },
             ),
+            Item::Mixin(name, _) if hidden.contains(&name) => {}
             Item::Mixin(name, args) => {
                 let content = lines
                     .by_ref()

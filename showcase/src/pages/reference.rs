@@ -183,7 +183,8 @@ pub fn ReferencePage() -> Html {
                        Button's `busy`, a Stack's `gap`) is always emitted, and trug's \
                        `[style] prune` leaves out the rules of components your app never uses. \
                        Parts owned by a Cargo feature are already omitted when that feature is \
-                       disabled, so naming them is a build error.") }
+                       disabled: naming one then warns, as naming a part sockel does not have \
+                       does, and is otherwise ignored.") }
                 </p>
                 <Table head={head(&["Part", "Enabled by feature"])} columns={2} cards=true framed=true label="Parts">
                     { parts }

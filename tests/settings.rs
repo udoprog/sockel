@@ -997,8 +997,9 @@ fn omitted_parts_are_left_out() {
         assert!(!lean.css.contains(part), "{part}");
     }
     assert!(lean.css.len() < plain.css.len());
-    assert!(sockel().omit(["seam"]).build().is_err());
-    assert!(sockel().omit(["\"seam\""]).build().is_err());
+    // A name that is no part (unquoted, or not one) warns and leaves out nothing.
+    assert_eq!(sockel().omit(["seam"]).build().unwrap().css, plain.css);
+    assert_eq!(sockel().omit(["\"seam\""]).build().unwrap().css, plain.css);
 }
 
 #[test]

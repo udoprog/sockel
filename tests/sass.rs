@@ -1,8 +1,5 @@
 mod support;
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use support::{Sockel, cargo_features};
 
 /// Every feature on, so every partial and part is in.
@@ -334,31 +331,27 @@ fn an_apps_class_folds_a_button() {
     }
 }
 
+/// A part renamed or dropped never fails an app's build: naming it warns.
 #[test]
-fn an_unknown_part_is_an_error() {
-    assert!(fails("tests/fixtures/omit_unknown.scss").contains("no part layout.toolbars"));
+fn an_unknown_part_warns_and_is_ignored() {
+    let all = sockel();
+    let (css, warnings) = all
+        .compile_warned("@use \"pkg:sockel\" as p with ($omit: (\"layout.toolbars\",));\n")
+        .unwrap();
+    assert_eq!(css, all.css());
+    assert!(
+        matches!(&warnings[..], [w] if w.starts_with("$omit: no part layout.toolbars")),
+        "{warnings:?}"
+    );
 }
 
 #[test]
 fn a_former_part_warns_and_is_ignored() {
     let all = sockel();
-    let warnings = Rc::new(RefCell::new(Vec::new()));
-    let seen = warnings.clone();
-    let handler = Rc::new(move |event: &sasso::WarnEvent<'_>| {
-        seen.borrow_mut().push(event.message.to_owned());
-    });
-    let url = format!("{}/tests/probe.scss", support::ROOT);
-    let options = sasso::Options::new()
-        .with_importer(&all)
-        .with_url(&url)
-        .with_warn_handler(handler);
-    let css = sasso::compile(
-        "@use \"pkg:sockel\" as p with ($omit: (\"buttons.busy\",));\n",
-        &options,
-    )
-    .unwrap();
+    let (css, warnings) = all
+        .compile_warned("@use \"pkg:sockel\" as p with ($omit: (\"buttons.busy\",));\n")
+        .unwrap();
     assert_eq!(css, all.css());
-    let warnings = warnings.borrow();
     assert!(
         matches!(&warnings[..], [w] if w.starts_with("$omit: buttons.busy is no longer a part")),
         "{warnings:?}"
@@ -477,4 +470,46 @@ fn a_chip_rings_its_avatar_evenly() {
         ".sockel-chip.sockel-lead-media {{\n  padding-inline-start: {ring};\n  padding-block: {ring};\n}}"
     )));
     assert!(!css.contains("--media-size: calc("));
+}
+
+/// The mixins and functions `_index.scss` hides: sockel's own, out of an
+/// app's reach through `pkg:sockel`.
+fn hidden() -> Vec<String> {
+    let index = std::fs::read_to_string(support::style().join("_index.scss")).unwrap();
+    let (_, rest) = index.split_once("@forward \"tokens\" hide").unwrap();
+    let (list, _) = rest.split_once(';').unwrap();
+    list.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .flat_map(|l| l.split(','))
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
+#[test]
+fn an_app_reaches_only_the_public_mixins_and_functions() {
+    let tokens = std::fs::read_to_string(support::style().join("_tokens.scss")).unwrap();
+    let all = sockel();
+    let hidden = hidden();
+    assert!(!hidden.is_empty());
+
+    for name in &hidden {
+        let source = if tokens.contains(&format!("@function {name}(")) {
+            format!("@use \"pkg:sockel\" as p;\n.x {{ width: p.{name}(1); }}\n")
+        } else {
+            assert!(
+                tokens.contains(&format!("@mixin {name} {{"))
+                    || tokens.contains(&format!("@mixin {name}(")),
+                "_index.scss hides {name}, which _tokens.scss does not define"
+            );
+            format!("@use \"pkg:sockel\" as p;\n.x {{ @include p.{name}; }}\n")
+        };
+        let error = all.compile(&source).unwrap_err().to_string();
+        assert!(error.contains("Undefined"), "{name}: {error}");
+    }
+
+    let css = all
+        .compile("@use \"pkg:sockel\" as p;\n.x { @include p.truncate; width: p.breakpoint(\"phone\"); }\n")
+        .unwrap();
+    assert!(css.contains("text-overflow: ellipsis;"), "{css}");
 }
