@@ -155,6 +155,16 @@ pub struct InlineEditProps {
     /// Told when editing starts and ends (an app pushing a shortcut layer).
     #[prop_or_default]
     pub on_editing: Callback<bool>,
+    /// Told the field's text as it is typed while editing (an app keeping
+    /// unsaved text); not told when editing starts or ends.
+    #[prop_or_default]
+    pub on_input: Callback<String>,
+    /// The text an edit starts from in place of `value` (an unsaved edit
+    /// kept from before); `value` is still what is shown while not editing.
+    /// Setting it does not start an edit, and committing it unchanged
+    /// commits it when it differs from `value`.
+    #[prop_or_default]
+    pub draft: Option<AttrValue>,
     #[prop_or_default]
     pub maxlength: Option<u32>,
     #[prop_or_default]
@@ -203,6 +213,11 @@ impl InlineEditProps {
             .multiline(self.multiline)
             .busy(self.busy)
     }
+}
+
+/// The text an edit starts from: the draft when there is one, else the value.
+fn opening_text(value: &AttrValue, draft: Option<&AttrValue>) -> String {
+    draft.unwrap_or(value).to_string()
 }
 
 fn focus(node: &NodeRef) {
@@ -264,8 +279,9 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
 
     let start = {
         let (editing, open, draft) = (editing.clone(), open.clone(), draft.clone());
-        let (value, on_editing, disabled) = (
+        let (value, kept, on_editing, disabled) = (
             props.value.clone(),
+            props.draft.clone(),
             props.on_editing.clone(),
             props.disabled || props.busy,
         );
@@ -273,7 +289,7 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
             if disabled || open.get() {
                 return;
             }
-            *draft.borrow_mut() = value.to_string();
+            *draft.borrow_mut() = opening_text(&value, kept.as_ref());
             open.set(true);
             editing.set(true);
             on_editing.emit(true);
@@ -305,7 +321,7 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
         })
     };
     let oninput = {
-        let draft = draft.clone();
+        let (draft, on_input) = (draft.clone(), props.on_input.clone());
         Callback::from(move |e: InputEvent| {
             if let Some(target) = e.target() {
                 let text = match target.dyn_ref::<HtmlInputElement>() {
@@ -315,7 +331,8 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
                         .map(HtmlTextAreaElement::value)
                         .unwrap_or_default(),
                 };
-                *draft.borrow_mut() = text;
+                draft.borrow_mut().clone_from(&text);
+                on_input.emit(text);
             }
         })
     };
@@ -490,5 +507,30 @@ mod tests {
         assert!(html.contains("aria-label=\"Title: Fix `x`\""), "{html}");
         assert!(!html.contains("unseen"), "{html}");
         assert!(html.contains(">None<"), "{html}");
+    }
+
+    #[test]
+    fn an_edit_starts_from_its_draft_when_there_is_one() {
+        let value = AttrValue::from("Fix x");
+        assert_eq!(opening_text(&value, None), "Fix x");
+        let draft = AttrValue::from("Fix x and y");
+        assert_eq!(opening_text(&value, Some(&draft)), "Fix x and y");
+        assert_eq!(opening_text(&value, Some(&AttrValue::from(""))), "");
+    }
+
+    #[test]
+    fn a_draft_is_not_shown_until_an_edit_starts() {
+        #[function_component]
+        fn Shown() -> Html {
+            html! {
+                <InlineEdit value="Fix x" label="Title" on_commit={Callback::noop()}
+                    draft={AttrValue::from("Fix x and y")} on_input={Callback::noop()} />
+            }
+        }
+        let html = futures::executor::block_on(yew::LocalServerRenderer::<Shown>::new().render());
+        assert!(html.contains("aria-label=\"Title: Fix x\""), "{html}");
+        assert!(html.contains(">Fix x<"), "{html}");
+        assert!(!html.contains("and y"), "{html}");
+        assert!(!html.contains("<input"), "{html}");
     }
 }
