@@ -740,7 +740,7 @@ mod tests {
 
     #[test]
     fn fit_shows_every_tab_that_fits_and_keeps_the_selected() {
-        // Kanban's card detail: five tabs, 419px with their gaps.
+        // A detail view with five tabs, 419px with their gaps.
         let tabs = [80.0, 110.0, 60.0, 90.0, 63.0];
         assert_eq!(shown(&tabs, 419.0, Some(4)), [0, 1, 2, 3, 4]);
         // A phone's 358px: the first three beside the "More" tab.
