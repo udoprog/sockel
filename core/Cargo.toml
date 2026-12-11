@@ -1,6 +1,6 @@
 [package]
 name = "sockel-core"
-version = "0.24.1"
+version = "0.24.2"
 authors = ["John-John Tedro <udoprog@tedro.se>"]
 edition = "2024"
 rust-version = "1.88"
