@@ -202,15 +202,16 @@ the app writes whose rules its features or `$omit` leave out.
 ## Pay for what you render
 
 Every component, or family of components that only work together, is a Cargo
-feature. `full`, the default, enables them all but `manual` and
-`manual-loading`, which add the manual's CSS. A feature gates a
-component's Rust and its CSS together, so a component whose feature is off does
-not compile, rather than rendering unstyled. Each feature brings in the
-features it needs; the [features reference](https://udoprog.github.io/sockel/#features)
-lists them all. `l10n`, in `full`, reads the components' words from the app's
-translator (see [Translations](#translations)); without it they are English,
-and their message ids are left out. `manual` renders a manual the app already
-has, any [`ManualSource`], such as one `trug_manual::include!()` gives with
+feature. `full`, the default, enables them all but `cast-player`, which adds a
+terminal emulator, and `manual` and `manual-loading`, which add the manual's
+CSS. A feature gates a component's Rust and its CSS together, so a component
+whose feature is off does not compile, rather than rendering unstyled. Each
+feature brings in the features it needs; the [features
+reference](https://udoprog.github.io/sockel/#features) lists them all. `l10n`,
+in `full`, reads the components' words from the app's translator (see
+[Translations](#translations)); without it they are English, and their message
+ids are left out. `manual` renders a manual the app already has, any
+[`ManualSource`], such as one `trug_manual::include!()` gives with
 trug-manual's `sockel` feature; `manual-loading` adds its loading, error and
 retry views, for one fetched at run time.
 
@@ -374,8 +375,8 @@ and a minor one a patch.
 - **Integrations:** the types a translation engine or a manual format
   implements, such as [`l10n::Translate`] and [`ManualSource`], live in
   [sockel-core], which sockel re-exports and releases in lockstep. An
-  integration depends on sockel-core alone. The `l10n`, `manual` and
-  `manual-loading` features are covered like every other.
+  integration depends on sockel-core alone. The `cast-player`, `l10n`,
+  `manual` and `manual-loading` features are covered like every other.
 
 <br>
 

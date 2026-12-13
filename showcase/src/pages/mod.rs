@@ -1,6 +1,7 @@
 mod actions;
 mod badges;
 mod buttons;
+mod cast_player;
 mod code_editor;
 mod code_snippet;
 mod color_select;
@@ -1187,6 +1188,26 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <manual::ManualPage /> },
         holds: &[hold(sockel::class::MANUAL_NAV, Size::Width, Across::All)],
+    },
+    Page {
+        id: "cast-player",
+        title: "CastPlayer",
+        group: Group::Media,
+        about: "A terminal session recorded by asciinema, drawn as a terminal's window of selectable text at any time in the recording. Sized by the recording's largest screen, it never moves the page, and its type shrinks to fit a narrow container. Available behind the opt-in cast-player Cargo feature.",
+        covers: &[
+            "Cast",
+            "CastError",
+            "CastErrorKind",
+            "CastPlayer",
+            "CastPlayerProps",
+            "cast_player",
+        ],
+        render: || html! { <cast_player::CastPlayerPage /> },
+        holds: &[hold(
+            sockel::class::CAST_PLAYER_WINDOW,
+            Size::Box,
+            Across::Except(&["narrow container"]),
+        )],
     },
     Page {
         id: "log-view",

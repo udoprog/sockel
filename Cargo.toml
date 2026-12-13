@@ -18,7 +18,7 @@ include = ["/build.rs", "/icons", "/locales", "/src", "/style", "/tests", "/READ
 constructible_struct_adds_field = "warn"
 
 [package.metadata.docs.rs]
-features = ["manual-loading"]
+features = ["cast-player", "manual-loading"]
 
 [package.metadata.trug]
 dir = "style"
@@ -35,6 +35,7 @@ checkbox = "checkbox"
 chip = "chip"
 choice = "choice"
 card-grid = "card-grid"
+cast-player = "cast-player"
 code-editor = "code-editor"
 code-snippet = "code-snippet"
 color-select = "color-select"
@@ -86,11 +87,12 @@ toggles = "toggles"
 tooltip = "tooltip"
 
 [package.metadata.sockel.features]
-full = "Every feature below but `manual` and `manual-loading`; the default."
+full = "Every feature below but `cast-player`, `manual` and `manual-loading`; the default."
 action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
 card-grid = "`CardGrid`: cards in columns of one width, as many as fit."
+cast-player = "`CastPlayer`: a recorded terminal session, an asciinema `Cast`, drawn as a terminal's window. Not in `full`: it adds a terminal emulator and a JSON parser to the build."
 checkbox = "`Checkbox` and `OptionCard`."
 chip = "`Chip`, `ChipToggle` and `ChipList`."
 chip-select = "`ChipSelect`: removable chips of what is picked, over a `SearchSelect`."
@@ -153,6 +155,7 @@ action-group = []
 badge = ["icons"]
 button = ["icons", "skeleton"]
 card-grid = []
+cast-player = ["dep:avt", "dep:serde_json"]
 checkbox = ["icons"]
 chip = ["icons"]
 chip-select = ["chip", "layout", "search-select"]
@@ -209,7 +212,9 @@ toggles = ["checkbox", "chip", "choice", "switch"]
 tooltip = ["overlay"]
 
 [dependencies]
+avt = { version = "0.21.0", optional = true }
 js-sys = "0.3.77"
+serde_json = { version = "1.0.157", optional = true }
 sockel-core = { version = "0.24.2", path = "core" }
 wasm-bindgen = "0.2.100"
 web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "WheelEvent", "Window"] }

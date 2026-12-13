@@ -123,6 +123,7 @@ sockel-lightbox-close = Stäng
 sockel-code-editor-completions = Förslag
 sockel-log-view-to-latest = Till det senaste
 sockel-log-view-new = { $count } nya
+sockel-cast-player-label = Terminalinspelning
 sockel-manual-navigation = Manualen
 sockel-manual-contents = Innehåll
 sockel-manual-source-link = Visa sidan på GitHub

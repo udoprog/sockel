@@ -1,0 +1,114 @@
+// CastPlayer (src/cast_player.rs): a recorded terminal session, as a window
+// over the terminal's screen.
+//
+// - `.sockel-cast-player`: the room the window has, as wide as its container.
+//   Its style names the recording's columns and rows (`--cast-player-cols`,
+//   `--cast-player-rows`) and, where it has any, its colours.
+// - `-window`: as large as the recording's largest screen; `-bar` its title
+//   bar, with the `-title` cut to one line.
+// - `-screen`: the rows, in type that shrinks until the columns fit
+//   (`--cast-player-advance` is the widest a character of the font may be).
+// - `-row`: one row, whole pixels tall (`--cast-player-row`) whatever is in it,
+//   so that lines drawn down the rows have no gaps; `-run` text of one
+//   look, its background as tall as the row. `.sockel-cell` and
+//   `.sockel-wide` box a character in one cell or two, so one from another
+//   font moves nothing after it.
+
+@use "tokens" as base;
+
+.sockel-cast-player {
+    container: sockel-cast-player / inline-size;
+}
+
+.sockel-cast-player-window {
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    // Only where a font is wider than `--cast-player-advance`.
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    border: var(--space-px) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--terminal-ground);
+    color: var(--terminal-text);
+}
+
+// The title never widens the window.
+.sockel-cast-player-bar {
+    contain: inline-size;
+    padding: var(--space-2) var(--space-3);
+    background: color-mix(in srgb, var(--terminal-text) 10%, var(--terminal-ground));
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    text-align: center;
+}
+
+.sockel-cast-player-title {
+    @include base.truncate;
+
+    display: block;
+    min-height: 1lh;
+}
+
+.sockel-cast-player-screen {
+    --cast-player-row: calc(var(--cast-player-line-height) * 1em);
+
+    box-sizing: content-box;
+    width: calc(var(--cast-player-cols) * 1ch);
+    height: calc(var(--cast-player-rows) * var(--cast-player-row));
+    padding: var(--space-3);
+    font-family: var(--code-font);
+    font-size: min(
+        var(--cast-player-text),
+        (100cqi - 2 * var(--space-3) - 2 * var(--space-px)) / (var(--cast-player-cols) * var(--cast-player-advance))
+    );
+    font-weight: normal;
+    font-variant-ligatures: none;
+    line-height: var(--cast-player-row);
+    letter-spacing: normal;
+    direction: ltr;
+    text-align: left;
+    white-space: pre;
+
+    @supports (height: round(down, 1em, 1px)) {
+        --cast-player-row: round(down, var(--cast-player-line-height) * 1em, 1px);
+    }
+}
+
+.sockel-cast-player-row {
+    height: var(--cast-player-row);
+}
+
+.sockel-cast-player-run {
+    display: inline-block;
+    height: 100%;
+    vertical-align: top;
+
+    &.sockel-cell {
+        width: 1ch;
+    }
+
+    &.sockel-wide {
+        width: 2ch;
+    }
+
+    &.sockel-bold {
+        font-weight: bold;
+    }
+
+    &.sockel-italic {
+        font-style: italic;
+    }
+
+    &.sockel-underline {
+        text-decoration-line: underline;
+    }
+
+    &.sockel-strikethrough {
+        text-decoration-line: line-through;
+    }
+
+    &.sockel-underline.sockel-strikethrough {
+        text-decoration-line: underline line-through;
+    }
+}

@@ -1054,6 +1054,50 @@ $markdown-pre-bg: color-mix(in srgb, var(--text) 6%, var(--surface)) !default;
 /// A code block's ink.
 $markdown-pre-text: var(--text) !default;
 
+//// Terminal
+/// A CastPlayer's type size, which shrinks in a narrow container.
+$cast-player-text: var(--text-sm) !default;
+/// Its rows' line height, at which box-drawing characters meet.
+$cast-player-line-height: 1.2 !default;
+/// The widest a character of `$code-font` is, in `em`: what the type shrinks by.
+$cast-player-advance: 0.61 !default;
+/// A terminal's text, dark pages and light alike.
+$terminal-text: #d7dae0 !default;
+/// Its background.
+$terminal-ground: #16181d !default;
+/// Its colour 0, black.
+$terminal-0: #2e323a !default;
+/// Its colour 1, red.
+$terminal-1: #f2777a !default;
+/// Its colour 2, green.
+$terminal-2: #8fcf7a !default;
+/// Its colour 3, yellow.
+$terminal-3: #e5c07b !default;
+/// Its colour 4, blue.
+$terminal-4: #6cb0f5 !default;
+/// Its colour 5, magenta.
+$terminal-5: #d38aea !default;
+/// Its colour 6, cyan.
+$terminal-6: #56c4cf !default;
+/// Its colour 7, white.
+$terminal-7: #c5c9d1 !default;
+/// Its colour 8, bright black.
+$terminal-8: #868d9b !default;
+/// Its colour 9, bright red.
+$terminal-9: #ff9a9c !default;
+/// Its colour 10, bright green.
+$terminal-10: #aee59b !default;
+/// Its colour 11, bright yellow.
+$terminal-11: #f5d99a !default;
+/// Its colour 12, bright blue.
+$terminal-12: #97cbff !default;
+/// Its colour 13, bright magenta.
+$terminal-13: #e6adf7 !default;
+/// Its colour 14, bright cyan.
+$terminal-14: #85dfe8 !default;
+/// Its colour 15, bright white.
+$terminal-15: #ffffff !default;
+
 //// Skeleton
 /// The time a skeleton's shimmer takes to cross.
 $skeleton-duration: 1.4s !default;
@@ -1156,7 +1200,8 @@ $-parts: (
     "skeleton.group", "skeleton.loadable", "skeleton.spinner",
     "table.sort-header",
     "tabs.nav",
-    "tokens.actions", "tokens.card-grid", "tokens.code-editor", "tokens.color-select",
+    "tokens.actions", "tokens.card-grid", "tokens.cast-player", "tokens.code-editor",
+    "tokens.color-select",
     "tokens.drop", "tokens.fields", "tokens.filter-picker", "tokens.manual", "tokens.media",
     "tokens.panel", "tokens.picker", "tokens.seam", "tokens.table", "tokens.toast",
     "tokens.motion", "tokens.toggles", "tokens.tooltip",
@@ -1207,6 +1252,7 @@ $-feature-parts: (
     "skeleton.loadable": ("loadable",),
     "tokens.actions": ("rows",),
     "tokens.card-grid": ("card-grid",),
+    "tokens.cast-player": ("cast-player",),
     "tokens.code-editor": ("code-editor", "code-snippet"),
     "tokens.color-select": ("color-select",),
     "tokens.drop": ("drop-zone",),

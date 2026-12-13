@@ -205,6 +205,30 @@
         --code-operator: #{$code-operator};
         --code-punctuation: #{$code-punctuation};
     }
+    // A cast player's type, and a terminal's colours.
+    @if emits("tokens.cast-player") {
+        --cast-player-text: #{$cast-player-text};
+        --cast-player-line-height: #{$cast-player-line-height};
+        --cast-player-advance: #{$cast-player-advance};
+        --terminal-text: #{$terminal-text};
+        --terminal-ground: #{$terminal-ground};
+        --terminal-0: #{$terminal-0};
+        --terminal-1: #{$terminal-1};
+        --terminal-2: #{$terminal-2};
+        --terminal-3: #{$terminal-3};
+        --terminal-4: #{$terminal-4};
+        --terminal-5: #{$terminal-5};
+        --terminal-6: #{$terminal-6};
+        --terminal-7: #{$terminal-7};
+        --terminal-8: #{$terminal-8};
+        --terminal-9: #{$terminal-9};
+        --terminal-10: #{$terminal-10};
+        --terminal-11: #{$terminal-11};
+        --terminal-12: #{$terminal-12};
+        --terminal-13: #{$terminal-13};
+        --terminal-14: #{$terminal-14};
+        --terminal-15: #{$terminal-15};
+    }
 
     // Derived from the app's colours on `:root`: an app that sets those on
     // a narrower element sets these there too. One set to `false` is left

@@ -25,7 +25,7 @@ const ALWAYS: &[&str] = &[
 const SHARED: &[(&str, &[&str])] = &[("segmented", &["choice", "tabs"])];
 
 /// Features `full` leaves out, because they add a dependency.
-const OPT_IN: &[&str] = &["manual", "manual-loading"];
+const OPT_IN: &[&str] = &["cast-player", "manual", "manual-loading"];
 
 /// Every feature but `default` and `full`.
 fn features() -> BTreeSet<String> {
@@ -345,8 +345,9 @@ fn feature_sizes() {
 /// and by the LibraryToolbar's filter columns and the SearchSelect's two-line
 /// rows (each under 400 bytes), and by the quiet fields and the growing
 /// Textarea (about 3 kB), and by the quiet Stepper (about 1.3 kB), and by the
-/// heads' `meta_below` (under 500 bytes).
-const BUDGET: usize = 146_000;
+/// heads' `meta_below` (under 500 bytes), and by the CastPlayer and a
+/// terminal's colours (about 2.5 kB).
+const BUDGET: usize = 149_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

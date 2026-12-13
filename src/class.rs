@@ -68,6 +68,8 @@ pub const BASIS_MD: &str = "sockel-basis-md";
 pub const BASIS_SM: &str = "sockel-basis-sm";
 /// `.sockel-between`
 pub const BETWEEN: &str = "sockel-between";
+/// `.sockel-bold`
+pub const BOLD: &str = "sockel-bold";
 /// `.sockel-bottom`
 pub const BOTTOM: &str = "sockel-bottom";
 /// `.sockel-bottom-nav`
@@ -110,6 +112,22 @@ pub const CARDS: &str = "sockel-cards";
 pub const CARD_GRID: &str = "sockel-card-grid";
 /// `.sockel-carried`
 pub const CARRIED: &str = "sockel-carried";
+/// `.sockel-cast-player`
+pub const CAST_PLAYER: &str = "sockel-cast-player";
+/// `.sockel-cast-player-bar`
+pub const CAST_PLAYER_BAR: &str = "sockel-cast-player-bar";
+/// `.sockel-cast-player-row`
+pub const CAST_PLAYER_ROW: &str = "sockel-cast-player-row";
+/// `.sockel-cast-player-run`
+pub const CAST_PLAYER_RUN: &str = "sockel-cast-player-run";
+/// `.sockel-cast-player-screen`
+pub const CAST_PLAYER_SCREEN: &str = "sockel-cast-player-screen";
+/// `.sockel-cast-player-title`
+pub const CAST_PLAYER_TITLE: &str = "sockel-cast-player-title";
+/// `.sockel-cast-player-window`
+pub const CAST_PLAYER_WINDOW: &str = "sockel-cast-player-window";
+/// `.sockel-cell`
+pub const CELL: &str = "sockel-cell";
 /// `.sockel-center`
 pub const CENTER: &str = "sockel-center";
 /// `.sockel-checkbox`
@@ -572,6 +590,8 @@ pub const INSET: &str = "sockel-inset";
 pub const INVALID: &str = "sockel-invalid";
 /// `.sockel-in-row`
 pub const IN_ROW: &str = "sockel-in-row";
+/// `.sockel-italic`
+pub const ITALIC: &str = "sockel-italic";
 /// `.sockel-justify`
 pub const JUSTIFY: &str = "sockel-justify";
 /// `.sockel-kbd`
@@ -1170,6 +1190,8 @@ pub const STEPPER_UNIT: &str = "sockel-stepper-unit";
 pub const STICKY: &str = "sockel-sticky";
 /// `.sockel-stretch`
 pub const STRETCH: &str = "sockel-stretch";
+/// `.sockel-strikethrough`
+pub const STRIKETHROUGH: &str = "sockel-strikethrough";
 /// `.sockel-success`
 pub const SUCCESS: &str = "sockel-success";
 /// `.sockel-summary`
@@ -1258,6 +1280,8 @@ pub const TRAILING: &str = "sockel-trailing";
 pub const TRIM: &str = "sockel-trim";
 /// `.sockel-truncate`
 pub const TRUNCATE: &str = "sockel-truncate";
+/// `.sockel-underline`
+pub const UNDERLINE: &str = "sockel-underline";
 /// `.sockel-unset`
 pub const UNSET: &str = "sockel-unset";
 /// `.sockel-visually-hidden`

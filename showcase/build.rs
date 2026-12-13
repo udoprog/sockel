@@ -254,7 +254,10 @@ fn features(manifest: &str) -> Result<String, Box<dyn Error>> {
             continue;
         }
 
-        let enables = quoted(value);
+        let enables: Vec<_> = quoted(value)
+            .into_iter()
+            .filter(|f| !f.starts_with("dep:"))
+            .collect();
 
         let Some((_, doc)) = docs.iter().find(|(n, _)| *n == name) else {
             undocumented.push(name);
