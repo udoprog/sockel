@@ -1,5 +1,5 @@
 //! The breakpoints of `style/_tokens.scss` for code: their widths and a
-//! hook that follows one.
+//! hook that follows one, or any media query.
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -46,7 +46,22 @@ pub fn above_query(name: &str) -> Option<String> {
 #[hook]
 pub fn use_breakpoint(name: &str) -> bool {
     let query = use_memo(name.to_owned(), |name| above_query(name));
-    let list = use_memo(query.clone(), |query| {
+    use_media((*query).clone())
+}
+
+/// Whether the user asks for less motion, following the setting. False when
+/// rendered on a server.
+#[cfg(feature = "cast-player")]
+#[hook]
+pub(crate) fn use_reduced_motion() -> bool {
+    use_media(Some("(prefers-reduced-motion: reduce)".to_owned()))
+}
+
+/// Whether the media query holds, re-rendering when that changes. False for
+/// none, and when rendered on a server.
+#[hook]
+fn use_media(query: Option<String>) -> bool {
+    let list = use_memo(query, |query| {
         if !cfg!(target_arch = "wasm32") {
             return None;
         }

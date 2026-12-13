@@ -5,7 +5,8 @@
 //   Its style names the recording's columns and rows (`--cast-player-cols`,
 //   `--cast-player-rows`) and, where it has any, its colours.
 // - `-window`: as large as the recording's largest screen; `-bar` its title
-//   bar, with the `-title` cut to one line.
+//   bar, with the `-title` cut to one line; `-controls` the bar at its foot,
+//   with the play button.
 // - `-screen`: the rows, in type that shrinks until the columns fit
 //   (`--cast-player-advance` is the widest a character of the font may be).
 // - `-row`: one row, whole pixels tall (`--cast-player-row`) whatever is in it,
@@ -41,6 +42,17 @@
     font-size: var(--text-sm);
     line-height: 1.5;
     text-align: center;
+}
+
+.sockel-cast-player-controls {
+    display: flex;
+    padding: var(--space-1) var(--space-2);
+    background: color-mix(in srgb, var(--terminal-text) 10%, var(--terminal-ground));
+    // Its buttons read on the terminal's ground.
+    --text: var(--terminal-text);
+    --muted: var(--terminal-text);
+    --surface-raised: color-mix(in srgb, var(--terminal-text) 20%, var(--terminal-ground));
+    --border: color-mix(in srgb, var(--terminal-text) 40%, var(--terminal-ground));
 }
 
 .sockel-cast-player-title {

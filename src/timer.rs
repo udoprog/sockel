@@ -1,4 +1,4 @@
-//! Timeouts that clean up after themselves.
+//! Timeouts and animation frames that clean up after themselves.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -41,6 +41,46 @@ impl Drop for Timer {
     fn drop(&mut self) {
         if let Some(window) = web_sys::window() {
             window.clear_timeout_with_handle(self.id);
+        }
+    }
+}
+
+/// An animation frame that is cancelled and its closure freed when dropped.
+///
+/// Dropping a frame from inside its own callback is not allowed.
+#[cfg(feature = "cast-player")]
+pub(crate) struct Frame {
+    id: i32,
+    _callback: Closure<dyn FnMut()>,
+}
+
+#[cfg(feature = "cast-player")]
+impl Frame {
+    /// Runs `f` before the next repaint, or never if the frame is dropped
+    /// first.
+    pub(crate) fn start(f: impl FnOnce() + 'static) -> Option<Self> {
+        let window = web_sys::window()?;
+        let mut f = Some(f);
+        let callback = Closure::<dyn FnMut()>::new(move || {
+            if let Some(f) = f.take() {
+                f();
+            }
+        });
+        let id = window
+            .request_animation_frame(callback.as_ref().unchecked_ref())
+            .ok()?;
+        Some(Self {
+            id,
+            _callback: callback,
+        })
+    }
+}
+
+#[cfg(feature = "cast-player")]
+impl Drop for Frame {
+    fn drop(&mut self) {
+        if let Some(window) = web_sys::window() {
+            _ = window.cancel_animation_frame(self.id);
         }
     }
 }

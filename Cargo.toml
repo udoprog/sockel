@@ -92,7 +92,7 @@ action-group = "`ActionGroup`: the buttons that end a form, a panel or a section
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
 card-grid = "`CardGrid`: cards in columns of one width, as many as fit."
-cast-player = "`CastPlayer`: a recorded terminal session, an asciinema `Cast`, drawn as a terminal's window. Not in `full`: it adds a terminal emulator and a JSON parser to the build."
+cast-player = "`CastPlayer`: a recorded terminal session, an asciinema `Cast`, played in a terminal's window. Not in `full`: it adds a terminal emulator and a JSON parser to the build."
 checkbox = "`Checkbox` and `OptionCard`."
 chip = "`Chip`, `ChipToggle` and `ChipList`."
 chip-select = "`ChipSelect`: removable chips of what is picked, over a `SearchSelect`."
@@ -155,7 +155,7 @@ action-group = []
 badge = ["icons"]
 button = ["icons", "skeleton"]
 card-grid = []
-cast-player = ["dep:avt", "dep:serde_json"]
+cast-player = ["button", "dep:avt", "dep:serde_json"]
 checkbox = ["icons"]
 chip = ["icons"]
 chip-select = ["chip", "layout", "search-select"]
@@ -217,7 +217,7 @@ js-sys = "0.3.77"
 serde_json = { version = "1.0.157", optional = true }
 sockel-core = { version = "0.24.2", path = "core" }
 wasm-bindgen = "0.2.100"
-web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "WheelEvent", "Window"] }
+web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "Performance", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "WheelEvent", "Window"] }
 yew = "0.23.0"
 
 [dev-dependencies]

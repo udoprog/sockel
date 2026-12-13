@@ -34,6 +34,9 @@ pub enum Glyph {
     Film,
     Drive,
     Pencil,
+    Play,
+    Pause,
+    Replay,
 }
 
 impl Glyph {
@@ -61,6 +64,9 @@ impl Glyph {
         Glyph::Film,
         Glyph::Drive,
         Glyph::Pencil,
+        Glyph::Play,
+        Glyph::Pause,
+        Glyph::Replay,
     ];
 }
 
@@ -153,6 +159,9 @@ fn built_in(glyph: Glyph) -> Html {
             html! { <><path d="M3 9l1.5-6h7L13 9" /><rect x="1.5" y="9" width="13" height="4.5" rx="1" /><path d="M11 11.25h.01" /></> },
         ),
         Glyph::Pencil => svg(html! { <path d="M10.5 3l2.5 2.5-7.5 7.5H3v-2.5zM9 4.5l2.5 2.5" /> }),
+        Glyph::Play => svg(html! { <path d="M5 3l8 5-8 5z" fill="currentColor" /> }),
+        Glyph::Pause => svg(html! { <path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.5" /> }),
+        Glyph::Replay => svg(html! { <path d="M3.5 5.5a5.2 5.2 0 1 1-.7 3.3M3.5 2.5v3h3" /> }),
     }
 }
 

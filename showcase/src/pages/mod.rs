@@ -1193,21 +1193,34 @@ pub const PAGES: &[Page] = &[
         id: "cast-player",
         title: "CastPlayer",
         group: Group::Media,
-        about: "A terminal session recorded by asciinema, drawn as a terminal's window of selectable text at any time in the recording. Sized by the recording's largest screen, it never moves the page, and its type shrinks to fit a narrow container. Available behind the opt-in cast-player Cargo feature.",
+        about: "A terminal session recorded by asciinema, played in a terminal's window of selectable text, with a play button, speed, looping and a limit on pauses. Sized by the recording's largest screen, it never moves the page, and its type shrinks to fit a narrow container. Available behind the opt-in cast-player Cargo feature.",
         covers: &[
             "Cast",
             "CastError",
             "CastErrorKind",
+            "CastPlayback",
             "CastPlayer",
             "CastPlayerProps",
             "cast_player",
         ],
         render: || html! { <cast_player::CastPlayerPage /> },
-        holds: &[hold(
-            sockel::class::CAST_PLAYER_WINDOW,
-            Size::Box,
-            Across::Except(&["narrow container"]),
-        )],
+        holds: &[
+            hold(
+                sockel::class::CAST_PLAYER_WINDOW,
+                Size::Box,
+                Across::Except(&["narrow container", "controls"]),
+            ),
+            hold(
+                sockel::class::CAST_PLAYER_SCREEN,
+                Size::Box,
+                Across::Except(&["narrow container"]),
+            ),
+            hold(
+                sockel::class::CAST_PLAYER_CONTROLS,
+                Size::Box,
+                Across::Except(&["narrow container", "controls"]),
+            ),
+        ],
     },
     Page {
         id: "log-view",

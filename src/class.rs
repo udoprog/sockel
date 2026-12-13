@@ -116,6 +116,8 @@ pub const CARRIED: &str = "sockel-carried";
 pub const CAST_PLAYER: &str = "sockel-cast-player";
 /// `.sockel-cast-player-bar`
 pub const CAST_PLAYER_BAR: &str = "sockel-cast-player-bar";
+/// `.sockel-cast-player-controls`
+pub const CAST_PLAYER_CONTROLS: &str = "sockel-cast-player-controls";
 /// `.sockel-cast-player-row`
 pub const CAST_PLAYER_ROW: &str = "sockel-cast-player-row";
 /// `.sockel-cast-player-run`
