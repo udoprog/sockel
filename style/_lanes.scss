@@ -242,6 +242,11 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
 }
 
 @container sockel-lanes #{$-below} {
+    // A group's heading is held below the lane's head, over the rows too.
+    .sockel-lanes-track.sockel-grouped {
+        scroll-padding-block-start: calc(var(--lane-head-size) + var(--control-height));
+    }
+
     .sockel-lanes-band,
     .sockel-lane-group.sockel-empty {
         display: none;
