@@ -17,6 +17,9 @@ pub(crate) struct Room {
     pub(crate) gap: f64,
     pub(crate) more: f64,
     pub(crate) inside: f64,
+    /// What `inside` may grow to for the items kept alone, where not even
+    /// those fit in it; `inside` itself where it never grows.
+    pub(crate) most: f64,
     /// How far a width may be off and still count as the same, and the items
     /// together past `inside` and still fit.
     pub(crate) slack: f64,
@@ -34,15 +37,22 @@ impl Room {
             && near(self.gap, other.gap)
             && near(self.more, other.more)
             && near(self.inside, other.inside)
+            && near(self.most, other.most)
     }
 
     /// Which items show: every one when they all fit, else those `kept` and
     /// as many of the others from the start as fit beside them and "More".
-    /// Every one too while there is another number of them than measured.
+    /// Where not even those kept fit, they show alone, or every item does when
+    /// that takes no more room. Every one too while there is another number of
+    /// them than measured.
     pub(crate) fn fit(&self, kept: &[bool]) -> Vec<bool> {
         let all = vec![true; kept.len()];
         if self.items.len() != kept.len() || self.holds(&all) {
             return all;
+        }
+        if self.most > self.inside && !self.holds(kept) {
+            let fewer = self.span(kept) < self.span(&all);
+            return if fewer { kept.to_vec() } else { all };
         }
         let mut shown = kept.to_vec();
         for i in 0..shown.len() {
@@ -50,7 +60,7 @@ impl Room {
                 continue;
             };
             *item = true;
-            if !self.holds_with_more(&shown) {
+            if self.span_with_more(&shown) > self.inside + self.slack {
                 if let Some(item) = shown.get_mut(i) {
                     *item = false;
                 }
@@ -60,20 +70,31 @@ impl Room {
         shown
     }
 
-    /// Whether the items `shown` fit, with "More" when some are not.
-    pub(crate) fn holds(&self, shown: &[bool]) -> bool {
+    /// Whether the items `shown` fit in `inside`, with "More" when some are
+    /// not shown.
+    fn holds(&self, shown: &[bool]) -> bool {
+        self.span(shown) <= self.inside + self.slack
+    }
+
+    /// Whether they fit in `most`.
+    pub(crate) fn holds_at_most(&self, shown: &[bool]) -> bool {
+        self.span(shown) <= self.most + self.slack
+    }
+
+    /// The width of the items `shown`, with "More" when some are not.
+    fn span(&self, shown: &[bool]) -> f64 {
         if shown.iter().all(|shown| *shown) {
             let gaps = self.gap * shown.len().saturating_sub(1) as f64;
-            self.items.iter().sum::<f64>() + gaps <= self.inside + self.slack
+            self.items.iter().sum::<f64>() + gaps
         } else {
-            self.holds_with_more(shown)
+            self.span_with_more(shown)
         }
     }
 
-    fn holds_with_more(&self, shown: &[bool]) -> bool {
+    fn span_with_more(&self, shown: &[bool]) -> f64 {
         let shown = self.items.iter().zip(shown).filter(|(_, shown)| **shown);
         let items: f64 = shown.map(|(width, _)| self.gap + width).sum();
-        self.more + items <= self.inside + self.slack
+        self.more + items
     }
 }
 
@@ -119,6 +140,7 @@ mod tests {
             gap: 4.0,
             more: 60.0,
             inside,
+            most: inside,
             slack: SLACK,
         }
     }
@@ -172,6 +194,27 @@ mod tests {
         assert!(!row.holds(&[true, true, true]));
         assert!(row.holds(&[true, true, false]));
         assert!(!room(&[70.0; 3], 207.0).holds(&[true, true, false]));
+    }
+
+    #[test]
+    fn items_kept_that_do_not_fit_may_grow_to_the_most_there_is() {
+        let grows = |items: &[f64], inside| Room {
+            most: 300.0,
+            ..room(items, inside)
+        };
+        // Two kept and "More" are 208px.
+        let kept = [true, false, false, true];
+        let row = grows(&[70.0; 4], 208.0);
+        assert!(row.holds(&kept) && row.holds_at_most(&kept));
+        // The room they grow to lets no other item back in.
+        let row = grows(&[70.0; 4], 207.0);
+        assert_eq!(row.fit(&kept), kept);
+        assert!(!row.holds(&kept) && row.holds_at_most(&kept));
+        let row = Room { most: 207.0, ..row };
+        assert!(!row.holds_at_most(&kept));
+        // The one item "More" would stand for is narrower than it.
+        let row = grows(&[70.0, 70.0, 40.0], 180.0);
+        assert_eq!(row.fit(&[true, true, false]), [true; 3]);
     }
 
     #[test]

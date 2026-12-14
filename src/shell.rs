@@ -213,21 +213,29 @@ const SPARE: f64 = 0.25;
 /// behind More: its icon and the start of its name.
 const LEAST: f64 = 64.0;
 
-/// A `style` put on elements that have none, gone when dropped: what is
+/// Styles added to elements, whose own are back when dropped: what is
 /// measured in between is never painted.
-struct Probe(Vec<Element>);
+struct Probe(Vec<(Element, Option<String>)>);
 
 impl Probe {
     fn style(&mut self, element: &Element, style: &str) {
-        _ = element.set_attribute("style", style);
-        self.0.push(element.clone());
+        let own = element.get_attribute("style");
+        let added = match &own {
+            Some(own) => format!("{own}; {style}"),
+            None => style.to_owned(),
+        };
+        _ = element.set_attribute("style", &added);
+        self.0.push((element.clone(), own));
     }
 }
 
 impl Drop for Probe {
     fn drop(&mut self) {
-        for element in &self.0 {
-            _ = element.remove_attribute("style");
+        for (element, own) in &self.0 {
+            _ = match own {
+                Some(own) => element.set_attribute("style", own),
+                None => element.remove_attribute("style"),
+            };
         }
     }
 }
@@ -242,14 +250,39 @@ fn width(element: &Element) -> f64 {
     element.get_bounding_client_rect().width()
 }
 
+/// The room in a top bar `frame` wide for its sections: the width they have
+/// in the middle of it, between two sides as wide as the wider of `sides`
+/// needs, and the width they have where each side takes only its own.
+fn middle_and_most(frame: f64, sides: [f64; 2]) -> (f64, f64) {
+    let [start, end] = sides;
+    (frame - 2.0 * start.max(end), frame - start - end)
+}
+
+/// What `sides` keep once they give up `short` in all, the wider one first.
+fn give([start, end]: [f64; 2], short: f64) -> [f64; 2] {
+    let short = short.max(0.0);
+    let wider = start.max(end);
+    let rest = (short - wider).max(0.0);
+    let [first, second] = [(wider - short).max(0.0), (start.min(end) - rest).max(0.0)];
+    if start > end {
+        [first, second]
+    } else {
+        [second, first]
+    }
+}
+
+/// The custom properties of the shell's frame that keep room for `start` and
+/// `end` (`style/_shell.scss`).
+const SIDES: [&str; 2] = ["--app-shell-start-min", "--app-shell-end-min"];
+
 /// A [`BottomNav`] in an [`AppShell`], and what its room depends on.
 #[derive(Clone, PartialEq)]
 struct Bar {
     nav: Element,
     frame: Element,
     slot: Element,
-    /// The shell's `start` and `end`.
-    sides: Vec<Element>,
+    start: Element,
+    end: Element,
     list: Element,
     /// The sections' entries, then More's where there is one.
     entries: Vec<Element>,
@@ -259,31 +292,33 @@ impl Bar {
     fn of(nav: &Element) -> Option<Self> {
         let closest = |class: &str| nav.closest(&format!(".{class}")).ok().flatten();
         let frame = closest(class::APP_SHELL_FRAME)?;
-        let sides = format!(
-            ":scope > * > :is(.{}, .{})",
-            class::APP_SHELL_START,
-            class::APP_SHELL_END
-        );
+        let side = |class: &str| {
+            let side = frame.query_selector(&format!(":scope > * > .{class}"));
+            side.ok().flatten()
+        };
         let list = nav.first_element_child()?;
         Some(Self {
             nav: nav.clone(),
             slot: closest(class::APP_SHELL_NAV)?,
-            sides: elements(&frame.query_selector_all(&sides).ok()?),
+            start: side(class::APP_SHELL_START)?,
+            end: side(class::APP_SHELL_END)?,
             entries: elements(&list.query_selector_all(":scope > li").ok()?),
             frame,
             list,
         })
     }
 
-    /// What its first `count` entries, the sections, have room for; none
-    /// where the navigation is not in the top bar but at the bottom.
+    /// What its sections, the first entries, have room for, `pinned` the ones
+    /// always shown; none where the navigation is not in the top bar but at
+    /// the bottom.
     ///
-    /// The sections stay in the middle of the bar, so each side keeps the
-    /// room the wider of `start` and `end` needs: what is left of it with no
-    /// width to fill, as a title there may still be cut short. Everything is
-    /// measured as if no section had any room, so nothing depends on which
-    /// of them show.
-    fn room(&self, count: usize) -> Option<Room> {
+    /// The sections stay in the middle of the bar while the pinned ones and
+    /// More fit there, each side keeping the room the wider of `start` and
+    /// `end` needs. Where they do not, each side keeps only its own. What a
+    /// side needs is what is left of it with no width to fill, as a title
+    /// there may still be cut short. Everything is measured as if no section
+    /// had any room, so nothing depends on which of them show.
+    fn room(&self, pinned: &[bool]) -> Option<Room> {
         let window = web_sys::window()?;
         let style = |element: &Element| window.get_computed_style(element).ok().flatten();
 
@@ -295,41 +330,92 @@ impl Bar {
             return None;
         }
         let gap = pixels(&style(&self.list)?, "column-gap");
-        let paddings: Vec<f64> = self
-            .sides
+        let sides = [&self.start, &self.end];
+        let paddings = sides.map(|side| {
+            style(side).map_or(0.0, |s| {
+                pixels(&s, "padding-left") + pixels(&s, "padding-right")
+            })
+        });
+        // A share of no width is none, which would squeeze a button as if it
+        // could be cut short. Only what clips its content can.
+        let shares = |element: &Element| {
+            style(element).is_some_and(|s| {
+                let is = |name, test: fn(&str) -> bool| {
+                    s.get_property_value(name).is_ok_and(|v| test(&v))
+                };
+                is("max-width", |v| v.contains('%')) && is("overflow-x", |v| v == "visible")
+            })
+        };
+        let shares: Vec<Element> = sides
             .iter()
-            .filter_map(style)
-            .map(|s| pixels(&s, "padding-left") + pixels(&s, "padding-right"))
+            .filter_map(|side| side.query_selector_all("*").ok())
+            .flat_map(|list| elements(&list))
+            .filter(shares)
             .collect();
 
         let mut probe = Probe(Vec::new());
-        for side in &self.sides {
+        for side in sides {
             probe.style(
                 side,
                 "max-width: 0; padding: 0; justify-content: flex-start",
             );
+        }
+        for element in &shares {
+            probe.style(element, "max-width: none");
         }
         probe.style(&self.list, "width: 0");
         for entry in &self.entries {
             probe.style(entry, "flex: none; width: max-content");
         }
 
-        let side = self
-            .sides
-            .iter()
-            .zip(paddings)
-            .map(|(side, padding)| (f64::from(side.scroll_width()), padding))
-            .filter(|(content, _)| *content > 0.0)
-            .map(|(content, padding)| content + padding)
-            .fold(0.0, f64::max);
-        let beside = width(&self.slot) - width(&self.nav);
-        Some(Room {
-            items: self.entries.iter().take(count).map(width).collect(),
+        let side = |side: &Element, padding: f64| match side.scroll_width() {
+            0 if side.first_element_child().is_none() => 0.0,
+            // Rounded, perhaps down.
+            content => f64::from(content) + 0.5 + padding,
+        };
+        let [start, end] = paddings;
+        let needs = [side(&self.start, start), side(&self.end, end)];
+        let beside = width(&self.slot) - width(&self.nav) + SPARE;
+        let (inside, most) = middle_and_most(width(&self.frame) - beside, needs);
+        let room = Room {
+            items: self.entries.iter().take(pinned.len()).map(width).collect(),
             gap,
-            more: self.entries.get(count).map_or(0.0, width),
-            inside: width(&self.frame) - 2.0 * side - beside - SPARE,
+            more: self.entries.get(pinned.len()).map_or(0.0, width),
+            inside,
+            most,
             slack: SLACK,
+        };
+        drop(probe);
+
+        // The sections keep the least they need from sides that leave less.
+        let shown = room.fit(pinned);
+        let items = shown.iter().filter(|shown| **shown).count();
+        let items = items.saturating_add(usize::from(shown.contains(&false)));
+        let least = LEAST * items as f64;
+        self.keep(give(needs, least - room.most));
+        Some(Room {
+            most: room.most.max(least),
+            ..room
         })
+    }
+
+    /// Keeps the widths of `start` and `end` in the bar's grid.
+    fn keep(&self, sides: [f64; 2]) {
+        let Some(frame) = self.frame.dyn_ref::<HtmlElement>() else {
+            return;
+        };
+        for (name, side) in SIDES.into_iter().zip(sides) {
+            _ = frame.style().set_property(name, &format!("{side}px"));
+        }
+    }
+
+    fn release(&self) {
+        let Some(frame) = self.frame.dyn_ref::<HtmlElement>() else {
+            return;
+        };
+        for name in SIDES {
+            _ = frame.style().remove_property(name);
+        }
     }
 }
 
@@ -358,7 +444,7 @@ impl Watch {
         init.set_subtree(true);
         init.set_character_data(true);
         init.set_attribute_filter(&web_sys::js_sys::Array::of1(&"class".into()));
-        for side in &bar.sides {
+        for side in [&bar.start, &bar.end] {
             changes.observe_with_options(side, &init).ok()?;
         }
         Some(Self {
@@ -374,14 +460,16 @@ impl Drop for Watch {
     fn drop(&mut self) {
         self.resizes.disconnect();
         self.changes.disconnect();
+        self.bar.release();
     }
 }
 
-/// What `nav`'s `count` sections have room for in an [`AppShell`]'s top bar;
-/// none at the bottom, outside a shell and until it is measured, which is
-/// before the first paint. Measured again before the paint of any change.
+/// What `nav`'s sections, `pinned` or not, have room for in an [`AppShell`]'s
+/// top bar; none at the bottom, outside a shell and until it is measured,
+/// which is before the first paint. Measured again before the paint of any
+/// change.
 #[hook]
-fn use_bar_room(nav: &NodeRef, count: usize) -> Option<Room> {
+fn use_bar_room(nav: &NodeRef, pinned: &[bool]) -> Option<Room> {
     let again = use_force_update();
     let watch = use_mut_ref(|| None::<Watch>);
 
@@ -402,8 +490,8 @@ fn use_bar_room(nav: &NodeRef, count: usize) -> Option<Room> {
         }
     });
 
-    let nav = nav.clone();
-    use_room(move || Bar::of(&nav.cast::<Element>()?)?.room(count))
+    let (nav, pinned) = (nav.clone(), pinned.to_vec());
+    use_room(move || Bar::of(&nav.cast::<Element>()?)?.room(&pinned))
 }
 
 fn is_shown(element: &Element) -> bool {
@@ -562,17 +650,19 @@ fn More(props: &MoreProps) -> Html {
 /// The sections out of the bar are behind More, its last item, which opens
 /// them as a menu. More shows their counts together, and as current when one
 /// of them is. In the top bar the last sections go first, for the room that
-/// `start` and `end` leave, and the [`pinned`](BottomNavItem::pinned) never:
-/// where not even those fit, their names are cut short. The bottom bar holds
-/// the pinned ones alone, and all of them, without More, where none is
-/// pinned.
+/// `start` and `end` leave, and the [`pinned`](BottomNavItem::pinned) never.
+/// They stay in the middle of the bar while the pinned ones and More fit
+/// there; else they move off it towards the narrower of `start` and `end`,
+/// and where that is not enough either, their names are cut short. The
+/// bottom bar holds the pinned ones alone, and all of them, without More,
+/// where none is pinned.
 #[function_component]
 pub fn BottomNav(props: &BottomNavProps) -> Html {
     let navigate = crate::use_navigate();
     let nav = use_node_ref();
-    let room = use_bar_room(&nav, props.items.len());
-
     let pinned: Vec<bool> = props.items.iter().map(|item| item.pinned).collect();
+    let room = use_bar_room(&nav, &pinned);
+
     let all = pinned.iter().all(|pinned| *pinned);
     let folds = !all && pinned.contains(&true);
     let shown = match &room {
@@ -581,14 +671,13 @@ pub fn BottomNav(props: &BottomNavProps) -> Html {
     };
     // While they fit, no rounding cuts a name, nor does any change size as
     // another goes.
-    let holds = room.as_ref().is_some_and(|room| room.holds(&shown));
+    let holds = room.as_ref().is_some_and(|room| room.holds_at_most(&shown));
     let fixed = holds.then_some(class::FIXED);
     // Else they share the room there is, their names cut short.
-    let style = room.as_ref().filter(|_| !holds).map(|room| {
-        let items = shown.iter().filter(|shown| **shown).count();
-        let items = items.saturating_add(usize::from(shown.contains(&false)));
-        format!("max-width: {}px", room.inside.max(LEAST * items as f64))
-    });
+    let style = room
+        .as_ref()
+        .filter(|_| !holds)
+        .map(|room| format!("max-width: {}px", room.most));
     let place = match &room {
         Some(_) if shown.contains(&false) => Place::TopBar,
         None if folds => Place::BottomBar,
@@ -871,6 +960,24 @@ mod tests {
             more.contains(&format!("{}=\"nav-more\"", crate::testid::ATTR)),
             "{html}"
         );
+    }
+
+    #[test]
+    fn the_sections_leave_the_middle_for_the_room_the_narrower_side_has() {
+        assert_eq!(middle_and_most(800.0, [16.0, 148.0]), (504.0, 636.0));
+        assert_eq!(middle_and_most(800.0, [148.0, 16.0]), (504.0, 636.0));
+        // Equal sides: the middle is all there is.
+        assert_eq!(middle_and_most(800.0, [100.0; 2]), (600.0, 600.0));
+        assert_eq!(middle_and_most(800.0, [0.0; 2]), (800.0, 800.0));
+    }
+
+    #[test]
+    fn the_wider_side_gives_up_what_the_sections_are_short_of() {
+        assert_eq!(give([40.0, 260.0], -5.0), [40.0, 260.0]);
+        assert_eq!(give([40.0, 260.0], 10.0), [40.0, 250.0]);
+        assert_eq!(give([260.0, 40.0], 10.0), [250.0, 40.0]);
+        assert_eq!(give([40.0, 260.0], 280.0), [20.0, 0.0]);
+        assert_eq!(give([40.0, 260.0], 400.0), [0.0, 0.0]);
     }
 
     #[test]

@@ -3,8 +3,10 @@
 // - `.sockel-app-shell`: the frame's container (`container: sockel-app-shell
 //   / inline-size`), `--app-shell-height` high (`100dvh`).
 // - `.sockel-app-shell-frame`: a grid of the bar's `-start`, the `-nav`
-//   (centred between two equal sides) and the bar's `-end` in one row `--app-shell-bar-height` (3rem) high at
-//   least, over the `-main`, which scrolls. The `-bar` (a `header`) is
+//   (centred between two equal sides, until one needs more than that: a
+//   BottomNav sets what each needs as `--app-shell-start-min` and
+//   `--app-shell-end-min` on the frame) and the bar's `-end` in one row
+//   `--app-shell-bar-height` (3rem) high at least, over the `-main`, which scrolls. The `-bar` (a `header`) is
 //   `display: contents`, its row's ground the frame's `::before`
 //   (`--app-shell-bar-ground`, `--surface`, ruled off below). Below
 //   `$app-shell-breakpoint` of the shell's own width the nav leaves the bar
@@ -41,8 +43,12 @@ $-below: "(width < #{base.breakpoint(base.$app-shell-breakpoint)})";
     position: relative;
     display: grid;
     // The nav centred between two equal sides, so a title of another
-    // width moves no section.
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    // width moves no section. A side that needs more than its half of what
+    // the nav leaves takes it from the other.
+    grid-template-columns:
+        minmax(var(--app-shell-start-min, 0), 1fr)
+        auto
+        minmax(var(--app-shell-end-min, 0), 1fr);
     grid-template-rows: minmax(var(--app-shell-bar-height, 3rem), auto) minmax(0, 1fr);
     grid-template-areas:
         "start nav end"

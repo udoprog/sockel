@@ -320,6 +320,8 @@ fn measure(list: &Element) -> Option<Room> {
         "border-left-width",
         "border-right-width",
     ];
+    let inside = list.get_bounding_client_rect().width()
+        - edges.iter().map(|e| pixels(&style, e)).sum::<f64>();
     Some(Room {
         items: (0..tabs.length())
             .filter_map(|i| tabs.item(i))
@@ -327,8 +329,8 @@ fn measure(list: &Element) -> Option<Room> {
             .collect(),
         gap: pixels(&style, "column-gap"),
         more,
-        inside: list.get_bounding_client_rect().width()
-            - edges.iter().map(|e| pixels(&style, e)).sum::<f64>(),
+        inside,
+        most: inside,
         slack: SLACK,
     })
 }

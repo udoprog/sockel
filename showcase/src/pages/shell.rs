@@ -1,6 +1,8 @@
 use yew::prelude::*;
 
-use sockel::{AppShell, BottomNav, BottomNavItem, Gap, Glyph, Icon, PickRow, SplitView, Stack};
+use sockel::{
+    AppShell, BottomNav, BottomNavItem, Button, Gap, Glyph, Icon, PickRow, SplitView, Stack,
+};
 
 use super::reference::prose;
 use crate::class;
@@ -155,6 +157,8 @@ pub fn BottomNavMorePage() -> Html {
     let waiting = use_state(|| 3u32);
     let pinned = use_state(|| true);
     let status = use_state(|| "");
+    let buttons = use_state(|| true);
+    let heading = use_state(|| false);
 
     let controls = html! {
         <>
@@ -162,6 +166,8 @@ pub fn BottomNavMorePage() -> Html {
             <Select<u32> label="inbox count" options={WAITING} value={*waiting} on_change={bind(&waiting)} />
             <Toggle label="four pinned" value={*pinned} on_change={bind(&pinned)} />
             <Select<&'static str> label="status" options={STATUS} value={*status} on_change={bind(&status)} />
+            <Toggle label="buttons" value={*buttons} on_change={bind(&buttons)} />
+            <Toggle label="title" value={*heading} on_change={bind(&heading)} />
         </>
     };
 
@@ -224,14 +230,24 @@ pub fn BottomNavMorePage() -> Html {
                    them. In the top bar the sections show whole names, as many as fit beside what \
                    `start` and `end` hold, and the last ones go behind More first: drag the narrow \
                    frame wider, or give the bar a status. Mark the sections that never go there \
-                   with `BottomNavItem::pinned`; where not even those fit, their names are cut \
-                   short. The bottom bar of a phone shows the pinned ones and More, or every \
+                   with `BottomNavItem::pinned`: where they do not fit in the middle of the bar, \
+                   they move off it towards the narrower side, and where not even that is enough, \
+                   their names are cut short. The bottom bar of a phone shows the pinned ones and More, or every \
                    section where none is pinned. Name More and give it an icon with `more_label` \
                    and `more_icon`.") }
             </p>
             <Demo {controls} {code}>
                 <AppShell class={class::SHELL_BOX}
-                    end={html! { if !status.is_empty() { <span class={sockel::class::NOWRAP}>{ *status }</span> } }}
+                    start={html! { if *heading { <strong class={sockel::class::TRUNCATE}>{ title }</strong> } }}
+                    end={html! {
+                        <>
+                            if !status.is_empty() { <span class={sockel::class::NOWRAP}>{ *status }</span> }
+                            if *buttons {
+                                <Button>{ "Share" }</Button>
+                                <Button>{ "New" }</Button>
+                            }
+                        </>
+                    }}
                     nav={html! {
                         <BottomNav label="Sections" {items} value={AttrValue::from(*current)} {on_select} />
                     }}>
