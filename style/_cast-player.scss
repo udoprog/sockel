@@ -91,6 +91,8 @@
     &::after {
         content: attr(data-room);
         height: 0;
+        // Else its text below the bar is room the window scrolls into.
+        overflow: hidden;
         visibility: hidden;
     }
 }
