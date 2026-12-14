@@ -22,6 +22,7 @@ sockel-row-actions-more = Fler åtgärder
 sockel-split-button-menu = Fler alternativ
 sockel-tabs-more = Mer
 sockel-tabs-more-label = Fler flikar
+sockel-bottom-nav-more = Mer
 sockel-pager-pages = Sidor
 sockel-pager-first = Första sidan
 sockel-pager-previous = Föregående sida

@@ -1970,6 +1970,22 @@ pub const PAGES: &[Page] = &[
         ],
     },
     Page {
+        id: "bottom-nav-more",
+        title: "BottomNav with More",
+        group: Group::Navigation,
+        about: "Eleven sections on a phone: four stay in BottomNav's bottom bar and the rest open from More as a menu, with their counts added up on it. On wide screens the top bar shows them all.",
+        covers: &[],
+        render: || html! { <shell::BottomNavMorePage /> },
+        holds: &[
+            hold(sockel::class::APP_SHELL_NAV, Size::Height, Across::All),
+            hold(
+                sockel::class::BOTTOM_NAV_ITEM,
+                Size::Both,
+                Across::Only(&["current", "inbox count", "focus", "click"]),
+            ),
+        ],
+    },
+    Page {
         id: "use-width",
         title: "use_width",
         group: Group::Layout,

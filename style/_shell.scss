@@ -16,7 +16,9 @@
 //   accent colour on a tint at the bottom. Parts: `-icon`, `-label`,
 //   `-count` (a Count, beside the label in the bar, a small accent mark
 //   `--corner-size` high on the icon's corner at the bottom). At the bottom the items share the row evenly, each
-//   `--touch-height` at least, the icon over the label.
+//   `--touch-height` at least, the icon over the label. Where some items
+//   are pinned, the entries of the others (`.sockel-fold`) are in the top
+//   bar alone, and More's (`.sockel-fold-wide`) is in the bottom bar alone.
 //
 // Settings: `$app-shell-breakpoint` ("phone"). Tokens, set by an app where
 // it wants (they have defaults here, so nothing is added to `:root`):
@@ -127,6 +129,10 @@ $-below: "(width < #{base.breakpoint(base.$app-shell-breakpoint)})";
     .sockel-bottom-nav-entry {
         display: flex;
         min-width: 0;
+
+        &.sockel-fold-wide {
+            display: none;
+        }
     }
 
     .sockel-bottom-nav-item {
@@ -181,6 +187,14 @@ $-below: "(width < #{base.breakpoint(base.$app-shell-breakpoint)})";
 
         .sockel-bottom-nav-entry {
             flex: 1 1 0;
+
+            &.sockel-fold {
+                display: none;
+            }
+
+            &.sockel-fold-wide {
+                display: flex;
+            }
         }
 
         .sockel-bottom-nav-item {

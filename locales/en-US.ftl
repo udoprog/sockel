@@ -22,6 +22,7 @@ sockel-row-actions-more = More actions
 sockel-split-button-menu = More options
 sockel-tabs-more = More
 sockel-tabs-more-label = More tabs
+sockel-bottom-nav-more = More
 sockel-pager-pages = Pages
 sockel-pager-first = First page
 sockel-pager-previous = Previous page

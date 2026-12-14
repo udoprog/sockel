@@ -120,6 +120,117 @@ pub fn AppShellPage() -> Html {
     }
 }
 
+const MANY: [(&str, &str, Glyph); 11] = [
+    ("home", "Home", Glyph::Home),
+    ("inbox", "Inbox", Glyph::Document),
+    ("boards", "Boards", Glyph::Grip),
+    ("sessions", "Sessions", Glyph::Desktop),
+    ("search", "Search", Glyph::Search),
+    ("files", "Files", Glyph::Drive),
+    ("releases", "Releases", Glyph::Download),
+    ("recordings", "Recordings", Glyph::Film),
+    ("drafts", "Drafts", Glyph::Pencil),
+    ("archive", "Archive", Glyph::Picture),
+    ("system", "System resources", Glyph::Replay),
+];
+
+const PINNED: [&str; 4] = ["home", "boards", "sessions", "releases"];
+
+const MANY_CURRENT: &[(&str, &str)] = &[
+    ("Boards", "boards"),
+    ("Home", "home"),
+    ("Inbox (behind More)", "inbox"),
+    ("System resources (behind More)", "system"),
+];
+
+#[function_component]
+pub fn BottomNavMorePage() -> Html {
+    let current = use_state(|| "boards");
+    let waiting = use_state(|| 3u32);
+    let pinned = use_state(|| true);
+
+    let controls = html! {
+        <>
+            <Select<&'static str> label="current" options={MANY_CURRENT} value={*current} on_change={bind(&current)} />
+            <Select<u32> label="inbox count" options={WAITING} value={*waiting} on_change={bind(&waiting)} />
+            <Toggle label="four pinned" value={*pinned} on_change={bind(&pinned)} />
+        </>
+    };
+
+    let on_select = {
+        let current = current.clone();
+        Callback::from(move |value: AttrValue| {
+            if let Some(&(v, ..)) = MANY.iter().find(|(v, ..)| *v == value.as_str()) {
+                current.set(v);
+            }
+        })
+    };
+    let items: Vec<_> = MANY
+        .iter()
+        .map(|&(value, label, glyph)| {
+            let item = BottomNavItem::new(value, label)
+                .icon(html! { <Icon {glyph} /> })
+                .pinned(*pinned && PINNED.contains(&value));
+            match value {
+                "inbox" => item.count(*waiting),
+                "drafts" => item.count(2),
+                _ => item,
+            }
+        })
+        .collect();
+    let title = MANY
+        .iter()
+        .find(|(v, ..)| *v == *current)
+        .map_or("", |(_, label, _)| *label);
+
+    let pin = if *pinned { ".pinned(true)" } else { "" };
+    let code = snippet(
+        &[
+            "let items = vec![".to_owned(),
+            format!("    BottomNavItem::new(\"home\", \"Home\"){pin},"),
+            format!(
+                "    BottomNavItem::new(\"inbox\", \"Inbox\").count({}),",
+                *waiting
+            ),
+            format!("    BottomNavItem::new(\"boards\", \"Boards\"){pin},"),
+            "    // and the other sections".to_owned(),
+            "];".to_owned(),
+        ],
+        El::new("AppShell")
+            .expr(
+                "nav",
+                format!(
+                    "html! {{ <BottomNav label=\"Sections\" {{items}} value=\"{}\" {{on_select}} /> }}",
+                    *current
+                ),
+            )
+            .line("{ page }"),
+    );
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("An application with more sections than a phone's bar has room for marks the \
+                   ones to keep with `BottomNavItem::pinned`. The bottom bar then shows those and \
+                   More, which opens the others as a menu with their icons, whole names and counts. \
+                   More adds up the counts behind it, and is marked current when the current section \
+                   is one of them. The top bar of a wide shell still shows every section, its names cut short \
+                   where they do not all fit, as in the frame below. Name More \
+                   and give it an icon with `more_label` and `more_icon`. With no section pinned, or \
+                   all of them, there is no More.") }
+            </p>
+            <Demo {controls} {code}>
+                <AppShell class={class::SHELL_BOX}
+                    nav={html! {
+                        <BottomNav label="Sections" {items} value={AttrValue::from(*current)} {on_select} />
+                    }}>
+                    <div class={class::SAMPLE}>{ format!("{title} page") }</div>
+                </AppShell>
+            </Demo>
+        </Stack>
+    }
+}
+
 const OPENED: &[(&str, Option<usize>)] =
     &[("none", None), ("Item 1", Some(0)), ("Item 3", Some(2))];
 

@@ -9,7 +9,8 @@
 //   (`--menu-width-wide`), `.sockel-wider` (`--menu-width-wider`),
 //   `.sockel-panel` (`--menu-width-panel`, fixed), `.sockel-tight` (no gap
 //   between rows), `.sockel-sheet` (below `$sheet-breakpoint` a sheet from
-//   the bottom over `.sockel-menu-scrim`). `[hidden]`: closed, its items
+//   the bottom over `.sockel-menu-scrim`), `.sockel-touch` (rows
+//   `--touch-height` high at least). `[hidden]`: closed, its items
 //   kept (`keep_mounted`).
 // - `.sockel-menu-item`: a row at `--control-height`, its border reserved,
 //   so hover and focus change its fill only. Parts: `-mark` (a check's or
@@ -149,6 +150,11 @@
             background: none;
         }
     }
+}
+
+// Over an app's own row heights.
+.sockel-menu.sockel-touch > .sockel-menu-item {
+    min-height: var(--touch-height);
 }
 
 @if base.$menu-item-phone-height {
