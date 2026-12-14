@@ -73,7 +73,8 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
 .sockel-lane-head {
     position: sticky;
     top: 0;
-    z-index: 1;
+    // Over the groups' headings, which pass under it on a narrow screen.
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: var(--space-2);
