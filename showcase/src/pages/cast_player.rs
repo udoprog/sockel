@@ -1,19 +1,26 @@
 //! The CastPlayer page: a short recording made for it, played or still, in
-//! its colours or the app's, in a frame or a narrow column.
+//! its colours or the app's, in a frame or a narrow column, and beside a plain
+//! one of the same run, played together.
 
 use std::rc::Rc;
 use std::time::Duration;
 
 use yew::prelude::*;
 
-use sockel::{Cast, CastPlayback, CastPlayer, Gap, Notice, Stack, Tone, cast_player};
+use sockel::{
+    Cast, CastPlayback, CastPlayer, CastPlayerHandle, Cluster, Gap, Notice, Stack, Tone,
+    cast_player,
+};
 
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
-use crate::controls::{Demo, Select, Toggle, bind};
+use crate::code::{CodeCard, El, snippet};
+use crate::controls::{Demo, Select, Toggle, bind, section_head};
 
 const GARDEN: &str = include_str!("garden.cast");
+
+/// The same run without colours or a progress bar, and shorter.
+const PLAIN: &str = include_str!("garden-plain.cast");
 
 /// Times in the recording, in milliseconds.
 const TIMES: &[(&str, Option<u64>)] = &[
@@ -134,6 +141,78 @@ pub fn CastPlayerPage() -> Html {
                     } }
                 </span>
             </Demo>
+            <Together />
         </Stack>
+    }
+}
+
+/// Two recordings of one run side by side, on one handle.
+#[function_component]
+fn Together() -> Html {
+    let both = use_state(|| false);
+    let plain = use_state(|| true);
+    let told = [use_state(|| None), use_state(|| None)];
+    let handle = use_state(CastPlayerHandle::new);
+    let casts = use_memo((), |()| {
+        [GARDEN, PLAIN].map(|text| Cast::parse(text).ok().map(Rc::new))
+    });
+
+    const CLASS: &str = "classes!(class::GROW, class::BASIS_LG)";
+    let code = snippet(
+        &["let handle = use_state(CastPlayerHandle::new);".to_owned()],
+        El::new("Cluster")
+            .expr("align", "Align::Top")
+            .child(
+                El::new("CastPlayer")
+                    .expr("cast", "live")
+                    .expr("handle", "&*handle")
+                    .expr("class", CLASS),
+            )
+            .child(
+                El::new("CastPlayer")
+                    .expr("cast", "plain")
+                    .expr("handle", "&*handle")
+                    .expr("class", CLASS)
+                    .expr_if(!*both, "controls", "false"),
+            ),
+    );
+    let players = casts
+        .iter()
+        .zip(&told)
+        .enumerate()
+        .map(|(n, (cast, told))| {
+            let first = n == 0;
+            let cast = cast.as_ref().filter(|_| first || *plain)?;
+            let on_playback = {
+                let told = told.clone();
+                Callback::from(move |playback: CastPlayback| told.set(Some(playback)))
+            };
+            Some(html! {
+                <CastPlayer key={n} {cast} handle={&*handle} controls={first || *both} {on_playback}
+                    ignore_theme={true} class={classes!(sockel::class::GROW, sockel::class::BASIS_LG)}
+                    testid={if first { "cast-live" } else { "cast-plain" }} />
+            })
+        });
+
+    html! {
+        <>
+            { section_head("cast-player", "Together") }
+            <p class={class::PROSE}>
+                { prose("Give players the same `CastPlayerHandle` in `handle` to play them \
+                   together: playing, pausing or seeking in one does the same in all, so one with \
+                   `controls` is enough. A shorter recording holds its last screen until the \
+                   longest ends. Set `speed`, `start` and `looped` the same in each. One mounted \
+                   later joins where the others are, and the others go on when one is gone.") }
+            </p>
+            <Cluster gap={Gap::Loose}>
+                <Toggle label="controls on both" value={*both} on_change={bind(&both)} />
+                <Toggle label="the plain one" value={*plain} on_change={bind(&plain)} />
+            </Cluster>
+            <Cluster align={sockel::Align::Top}>{ for players.flatten() }</Cluster>
+            <span class={class::CONTROL_LABEL}>
+                { format!("on_playback → {:?}, {:?}", *told[0], *told[1]) }
+            </span>
+            <CodeCard {code} />
+        </>
     }
 }

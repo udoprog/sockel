@@ -1,17 +1,18 @@
 //! CastPlayer: a recorded terminal session played in a terminal's window
 //! (`style/_cast-player.scss`, over `style/_terminal.scss`).
 
-use std::fmt::Write;
+use std::fmt::{self, Write};
 use std::rc::Rc;
 use std::time::Duration;
 
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
+use yew::html::ImplicitClone;
 use yew::prelude::*;
 
 use crate::breakpoint::use_reduced_motion;
 use crate::cast::{Cast, CastTheme};
-use crate::cast_playback::{Jump, Pace, Playback, clock, due};
+use crate::cast_playback::{Jump, Pace, Playback, Shared, clock, due};
 use crate::cast_screen::Screens;
 use crate::class;
 use crate::l10n::{Say, args, id, label, use_translator};
@@ -29,6 +30,65 @@ pub enum CastPlayback {
     Paused,
     /// It reached the end, which one that is `looped` does not.
     Ended,
+}
+
+/// Has the [`CastPlayer`]s it is given to play together: playing, pausing or
+/// seeking in one does the same in all of them. Clones are the same handle.
+///
+/// A shorter recording holds its last screen until the longest ends, and every
+/// seek bar has the longest's length. A player mounted later joins where the
+/// others are, as does one whose `cast` changes; once none is left, the handle
+/// is as new.
+///
+/// Give them all the same `speed`, `start` and `looped`: those of the player
+/// that joined first go for all. One with `autoplay` starts them all.
+///
+/// ```
+/// use std::rc::Rc;
+/// use sockel::{Cast, CastPlayer, CastPlayerHandle};
+/// use yew::prelude::*;
+///
+/// #[derive(Properties, PartialEq)]
+/// struct Props {
+///     live: Rc<Cast>,
+///     plain: Rc<Cast>,
+/// }
+///
+/// #[component]
+/// fn Runs(props: &Props) -> Html {
+///     let handle = use_state(CastPlayerHandle::new);
+///     html! {
+///         <>
+///             <CastPlayer cast={&props.live} handle={&*handle} />
+///             <CastPlayer cast={&props.plain} handle={&*handle} controls={false} />
+///         </>
+///     }
+/// }
+/// ```
+#[derive(Clone, Default)]
+pub struct CastPlayerHandle(Rc<Shared>);
+
+impl CastPlayerHandle {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl PartialEq for CastPlayerHandle {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for CastPlayerHandle {}
+
+impl ImplicitClone for CastPlayerHandle {}
+
+impl fmt::Debug for CastPlayerHandle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct(stringify!(CastPlayerHandle))
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -67,6 +127,9 @@ pub struct CastPlayerProps {
     /// until released.
     #[prop_or_default]
     pub on_playback: Callback<CastPlayback>,
+    /// Plays it together with every other player that has the same handle.
+    #[prop_or_default]
+    pub handle: Option<CastPlayerHandle>,
     /// The title bar's text, else the recording's title, else its command.
     #[prop_or_default]
     pub title: Option<AttrValue>,
@@ -120,7 +183,8 @@ pub fn CastPlayer(props: &CastPlayerProps) -> Html {
         <Window class={classes!(cast_player(), props.class.clone())} size={cast.bounds()}
             colours={theme.map(colours)} {title} {label} testid={&props.testid}>
             <Player {cast} at={props.at} autoplay={props.autoplay && !still} {pace}
-                controls={props.controls} on_playback={props.on_playback.clone()} />
+                controls={props.controls} on_playback={props.on_playback.clone()}
+                handle={props.handle.clone()} />
         </Window>
     }
 }
@@ -133,10 +197,13 @@ struct PlayerProps {
     pace: Pace,
     controls: bool,
     on_playback: Callback<CastPlayback>,
+    handle: Option<CastPlayerHandle>,
 }
 
 enum PlayerMsg {
     Autoplay,
+    /// Another player sharing the clock changed it, or this one joined it.
+    Sync,
     Toggle,
     Wake,
     Draw,
@@ -155,20 +222,15 @@ struct Player {
     playback: Playback,
     screens: Screens,
     rows: Rows,
-    /// None until it is first played or sought in.
-    state: Option<CastPlayback>,
-    /// Playing because of `autoplay`, not the button.
-    by_itself: bool,
     /// The place last drawn.
     place: Duration,
     /// The place assistive technology is told. A screen reader speaks each
     /// change of a focused seek bar, so it is then left alone as it plays.
     told: Duration,
+    /// The length last drawn.
+    length: Duration,
     /// Where to seek at the next frame.
     asked: Option<Duration>,
-    held: bool,
-    /// Sought in since it was held.
-    sought: bool,
     focused: bool,
     next: Option<Next>,
     toggle: Callback<MouseEvent>,
@@ -187,27 +249,31 @@ impl Component for Player {
     type Properties = PlayerProps;
 
     fn create(ctx: &Context<Self>) -> Self {
-        let PlayerProps { cast, pace, .. } = ctx.props();
-        let playback = Playback::new(cast.clone(), *pace);
-        let place = playback.place(0.0);
+        let PlayerProps {
+            cast, pace, handle, ..
+        } = ctx.props();
+        let shared = handle
+            .as_ref()
+            .map_or_else(Rc::default, |handle| handle.0.clone());
+        let now = now();
+        let wake = ctx.link().callback(|()| PlayerMsg::Sync);
+        let playback = Playback::join(shared, cast.clone(), *pace, wake, now);
+        let place = playback.place(now);
         let mut player = Self {
+            length: playback.length(),
             playback,
             screens: Screens::new(cast.clone()),
             rows: Rows::default(),
-            state: None,
-            by_itself: false,
             place,
             told: place,
             asked: None,
-            held: false,
-            sought: false,
             focused: false,
             next: None,
             toggle: ctx.link().callback(|_| PlayerMsg::Toggle),
             onkeydown: ctx.link().batch_callback(|e: KeyboardEvent| key(&e)),
             tell: ctx.link().callback(|msg| msg),
         };
-        player.draw_still(ctx);
+        player.draw(ctx, now);
         player
     }
 
@@ -215,149 +281,72 @@ impl Component for Player {
         // Not in `create`, which also runs on a server.
         if first && ctx.props().autoplay {
             ctx.link().send_message(PlayerMsg::Autoplay);
+        } else if first && self.playback.state().is_some() {
+            ctx.link().send_message(PlayerMsg::Sync);
         }
     }
 
     fn update(&mut self, ctx: &Context<Self>, msg: PlayerMsg) -> bool {
+        let now = now();
         match msg {
-            PlayerMsg::Autoplay => {
-                self.autoplay(ctx);
-                true
-            }
+            PlayerMsg::Autoplay => self.playback.autoplay(ctx.props().autoplay, now),
+            PlayerMsg::Sync => return self.sync(ctx, now),
             PlayerMsg::Toggle => {
-                let now = now();
-                if self.land(now) {
-                    self.settle(ctx, now);
-                }
-                self.by_itself = false;
-                match self.state {
-                    Some(CastPlayback::Playing) => self.pause(ctx, now),
-                    Some(CastPlayback::Paused) => {
-                        self.playback.resume(now);
-                        self.play(ctx, now);
-                    }
-                    None | Some(CastPlayback::Ended) => {
-                        self.playback.start(now);
-                        self.play(ctx, now);
-                    }
-                }
-                true
+                let asked = self.asked.take();
+                self.playback.toggle(asked, now);
             }
             PlayerMsg::Wake => {
-                if self.state == Some(CastPlayback::Playing) {
+                if self.playback.runs() {
                     self.frame(ctx);
                 }
-                false
+                return false;
             }
             PlayerMsg::Draw => {
                 self.next = None;
-                let now = now();
-                if self.land(now) {
-                    if self.held {
-                        self.show(ctx, now);
-                    } else {
-                        self.settle(ctx, now);
-                    }
-                    return true;
-                }
-                self.state == Some(CastPlayback::Playing) && self.step(ctx, now)
-            }
-            PlayerMsg::Hold => {
-                let now = now();
-                self.held = true;
-                self.sought = false;
-                if self.state == Some(CastPlayback::Playing) {
-                    if self.asked.is_none() {
-                        self.next = None;
-                    }
-                    self.playback.stop(now);
-                    self.show(ctx, now);
-                }
-                true
-            }
-            PlayerMsg::Release => {
-                let now = now();
                 let landed = self.land(now);
-                let held = std::mem::take(&mut self.held);
-                let sought = std::mem::take(&mut self.sought) || landed;
-
-                if held && self.state == Some(CastPlayback::Playing) {
-                    self.playback.resume(now);
-                    self.step(ctx, now);
-                } else if sought {
-                    self.settle(ctx, now);
-                }
-                held || sought
+                return self.sync(ctx, now) || landed;
             }
+            PlayerMsg::Hold => self.playback.hold(now),
+            PlayerMsg::Release => self.release(now),
             PlayerMsg::Seek(place) => {
                 self.ask(ctx, place);
-                false
+                return false;
             }
             PlayerMsg::Jump(jump) => {
-                let from = self.asked.unwrap_or_else(|| self.playback.place(now()));
+                let from = self.asked.unwrap_or_else(|| self.playback.place(now));
                 self.ask(ctx, self.playback.jump(from, jump));
-                false
+                return false;
             }
             PlayerMsg::Focus(focused) => {
                 self.focused = focused;
-                false
+                return false;
             }
         }
+        self.sync(ctx, now);
+        true
     }
 
     fn changed(&mut self, ctx: &Context<Self>, old: &PlayerProps) -> bool {
         let props = ctx.props();
-        let playing = self.state == Some(CastPlayback::Playing);
+        let now = now();
 
-        if props.cast != old.cast {
-            let focused = self.focused && props.controls;
-            *self = <Self as Component>::create(ctx);
-            self.focused = focused;
-            if props.autoplay {
-                self.autoplay(ctx);
-            } else if playing {
-                props.on_playback.emit(CastPlayback::Paused);
-            }
+        if props.cast != old.cast || props.handle != old.handle {
+            self.rejoin(ctx, now);
             return true;
         }
-
         if props.pace != old.pace {
-            let now = now();
-            if self.land(now) {
-                self.settle(ctx, now);
-            }
+            self.land(now);
             self.playback.set(props.pace, now);
-            match self.state {
-                Some(CastPlayback::Playing) => {
-                    self.step(ctx, now);
-                }
-                Some(_) => {
-                    self.show(ctx, now);
-                }
-                None => {
-                    self.place = self.playback.place(now);
-                    self.told = self.place;
-                }
-            }
         }
-        if props.controls != old.controls {
+        if !props.controls && old.controls {
             // A seek bar that is gone tells of no release or blur.
-            if !props.controls {
-                self.focused = false;
-                ctx.link().send_message(PlayerMsg::Release);
-            }
-            if playing {
-                self.step(ctx, now());
-            }
+            self.focused = false;
+            self.release(now);
         }
-        if props.at != old.at && self.state.is_none() {
-            self.draw_still(ctx);
+        if props.autoplay != old.autoplay {
+            self.playback.autoplay(props.autoplay, now);
         }
-        if props.autoplay && !old.autoplay {
-            self.autoplay(ctx);
-        } else if !props.autoplay && self.by_itself && playing {
-            self.pause(ctx, now());
-        }
+        self.sync(ctx, now);
         true
     }
 
@@ -367,59 +356,46 @@ impl Component for Player {
                 <Screen rows={&self.rows} />
                 if ctx.props().controls {
                     <div class={class::CAST_PLAYER_CONTROLS} onkeydown={&self.onkeydown}>
-                        <PlayButton state={self.state} toggle={&self.toggle} />
+                        <PlayButton state={self.playback.state()} toggle={&self.toggle} />
                         <SeekBar place={self.asked.unwrap_or(self.place)} told={self.told}
-                            length={self.playback.length()} tell={&self.tell} />
+                            length={self.length} tell={&self.tell} />
                     </div>
                 }
             </>
         }
     }
+
+    fn destroy(&mut self, _: &Context<Self>) {
+        self.playback.leave(now());
+    }
 }
 
 impl Player {
-    fn enter(&mut self, ctx: &Context<Self>, state: CastPlayback, now: f64) {
-        self.state = Some(state);
-        self.place = self.playback.place(now);
-        self.told = self.place;
-        ctx.props().on_playback.emit(state);
-    }
+    /// Starts over with another recording or clock, where others on that clock
+    /// are.
+    fn rejoin(&mut self, ctx: &Context<Self>, now: f64) {
+        let props = ctx.props();
+        let playing = self.playback.state() == Some(CastPlayback::Playing);
+        let focused = self.focused && props.controls;
 
-    fn autoplay(&mut self, ctx: &Context<Self>) {
-        if self.state.is_none() {
-            let now = now();
-            self.by_itself = true;
-            self.playback.start(now);
-            self.play(ctx, now);
+        self.playback.leave(now);
+        *self = <Self as Component>::create(ctx);
+        self.focused = focused;
+
+        if playing {
+            match self.playback.state() {
+                // It plays on.
+                Some(CastPlayback::Playing) => _ = self.playback.news(now),
+                None if props.autoplay => {}
+                state => props
+                    .on_playback
+                    .emit(state.unwrap_or(CastPlayback::Paused)),
+            }
         }
-    }
-
-    fn play(&mut self, ctx: &Context<Self>, now: f64) {
-        if self.held {
-            self.playback.stop(now);
+        if props.autoplay {
+            self.playback.autoplay(true, now);
         }
-        self.enter(ctx, CastPlayback::Playing, now);
-        self.step(ctx, now);
-    }
-
-    fn pause(&mut self, ctx: &Context<Self>, now: f64) {
-        self.next = None;
-        self.land(now);
-        self.playback.stop(now);
-        self.rest(ctx, now);
-    }
-
-    /// Draws where it stopped, paused there or ended.
-    fn rest(&mut self, ctx: &Context<Self>, now: f64) {
-        let state = if self.playback.ended(now) {
-            CastPlayback::Ended
-        } else {
-            CastPlayback::Paused
-        };
-        self.show(ctx, now);
-        if self.state != Some(state) {
-            self.enter(ctx, state, now);
-        }
+        self.sync(ctx, now);
     }
 
     /// Asks for an animation frame to draw in.
@@ -444,31 +420,47 @@ impl Player {
         };
         self.playback.seek(place, now);
         self.told = self.playback.place(now);
-        self.sought = self.held;
         true
     }
 
-    /// Goes on from the place sought.
-    fn settle(&mut self, ctx: &Context<Self>, now: f64) {
-        if self.state == Some(CastPlayback::Playing) {
-            self.step(ctx, now);
-        } else {
-            self.rest(ctx, now);
+    fn release(&mut self, now: f64) {
+        let asked = self.asked.take();
+        self.playback.release(asked, now);
+        if asked.is_some() {
+            self.told = self.playback.place(now);
         }
     }
 
-    /// Draws what is due and waits for what comes next. Whether anything
-    /// changed.
-    fn step(&mut self, ctx: &Context<Self>, at: f64) -> bool {
-        if self.held {
-            return self.show(ctx, at);
-        }
-        if self.playback.ended(at) {
-            self.pause(ctx, at);
-            return true;
-        }
-        let changed = self.show(ctx, at);
+    /// Draws where the clock is, tells the app what became of it and waits for
+    /// what comes next. Whether anything changed.
+    fn sync(&mut self, ctx: &Context<Self>, at: f64) -> bool {
+        let props = ctx.props();
+        let news = self.playback.news(at);
+        let runs = self.playback.runs();
+        let place = self.playback.place(at);
+        let length = self.playback.length();
 
+        let moved = (self.place, self.length) != (place, length);
+        (self.place, self.length) = (place, length);
+        if !(self.focused && runs) || !news.is_empty() {
+            self.told = place;
+        }
+        let drawn = self.draw(ctx, at);
+
+        // A frame that is to seek is left to do so.
+        if self.asked.is_none() {
+            self.next = None;
+            if runs {
+                self.wait(ctx, at);
+            }
+        }
+        for state in &news {
+            props.on_playback.emit(*state);
+        }
+        drawn || props.controls && (moved || !news.is_empty())
+    }
+
+    fn wait(&mut self, ctx: &Context<Self>, at: f64) {
         let mut wait = self.playback.wait(at);
         if ctx.props().controls {
             wait = wait.min(self.playback.wait_bar(at).unwrap_or(u32::MAX));
@@ -478,28 +470,17 @@ impl Player {
         let link = ctx.link().clone();
         self.next = Timer::start(wait, move || link.send_message(PlayerMsg::Wake))
             .map(|timer| Next::Change { _timer: timer });
-        changed
     }
 
-    fn draw_still(&mut self, ctx: &Context<Self>) {
+    /// Draws the place playback is at, or `at` until there is one. Whether the
+    /// screen is another.
+    fn draw(&mut self, ctx: &Context<Self>, now: f64) -> bool {
         let PlayerProps { cast, at, .. } = ctx.props();
-        self.draw(due(cast, at.unwrap_or(Duration::MAX)));
-    }
-
-    /// Draws the place playback is at. Whether what is shown is another.
-    fn show(&mut self, ctx: &Context<Self>, now: f64) -> bool {
-        let place = self.playback.place(now);
-        let moved = std::mem::replace(&mut self.place, place) != place;
-        let playing = self.state == Some(CastPlayback::Playing) && !self.held;
-        if !(self.focused && playing) {
-            self.told = place;
-        }
-        self.draw(self.playback.due(now)) || moved && ctx.props().controls
-    }
-
-    /// Goes to the screen after `count` events. Whether it is another.
-    fn draw(&mut self, count: usize) -> bool {
-        self.screens.seek(count);
+        self.screens.seek(if self.playback.is_still() {
+            due(cast, at.unwrap_or(Duration::MAX))
+        } else {
+            self.playback.due(now)
+        });
         replace(&mut self.rows, self.screens.rows())
     }
 }
@@ -530,8 +511,12 @@ fn key(e: &KeyboardEvent) -> Option<PlayerMsg> {
     msg
 }
 
-/// The clock playback follows, in milliseconds.
+/// The clock playback follows, in milliseconds. Nothing plays on a server,
+/// which has none.
 fn now() -> f64 {
+    if cfg!(not(target_arch = "wasm32")) {
+        return 0.0;
+    }
     web_sys::window()
         .and_then(|window| window.performance())
         .map_or(0.0, |performance| performance.now())
@@ -665,6 +650,7 @@ mod tests {
             start: Duration::ZERO,
             controls: false,
             on_playback: Callback::noop(),
+            handle: None,
             title: None,
             label: None,
             ignore_theme: false,
@@ -805,5 +791,26 @@ mod tests {
     fn output_is_text_not_markup() {
         let html = render(props("", "<b>&\x1b[?25l"));
         assert!(html.contains("&lt;b&gt;&amp;"), "{html}");
+    }
+
+    #[test]
+    fn a_handle_is_compared_by_identity() {
+        let handle = CastPlayerHandle::new();
+        assert_eq!(handle, handle.clone());
+        assert_ne!(handle, CastPlayerHandle::new());
+        assert_eq!(format!("{handle:?}"), "CastPlayerHandle { .. }");
+    }
+
+    #[test]
+    fn a_handle_changes_nothing_for_one() {
+        let alone = || CastPlayerProps {
+            controls: true,
+            ..props("", "hello")
+        };
+        let with = CastPlayerProps {
+            handle: Some(CastPlayerHandle::new()),
+            ..alone()
+        };
+        assert_eq!(render(with), render(alone()));
     }
 }

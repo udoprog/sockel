@@ -624,7 +624,7 @@ pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
 #[cfg(feature = "cast-player")]
 pub use cast::{Cast, CastError, CastErrorKind};
 #[cfg(feature = "cast-player")]
-pub use cast_player::{CastPlayback, CastPlayer, CastPlayerProps, cast_player};
+pub use cast_player::{CastPlayback, CastPlayer, CastPlayerHandle, CastPlayerProps, cast_player};
 #[cfg(feature = "checkbox")]
 pub use checkbox::{Checkbox, CheckboxProps, checkbox};
 #[cfg(feature = "chip")]

@@ -1,10 +1,15 @@
 //! Where a cast's playback is: its events on a timeline whose pauses are
-//! held to a limit, and the place on it told from the clock.
+//! held to a limit, and the place on it told from the clock, which players
+//! that play together share.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use yew::Callback;
+
 use crate::cast::Cast;
+use crate::cast_player::CastPlayback;
 
 /// How long a looping cast shows its end before it starts again, on its
 /// timeline.
@@ -122,73 +127,427 @@ pub(crate) struct Pace {
     pub looped: bool,
 }
 
-/// A cast's playback. Times called `now` are the clock's, in milliseconds.
-pub(crate) struct Playback {
-    timeline: Timeline,
-    start: Duration,
-    speed: f64,
-    looped: bool,
+/// What players that play together share. Times called `now` are the page
+/// clock's, in milliseconds.
+#[derive(Default)]
+pub(crate) struct Shared(RefCell<Clock>);
+
+/// Where the players are. It is as new once the last of them has left.
+#[derive(Default)]
+struct Clock {
+    /// In the order they joined. The first one's pace is everyone's.
+    seats: Vec<Seat>,
+    next_id: u64,
+    /// None until first played or sought in.
+    state: Option<CastPlayback>,
+    /// Playing because of `autoplay`, not a button.
+    by_itself: bool,
     /// The place it was at when it last started or stopped.
     from: Duration,
-    /// When it started, while it plays.
+    /// When it started, while it plays and no seek bar is held.
     since: Option<f64>,
+    /// Sought in since a seek bar was held.
+    sought: bool,
 }
 
-impl Playback {
-    pub(crate) fn new(cast: Rc<Cast>, pace: Pace) -> Self {
-        let timeline = Timeline::new(cast, pace.idle_limit);
-        let start = timeline.place(pace.start);
+/// One player's part in the clock.
+struct Seat {
+    id: u64,
+    part: Part,
+    autoplay: bool,
+    /// Its seek bar is held, and playback with it.
+    held: bool,
+    /// The changes of state it has not told of yet.
+    news: Vec<CastPlayback>,
+    /// Has it look at the clock again.
+    wake: Callback<()>,
+}
 
+/// What a player's recording and pace come to on its timeline.
+#[derive(Clone, Copy)]
+struct Part {
+    start: Duration,
+    end: Duration,
+    speed: f64,
+    looped: bool,
+}
+
+impl Part {
+    fn new(timeline: &Timeline, pace: Pace) -> Self {
         Self {
-            start,
+            start: timeline.place(pace.start),
+            end: timeline.end,
             speed: if pace.speed.is_finite() && pace.speed > 0.0 {
                 pace.speed
             } else {
                 1.0
             },
-            // There is nothing to go round where the end is the start.
-            looped: pace.looped && start < timeline.end,
-            from: start,
-            since: None,
-            timeline,
+            looped: pace.looped,
+        }
+    }
+}
+
+impl Clock {
+    /// The longest timeline's length.
+    fn end(&self) -> Duration {
+        let ends = self.seats.iter().map(|seat| seat.part.end);
+        ends.max().unwrap_or_default()
+    }
+
+    fn start(&self) -> Duration {
+        self.seats
+            .first()
+            .map_or(Duration::ZERO, |seat| seat.part.start)
+    }
+
+    fn speed(&self) -> f64 {
+        self.seats.first().map_or(1.0, |seat| seat.part.speed)
+    }
+
+    fn looped(&self) -> bool {
+        // There is nothing to go round where the end is the start.
+        self.seats.first().is_some_and(|seat| seat.part.looped) && self.start() < self.end()
+    }
+
+    fn seat(&mut self, id: u64) -> Option<&mut Seat> {
+        self.seats.iter_mut().find(|seat| seat.id == id)
+    }
+
+    fn held(&self) -> bool {
+        self.seats.iter().any(|seat| seat.held)
+    }
+
+    fn playing(&self) -> bool {
+        self.state == Some(CastPlayback::Playing)
+    }
+
+    /// The place, which goes past the end while a looping cast shows it.
+    fn run(&self, now: f64) -> Duration {
+        let Some(since) = self.since else {
+            return self.from;
+        };
+        let gone = (now - since).max(0.0) / 1000.0 * self.speed();
+        let gone = Duration::try_from_secs_f64(gone).unwrap_or(Duration::MAX);
+        let place = self.from.saturating_add(gone);
+
+        let round = self.end().saturating_add(HOLD);
+        if !self.looped() || place < round {
+            return place;
+        }
+        let start = self.start();
+        let into =
+            place.saturating_sub(start).as_secs_f64() % round.saturating_sub(start).as_secs_f64();
+        start.saturating_add(Duration::try_from_secs_f64(into).unwrap_or_default())
+    }
+
+    fn place(&self, now: f64) -> Duration {
+        self.run(now).min(self.end())
+    }
+
+    fn ended(&self, now: f64) -> bool {
+        !self.looped() && self.run(now) >= self.end()
+    }
+
+    fn enter(&mut self, state: CastPlayback) {
+        if self.state != Some(state) {
+            self.state = Some(state);
+            for seat in &mut self.seats {
+                seat.news.push(state);
+            }
         }
     }
 
-    /// Goes on at another pace from the same time of the recording.
-    pub(crate) fn set(&mut self, pace: Pace, now: f64) {
-        let time = self.timeline.time(self.place(now));
-        let since = self.since.map(|_| now);
-
-        *self = Self::new(self.timeline.cast.clone(), pace);
-        self.from = self.timeline.place(time);
-        self.since = since;
+    /// Goes to a place, and on from there if it plays.
+    fn go(&mut self, place: Duration, now: f64) {
+        self.from = place;
+        self.since = (self.playing() && !self.held()).then_some(now);
     }
 
-    /// Plays from the start.
-    pub(crate) fn start(&mut self, now: f64) {
-        self.from = self.start;
-        self.since = Some(now);
+    fn play(&mut self, place: Duration, now: f64) {
+        self.enter(CastPlayback::Playing);
+        self.go(place, now);
     }
 
-    /// Plays from where it stopped.
-    pub(crate) fn resume(&mut self, now: f64) {
-        self.since = Some(now);
-    }
-
-    pub(crate) fn stop(&mut self, now: f64) {
+    /// Stops, paused there or ended.
+    fn rest(&mut self, now: f64) {
+        let state = if self.ended(now) {
+            CastPlayback::Ended
+        } else {
+            CastPlayback::Paused
+        };
         self.from = self.place(now);
         self.since = None;
+        self.enter(state);
     }
 
-    /// Goes to a place, and on from there if it plays.
-    pub(crate) fn seek(&mut self, place: Duration, now: f64) {
-        self.from = place.min(self.timeline.end);
-        self.since = self.since.map(|_| now);
+    /// Ends if it has played to the end.
+    fn tick(&mut self, now: f64) {
+        if self.since.is_some() && self.ended(now) {
+            self.rest(now);
+        }
+    }
+
+    fn seek(&mut self, place: Duration, now: f64) {
+        self.go(place.min(self.end()), now);
+        self.sought = self.held();
+    }
+
+    /// Goes on from the place sought.
+    fn settle(&mut self, now: f64) {
+        if self.playing() {
+            self.tick(now);
+        } else {
+            self.rest(now);
+        }
+    }
+
+    /// Goes on from `place` after the end may have moved.
+    fn refit(&mut self, place: Duration, now: f64) {
+        self.go(place, now);
+        self.tick(now);
+        if self.state == Some(CastPlayback::Ended) && place < self.end() {
+            self.enter(CastPlayback::Paused);
+        }
+    }
+
+    fn release(&mut self, id: u64, asked: Option<Duration>, now: f64) {
+        if let Some(place) = asked {
+            self.seek(place, now);
+        }
+        let held = self
+            .seat(id)
+            .is_some_and(|seat| std::mem::take(&mut seat.held));
+        if self.held() {
+            return;
+        }
+        let sought = std::mem::take(&mut self.sought) || asked.is_some();
+
+        if held && self.playing() {
+            self.go(self.from, now);
+        } else if sought {
+            self.settle(now);
+        }
+    }
+}
+
+/// A player's playback: its own timeline, on a clock it may share.
+pub(crate) struct Playback {
+    timeline: Timeline,
+    shared: Rc<Shared>,
+    id: u64,
+}
+
+impl Playback {
+    /// Joins those that share the clock, where they are. `wake` is called when
+    /// another of them changed it. Ends with [`leave`](Self::leave).
+    pub(crate) fn join(
+        shared: Rc<Shared>,
+        cast: Rc<Cast>,
+        pace: Pace,
+        wake: Callback<()>,
+        now: f64,
+    ) -> Self {
+        let timeline = Timeline::new(cast, pace.idle_limit);
+        let part = Part::new(&timeline, pace);
+        let id = {
+            let clock = &mut *shared.0.borrow_mut();
+            let id = clock.next_id;
+            clock.next_id = id.wrapping_add(1);
+            let place = if clock.seats.is_empty() {
+                part.start
+            } else {
+                clock.place(now)
+            };
+            // It starts with the others, but has not paused or ended.
+            let news = clock.state.filter(|_| clock.playing());
+            clock.seats.push(Seat {
+                id,
+                part,
+                autoplay: false,
+                held: false,
+                news: news.into_iter().collect(),
+                wake,
+            });
+            clock.refit(place, now);
+            id
+        };
+        let playback = Self {
+            timeline,
+            shared,
+            id,
+        };
+        playback.wake();
+        playback
+    }
+
+    /// Leaves the others to go on.
+    pub(crate) fn leave(&self, now: f64) {
+        let left = {
+            let clock = &mut *self.shared.0.borrow_mut();
+            clock.release(self.id, None, now);
+            let place = clock.place(now);
+            let left = clock
+                .seats
+                .iter()
+                .position(|seat| seat.id == self.id)
+                .map(|n| clock.seats.remove(n));
+
+            if clock.seats.is_empty() {
+                *clock = Clock::default();
+            } else {
+                clock.refit(place.min(clock.end()), now);
+                if clock.state == Some(CastPlayback::Paused) {
+                    clock.rest(now);
+                }
+            }
+            left
+        };
+        // Outside the borrow, as it frees a callback.
+        drop(left);
+        self.wake();
+    }
+
+    fn wake(&self) {
+        let others: Vec<_> = self
+            .shared
+            .0
+            .borrow()
+            .seats
+            .iter()
+            .filter(|seat| seat.id != self.id)
+            .map(|seat| seat.wake.clone())
+            .collect();
+        for wake in others {
+            wake.emit(());
+        }
+    }
+
+    fn change(&self, f: impl FnOnce(&mut Clock)) {
+        f(&mut self.shared.0.borrow_mut());
+        self.wake();
+    }
+
+    /// Goes on at another pace, from the same time of the recording where this
+    /// player's pace is everyone's.
+    pub(crate) fn set(&mut self, pace: Pace, now: f64) {
+        let timeline = Timeline::new(self.timeline.cast.clone(), pace.idle_limit);
+        let old = std::mem::replace(&mut self.timeline, timeline);
+        let (timeline, id) = (&self.timeline, self.id);
+
+        self.change(|clock| {
+            let mut place = clock.place(now);
+            if clock.seats.first().is_some_and(|seat| seat.id == id) {
+                // A longer one may be past this one's end.
+                let past = place.saturating_sub(old.end);
+                place = timeline.place(old.time(place)).saturating_add(past);
+            }
+            if let Some(seat) = clock.seat(id) {
+                seat.part = Part::new(timeline, pace);
+            }
+            clock.refit(place, now);
+        });
+    }
+
+    /// What the play button does, after going to the place `asked` for.
+    pub(crate) fn toggle(&self, asked: Option<Duration>, now: f64) {
+        self.change(|clock| {
+            if let Some(place) = asked {
+                clock.seek(place, now);
+                clock.settle(now);
+            }
+            clock.by_itself = false;
+            match clock.state {
+                Some(CastPlayback::Playing) => clock.rest(now),
+                Some(CastPlayback::Paused) => clock.play(clock.from, now),
+                None | Some(CastPlayback::Ended) => clock.play(clock.start(), now),
+            }
+        });
+    }
+
+    /// Whether this player is to play by itself. Any that is starts them all,
+    /// and they stop once none is.
+    pub(crate) fn autoplay(&self, on: bool, now: f64) {
+        self.change(|clock| {
+            if let Some(seat) = clock.seat(self.id) {
+                seat.autoplay = on;
+            }
+            if on && clock.state.is_none() {
+                clock.by_itself = true;
+                clock.play(clock.start(), now);
+            } else if clock.by_itself
+                && clock.playing()
+                && !clock.seats.iter().any(|seat| seat.autoplay)
+            {
+                clock.rest(now);
+            }
+        });
+    }
+
+    pub(crate) fn seek(&self, place: Duration, now: f64) {
+        self.change(|clock| {
+            clock.seek(place, now);
+            if !clock.held() {
+                clock.settle(now);
+            }
+        });
+    }
+
+    /// Holds playback while this player's seek bar is.
+    pub(crate) fn hold(&self, now: f64) {
+        self.change(|clock| {
+            if !clock.held() {
+                clock.sought = false;
+            }
+            let place = clock.place(now);
+            if let Some(seat) = clock.seat(self.id) {
+                seat.held = true;
+            }
+            clock.go(place, now);
+        });
+    }
+
+    /// Lets go of the seek bar, at the place `asked` for.
+    pub(crate) fn release(&self, asked: Option<Duration>, now: f64) {
+        self.change(|clock| clock.release(self.id, asked, now));
+    }
+
+    /// Ends if it has played to the end, and takes the changes of state since
+    /// it was last called, in their order.
+    pub(crate) fn news(&self, now: f64) -> Vec<CastPlayback> {
+        let (ended, news) = {
+            let clock = &mut *self.shared.0.borrow_mut();
+            let state = clock.state;
+            clock.tick(now);
+            let ended = clock.state != state;
+            let news = clock
+                .seat(self.id)
+                .map(|seat| std::mem::take(&mut seat.news));
+            (ended, news.unwrap_or_default())
+        };
+        if ended {
+            self.wake();
+        }
+        news
+    }
+
+    pub(crate) fn state(&self) -> Option<CastPlayback> {
+        self.shared.0.borrow().state
+    }
+
+    /// Whether the clock runs: it plays, and no seek bar is held.
+    pub(crate) fn runs(&self) -> bool {
+        self.shared.0.borrow().since.is_some()
+    }
+
+    /// Whether it was neither played nor sought in yet.
+    pub(crate) fn is_still(&self) -> bool {
+        let clock = self.shared.0.borrow();
+        clock.state.is_none() && !clock.sought
     }
 
     /// Where `jump` leads from `place`.
     pub(crate) fn jump(&self, place: Duration, jump: Jump) -> Duration {
-        let end = self.timeline.end;
+        let end = self.length();
         match jump {
             Jump::Back => place.saturating_sub(STRIDE),
             Jump::Forward => place.saturating_add(STRIDE).min(end),
@@ -197,32 +556,13 @@ impl Playback {
         }
     }
 
-    /// The timeline's length.
+    /// The longest timeline's length.
     pub(crate) fn length(&self) -> Duration {
-        self.timeline.end
-    }
-
-    /// The place, which goes past the end while a looping cast shows it.
-    fn run(&self, now: f64) -> Duration {
-        let Some(since) = self.since else {
-            return self.from;
-        };
-        let gone = (now - since).max(0.0) / 1000.0 * self.speed;
-        let gone = Duration::try_from_secs_f64(gone).unwrap_or(Duration::MAX);
-        let place = self.from.saturating_add(gone);
-
-        let round = self.timeline.end.saturating_add(HOLD);
-        if !self.looped || place < round {
-            return place;
-        }
-        let into = place.saturating_sub(self.start).as_secs_f64()
-            % round.saturating_sub(self.start).as_secs_f64();
-        self.start
-            .saturating_add(Duration::try_from_secs_f64(into).unwrap_or_default())
+        self.shared.0.borrow().end()
     }
 
     pub(crate) fn place(&self, now: f64) -> Duration {
-        self.run(now).min(self.timeline.end)
+        self.shared.0.borrow().place(now)
     }
 
     /// How many events are due.
@@ -230,42 +570,44 @@ impl Playback {
         self.timeline.due(self.place(now))
     }
 
-    pub(crate) fn ended(&self, now: f64) -> bool {
-        !self.looped && self.run(now) >= self.timeline.end
-    }
-
     /// The milliseconds until the screen next changes, or the end.
     pub(crate) fn wait(&self, now: f64) -> u32 {
-        let run = self.run(now);
-        let end = self.timeline.end;
+        let clock = self.shared.0.borrow();
+        let run = clock.run(now);
+        let end = clock.end();
         let next = match self.timeline.places.get(self.timeline.due(run)) {
             Some(place) => *place,
             None if run < end => end,
             None => end.saturating_add(HOLD),
         };
-        self.until(run, next)
+        until(run, next, clock.speed())
     }
 
     /// The milliseconds until a seek bar has moved a step or its time is
     /// another, which neither is while a looping cast shows its end.
     pub(crate) fn wait_bar(&self, now: f64) -> Option<u32> {
-        let run = self.run(now);
-        let end = self.timeline.end;
+        let clock = self.shared.0.borrow();
+        let run = clock.run(now);
+        let end = clock.end();
         let step = end.checked_div(STEPS).unwrap_or_default();
         let second = Duration::from_secs(run.as_secs().saturating_add(1));
+        let next = run.saturating_add(step).min(second).min(end);
 
-        (run < end).then(|| self.until(run, run.saturating_add(step).min(second).min(end)))
+        (run < end).then(|| until(run, next, clock.speed()))
     }
+}
 
-    fn until(&self, run: Duration, next: Duration) -> u32 {
-        // Saturates, for a wait too long to count: it is then looked at again.
-        (next.saturating_sub(run).as_secs_f64() * 1000.0 / self.speed).ceil() as u32
-    }
+fn until(run: Duration, next: Duration, speed: f64) -> u32 {
+    // Saturates, for a wait too long to count: it is then looked at again.
+    (next.saturating_sub(run).as_secs_f64() * 1000.0 / speed).ceil() as u32
 }
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
+    use CastPlayback::{Ended, Paused, Playing};
 
     const PACE: Pace = Pace {
         speed: 1.0,
@@ -288,10 +630,25 @@ mod tests {
         Duration::from_secs_f64(seconds)
     }
 
+    fn join(shared: &Rc<Shared>, cast: &Rc<Cast>, pace: Pace, now: f64) -> Playback {
+        Playback::join(shared.clone(), cast.clone(), pace, Callback::noop(), now)
+    }
+
+    /// One on its own, not played yet.
+    fn alone(cast: &Rc<Cast>, pace: Pace) -> Playback {
+        join(&Rc::default(), cast, pace, 0.0)
+    }
+
     fn playback(cast: &Rc<Cast>, pace: Pace) -> Playback {
-        let mut playback = Playback::new(cast.clone(), pace);
-        playback.start(0.0);
+        let playback = alone(cast, pace);
+        playback.toggle(None, 0.0);
         playback
+    }
+
+    impl Playback {
+        fn ended(&self, now: f64) -> bool {
+            self.shared.0.borrow().ended(now)
+        }
     }
 
     #[test]
@@ -406,14 +763,18 @@ mod tests {
     #[test]
     fn it_stops_and_goes_on() {
         let cast = cast("", &[1.0, 2.0], 3.0);
-        let mut playback = playback(&cast, PACE);
-        playback.stop(1500.0);
+        let playback = playback(&cast, PACE);
+        playback.toggle(None, 1500.0);
         assert_eq!(playback.due(9000.0), 1);
         assert!(!playback.ended(9000.0));
-        playback.resume(9000.0);
+        playback.toggle(None, 9000.0);
         assert_eq!(playback.wait(9000.0), 500);
-        playback.start(9000.0);
-        assert_eq!(playback.due(9000.0), 0);
+        assert_eq!(playback.news(9000.0), [Playing, Paused, Playing]);
+        assert_eq!(playback.news(10_500.0), [Ended]);
+        // From the end, it starts over.
+        playback.toggle(None, 20_000.0);
+        assert_eq!(playback.due(20_000.0), 0);
+        assert_eq!(playback.news(20_000.0), [Playing]);
     }
 
     #[test]
@@ -445,25 +806,26 @@ mod tests {
     #[test]
     fn it_seeks_whether_it_plays_or_not() {
         let cast = cast("", &[1.0, 2.0], 3.0);
-        let mut playback = playback(&cast, PACE);
+        let playback = playback(&cast, PACE);
         playback.seek(secs(2.5), 100.0);
         assert_eq!(playback.due(100.0), 2);
         assert_eq!(playback.wait(100.0), 500);
 
         // Stopped, it stays where it is put.
-        playback.stop(100.0);
+        playback.toggle(None, 100.0);
         playback.seek(secs(1.5), 200.0);
         assert_eq!(playback.place(9000.0), secs(1.5));
         playback.seek(Duration::MAX, 200.0);
         assert_eq!(playback.place(200.0), secs(3.0));
-        assert!(playback.ended(200.0));
+        assert_eq!(playback.state(), Some(Ended));
         playback.seek(secs(1.0), 200.0);
-        assert!(!playback.ended(200.0));
+        assert_eq!(playback.state(), Some(Paused));
 
         // Before the first play too.
-        let mut playback = Playback::new(cast, PACE);
+        let playback = alone(&cast, PACE);
+        assert!(playback.is_still());
         playback.seek(secs(1.5), 0.0);
-        playback.resume(50.0);
+        playback.toggle(None, 50.0);
         assert_eq!(playback.place(550.0), secs(2.0));
     }
 
@@ -510,7 +872,7 @@ mod tests {
         assert_eq!(playback.due(3000.0), 2);
 
         // At the end it stays there.
-        playback.stop(99_000.0);
+        playback.toggle(None, 99_000.0);
         playback.set(PACE, 99_000.0);
         assert_eq!(playback.place(99_000.0), secs(10.0));
     }
@@ -568,5 +930,323 @@ mod tests {
         let playback = playback(&none, looped);
         assert!(playback.ended(0.0));
         assert_eq!(playback.due(0.0), 0);
+    }
+
+    /// One of 4 seconds and one of 10 on one clock, not played yet.
+    fn pair() -> (Rc<Shared>, Playback, Playback) {
+        pair_at(PACE)
+    }
+
+    fn pair_at(pace: Pace) -> (Rc<Shared>, Playback, Playback) {
+        let shared = Rc::default();
+        let short = join(&shared, &cast("", &[1.0, 2.0], 4.0), pace, 0.0);
+        let long = join(&shared, &cast("", &[3.0, 9.0], 10.0), pace, 0.0);
+        (shared, short, long)
+    }
+
+    #[test]
+    fn the_shorter_waits_for_the_longer() {
+        let (_, short, long) = pair();
+        short.toggle(None, 0.0);
+        for playback in [&short, &long] {
+            assert_eq!(playback.length(), secs(10.0));
+            assert_eq!(playback.place(5000.0), secs(5.0));
+            assert_eq!(playback.news(5000.0), [Playing]);
+            assert_eq!(playback.jump(secs(8.0), Jump::End), secs(10.0));
+        }
+        // It holds its last screen, with nothing to wake for but the end.
+        assert_eq!((short.due(5000.0), short.wait(5000.0)), (2, 5000));
+        assert_eq!((long.due(5000.0), long.wait(5000.0)), (1, 4000));
+
+        // Whichever sees the end first, each is told once.
+        assert_eq!(short.news(10_000.0), [Ended]);
+        assert_eq!(long.news(10_001.0), [Ended]);
+        assert_eq!(short.news(10_002.0), []);
+
+        // Either starts both over.
+        long.toggle(None, 20_000.0);
+        assert_eq!(short.place(21_000.0), secs(1.0));
+        assert_eq!(short.news(21_000.0), [Playing]);
+    }
+
+    #[test]
+    fn each_is_told_of_every_change_in_order() {
+        let (_, short, long) = pair();
+        short.toggle(None, 0.0);
+        long.toggle(None, 100.0);
+        short.toggle(None, 200.0);
+        for playback in [&short, &long] {
+            assert_eq!(playback.news(200.0), [Playing, Paused, Playing]);
+            assert_eq!(playback.news(200.0), []);
+            assert_eq!(playback.place(300.0), secs(0.2));
+        }
+    }
+
+    #[test]
+    fn a_change_wakes_the_others() {
+        let shared = Rc::default();
+        let cast = cast("", &[1.0], 4.0);
+        let woken = Rc::new(Cell::new(0));
+        // One may look at the clock as soon as it is told.
+        let wake = {
+            let (woken, shared) = (woken.clone(), Rc::downgrade(&shared));
+            Callback::from(move |()| {
+                let shared: Rc<Shared> = shared.upgrade().unwrap();
+                shared.0.borrow_mut().tick(0.0);
+                woken.set(woken.get() + 1);
+            })
+        };
+        let first = Playback::join(shared.clone(), cast.clone(), PACE, wake, 0.0);
+        first.toggle(None, 0.0);
+        first.seek(secs(1.0), 0.0);
+        assert_eq!(woken.take(), 0);
+
+        let mut second = join(&shared, &cast, PACE, 0.0);
+        assert_eq!(woken.take(), 1);
+        second.toggle(None, 0.0);
+        second.autoplay(true, 0.0);
+        second.hold(0.0);
+        second.seek(secs(2.0), 0.0);
+        second.release(None, 0.0);
+        second.set(PACE, 0.0);
+        assert_eq!(woken.take(), 6);
+        second.toggle(None, 0.0);
+        woken.take();
+        second.news(1000.0);
+        assert_eq!(woken.take(), 0);
+        second.news(2000.0);
+        assert_eq!(woken.take(), 1);
+        second.leave(2000.0);
+        assert_eq!(woken.take(), 1);
+    }
+
+    #[test]
+    fn a_seek_in_one_moves_both() {
+        let (_, short, long) = pair();
+        short.toggle(None, 0.0);
+        // Past the shorter one's end, from its own bar.
+        short.seek(secs(9.5), 1000.0);
+        assert_eq!((short.due(1000.0), long.due(1000.0)), (2, 2));
+        assert_eq!(long.place(1250.0), secs(9.75));
+        long.seek(secs(1.5), 2000.0);
+        assert_eq!((short.due(2000.0), long.due(2000.0)), (1, 0));
+
+        long.toggle(None, 2000.0);
+        short.seek(secs(3.0), 3000.0);
+        assert_eq!(
+            (short.place(9000.0), long.place(9000.0)),
+            (secs(3.0), secs(3.0))
+        );
+        long.seek(Duration::MAX, 9000.0);
+        assert_eq!(short.news(9000.0), [Playing, Paused, Ended]);
+    }
+
+    #[test]
+    fn a_held_bar_holds_both() {
+        let (_, short, long) = pair();
+        long.toggle(None, 0.0);
+        short.hold(1000.0);
+        assert!(!long.runs());
+        assert_eq!(long.place(5000.0), secs(1.0));
+        short.seek(secs(10.0), 5000.0);
+        assert_eq!(long.news(5000.0), [Playing]);
+        short.seek(secs(2.0), 6000.0);
+
+        // Until both are let go of.
+        long.hold(6000.0);
+        short.release(None, 7000.0);
+        assert!(!long.runs());
+        long.release(Some(secs(3.0)), 8000.0);
+        assert_eq!(short.place(9000.0), secs(4.0));
+        assert_eq!(short.news(9000.0), [Playing]);
+    }
+
+    #[test]
+    fn a_drag_before_the_first_play_shows_in_both() {
+        let (_, short, long) = pair();
+        short.hold(0.0);
+        assert!(long.is_still());
+        short.seek(secs(3.5), 0.0);
+        assert!(!long.is_still());
+        assert_eq!((long.due(0.0), long.state()), (1, None));
+        assert_eq!(long.news(0.0), []);
+        short.release(None, 0.0);
+        assert_eq!(long.news(0.0), [Paused]);
+    }
+
+    #[test]
+    fn one_joins_where_the_others_are() {
+        let (shared, short, long) = pair();
+        let cast = cast("", &[1.0, 2.0], 20.0);
+        let before = join(&shared, &cast, PACE, 0.0);
+        assert_eq!(before.news(0.0), []);
+        before.leave(0.0);
+
+        short.toggle(None, 0.0);
+        let late = join(&shared, &cast, PACE, 1500.0);
+        assert_eq!((late.place(1500.0), late.due(1500.0)), (secs(1.5), 1));
+        assert_eq!(late.news(1500.0), [Playing]);
+        assert_eq!(short.place(2500.0), secs(2.5));
+        assert_eq!(short.length(), secs(20.0));
+        late.leave(2500.0);
+
+        // It has not paused nor ended itself.
+        long.toggle(None, 3000.0);
+        let late = join(&shared, &cast, PACE, 4000.0);
+        assert_eq!(
+            (late.state(), late.place(9000.0)),
+            (Some(Paused), secs(3.0))
+        );
+        assert_eq!(late.news(9000.0), []);
+        late.leave(9000.0);
+
+        // What was the end no longer is.
+        short.seek(secs(10.0), 9000.0);
+        assert_eq!(long.news(9000.0), [Playing, Paused, Ended]);
+        let late = join(&shared, &cast, PACE, 9000.0);
+        assert_eq!(long.news(9000.0), [Paused]);
+        late.toggle(None, 9000.0);
+        assert_eq!(long.place(10_000.0), secs(11.0));
+    }
+
+    #[test]
+    fn the_others_go_on_when_one_leaves() {
+        let (shared, short, long) = pair();
+        short.toggle(None, 0.0);
+        long.leave(1000.0);
+        assert_eq!(short.length(), secs(4.0));
+        assert_eq!(short.place(2000.0), secs(2.0));
+        assert_eq!(short.news(4000.0), [Playing, Ended]);
+
+        // Past what is the end without it.
+        for play in [true, false] {
+            let long = join(&shared, &cast("", &[], 10.0), PACE, 5000.0);
+            long.seek(secs(8.0), 5000.0);
+            if play {
+                long.toggle(None, 5000.0);
+            }
+            short.news(5000.0);
+            long.leave(6000.0);
+            assert_eq!(short.news(6000.0), [Ended], "{play}");
+            assert_eq!(short.place(6000.0), secs(4.0), "{play}");
+        }
+
+        // The first to join.
+        let (_, short, long) = pair();
+        short.toggle(None, 0.0);
+        short.leave(1000.0);
+        assert_eq!(long.place(2000.0), secs(2.0));
+    }
+
+    #[test]
+    fn one_that_leaves_lets_go_of_its_bar() {
+        let (_, short, long) = pair();
+        short.toggle(None, 0.0);
+        long.hold(1000.0);
+        long.seek(secs(2.0), 1000.0);
+        long.leave(5000.0);
+        assert_eq!(short.place(6000.0), secs(3.0));
+        assert_eq!(short.news(6000.0), [Playing]);
+
+        let (_, short, long) = pair();
+        long.hold(0.0);
+        long.seek(secs(2.0), 0.0);
+        long.leave(0.0);
+        assert_eq!(short.news(0.0), [Paused]);
+        assert_eq!(short.place(0.0), secs(2.0));
+    }
+
+    #[test]
+    fn it_is_as_new_once_all_have_left() {
+        let (shared, short, long) = pair();
+        short.toggle(None, 0.0);
+        short.leave(1000.0);
+        long.leave(1000.0);
+        let again = join(&shared, &cast("", &[1.0], 4.0), PACE, 2000.0);
+        assert!(again.is_still());
+        assert_eq!(
+            (again.place(3000.0), again.length()),
+            (Duration::ZERO, secs(4.0))
+        );
+        assert_eq!(again.news(3000.0), []);
+    }
+
+    #[test]
+    fn a_loop_goes_by_the_longest() {
+        let (shared, short, long) = pair_at(Pace {
+            looped: true,
+            start: secs(1.0),
+            ..PACE
+        });
+        long.toggle(None, 0.0);
+        // Rounds of 9 and 1 second.
+        for now in [500.0, 10_500.0, 100_500.0] {
+            assert_eq!((short.place(now), long.place(now)), (secs(1.5), secs(1.5)));
+            assert_eq!((short.due(now), long.due(now)), (1, 0), "{now}");
+            assert_eq!((short.due(now + 4000.0), long.due(now + 4000.0)), (2, 1));
+        }
+        assert_eq!(short.wait(109_500.0), 500);
+        assert_eq!(short.news(109_500.0), [Playing]);
+
+        // Another length moves no one.
+        let late = join(&shared, &cast("", &[], 30.0), PACE, 104_000.0);
+        assert_eq!(short.place(104_000.0), secs(5.0));
+        late.leave(106_000.0);
+        assert_eq!(short.place(106_000.0), secs(7.0));
+    }
+
+    #[test]
+    fn the_first_one_s_pace_goes_for_all() {
+        let fast = Pace { speed: 2.0, ..PACE };
+        let (_, mut short, mut long) = pair();
+        short.toggle(None, 0.0);
+        long.set(fast, 1000.0);
+        assert_eq!(long.place(2000.0), secs(2.0));
+        short.set(fast, 2000.0);
+        assert_eq!(long.place(3000.0), secs(4.0));
+        assert_eq!(long.wait(3000.0), 2500);
+        short.leave(3000.0);
+        assert_eq!(long.place(4000.0), secs(6.0));
+    }
+
+    #[test]
+    fn another_limit_keeps_the_time() {
+        let limited = Pace {
+            idle_limit: Some(1.0),
+            ..PACE
+        };
+        // Both get it, one after the other.
+        let (_, mut short, mut long) = pair();
+        short.seek(secs(3.0), 0.0);
+        short.set(limited, 0.0);
+        long.set(limited, 0.0);
+        assert_eq!((short.length(), long.length()), (secs(3.0), secs(3.0)));
+        assert_eq!((short.due(0.0), long.due(0.0)), (2, 2));
+
+        // Past its own end, it stays as far past it.
+        let (_, mut short, long) = pair();
+        long.seek(secs(6.0), 0.0);
+        short.set(limited, 0.0);
+        assert_eq!(long.place(0.0), secs(5.0));
+    }
+
+    #[test]
+    fn one_playing_by_itself_starts_all() {
+        let (_, short, long) = pair();
+        long.autoplay(true, 0.0);
+        short.autoplay(true, 500.0);
+        assert_eq!(short.place(1000.0), secs(1.0));
+        assert_eq!(short.news(1000.0), [Playing]);
+
+        // They stop once neither is to, unless a button started them.
+        long.autoplay(false, 1000.0);
+        assert!(short.runs());
+        short.autoplay(false, 1000.0);
+        assert_eq!(long.news(1000.0), [Playing, Paused]);
+        long.autoplay(true, 1000.0);
+        assert!(!long.runs());
+        long.toggle(None, 1000.0);
+        long.autoplay(false, 1000.0);
+        assert!(short.runs());
     }
 }
