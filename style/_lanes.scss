@@ -50,9 +50,9 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: var(--lane-width, 18rem);
-    // At least the area's height, else the tallest lane's: every lane is
+    // The tallest lane's height, and at least the area's: every lane is
     // as tall, so its whole column is a place to drop.
-    grid-template-rows: minmax(100%, max-content);
+    grid-template-rows: minmax(max-content, 1fr);
     gap: var(--lanes-gap, var(--space-3));
     box-sizing: border-box;
     height: 100%;
@@ -242,11 +242,6 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
 }
 
 @container sockel-lanes #{$-below} {
-    // As tall as the tallest lane, so every lane's head sticks to its end.
-    .sockel-lanes-track.sockel-grouped {
-        grid-template-rows: minmax(max-content, 1fr);
-    }
-
     .sockel-lanes-band,
     .sockel-lane-group.sockel-empty {
         display: none;
