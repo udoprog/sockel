@@ -114,26 +114,14 @@ pub const CARD_GRID: &str = "sockel-card-grid";
 pub const CARRIED: &str = "sockel-carried";
 /// `.sockel-cast-player`
 pub const CAST_PLAYER: &str = "sockel-cast-player";
-/// `.sockel-cast-player-bar`
-pub const CAST_PLAYER_BAR: &str = "sockel-cast-player-bar";
 /// `.sockel-cast-player-controls`
 pub const CAST_PLAYER_CONTROLS: &str = "sockel-cast-player-controls";
 /// `.sockel-cast-player-elapsed`
 pub const CAST_PLAYER_ELAPSED: &str = "sockel-cast-player-elapsed";
-/// `.sockel-cast-player-row`
-pub const CAST_PLAYER_ROW: &str = "sockel-cast-player-row";
-/// `.sockel-cast-player-run`
-pub const CAST_PLAYER_RUN: &str = "sockel-cast-player-run";
-/// `.sockel-cast-player-screen`
-pub const CAST_PLAYER_SCREEN: &str = "sockel-cast-player-screen";
 /// `.sockel-cast-player-seek`
 pub const CAST_PLAYER_SEEK: &str = "sockel-cast-player-seek";
 /// `.sockel-cast-player-time`
 pub const CAST_PLAYER_TIME: &str = "sockel-cast-player-time";
-/// `.sockel-cast-player-title`
-pub const CAST_PLAYER_TITLE: &str = "sockel-cast-player-title";
-/// `.sockel-cast-player-window`
-pub const CAST_PLAYER_WINDOW: &str = "sockel-cast-player-window";
 /// `.sockel-cell`
 pub const CELL: &str = "sockel-cell";
 /// `.sockel-center`
@@ -1244,6 +1232,20 @@ pub const TAB_LABEL: &str = "sockel-tab-label";
 pub const TAB_MORE: &str = "sockel-tab-more";
 /// `.sockel-tall`
 pub const TALL: &str = "sockel-tall";
+/// `.sockel-terminal`
+pub const TERMINAL: &str = "sockel-terminal";
+/// `.sockel-terminal-bar`
+pub const TERMINAL_BAR: &str = "sockel-terminal-bar";
+/// `.sockel-terminal-row`
+pub const TERMINAL_ROW: &str = "sockel-terminal-row";
+/// `.sockel-terminal-run`
+pub const TERMINAL_RUN: &str = "sockel-terminal-run";
+/// `.sockel-terminal-screen`
+pub const TERMINAL_SCREEN: &str = "sockel-terminal-screen";
+/// `.sockel-terminal-title`
+pub const TERMINAL_TITLE: &str = "sockel-terminal-title";
+/// `.sockel-terminal-window`
+pub const TERMINAL_WINDOW: &str = "sockel-terminal-window";
 /// `.sockel-textarea`
 pub const TEXTAREA: &str = "sockel-textarea";
 /// `.sockel-textarea-grow`

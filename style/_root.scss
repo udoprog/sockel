@@ -205,11 +205,11 @@
         --code-operator: #{$code-operator};
         --code-punctuation: #{$code-punctuation};
     }
-    // A cast player's type, and a terminal's colours.
-    @if emits("tokens.cast-player") {
-        --cast-player-text: #{$cast-player-text};
-        --cast-player-line-height: #{$cast-player-line-height};
-        --cast-player-advance: #{$cast-player-advance};
+    // A terminal's type and colours.
+    @if emits("tokens.terminal") {
+        --terminal-font-size: #{$terminal-font-size};
+        --terminal-line-height: #{$terminal-line-height};
+        --terminal-advance: #{$terminal-advance};
         --terminal-text: #{$terminal-text};
         --terminal-ground: #{$terminal-ground};
         --terminal-0: #{$terminal-0};

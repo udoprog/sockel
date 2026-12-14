@@ -1055,12 +1055,12 @@ $markdown-pre-bg: color-mix(in srgb, var(--text) 6%, var(--surface)) !default;
 $markdown-pre-text: var(--text) !default;
 
 //// Terminal
-/// A CastPlayer's type size, which shrinks in a narrow container.
-$cast-player-text: var(--text-sm) !default;
+/// A terminal's type size, which shrinks in a narrow container.
+$terminal-font-size: var(--text-sm) !default;
 /// Its rows' line height, at which box-drawing characters meet.
-$cast-player-line-height: 1.2 !default;
+$terminal-line-height: 1.2 !default;
 /// The widest a character of `$code-font` is, in `em`: what the type shrinks by.
-$cast-player-advance: 0.61 !default;
+$terminal-advance: 0.61 !default;
 /// A terminal's text, dark pages and light alike.
 $terminal-text: #d7dae0 !default;
 /// Its background.
@@ -1200,10 +1200,11 @@ $-parts: (
     "skeleton.group", "skeleton.loadable", "skeleton.spinner",
     "table.sort-header",
     "tabs.nav",
-    "tokens.actions", "tokens.card-grid", "tokens.cast-player", "tokens.code-editor",
+    "tokens.actions", "tokens.card-grid", "tokens.code-editor",
     "tokens.color-select",
     "tokens.drop", "tokens.fields", "tokens.filter-picker", "tokens.manual", "tokens.media",
-    "tokens.panel", "tokens.picker", "tokens.seam", "tokens.table", "tokens.toast",
+    "tokens.panel", "tokens.picker", "tokens.seam", "tokens.table", "tokens.terminal",
+    "tokens.toast",
     "tokens.motion", "tokens.toggles", "tokens.tooltip",
     "utilities.clamp", "utilities.desktop-only", "utilities.focus-ring", "utilities.mono",
     "utilities.numeric", "utilities.phone-only", "utilities.reserve-ch", "utilities.scroll-area",
@@ -1252,7 +1253,6 @@ $-feature-parts: (
     "skeleton.loadable": ("loadable",),
     "tokens.actions": ("rows",),
     "tokens.card-grid": ("card-grid",),
-    "tokens.cast-player": ("cast-player",),
     "tokens.code-editor": ("code-editor", "code-snippet"),
     "tokens.color-select": ("color-select",),
     "tokens.drop": ("drop-zone",),
@@ -1264,6 +1264,7 @@ $-feature-parts: (
     "tokens.picker": ("picker", "search-select"),
     "tokens.seam": ("seam",),
     "tokens.table": ("table",),
+    "tokens.terminal": ("terminal",),
     "tokens.toast": ("toasts",),
     "tokens.toggles": ("checkbox", "chip", "choice", "switch"),
     "tokens.tooltip": ("tooltip",),

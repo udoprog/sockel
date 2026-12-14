@@ -199,11 +199,12 @@
 //! ## Pay for what you render
 //!
 //! Every component, or family of components that only work together, is a Cargo
-//! feature. `full`, the default, enables them all but `cast-player`, which adds a
-//! terminal emulator, and `manual` and `manual-loading`, which add the manual's
-//! CSS. A feature gates a component's Rust and its CSS together, so a component
-//! whose feature is off does not compile, rather than rendering unstyled. Each
-//! feature brings in the features it needs; the [features
+//! feature. `full`, the default, enables them all but `terminal` and
+//! `cast-player`, which add a terminal emulator, and `manual` and
+//! `manual-loading`, which add the manual's CSS. A feature gates a component's
+//! Rust and its CSS together, so a component whose feature is off does not
+//! compile, rather than rendering unstyled. Each feature brings in the features
+//! it needs; the [features
 //! reference](https://udoprog.github.io/sockel/#features) lists them all. `l10n`,
 //! in `full`, reads the components' words from the app's translator (see
 //! [Translations](#translations)); without it they are English, and their message
@@ -374,7 +375,8 @@
 //!   implements, such as [`l10n::Translate`] and [`ManualSource`], live in
 //!   [sockel-core], which sockel re-exports and releases in lockstep. An
 //!   integration depends on sockel-core alone. The `cast-player`, `l10n`,
-//!   `manual` and `manual-loading` features are covered like every other.
+//!   `manual`, `manual-loading` and `terminal` features are covered like every
+//!   other.
 //!
 //! <br>
 //!
@@ -591,6 +593,12 @@ mod switch;
 mod table;
 #[cfg(feature = "tabs")]
 mod tabs;
+#[cfg(feature = "terminal")]
+mod terminal;
+#[cfg(feature = "terminal")]
+mod terminal_screen;
+#[cfg(feature = "terminal")]
+mod terminal_window;
 #[cfg(feature = "time")]
 mod time;
 mod timer;
@@ -832,6 +840,8 @@ pub use table::{
 };
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
+#[cfg(feature = "terminal")]
+pub use terminal::{Terminal, TerminalHandle, TerminalProps, terminal};
 #[cfg(feature = "time")]
 pub use time::{
     Time, TimeProps, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,

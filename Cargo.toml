@@ -18,14 +18,14 @@ include = ["/build.rs", "/icons", "/locales", "/src", "/style", "/tests", "/READ
 constructible_struct_adds_field = "warn"
 
 [package.metadata.docs.rs]
-features = ["cast-player", "manual-loading"]
+features = ["cast-player", "manual-loading", "terminal"]
 
 [package.metadata.trug]
 dir = "style"
 entry = "_index.scss"
 classes = "src/class.rs"
 icons = "icons"
-unstyled = ["sockel-loading", "sockel-page-head-back", "sockel-trailing"]
+unstyled = ["sockel-cast-player", "sockel-loading", "sockel-page-head-back", "sockel-trailing"]
 
 [package.metadata.trug.gate]
 actions = "action-group"
@@ -80,6 +80,7 @@ stepper = "stepper"
 switch = "switch"
 table = "table"
 tabs = "tabs"
+terminal = "terminal"
 time = "time"
 toast = "toast"
 toasts = "toasts"
@@ -87,12 +88,12 @@ toggles = "toggles"
 tooltip = "tooltip"
 
 [package.metadata.sockel.features]
-full = "Every feature below but `cast-player`, `manual` and `manual-loading`; the default."
+full = "Every feature below but `cast-player`, `manual`, `manual-loading` and `terminal`; the default."
 action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
 card-grid = "`CardGrid`: cards in columns of one width, as many as fit."
-cast-player = "`CastPlayer`: a recorded terminal session, an asciinema `Cast`, played in a terminal's window. Not in `full`: it adds a terminal emulator and a JSON parser to the build."
+cast-player = "`CastPlayer`: a recorded terminal session, an asciinema `Cast`, played in a terminal's window. Not in `full`: it adds a terminal emulator and a JSON parser to the build. Brings in `terminal`."
 checkbox = "`Checkbox` and `OptionCard`."
 chip = "`Chip`, `ChipToggle` and `ChipList`."
 chip-select = "`ChipSelect`: removable chips of what is picked, over a `SearchSelect`."
@@ -142,6 +143,7 @@ stepper = "`Stepper`: a number stepped up and down."
 switch = "`Switch`."
 table = "`Table`, `TableRow`, `TableCell` and `SortHeader`."
 tabs = "`Tabs`, `SubTabs`, `LinkTabs` and `NavList`."
+terminal = "`Terminal`: a terminal's screen the app writes to as it runs, through a `TerminalHandle`. Not in `full`: it adds a terminal emulator to the build."
 time = "`Time`: a moment said relative to now or as a date."
 toast = "`toasts` and `save-bar` together, as the `toast` partial has always loaded them."
 toasts = "`Toast` and `ToastHost`."
@@ -155,7 +157,7 @@ action-group = []
 badge = ["icons"]
 button = ["icons", "skeleton"]
 card-grid = []
-cast-player = ["button", "dep:avt", "dep:serde_json"]
+cast-player = ["button", "dep:serde_json", "terminal"]
 checkbox = ["icons"]
 chip = ["icons"]
 chip-select = ["chip", "layout", "search-select"]
@@ -205,6 +207,7 @@ stepper = ["input"]
 switch = ["icons"]
 table = ["icons"]
 tabs = []
+terminal = ["dep:avt"]
 time = []
 toast = ["save-bar", "toasts"]
 toasts = ["badge", "button", "overlay"]

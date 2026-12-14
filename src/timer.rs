@@ -48,13 +48,13 @@ impl Drop for Timer {
 /// An animation frame that is cancelled and its closure freed when dropped.
 ///
 /// Dropping a frame from inside its own callback is not allowed.
-#[cfg(feature = "cast-player")]
+#[cfg(feature = "terminal")]
 pub(crate) struct Frame {
     id: i32,
     _callback: Closure<dyn FnMut()>,
 }
 
-#[cfg(feature = "cast-player")]
+#[cfg(feature = "terminal")]
 impl Frame {
     /// Runs `f` before the next repaint, or never if the frame is dropped
     /// first.
@@ -76,7 +76,7 @@ impl Frame {
     }
 }
 
-#[cfg(feature = "cast-player")]
+#[cfg(feature = "terminal")]
 impl Drop for Frame {
     fn drop(&mut self) {
         if let Some(window) = web_sys::window() {

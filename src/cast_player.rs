@@ -1,5 +1,5 @@
 //! CastPlayer: a recorded terminal session played in a terminal's window
-//! (`style/_cast-player.scss`).
+//! (`style/_cast-player.scss`, over `style/_terminal.scss`).
 
 use std::fmt::Write;
 use std::rc::Rc;
@@ -10,12 +10,12 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 use crate::breakpoint::use_reduced_motion;
-use crate::cast::{Cast, CastTheme, Size};
+use crate::cast::{Cast, CastTheme};
 use crate::cast_playback::{Jump, Pace, Playback, clock, due};
-use crate::cast_screen::{Fit, Look, Paint, Run, Screens};
+use crate::cast_screen::Screens;
 use crate::class;
 use crate::l10n::{Say, args, id, label, use_translator};
-use crate::testid::with_testid;
+use crate::terminal_window::{Rows, Screen, Window, replace};
 use crate::timer::{Frame, Timer};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon};
 
@@ -84,7 +84,7 @@ pub struct CastPlayerProps {
 
 /// A cast player's classes.
 pub fn cast_player() -> Classes {
-    classes!(class::CAST_PLAYER)
+    classes!(class::TERMINAL, class::CAST_PLAYER)
 }
 
 /// A terminal session recorded by asciinema, as a window over the terminal's
@@ -116,21 +116,13 @@ pub fn CastPlayer(props: &CastPlayerProps) -> Html {
         looped: props.looped,
     };
 
-    with_testid(
-        html! {
-            <div class={classes!(cast_player(), props.class.clone())} role="group"
-                aria-label={label} style={window_style(cast.bounds(), theme)}>
-                <div class={class::CAST_PLAYER_WINDOW}>
-                    <div class={class::CAST_PLAYER_BAR}>
-                        <span class={class::CAST_PLAYER_TITLE}>{ title }</span>
-                    </div>
-                    <Player {cast} at={props.at} autoplay={props.autoplay && !still} {pace}
-                        controls={props.controls} on_playback={props.on_playback.clone()} />
-                </div>
-            </div>
-        },
-        props.testid.clone(),
-    )
+    html! {
+        <Window class={classes!(cast_player(), props.class.clone())} size={cast.bounds()}
+            colours={theme.map(colours)} {title} {label} testid={&props.testid}>
+            <Player {cast} at={props.at} autoplay={props.autoplay && !still} {pace}
+                controls={props.controls} on_playback={props.on_playback.clone()} />
+        </Window>
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -162,7 +154,7 @@ enum PlayerMsg {
 struct Player {
     playback: Playback,
     screens: Screens,
-    rows: Rc<Vec<Rc<Vec<Run>>>>,
+    rows: Rows,
     /// None until it is first played or sought in.
     state: Option<CastPlayback>,
     /// Playing because of `autoplay`, not the button.
@@ -201,7 +193,7 @@ impl Component for Player {
         let mut player = Self {
             playback,
             screens: Screens::new(cast.clone()),
-            rows: Rc::default(),
+            rows: Rows::default(),
             state: None,
             by_itself: false,
             place,
@@ -508,12 +500,7 @@ impl Player {
     /// Goes to the screen after `count` events. Whether it is another.
     fn draw(&mut self, count: usize) -> bool {
         self.screens.seek(count);
-        let rows = self.screens.rows();
-        let changed = !rows.iter().eq(self.rows.iter().map(|runs| &**runs));
-        if changed {
-            self.rows = Rc::new(rows.into_iter().map(Rc::new).collect());
-        }
-        changed
+        replace(&mut self.rows, self.screens.rows())
     }
 }
 
@@ -637,106 +624,17 @@ fn SeekBar(props: &SeekBarProps) -> Html {
     }
 }
 
-#[derive(Properties, PartialEq)]
-struct ScreenProps {
-    rows: Rc<Vec<Rc<Vec<Run>>>>,
-}
-
-/// The rows, left alone when only the controls change.
-#[function_component]
-fn Screen(props: &ScreenProps) -> Html {
-    html! {
-        <div class={class::CAST_PLAYER_SCREEN}>
-            { for props.rows.iter().map(|runs| html! { <Row {runs} /> }) }
-        </div>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct RowProps {
-    runs: Rc<Vec<Run>>,
-}
-
-/// A row of a terminal's screen, drawn again only when its runs change.
-#[function_component]
-fn Row(props: &RowProps) -> Html {
-    html! { <div class={class::CAST_PLAYER_ROW}>{ for props.runs.iter().map(run) }</div> }
-}
-
-fn run(run: &Run) -> Html {
-    let text = run.text.clone();
-    let Look {
-        bold,
-        italic,
-        underline,
-        strikethrough,
-        ..
-    } = run.look;
-
-    if run.fit == Fit::Text && run.look == Look::default() {
-        return html! { { text } };
-    }
-
-    let class = classes!(
-        class::CAST_PLAYER_RUN,
-        match run.fit {
-            Fit::Text => None,
-            Fit::Cell => Some(class::CELL),
-            Fit::Wide => Some(class::WIDE),
-        },
-        bold.then_some(class::BOLD),
-        italic.then_some(class::ITALIC),
-        underline.then_some(class::UNDERLINE),
-        strikethrough.then_some(class::STRIKETHROUGH),
+/// The recording's colours over the app's.
+fn colours(theme: &CastTheme) -> String {
+    let mut style = format!(
+        "; --terminal-text: {}; --terminal-ground: {}",
+        theme.text, theme.ground
     );
-    html! { <span {class} style={run_style(&run.look)}>{ text }</span> }
-}
-
-/// The window's size in cells, and the recording's colours over the app's.
-fn window_style(size: Size, theme: Option<&CastTheme>) -> String {
-    let Size { cols, rows } = size;
-    let mut style = format!("--cast-player-cols: {cols}; --cast-player-rows: {rows}");
-
-    if let Some(theme) = theme {
-        let _ = write!(
-            style,
-            "; --terminal-text: {}; --terminal-ground: {}",
-            theme.text, theme.ground
-        );
-        // Eight colours are the bright ones too.
-        for (n, colour) in theme.palette.iter().cycle().take(16).enumerate() {
-            let _ = write!(style, "; --terminal-{n}: {colour}");
-        }
+    // Eight colours are the bright ones too.
+    for (n, colour) in theme.palette.iter().cycle().take(16).enumerate() {
+        let _ = write!(style, "; --terminal-{n}: {colour}");
     }
     style
-}
-
-fn run_style(look: &Look) -> Option<String> {
-    let mut text = look.text.map(css);
-    let ground = look.ground.map(css);
-
-    if look.faint {
-        text = Some(format!(
-            "color-mix(in srgb, {} 70%, {})",
-            css(look.text.unwrap_or(Paint::Text)),
-            css(look.ground.unwrap_or(Paint::Ground)),
-        ));
-    }
-    let style = [("color", text), ("background-color", ground)]
-        .into_iter()
-        .filter_map(|(name, value)| Some(format!("{name}: {}", value?)))
-        .collect::<Vec<_>>()
-        .join("; ");
-    (!style.is_empty()).then_some(style)
-}
-
-fn css(paint: Paint) -> String {
-    match paint {
-        Paint::Text => String::from("var(--terminal-text)"),
-        Paint::Ground => String::from("var(--terminal-ground)"),
-        Paint::Palette(n) => format!("var(--terminal-{n})"),
-        Paint::Rgb(rgb) => rgb.to_string(),
-    }
 }
 
 #[cfg(test)]
@@ -779,7 +677,8 @@ mod tests {
 
     #[test]
     fn its_classes() {
-        assert_eq!(cast_player().to_string(), class::CAST_PLAYER);
+        let both = [class::TERMINAL, class::CAST_PLAYER].join(" ");
+        assert_eq!(cast_player().to_string(), both);
     }
 
     #[test]
@@ -791,19 +690,19 @@ mod tests {
         assert_eq!(
             html,
             "<div role=\"group\" aria-label=\"Demo\" \
-             style=\"--cast-player-cols: 12; --cast-player-rows: 2\" \
-             class=\"sockel-cast-player\" data-testid=\"cast\">\
-             <div class=\"sockel-cast-player-window\">\
-             <div class=\"sockel-cast-player-bar\">\
-             <span class=\"sockel-cast-player-title\">Demo</span></div>\
-             <div class=\"sockel-cast-player-screen\">\
-             <div class=\"sockel-cast-player-row\">a\
+             style=\"--terminal-cols: 12; --terminal-rows: 2\" \
+             class=\"sockel-terminal sockel-cast-player\" data-testid=\"cast\">\
+             <div class=\"sockel-terminal-window\">\
+             <div class=\"sockel-terminal-bar\">\
+             <span class=\"sockel-terminal-title\">Demo</span></div>\
+             <div class=\"sockel-terminal-screen\">\
+             <div class=\"sockel-terminal-row\">a\
              <span style=\"color: var(--terminal-1)\" \
-             class=\"sockel-cast-player-run sockel-bold\">b</span>\
-             <span class=\"sockel-cast-player-run sockel-wide\">日</span>\
+             class=\"sockel-terminal-run sockel-bold\">b</span>\
+             <span class=\"sockel-terminal-run sockel-wide\">日</span>\
              <span style=\"color: var(--terminal-ground); background-color: var(--terminal-text)\" \
-             class=\"sockel-cast-player-run\"> </span></div>\
-             <div class=\"sockel-cast-player-row\"></div></div></div></div>"
+             class=\"sockel-terminal-run\"> </span></div>\
+             <div class=\"sockel-terminal-row\"></div></div></div></div>"
         );
     }
 
@@ -898,28 +797,6 @@ mod tests {
             ..props(THEME, "")
         });
         assert!(!html.contains("--terminal-1:"), "{html}");
-    }
-
-    #[test]
-    fn faint_text_is_mixed_into_its_background() {
-        let style = |look| run_style(&look).unwrap();
-        let faint = Look {
-            faint: true,
-            ..Look::default()
-        };
-        assert_eq!(
-            style(faint),
-            "color: color-mix(in srgb, var(--terminal-text) 70%, var(--terminal-ground))"
-        );
-        assert_eq!(
-            style(Look {
-                text: Some(Paint::Palette(2)),
-                ground: Some(Paint::Rgb(crate::cast::Rgb(1, 2, 3))),
-                ..faint
-            }),
-            "color: color-mix(in srgb, var(--terminal-2) 70%, #010203); background-color: #010203"
-        );
-        assert_eq!(run_style(&Look::default()), None);
     }
 
     #[test]

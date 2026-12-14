@@ -25,7 +25,7 @@ const ALWAYS: &[&str] = &[
 const SHARED: &[(&str, &[&str])] = &[("segmented", &["choice", "tabs"])];
 
 /// Features `full` leaves out, because they add a dependency.
-const OPT_IN: &[&str] = &["cast-player", "manual", "manual-loading"];
+const OPT_IN: &[&str] = &["cast-player", "manual", "manual-loading", "terminal"];
 
 /// Every feature but `default` and `full`.
 fn features() -> BTreeSet<String> {

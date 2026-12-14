@@ -5,10 +5,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-/// The widest and tallest terminal drawn: a recording's larger sizes are cut
-/// to it.
-const MAX_COLS: u16 = 1000;
-const MAX_ROWS: u16 = 500;
+use crate::terminal_screen::{Rgb, Size};
 
 /// A terminal session recorded by [asciinema](https://asciinema.org), as a
 /// [`CastPlayer`](crate::CastPlayer) draws it. The app has the text, fetched or
@@ -36,13 +33,6 @@ pub struct Cast {
     events: Vec<Event>,
 }
 
-/// A terminal's columns and rows, at least one of each.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Size {
-    pub cols: u16,
-    pub rows: u16,
-}
-
 impl Size {
     fn max(self, other: Self) -> Self {
         Self {
@@ -65,9 +55,6 @@ pub(crate) enum Change {
     Resize(Size),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Rgb(pub u8, pub u8, pub u8);
-
 impl Rgb {
     /// Reads `#rrggbb`.
     fn parse(text: &str) -> Option<Self> {
@@ -77,12 +64,6 @@ impl Rgb {
         }
         let [_, r, g, b] = u32::from_str_radix(hex, 16).ok()?.to_be_bytes();
         Some(Self(r, g, b))
-    }
-}
-
-impl fmt::Display for Rgb {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
     }
 }
 
@@ -384,16 +365,8 @@ fn size(cols: Option<&Value>, rows: Option<&Value>, at: usize) -> Result<Size, C
     let side = |value: Option<&Value>| value.and_then(Value::as_u64).filter(|&side| side > 0);
     side(cols)
         .zip(side(rows))
-        .map(|(cols, rows)| clamp(cols, rows))
+        .map(|(cols, rows)| Size::held(cols, rows))
         .ok_or_else(|| CastError::new(CastErrorKind::Size, Some(at)))
-}
-
-fn clamp(cols: u64, rows: u64) -> Size {
-    let side = |side: u64, most: u16| u16::try_from(side).unwrap_or(most).clamp(1, most);
-    Size {
-        cols: side(cols, MAX_COLS),
-        rows: side(rows, MAX_ROWS),
-    }
 }
 
 /// Reads a resize's `80x24`.
@@ -404,7 +377,7 @@ fn resize(data: &str) -> Option<Size> {
         (!side.is_empty() && side.bytes().all(|b| b.is_ascii_digit()))
             .then(|| side.parse().unwrap_or(u64::MAX))
     };
-    Some(clamp(side(cols)?, side(rows)?))
+    Some(Size::held(side(cols)?, side(rows)?))
 }
 
 /// A number of seconds from zero.
@@ -596,17 +569,13 @@ mod tests {
 
     #[test]
     fn huge_sizes_and_times_are_cut() {
-        let most = Size {
-            cols: MAX_COLS,
-            rows: MAX_ROWS,
-        };
         let cast =
             Cast::parse("{\"version\": 2, \"width\": 1000000000, \"height\": 70000}").unwrap();
-        assert_eq!(cast.size(), most);
+        assert_eq!(cast.size(), Size::MOST);
 
         let huge = "9".repeat(40);
         let cast = Cast::parse(&v3(&format!("[0, \"r\", \"{huge}x{huge}\"]"))).unwrap();
-        assert_eq!(cast.bounds(), most);
+        assert_eq!(cast.bounds(), Size::MOST);
 
         let cast = Cast::parse(&v3("[0, \"r\", \"0x0\"]")).unwrap();
         assert_eq!(

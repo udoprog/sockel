@@ -53,6 +53,7 @@ mod structures;
 mod styles;
 mod tables;
 mod tabs;
+mod terminal;
 mod time;
 mod toasts;
 mod toggles;
@@ -1206,12 +1207,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <cast_player::CastPlayerPage /> },
         holds: &[
             hold(
-                sockel::class::CAST_PLAYER_WINDOW,
+                sockel::class::TERMINAL_WINDOW,
                 Size::Box,
                 Across::Except(&["narrow container", "controls"]),
             ),
             hold(
-                sockel::class::CAST_PLAYER_SCREEN,
+                sockel::class::TERMINAL_SCREEN,
                 Size::Box,
                 Across::Except(&["narrow container"]),
             ),
@@ -1229,6 +1230,26 @@ pub const PAGES: &[Page] = &[
                 sockel::class::CAST_PLAYER_ELAPSED,
                 Size::Width,
                 Across::Except(&["controls"]),
+            ),
+        ],
+    },
+    Page {
+        id: "terminal",
+        title: "Terminal",
+        group: Group::Media,
+        about: "A terminal's screen the app writes to as it runs, colours and lines redrawn in place included, as selectable text. It has the size it was made with, so it never moves the page, and its type shrinks to fit a narrow container. However often the app writes, it draws once a frame. Available behind the opt-in terminal Cargo feature.",
+        covers: &["Terminal", "TerminalHandle", "TerminalProps", "terminal"],
+        render: || html! { <terminal::TerminalPage /> },
+        holds: &[
+            hold(
+                sockel::class::TERMINAL_WINDOW,
+                Size::Box,
+                Across::Except(&["narrow container"]),
+            ),
+            hold(
+                sockel::class::TERMINAL_SCREEN,
+                Size::Box,
+                Across::Except(&["narrow container"]),
             ),
         ],
     },
