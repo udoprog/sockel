@@ -24,6 +24,8 @@ pub const ACTION_GROUP: &str = "sockel-action-group";
 pub const ACTION_ROW: &str = "sockel-action-row";
 /// `.sockel-active`
 pub const ACTIVE: &str = "sockel-active";
+/// `.sockel-alone`
+pub const ALONE: &str = "sockel-alone";
 /// `.sockel-app-shell`
 pub const APP_SHELL: &str = "sockel-app-shell";
 /// `.sockel-app-shell-bar`

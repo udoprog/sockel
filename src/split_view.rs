@@ -17,6 +17,10 @@ pub struct SplitViewProps {
     /// (wide only: narrow, the list shows alone).
     #[prop_or_default]
     pub empty: Html,
+    /// Whether the list takes all the room while nothing is open, at any
+    /// width, without the divider and `empty`.
+    #[prop_or_default]
+    pub alone: bool,
     /// The list's share of the room beside the divider, 0 to 1, where it
     /// starts and whenever this changes; a drag moves it from there.
     #[prop_or(0.4)]
@@ -45,6 +49,7 @@ impl Default for SplitViewProps {
             list: Default::default(),
             detail: Default::default(),
             empty: Default::default(),
+            alone: Default::default(),
             at: ::yew::html::IntoPropValue::into_prop_value(0.4),
             on_settle: Default::default(),
             min: ::yew::html::IntoPropValue::into_prop_value(0.2),
@@ -66,7 +71,8 @@ pub fn split_view(open: bool) -> Classes {
 ///
 /// The app's route says what is open. A [`class::SPLIT_VIEW_BACK`] element
 /// in the detail shows only while the panes are one at a time. Both panes
-/// stay mounted, so the list keeps its scroll. Give the split view a height.
+/// stay mounted, so the list keeps its scroll, also with `alone`, which gives
+/// the list all the room until a detail opens. Give the split view a height.
 #[function_component]
 pub fn SplitView(props: &SplitViewProps) -> Html {
     let at = use_state_eq(|| props.at);
@@ -79,11 +85,12 @@ pub fn SplitView(props: &SplitViewProps) -> Html {
         Callback::from(move |value: f64| at.set(value))
     };
     let open = props.detail.is_some();
+    let alone = (props.alone && !open).then_some(class::ALONE);
     let detail = props.detail.clone().unwrap_or_else(|| props.empty.clone());
 
     with_testid(
         html! {
-            <div class={classes!(split_view(open), props.class.clone())}>
+            <div class={classes!(split_view(open), alone, props.class.clone())}>
                 <Seam class={class::SPLIT_VIEW_SEAM} at={*at} {on_change} on_settle={props.on_settle.clone()}
                     min={props.min} max={props.max} label={props.label.clone()}
                     start={props.list.clone()} end={detail} />
@@ -101,12 +108,13 @@ mod tests {
         classes.into_iter().map(|c| c.to_string()).collect()
     }
 
-    fn render(detail: Option<Html>) -> String {
+    fn render(detail: Option<Html>, alone: bool) -> String {
         futures::executor::block_on(
             yew::LocalServerRenderer::<SplitView>::with_props(yew::props!(SplitViewProps {
                 list: html! { "list" },
                 detail: detail,
                 empty: html! { "nothing" },
+                alone: alone,
             }))
             .render(),
         )
@@ -120,13 +128,24 @@ mod tests {
 
     #[test]
     fn the_detail_pane_holds_the_empty_state_until_one_is_open() {
-        let shut = render(None);
+        let shut = render(None, false);
         assert!(
             shut.contains("nothing") && !shut.contains(class::OPEN),
             "{shut}"
         );
-        let open = render(Some(html! { "card" }));
+        assert!(!shut.contains(class::ALONE), "{shut}");
+        let open = render(Some(html! { "card" }), false);
         assert!(open.contains("card") && !open.contains("nothing"), "{open}");
         assert!(open.contains(class::OPEN), "{open}");
+    }
+
+    #[test]
+    fn the_list_is_alone_only_until_a_detail_opens() {
+        let shut = render(None, true);
+        assert!(shut.contains(class::ALONE), "{shut}");
+        assert!(shut.contains(class::SEAM_GRIP), "{shut}");
+        let open = render(Some(html! { "card" }), true);
+        assert!(open.contains(class::OPEN), "{open}");
+        assert!(!open.contains(class::ALONE), "{open}");
     }
 }

@@ -240,6 +240,7 @@ const SHARES: &[(&str, f64)] = &[("0.4", 0.4), ("0.3", 0.3), ("0.6", 0.6)];
 pub fn SplitViewPage() -> Html {
     let open = use_state(|| Some(0usize));
     let at = use_state(|| 0.4);
+    let alone = use_state(|| false);
     let settled = use_state(|| None::<f64>);
     let back = use_state(|| true);
     let text = use_state(|| Text::Short);
@@ -248,6 +249,7 @@ pub fn SplitViewPage() -> Html {
         <>
             <Select<Option<usize>> label="open" options={OPENED} value={*open} on_change={bind(&open)} />
             <Select<f64> label="at" options={SHARES} value={*at} on_change={bind(&at)} />
+            <Toggle label="alone" value={*alone} on_change={bind(&alone)} />
             <Toggle label="back button" value={*back} on_change={bind(&back)} />
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <span class={classes!(class::CONTROL_LABEL, sockel::class::NUMERIC)}>
@@ -290,7 +292,12 @@ pub fn SplitViewPage() -> Html {
         El::new("SplitView")
             .expr("list", "html! { <div>{ rows }</div> }")
             .expr("detail", "open.map(|n| html! { <Detail {n} /> })")
-            .expr("empty", "html! { <EmptyState title=\"Nothing open\" /> }")
+            .expr_if(
+                !*alone,
+                "empty",
+                "html! { <EmptyState title=\"Nothing open\" /> }",
+            )
+            .flag("alone", *alone)
             .expr_if(*at != 0.4, "at", format!("{:.1}", *at))
             .expr("on_settle", "keep"),
     );
@@ -305,14 +312,15 @@ pub fn SplitViewPage() -> Html {
                    (`64rem`), both panes sit side by side on a `Seam` starting at `at` (default \
                    `0.4`, clamped by `min` and `max`, with `on_settle` to save user adjustments); \
                    below it, only the active pane is shown while both stay mounted so the list \
-                   keeps its scroll offset. Give a back button `sockel::class::SPLIT_VIEW_BACK` \
-                   so it appears only in single-pane mode, and give `SplitView` an explicit \
-                   height. Try the controls and narrow frame below, then copy the generated Yew \
-                   markup from the Code panel.") }
+                   keeps its scroll offset. Set `alone` for a list that takes all the room, \
+                   without the divider and `empty`, until a detail opens. Give a back button \
+                   `sockel::class::SPLIT_VIEW_BACK` so it appears only in single-pane mode, and \
+                   give `SplitView` an explicit height. Try the controls and narrow frame below, \
+                   then copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::SPLIT_BOX}>
-                    <SplitView {list} {detail} at={*at}
+                    <SplitView {list} {detail} at={*at} alone={*alone}
                         on_settle={Callback::from({ let settled = settled.clone(); move |s| settled.set(Some(s)) })}
                         empty={html! { <div class={class::SAMPLE}>{ text.of("Nothing open") }</div> }} />
                 </div>

@@ -2,11 +2,13 @@
 // time when narrow.
 //
 // - `.sockel-split-view`: the container (`container: sockel-split-view /
-//   inline-size`), as high as its parent; `.sockel-open` while a detail is.
+//   inline-size`), as high as its parent; `.sockel-open` while a detail is,
+//   `.sockel-alone` while none is and the list is to have all the room.
 // - `.sockel-split-view-seam`: its Seam, filling it. Below
 //   `$split-view-breakpoint` of the split view's own width the seam is one
 //   column without its divider, showing the detail pane while open and the
-//   list pane otherwise; the other stays mounted, `display: none`.
+//   list pane otherwise; the other stays mounted, `display: none`. With
+//   `.sockel-alone` it is that one column, the list's, at any width.
 // - `.sockel-split-view-back`: for the app's back control in the detail,
 //   shown only while the panes are one at a time, a back arrow before its
 //   label.
@@ -18,6 +20,20 @@
 $-below: "(width < #{base.breakpoint(base.$split-view-breakpoint)})";
 $-from: "(width >= #{base.breakpoint(base.$split-view-breakpoint)})";
 
+// The seam as one column, its first pane's.
+@mixin -one-pane {
+    grid-template-columns: minmax(0, 1fr);
+
+    > .sockel-seam-grip,
+    > .sockel-seam-pane:last-child {
+        display: none;
+    }
+
+    > .sockel-seam-pane {
+        min-width: 0;
+    }
+}
+
 .sockel-split-view {
     container: sockel-split-view / inline-size;
     height: 100%;
@@ -27,6 +43,10 @@ $-from: "(width >= #{base.breakpoint(base.$split-view-breakpoint)})";
 
 .sockel-split-view-seam {
     height: 100%;
+}
+
+.sockel-split-view.sockel-alone > .sockel-split-view-seam {
+    @include -one-pane;
 }
 
 // The arrow, a chevron in the text's colour.
@@ -53,16 +73,7 @@ $-from: "(width >= #{base.breakpoint(base.$split-view-breakpoint)})";
 
 @container sockel-split-view #{$-below} {
     .sockel-split-view-seam {
-        grid-template-columns: minmax(0, 1fr);
-
-        > .sockel-seam-grip,
-        > .sockel-seam-pane:last-child {
-            display: none;
-        }
-
-        > .sockel-seam-pane {
-            min-width: 0;
-        }
+        @include -one-pane;
     }
 
     .sockel-split-view.sockel-open > .sockel-split-view-seam {
