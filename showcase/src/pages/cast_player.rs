@@ -116,7 +116,10 @@ pub fn CastPlayerPage() -> Html {
                    plays, and its type shrinks to fit a narrow container. Until it is first played \
                    it shows its screen at `at`; `start`, `speed`, `idle_limit` and `looped` say how \
                    it plays. `autoplay` starts it by itself, but not for a user who asks for less \
-                   motion, so leave the `controls` on for them. A recording's own colours win \
+                   motion, so leave the `controls` on for them: a button, a bar to seek \
+                   in, and the time, which count pauses as they are played. From the keyboard, \
+                   Space plays and pauses, the arrow keys go five seconds back and forward, and \
+                   Home and End to the start and the end. A recording's own colours win \
                    over the app's `--terminal-*` ones unless `ignore_theme` is set.") }
             </p>
             <Demo {controls} {code}>

@@ -10,6 +10,12 @@ use crate::cast::Cast;
 /// timeline.
 const HOLD: Duration = Duration::from_secs(1);
 
+/// How far an arrow key seeks.
+const STRIDE: Duration = Duration::from_secs(5);
+
+/// The steps a seek bar moves in as a cast plays, about a pixel each.
+const STEPS: u32 = 400;
+
 /// A cast's events as they are played, each pause cut to a limit.
 ///
 /// A time of the recording is one the cast names; a place is one on the
@@ -84,6 +90,27 @@ pub(crate) fn due(cast: &Cast, time: Duration) -> usize {
     cast.events().partition_point(|event| event.at <= time)
 }
 
+/// A place such as `1:32`, with hours where `length` has them.
+pub(crate) fn clock(place: Duration, length: Duration) -> String {
+    let secs = place.as_secs();
+    let (hours, minutes, secs) = (secs / 3600, secs / 60, secs % 60);
+
+    if length.as_secs() < 3600 {
+        format!("{minutes}:{secs:02}")
+    } else {
+        format!("{hours}:{:02}:{secs:02}", minutes % 60)
+    }
+}
+
+/// Where a key seeks to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Jump {
+    Back,
+    Forward,
+    Start,
+    End,
+}
+
 /// How a cast is played.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Pace {
@@ -153,6 +180,28 @@ impl Playback {
         self.since = None;
     }
 
+    /// Goes to a place, and on from there if it plays.
+    pub(crate) fn seek(&mut self, place: Duration, now: f64) {
+        self.from = place.min(self.timeline.end);
+        self.since = self.since.map(|_| now);
+    }
+
+    /// Where `jump` leads from `place`.
+    pub(crate) fn jump(&self, place: Duration, jump: Jump) -> Duration {
+        let end = self.timeline.end;
+        match jump {
+            Jump::Back => place.saturating_sub(STRIDE),
+            Jump::Forward => place.saturating_add(STRIDE).min(end),
+            Jump::Start => Duration::ZERO,
+            Jump::End => end,
+        }
+    }
+
+    /// The timeline's length.
+    pub(crate) fn length(&self) -> Duration {
+        self.timeline.end
+    }
+
     /// The place, which goes past the end while a looping cast shows it.
     fn run(&self, now: f64) -> Duration {
         let Some(since) = self.since else {
@@ -172,7 +221,7 @@ impl Playback {
             .saturating_add(Duration::try_from_secs_f64(into).unwrap_or_default())
     }
 
-    fn place(&self, now: f64) -> Duration {
+    pub(crate) fn place(&self, now: f64) -> Duration {
         self.run(now).min(self.timeline.end)
     }
 
@@ -194,6 +243,21 @@ impl Playback {
             None if run < end => end,
             None => end.saturating_add(HOLD),
         };
+        self.until(run, next)
+    }
+
+    /// The milliseconds until a seek bar has moved a step or its time is
+    /// another, which neither is while a looping cast shows its end.
+    pub(crate) fn wait_bar(&self, now: f64) -> Option<u32> {
+        let run = self.run(now);
+        let end = self.timeline.end;
+        let step = end.checked_div(STEPS).unwrap_or_default();
+        let second = Duration::from_secs(run.as_secs().saturating_add(1));
+
+        (run < end).then(|| self.until(run, run.saturating_add(step).min(second).min(end)))
+    }
+
+    fn until(&self, run: Duration, next: Duration) -> u32 {
         // Saturates, for a wait too long to count: it is then looked at again.
         (next.saturating_sub(run).as_secs_f64() * 1000.0 / self.speed).ceil() as u32
     }
@@ -350,6 +414,78 @@ mod tests {
         assert_eq!(playback.wait(9000.0), 500);
         playback.start(9000.0);
         assert_eq!(playback.due(9000.0), 0);
+    }
+
+    #[test]
+    fn a_clock_has_hours_where_the_length_does() {
+        let clock = |place, length| super::clock(secs(place), secs(length));
+        assert_eq!(clock(0.0, 0.0), "0:00");
+        assert_eq!(clock(7.9, 92.0), "0:07");
+        assert_eq!(clock(92.0, 92.0), "1:32");
+        assert_eq!(clock(3599.9, 3599.9), "59:59");
+        assert_eq!(clock(7.0, 3600.0), "0:00:07");
+        assert_eq!(clock(3723.0, 40_000.0), "1:02:03");
+        let most = super::clock(Duration::MAX, Duration::MAX);
+        assert_eq!(most, "5124095576030431:00:15");
+    }
+
+    #[test]
+    fn a_jump_keeps_to_the_timeline() {
+        let cast = cast("", &[1.0, 9.0], 12.0);
+        let playback = playback(&cast, PACE);
+        let jump = |place, jump| playback.jump(secs(place), jump).as_secs_f64();
+        assert_eq!(jump(6.0, Jump::Back), 1.0);
+        assert_eq!(jump(3.0, Jump::Back), 0.0);
+        assert_eq!(jump(6.0, Jump::Forward), 11.0);
+        assert_eq!(jump(8.0, Jump::Forward), 12.0);
+        assert_eq!(jump(8.0, Jump::Start), 0.0);
+        assert_eq!(jump(8.0, Jump::End), 12.0);
+    }
+
+    #[test]
+    fn it_seeks_whether_it_plays_or_not() {
+        let cast = cast("", &[1.0, 2.0], 3.0);
+        let mut playback = playback(&cast, PACE);
+        playback.seek(secs(2.5), 100.0);
+        assert_eq!(playback.due(100.0), 2);
+        assert_eq!(playback.wait(100.0), 500);
+
+        // Stopped, it stays where it is put.
+        playback.stop(100.0);
+        playback.seek(secs(1.5), 200.0);
+        assert_eq!(playback.place(9000.0), secs(1.5));
+        playback.seek(Duration::MAX, 200.0);
+        assert_eq!(playback.place(200.0), secs(3.0));
+        assert!(playback.ended(200.0));
+        playback.seek(secs(1.0), 200.0);
+        assert!(!playback.ended(200.0));
+
+        // Before the first play too.
+        let mut playback = Playback::new(cast, PACE);
+        playback.seek(secs(1.5), 0.0);
+        playback.resume(50.0);
+        assert_eq!(playback.place(550.0), secs(2.0));
+    }
+
+    #[test]
+    fn a_bar_is_woken_for_each_step_and_second() {
+        // A step of a quarter of a second.
+        let cast = cast("", &[1.0], 100.0);
+        let playback = playback(&cast, PACE);
+        assert_eq!(playback.wait_bar(0.0), Some(250));
+        assert_eq!(playback.wait_bar(900.0), Some(100));
+        assert_eq!(playback.wait_bar(99_900.0), Some(100));
+        assert_eq!(playback.wait_bar(100_000.0), None);
+
+        let looped = Pace {
+            looped: true,
+            speed: 2.0,
+            ..PACE
+        };
+        let playback = super::tests::playback(&cast, looped);
+        assert_eq!(playback.wait_bar(0.0), Some(125));
+        assert_eq!(playback.wait_bar(50_100.0), None);
+        assert_eq!(playback.place(50_100.0), secs(100.0));
     }
 
     #[test]

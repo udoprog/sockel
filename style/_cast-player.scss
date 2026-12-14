@@ -6,7 +6,11 @@
 //   `--cast-player-rows`) and, where it has any, its colours.
 // - `-window`: as large as the recording's largest screen; `-bar` its title
 //   bar, with the `-title` cut to one line; `-controls` the bar at its foot,
-//   with the play button.
+//   with the play button, `-seek` and `-time`.
+// - `-seek`: the range input, its track filled up to `--cast-player-at` (a
+//   share of its length, set by the component); the first to give way where
+//   the bar is narrow. `-time`: the elapsed time and the total; `-elapsed` has
+//   the total's room (`data-room`), whatever its digits.
 // - `-screen`: the rows, in type that shrinks until the columns fit
 //   (`--cast-player-advance` is the widest a character of the font may be).
 // - `-row`: one row, whole pixels tall (`--cast-player-row`) whatever is in it,
@@ -46,6 +50,9 @@
 
 .sockel-cast-player-controls {
     display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    direction: ltr;
     padding: var(--space-1) var(--space-2);
     background: color-mix(in srgb, var(--terminal-text) 10%, var(--terminal-ground));
     // Its buttons read on the terminal's ground.
@@ -53,6 +60,77 @@
     --muted: var(--terminal-text);
     --surface-raised: color-mix(in srgb, var(--terminal-text) 20%, var(--terminal-ground));
     --border: color-mix(in srgb, var(--terminal-text) 40%, var(--terminal-ground));
+}
+
+@mixin -seek-track {
+    height: var(--space-1);
+    border-radius: var(--space-1);
+    background: linear-gradient(to right, currentcolor var(--cast-player-fill), var(--border) 0);
+}
+
+@mixin -seek-thumb {
+    box-sizing: border-box;
+    width: var(--space-3);
+    height: var(--space-3);
+    // Seen under forced colours, which drop the fill.
+    border: var(--space-px) solid currentcolor;
+    border-radius: 50%;
+    background: currentcolor;
+}
+
+.sockel-cast-player-seek {
+    // To the thumb's middle.
+    --cast-player-fill: calc(var(--space-3) / 2 + var(--cast-player-at) * (100% - var(--space-3)));
+
+    appearance: none;
+    flex: 1 1 6rem;
+    width: 6rem;
+    min-width: 0;
+    height: var(--control-height-small);
+    margin: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    @include base.focus-ring;
+
+    &::-webkit-slider-runnable-track {
+        @include -seek-track;
+    }
+
+    &::-moz-range-track {
+        @include -seek-track;
+    }
+
+    &::-webkit-slider-thumb {
+        @include -seek-thumb;
+
+        appearance: none;
+        margin-top: calc((var(--space-1) - var(--space-3)) / 2);
+    }
+
+    &::-moz-range-thumb {
+        @include -seek-thumb;
+    }
+}
+
+.sockel-cast-player-time {
+    @include base.numeric;
+
+    flex: none;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.sockel-cast-player-elapsed {
+    display: inline-grid;
+    justify-items: end;
+
+    &::after {
+        content: attr(data-room);
+        height: 0;
+        visibility: hidden;
+    }
 }
 
 .sockel-cast-player-title {

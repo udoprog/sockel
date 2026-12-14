@@ -118,12 +118,18 @@ pub const CAST_PLAYER: &str = "sockel-cast-player";
 pub const CAST_PLAYER_BAR: &str = "sockel-cast-player-bar";
 /// `.sockel-cast-player-controls`
 pub const CAST_PLAYER_CONTROLS: &str = "sockel-cast-player-controls";
+/// `.sockel-cast-player-elapsed`
+pub const CAST_PLAYER_ELAPSED: &str = "sockel-cast-player-elapsed";
 /// `.sockel-cast-player-row`
 pub const CAST_PLAYER_ROW: &str = "sockel-cast-player-row";
 /// `.sockel-cast-player-run`
 pub const CAST_PLAYER_RUN: &str = "sockel-cast-player-run";
 /// `.sockel-cast-player-screen`
 pub const CAST_PLAYER_SCREEN: &str = "sockel-cast-player-screen";
+/// `.sockel-cast-player-seek`
+pub const CAST_PLAYER_SEEK: &str = "sockel-cast-player-seek";
+/// `.sockel-cast-player-time`
+pub const CAST_PLAYER_TIME: &str = "sockel-cast-player-time";
 /// `.sockel-cast-player-title`
 pub const CAST_PLAYER_TITLE: &str = "sockel-cast-player-title";
 /// `.sockel-cast-player-window`

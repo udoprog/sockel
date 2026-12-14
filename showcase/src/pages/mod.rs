@@ -1193,7 +1193,7 @@ pub const PAGES: &[Page] = &[
         id: "cast-player",
         title: "CastPlayer",
         group: Group::Media,
-        about: "A terminal session recorded by asciinema, played in a terminal's window of selectable text, with a play button, speed, looping and a limit on pauses. Sized by the recording's largest screen, it never moves the page, and its type shrinks to fit a narrow container. Available behind the opt-in cast-player Cargo feature.",
+        about: "A terminal session recorded by asciinema, played in a terminal's window of selectable text, with a play button, a seek bar, speed, looping and a limit on pauses. Sized by the recording's largest screen, it never moves the page, and its type shrinks to fit a narrow container. Available behind the opt-in cast-player Cargo feature.",
         covers: &[
             "Cast",
             "CastError",
@@ -1219,6 +1219,16 @@ pub const PAGES: &[Page] = &[
                 sockel::class::CAST_PLAYER_CONTROLS,
                 Size::Box,
                 Across::Except(&["narrow container", "controls"]),
+            ),
+            hold(
+                sockel::class::CAST_PLAYER_SEEK,
+                Size::Box,
+                Across::Except(&["narrow container", "controls"]),
+            ),
+            hold(
+                sockel::class::CAST_PLAYER_ELAPSED,
+                Size::Width,
+                Across::Except(&["controls"]),
             ),
         ],
     },
