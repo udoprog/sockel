@@ -1,6 +1,7 @@
 //! Tabs, SubTabs and LinkTabs (`style/_tabs.scss`).
 
 use crate::class;
+use crate::overflow::{Room, SLACK, pixels, use_room};
 use crate::roving::{self, Arrows};
 use crate::testid::with_testid;
 use web_sys::wasm_bindgen::JsCast;
@@ -301,71 +302,6 @@ fn use_reveal_selected(selected: Option<usize>, selector: &'static str) -> NodeR
 
 const SELECTED_TAB: &str = "[role=tab][aria-selected=true]";
 
-/// How far apart two widths may be and still count as the same, so a
-/// rounding never flips a tab in and out of the row.
-const SLACK: f64 = 0.5;
-
-/// What an overflowing list measured: each tab's own width, the gap
-/// between them, the "More" tab's width and the width inside the list.
-#[derive(Clone, Debug, Default, PartialEq)]
-struct Room {
-    tabs: Vec<f64>,
-    gap: f64,
-    more: f64,
-    inside: f64,
-}
-
-impl Room {
-    fn near(&self, other: &Room) -> bool {
-        let near = |a: f64, b: f64| (a - b).abs() < SLACK;
-        self.tabs.len() == other.tabs.len()
-            && self.tabs.iter().zip(&other.tabs).all(|(a, b)| near(*a, *b))
-            && near(self.gap, other.gap)
-            && near(self.more, other.more)
-            && near(self.inside, other.inside)
-    }
-}
-
-/// Which tabs show in the row: every one when they all fit `inside`, else
-/// the selected one and as many from the start as fit beside it and the
-/// "More" tab, `more` wide.
-fn fit(widths: &[f64], gap: f64, more: f64, inside: f64, selected: Option<usize>) -> Vec<bool> {
-    let gaps = gap * widths.len().saturating_sub(1) as f64;
-    if widths.iter().sum::<f64>() + gaps <= inside + SLACK {
-        return vec![true; widths.len()];
-    }
-    let mut shown = vec![false; widths.len()];
-    let mut used = more;
-    if let Some(width) = selected.and_then(|s| widths.get(s)) {
-        used += gap + width;
-    }
-    for (i, width) in widths.iter().enumerate() {
-        if Some(i) == selected {
-            continue;
-        }
-        if used + gap + width > inside + SLACK {
-            break;
-        }
-        used += gap + width;
-        if let Some(shown) = shown.get_mut(i) {
-            *shown = true;
-        }
-    }
-    if let Some(shown) = selected.and_then(|s| shown.get_mut(s)) {
-        *shown = true;
-    }
-    shown
-}
-
-/// A length in pixels as computed style gives it, `0.0` for anything else.
-fn pixels(style: &web_sys::CssStyleDeclaration, name: &str) -> f64 {
-    style
-        .get_property_value(name)
-        .ok()
-        .and_then(|v| v.strip_suffix("px").and_then(|v| v.trim().parse().ok()))
-        .unwrap_or(0.0)
-}
-
 fn measure(list: &Element) -> Option<Room> {
     let style = web_sys::window()?.get_computed_style(list).ok()??;
     let width = |node: web_sys::Node| {
@@ -385,7 +321,7 @@ fn measure(list: &Element) -> Option<Room> {
         "border-right-width",
     ];
     Some(Room {
-        tabs: (0..tabs.length())
+        items: (0..tabs.length())
             .filter_map(|i| tabs.item(i))
             .map(width)
             .collect(),
@@ -393,6 +329,7 @@ fn measure(list: &Element) -> Option<Room> {
         more,
         inside: list.get_bounding_client_rect().width()
             - edges.iter().map(|e| pixels(&style, e)).sum::<f64>(),
+        slack: SLACK,
     })
 }
 
@@ -401,29 +338,19 @@ fn measure(list: &Element) -> Option<Room> {
 /// first measurement, which comes before the first paint.
 #[hook]
 fn use_overflow(on: bool, list: &NodeRef, count: usize, selected: Option<usize>) -> Vec<bool> {
-    let room = use_state(|| None::<Room>);
     let unobserved = use_node_ref();
     crate::size::use_width(if on { list } else { &unobserved });
 
-    {
-        let room = room.clone();
+    let room = {
         let list = list.clone();
-        use_effect(move || {
-            if on
-                && let Some(measured) = list.cast::<Element>().and_then(|l| measure(&l))
-                && !room.as_ref().is_some_and(|r| r.near(&measured))
-            {
-                room.set(Some(measured));
-            }
-        });
-    }
-
-    match room.as_ref() {
-        Some(room) if on && room.tabs.len() == count => {
-            fit(&room.tabs, room.gap, room.more, room.inside, selected)
-        }
-        _ => vec![true; count],
-    }
+        use_room(move || {
+            list.cast::<Element>()
+                .filter(|_| on)
+                .and_then(|l| measure(&l))
+        })
+    };
+    let kept: Vec<bool> = (0..count).map(|i| Some(i) == selected).collect();
+    room.map_or_else(|| vec![true; count], |room| room.fit(&kept))
 }
 
 /// Gives focus to the selected tab once it is `pending`'s: a tab chosen by
@@ -728,33 +655,6 @@ mod tests {
         assert_eq!(reveal(20.0, 60.0, 100.0, 100.0), Some(20.0));
         // Wider than the bar: its start shows.
         assert_eq!(reveal(50.0, 250.0, 0.0, 100.0), Some(50.0));
-    }
-
-    fn shown(widths: &[f64], inside: f64, selected: Option<usize>) -> Vec<usize> {
-        fit(widths, 4.0, 60.0, inside, selected)
-            .iter()
-            .enumerate()
-            .filter_map(|(i, s)| s.then_some(i))
-            .collect()
-    }
-
-    #[test]
-    fn fit_shows_every_tab_that_fits_and_keeps_the_selected() {
-        // A detail view with five tabs, 419px with their gaps.
-        let tabs = [80.0, 110.0, 60.0, 90.0, 63.0];
-        assert_eq!(shown(&tabs, 419.0, Some(4)), [0, 1, 2, 3, 4]);
-        // A phone's 358px: the first three beside the "More" tab.
-        assert_eq!(shown(&tabs, 358.0, Some(0)), [0, 1, 2]);
-        // The last selected displaces the third.
-        assert_eq!(shown(&tabs, 358.0, Some(4)), [0, 1, 4]);
-        // The row stops at the first that does not fit, keeping its order.
-        assert_eq!(shown(&[80.0, 300.0, 20.0], 200.0, Some(0)), [0]);
-        // Too narrow for anything but the selected one.
-        assert_eq!(shown(&tabs, 50.0, Some(3)), [3]);
-        assert_eq!(shown(&tabs, 50.0, None), Vec::<usize>::new());
-        // Half a pixel of rounding still fits.
-        assert_eq!(shown(&tabs, 418.6, None), [0, 1, 2, 3, 4]);
-        assert!(fit(&[], 4.0, 60.0, 0.0, None).is_empty());
     }
 
     #[cfg(feature = "menu")]

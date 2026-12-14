@@ -1973,7 +1973,7 @@ pub const PAGES: &[Page] = &[
         id: "bottom-nav-more",
         title: "BottomNav with More",
         group: Group::Navigation,
-        about: "Eleven sections on a phone: four stay in BottomNav's bottom bar and the rest open from More as a menu, with their counts added up on it. On wide screens the top bar shows them all.",
+        about: "Eleven sections on a phone: four stay in BottomNav's bottom bar and the rest open from More as a menu, with their counts added up on it. On wide screens the top bar shows as many as fit with whole names, and More holds the rest.",
         covers: &[],
         render: || html! { <shell::BottomNavMorePage /> },
         holds: &[

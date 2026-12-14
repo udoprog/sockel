@@ -348,8 +348,9 @@ fn feature_sizes() {
 /// heads' `meta_below` (under 500 bytes), and by the CastPlayer and a
 /// terminal's colours (about 2.5 kB), and by its seek bar, whose track and
 /// thumb are written once per browser engine (about 1.5 kB), and by the
-/// GroupedLanes' bands and headings (about 1.9 kB).
-const BUDGET: usize = 153_000;
+/// GroupedLanes' bands and headings (about 1.9 kB), and by BottomNav's
+/// sections out of the top bar (under 100 bytes).
+const BUDGET: usize = 153_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

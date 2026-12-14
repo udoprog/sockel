@@ -16,9 +16,11 @@
 //   accent colour on a tint at the bottom. Parts: `-icon`, `-label`,
 //   `-count` (a Count, beside the label in the bar, a small accent mark
 //   `--corner-size` high on the icon's corner at the bottom). At the bottom the items share the row evenly, each
-//   `--touch-height` at least, the icon over the label. Where some items
-//   are pinned, the entries of the others (`.sockel-fold`) are in the top
-//   bar alone, and More's (`.sockel-fold-wide`) is in the bottom bar alone.
+//   `--touch-height` at least, the icon over the label. An `-entry` out of
+//   the bar, a section behind More or More itself, is `.sockel-fold` when
+//   out of the bottom bar and `.sockel-fold-wide` when out of the top bar,
+//   where it is hidden, yet laid out at its own width to be measured.
+//   `.sockel-fixed` on an entry: the top bar holds them all, so none shrinks.
 //
 // Settings: `$app-shell-breakpoint` ("phone"). Tokens, set by an app where
 // it wants (they have defaults here, so nothing is added to `:root`):
@@ -131,7 +133,12 @@ $-below: "(width < #{base.breakpoint(base.$app-shell-breakpoint)})";
         min-width: 0;
 
         &.sockel-fold-wide {
-            display: none;
+            position: absolute;
+            visibility: hidden;
+        }
+
+        &.sockel-fixed {
+            flex: none;
         }
     }
 
@@ -188,12 +195,13 @@ $-below: "(width < #{base.breakpoint(base.$app-shell-breakpoint)})";
         .sockel-bottom-nav-entry {
             flex: 1 1 0;
 
-            &.sockel-fold {
-                display: none;
+            &.sockel-fold-wide {
+                position: static;
+                visibility: visible;
             }
 
-            &.sockel-fold-wide {
-                display: flex;
+            &.sockel-fold {
+                display: none;
             }
         }
 

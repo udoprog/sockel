@@ -536,6 +536,8 @@ mod nav_list;
 mod notice;
 #[cfg(feature = "checkbox")]
 mod option_card;
+#[cfg(any(feature = "shell", feature = "tabs"))]
+mod overflow;
 #[cfg(feature = "overlay")]
 mod overlay;
 #[cfg(feature = "pager")]

@@ -139,8 +139,14 @@ const PINNED: [&str; 4] = ["home", "boards", "sessions", "releases"];
 const MANY_CURRENT: &[(&str, &str)] = &[
     ("Boards", "boards"),
     ("Home", "home"),
-    ("Inbox (behind More)", "inbox"),
-    ("System resources (behind More)", "system"),
+    ("Inbox", "inbox"),
+    ("System resources (first behind More)", "system"),
+];
+
+const STATUS: &[(&str, &str)] = &[
+    ("none", ""),
+    ("Live", "Live"),
+    ("Reconnecting", "Reconnecting in 12 s"),
 ];
 
 #[function_component]
@@ -148,12 +154,14 @@ pub fn BottomNavMorePage() -> Html {
     let current = use_state(|| "boards");
     let waiting = use_state(|| 3u32);
     let pinned = use_state(|| true);
+    let status = use_state(|| "");
 
     let controls = html! {
         <>
             <Select<&'static str> label="current" options={MANY_CURRENT} value={*current} on_change={bind(&current)} />
             <Select<u32> label="inbox count" options={WAITING} value={*waiting} on_change={bind(&waiting)} />
             <Toggle label="four pinned" value={*pinned} on_change={bind(&pinned)} />
+            <Select<&'static str> label="status" options={STATUS} value={*status} on_change={bind(&status)} />
         </>
     };
 
@@ -210,17 +218,20 @@ pub fn BottomNavMorePage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { prose("An application with more sections than a phone's bar has room for marks the \
-                   ones to keep with `BottomNavItem::pinned`. The bottom bar then shows those and \
-                   More, which opens the others as a menu with their icons, whole names and counts. \
-                   More adds up the counts behind it, and is marked current when the current section \
-                   is one of them. The top bar of a wide shell still shows every section, its names cut short \
-                   where they do not all fit, as in the frame below. Name More \
-                   and give it an icon with `more_label` and `more_icon`. With no section pinned, or \
-                   all of them, there is no More.") }
+                { prose("`BottomNav` puts the sections its bar has no room for behind More, which \
+                   opens them as a menu with their icons, whole names and counts. More adds up \
+                   the counts behind it, and is marked current when the current section is one of \
+                   them. In the top bar the sections show whole names, as many as fit beside what \
+                   `start` and `end` hold, and the last ones go behind More first: drag the narrow \
+                   frame wider, or give the bar a status. Mark the sections that never go there \
+                   with `BottomNavItem::pinned`; where not even those fit, their names are cut \
+                   short. The bottom bar of a phone shows the pinned ones and More, or every \
+                   section where none is pinned. Name More and give it an icon with `more_label` \
+                   and `more_icon`.") }
             </p>
             <Demo {controls} {code}>
                 <AppShell class={class::SHELL_BOX}
+                    end={html! { if !status.is_empty() { <span class={sockel::class::NOWRAP}>{ *status }</span> } }}
                     nav={html! {
                         <BottomNav label="Sections" {items} value={AttrValue::from(*current)} {on_select} />
                     }}>
