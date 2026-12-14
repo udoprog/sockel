@@ -320,16 +320,16 @@ impl Cast {
         let mut lines = lines.peekable();
 
         while let Some((n, line)) = lines.next() {
-            let event = match serde_json::from_str::<Vec<Value>>(line) {
+            // Not as a `Vec`, whose type errors bring in code that writes floats.
+            let event = match serde_json::from_str::<Value>(line) {
                 Ok(event) => event,
                 Err(e) if e.is_eof() && lines.peek().is_none() => break,
-                Err(e) if e.is_data() => {
-                    return Err(CastError::new(CastErrorKind::Event, Some(n)));
-                }
                 Err(e) => return Err(CastError::json(&e, n)),
             };
             let fail = |kind| CastError::new(kind, Some(n));
-            let [at, Value::String(code), data, ..] = event.as_slice() else {
+            let [at, Value::String(code), data, ..] =
+                event.as_array().map_or(&[][..], Vec::as_slice)
+            else {
                 return Err(fail(CastErrorKind::Event));
             };
             let now = step(self.duration, time(at).map_err(fail)?);

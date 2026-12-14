@@ -579,7 +579,7 @@ fn SeekBar(props: &SeekBarProps) -> Html {
         tell,
     } = props;
     // Rounded up, so that the end is the bar's end.
-    let millis = |place: &Duration| (place.as_secs_f64() * 1000.0).ceil();
+    let millis = |place: &Duration| place.as_nanos().div_ceil(1_000_000);
     let (at, max) = (millis(place), millis(length));
     let total = clock(*length, *length);
     let words = phrases.say_with(
@@ -588,9 +588,10 @@ fn SeekBar(props: &SeekBarProps) -> Html {
     );
 
     let oninput = tell.reform(|e: InputEvent| {
-        let millis = e.target_unchecked_into::<HtmlInputElement>().value();
-        let secs = millis.parse::<f64>().unwrap_or_default() / 1000.0;
-        PlayerMsg::Seek(Duration::try_from_secs_f64(secs).unwrap_or_default())
+        let millis = e
+            .target_unchecked_into::<HtmlInputElement>()
+            .value_as_number();
+        PlayerMsg::Seek(Duration::try_from_secs_f64(millis / 1000.0).unwrap_or_default())
     });
     let onpointerdown = {
         let tell = tell.clone();
@@ -609,7 +610,7 @@ fn SeekBar(props: &SeekBarProps) -> Html {
             <input type="range" class={class::CAST_PLAYER_SEEK} min="0" max={max.to_string()}
                 value={at.to_string()} aria-label={phrases.say(id!("sockel-cast-player-seek"))}
                 aria-valuetext={words}
-                style={format!("--cast-player-at: {:.4}", at / max.max(1.0))}
+                style={format!("--cast-player-at: calc({at} / {})", max.max(1))}
                 {oninput} {onpointerdown} onpointerup={release.clone()} onpointercancel={release}
                 onchange={tell.reform(|_: Event| PlayerMsg::Release)}
                 onfocus={tell.reform(|_: FocusEvent| PlayerMsg::Focus(true))}
@@ -751,6 +752,7 @@ mod tests {
             "min=\"0\"",
             "max=\"92500\"",
             "value=\"7000\"",
+            "style=\"--cast-player-at: calc(7000 / 92500)\"",
             "aria-label=\"Seek\"",
             "aria-valuetext=\"0:07 of 1:32\"",
             "data-room=\"1:32\" class=\"sockel-cast-player-elapsed\">0:07</span> / 1:32</span>",
