@@ -17,14 +17,15 @@
 // GroupedLanes: the track and each lane are `.sockel-grouped`, and one markup
 // serves both layouts.
 //
-// - From the breakpoint up the track is a grid of a row for the lanes' heads
-//   and two for each group: its `.sockel-lanes-band`, across all the lanes,
-//   and its rows. A lane spans them all as a subgrid, each
-//   `.sockel-lane-group` in it two of them, so a band is as tall as its
-//   tallest cell. Below the last group the lanes fill the area.
+// - From the breakpoint up the track is a grid of a row for the lanes' heads,
+//   two for each group (its `.sockel-lanes-band`, across all the lanes, and
+//   its rows) and one for the feet, of no height while no lane has one. A
+//   lane spans them all as a subgrid, each `.sockel-lane-group` in it two of
+//   them, so a band is as tall as its tallest cell. Below the feet the lanes
+//   fill the area.
 // - Below it the bands are left out and each lane's groups follow one
 //   another, each under its `.sockel-lane-group-top`, held below the lane's
-//   head. A `.sockel-empty` group is left out.
+//   head, and its foot after the last. A `.sockel-empty` group is left out.
 // - `.sockel-lane-group-head` is the head in either: the name and the edge in
 //   `--lane-group-accent` (the app's, `accent`), the count and the end.
 //   `.sockel-lane-cell` is a group's rows in a lane, its drop area.
@@ -191,7 +192,7 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
 @container sockel-lanes #{$-above} {
     .sockel-lanes-track.sockel-grouped {
         grid-template-columns: repeat(var(--lanes-count), var(--lane-width, 18rem));
-        grid-template-rows: max-content repeat(var(--lanes-groups), max-content max-content) minmax(0, 1fr);
+        grid-template-rows: max-content repeat(var(--lanes-groups), max-content max-content) max-content minmax(0, 1fr);
 
         // Behind the lanes' heads, so no band shows between them.
         &::before {

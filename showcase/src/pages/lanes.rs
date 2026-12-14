@@ -1,8 +1,8 @@
 use yew::prelude::*;
 
 use sockel::{
-    Gap, GroupedLanes, Lane, LaneCell, LaneGroup, LaneHead, Lanes, MenuItem, ReorderItem,
-    ReorderTreeHandle, ReorderTreeMove, Stack,
+    Button, ButtonSize, ButtonVariant, Gap, GroupedLanes, Lane, LaneCell, LaneGroup, LaneHead,
+    Lanes, MenuItem, ReorderItem, ReorderTreeHandle, ReorderTreeMove, Stack,
 };
 
 use super::reference::prose;
@@ -205,6 +205,7 @@ fn apply_grouped(cells: &mut Cells, m: &ReorderTreeMove) {
 fn Grouped() -> Html {
     let cells = use_state(cells);
     let menu = use_state(|| true);
+    let foot = use_state(|| true);
     let guarded = use_state(|| false);
     let text = use_state(|| Text::Short);
     let said = use_state(String::new);
@@ -212,6 +213,7 @@ fn Grouped() -> Html {
     let controls = html! {
         <>
             <Toggle label="menu" value={*menu} on_change={bind(&menu)} />
+            <Toggle label="foot" value={*foot} on_change={bind(&foot)} />
             <Select<bool> label="accepts" options={ACCEPTS} value={*guarded} on_change={bind(&guarded)} />
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
             <span class={class::CONTROL_LABEL}>{ (*said).clone() }</span>
@@ -233,10 +235,10 @@ fn Grouped() -> Html {
     let accepts = guarded.then(|| Callback::from(|m: ReorderTreeMove| m.to.list != "Done"));
 
     let code = snippet(
-        &[
-            "let lanes = vec![LaneHead::new(\"todo\", \"Todo\"), LaneHead::new(\"done\", \"Done\")];"
-                .to_owned(),
-        ],
+        &[format!(
+            "let lanes = vec![LaneHead::new(\"todo\", \"Todo\"), LaneHead::new(\"done\", \"Done\"){}];",
+            if *foot { ".foot(more)" } else { "" }
+        )],
         El::new("GroupedLanes")
             .expr("lanes", "lanes")
             .expr("on_move", "apply_to(&groups)")
@@ -261,7 +263,19 @@ fn Grouped() -> Html {
     let text = *text;
     let lanes: Vec<LaneHead> = LANES
         .iter()
-        .map(|(name, _)| LaneHead::new(*name, *name))
+        .map(|(name, _)| {
+            let lane = LaneHead::new(*name, *name);
+            if !*foot || !matches!(*name, "Todo" | "Done") {
+                return lane;
+            }
+            let said = said.clone();
+            let onclick = Callback::from(move |_| said.set(format!("More: {name}")));
+            lane.foot(html! {
+                <Button variant={ButtonVariant::Ghost} size={ButtonSize::Small} {onclick}>
+                    { text.of("Show more") }
+                </Button>
+            })
+        })
         .collect();
     let items = |name: &'static str| {
         let pick = |what: &'static str| {
@@ -280,7 +294,8 @@ fn Grouped() -> Html {
             <p class={class::PROSE}>
                 { prose("`GroupedLanes` puts the rows of the same lanes in groups: each `LaneGroup` \
                    is a band across them, with a `LaneCell` of rows per lane, an `accent` and a \
-                   `menu` its head also opens by right-click or long press. Below the phone \
+                   `menu` its head also opens by right-click or long press. A `LaneHead`'s `foot` \
+                   follows the lane's last group. Below the phone \
                    breakpoint each lane lists the groups it has rows of, under headings that \
                    stay while their rows scroll. One `on_move` hears every move, its `from` and \
                    `to` naming the lane (`list`) and the `group`. From the keyboard, Left/Right \

@@ -138,7 +138,7 @@ pub fn Lane(props: &LaneProps) -> Html {
                         <div class={class::LANE_EMPTY}>{ props.empty.clone() }</div>
                     }
                 </div>
-                <div class={class::LANE_FOOT}>{ props.foot.clone() }</div>
+                { lane_foot(&props.foot) }
             </section>
         },
         props.testid.clone(),
@@ -155,7 +155,12 @@ fn lane_head(name: &AttrValue, count: u32, end: &Html) -> Html {
     }
 }
 
-/// A lane of [`GroupedLanes`]: its head, shown once for all the groups.
+fn lane_foot(foot: &Html) -> Html {
+    html! { <div class={class::LANE_FOOT}>{ foot.clone() }</div> }
+}
+
+/// A lane of [`GroupedLanes`]: its head and foot, shown once for all the
+/// groups.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct LaneHead {
@@ -169,6 +174,9 @@ pub struct LaneHead {
     /// What ends the head: a menu, an add button, of the control height at
     /// most.
     pub end: Html,
+    /// What follows the lane's last group, in none of them: an add button, a
+    /// "more" link.
+    pub foot: Html,
     /// The lane's own content is current (`aria-current`).
     pub current: bool,
     pub class: Classes,
@@ -182,6 +190,7 @@ impl LaneHead {
             name: name.into(),
             count: None,
             end: Html::default(),
+            foot: Html::default(),
             current: false,
             class: Classes::new(),
             testid: None,
@@ -197,6 +206,12 @@ impl LaneHead {
     #[must_use]
     pub fn end(mut self, end: Html) -> Self {
         self.end = end;
+        self
+    }
+
+    #[must_use]
+    pub fn foot(mut self, foot: Html) -> Self {
+        self.foot = foot;
         self
     }
 
@@ -269,7 +284,8 @@ impl Default for GroupedLanesProps {
 
 /// [`Lanes`] whose rows are in groups: each [`LaneGroup`] is a band across
 /// all the lanes, as tall as its tallest, under a head of its own. The
-/// lanes' heads show once and stay at the top.
+/// lanes' heads show once and stay at the top, and their feet in a row under
+/// the last group.
 ///
 /// On a narrow screen, where the lanes show one at a time, each lane has the
 /// groups it has rows of, one under the other, each under a heading that
@@ -350,6 +366,7 @@ pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
                     aria-current={lane.current.then_some("true")}>
                     { lane_head(&lane.name, count, &lane.end) }
                     { for shown }
+                    { lane_foot(&lane.foot) }
                 </section>
             },
             lane.testid.clone(),
@@ -631,7 +648,10 @@ mod tests {
     fn Grouped() -> Html {
         let lanes = vec![
             LaneHead::new("todo", "Todo"),
-            LaneHead::new("done", "Done").count(40).current(true),
+            LaneHead::new("done", "Done")
+                .foot(html! { "Show more" })
+                .count(40)
+                .current(true),
         ];
         html! {
             <GroupedLanes {lanes} on_move={Callback::noop()}>
@@ -715,6 +735,20 @@ mod tests {
         let (_, rest) = html.split_once(&empty).unwrap();
         let (_, list) = rest.split_once("data-reorder-list-name=").unwrap();
         assert!(list.starts_with("\"Two, Todo\""), "{html}");
+    }
+
+    #[test]
+    fn a_lanes_foot_follows_its_last_group_outside_every_list() {
+        let html = grouped();
+        let empty = format!("<div class=\"{}\"></div></section>", class::LANE_FOOT);
+        let full = format!(
+            "</div></div><div class=\"{}\">Show more</div></section>",
+            class::LANE_FOOT
+        );
+        // `Todo` has none, so its element is empty and takes no room.
+        assert_eq!(html.matches(&empty).count(), 1, "{html}");
+        assert_eq!(html.matches(&full).count(), 1, "{html}");
+        assert_eq!(html.matches(class::LANE_FOOT).count(), 2, "{html}");
     }
 
     #[test]
