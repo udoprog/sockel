@@ -378,6 +378,21 @@ fn MenuList(props: &ListProps) -> Html {
     })
 }
 
+/// Opens a menu by a right-click on what its opener is in; a second one
+/// reaches the browser's own menu.
+pub(crate) fn right_click(
+    is_open: bool,
+    disabled: bool,
+    set_open: Callback<bool>,
+) -> Callback<MouseEvent> {
+    Callback::from(move |e: MouseEvent| {
+        if !disabled && !is_open {
+            e.prevent_default();
+            set_open.emit(true);
+        }
+    })
+}
+
 /// Its own open state, or its owner's.
 #[hook]
 fn use_open(open: Option<bool>, on_toggle: Callback<bool>) -> (bool, Callback<bool>) {
@@ -545,16 +560,7 @@ pub fn Menu(props: &MenuProps) -> Html {
             None => set_open.emit(!is_open),
         })
     };
-    let oncontextmenu = {
-        let (set_open, disabled) = (set_open.clone(), props.disabled);
-        Callback::from(move |e: MouseEvent| {
-            // A second right-click reaches the browser's own menu.
-            if !disabled && !is_open {
-                e.prevent_default();
-                set_open.emit(true);
-            }
-        })
-    };
+    let oncontextmenu = right_click(is_open, props.disabled, set_open.clone());
     let on_dismiss = set_open.reform(|_: Dismiss| false);
     let back = {
         let opener = opener.clone();

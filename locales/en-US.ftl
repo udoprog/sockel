@@ -174,3 +174,4 @@ sockel-reorder-lifted-carrying-in = { $name } and { $carried } more lifted, { $l
 sockel-reorder-moving-beside-in = { $name }, { $list }, position { $position } of { $count }, next to { $fixed }
 sockel-reorder-dropped-beside-in = Moved { $name } to { $list }, { $position } of { $count }, next to { $fixed }
 sockel-reorder-dropped-carrying-in = Moved { $name } and { $carried } more to { $list }, { $position } of { $count }
+sockel-lanes-cell = { $group }, { $lane }

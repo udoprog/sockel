@@ -701,7 +701,10 @@ pub use input::{
     TextareaProps, group_classes,
 };
 #[cfg(feature = "lanes")]
-pub use lanes::{Lane, LaneProps, Lanes, LanesProps, lanes};
+pub use lanes::{
+    GroupedLanes, GroupedLanesProps, Lane, LaneCell, LaneCellProps, LaneGroup, LaneGroupProps,
+    LaneHead, LaneProps, Lanes, LanesProps, lanes,
+};
 #[cfg(feature = "layout")]
 pub use layout::{
     Align, Card, CardBox, CardProps, Cluster, ClusterBox, ClusterProps, Gap, Inset, Justify, Stack,

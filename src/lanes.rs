@@ -1,10 +1,19 @@
 //! Lanes and Lane: lists side by side whose rows move within and between
-//! them, by drag or keyboard, on [`ReorderTree`] (`style/_lanes.scss`).
+//! them, by drag or keyboard, on [`ReorderTree`]; GroupedLanes: the same
+//! lanes, their rows in groups across them (`style/_lanes.scss`).
 
+use std::rc::Rc;
+
+use crate::l10n::{Say, args, id, use_translator};
+use crate::reorder_tree::{Grid, ReorderTreeProps, use_tree};
 use crate::testid::with_testid;
+use web_sys::Node;
 use yew::prelude::*;
 
-use crate::{Count, ReorderItem, ReorderList, ReorderText, ReorderTree, ReorderTreeMove, class};
+use crate::{
+    ButtonSize, ButtonVariant, Count, Menu, ReorderItem, ReorderList, ReorderSpot, ReorderText,
+    ReorderTree, ReorderTreeMove, class,
+};
 
 #[derive(Properties, PartialEq)]
 pub struct LanesProps {
@@ -120,11 +129,7 @@ pub fn Lane(props: &LaneProps) -> Html {
         html! {
             <section class={classes!(class::LANE, props.class.clone())} aria-label={props.name.clone()}
                 aria-current={props.current.then_some("true")}>
-                <header class={class::LANE_HEAD}>
-                    <span class={class::LANE_TITLE}>{ props.name.clone() }</span>
-                    <Count class={class::LANE_COUNT} value={count} />
-                    <span class={class::LANE_END}>{ props.end.clone() }</span>
-                </header>
+                { lane_head(&props.name, count, &props.end) }
                 <div class={class::LANE_BODY}>
                     <ReorderList id={props.id.clone()} name={props.name.clone()} class={class::LANE_ROWS}>
                         { for props.children.iter() }
@@ -135,6 +140,433 @@ pub fn Lane(props: &LaneProps) -> Html {
                 </div>
                 <div class={class::LANE_FOOT}>{ props.foot.clone() }</div>
             </section>
+        },
+        props.testid.clone(),
+    )
+}
+
+fn lane_head(name: &AttrValue, count: u32, end: &Html) -> Html {
+    html! {
+        <header class={class::LANE_HEAD}>
+            <span class={class::LANE_TITLE}>{ name.clone() }</span>
+            <Count class={class::LANE_COUNT} value={count} />
+            <span class={class::LANE_END}>{ end.clone() }</span>
+        </header>
+    }
+}
+
+/// A lane of [`GroupedLanes`]: its head, shown once for all the groups.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct LaneHead {
+    /// The lane in the moves (`list`) and in each [`LaneCell`], unique among
+    /// the lanes.
+    pub id: AttrValue,
+    /// What the lane is called, in the announcements too.
+    pub name: AttrValue,
+    /// The count in the head; its cells' together when `None`.
+    pub count: Option<u32>,
+    /// What ends the head: a menu, an add button, of the control height at
+    /// most.
+    pub end: Html,
+    /// The lane's own content is current (`aria-current`).
+    pub current: bool,
+    pub class: Classes,
+    pub testid: Option<AttrValue>,
+}
+
+impl LaneHead {
+    pub fn new(id: impl Into<AttrValue>, name: impl Into<AttrValue>) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            count: None,
+            end: Html::default(),
+            current: false,
+            class: Classes::new(),
+            testid: None,
+        }
+    }
+
+    #[must_use]
+    pub fn count(mut self, count: u32) -> Self {
+        self.count = Some(count);
+        self
+    }
+
+    #[must_use]
+    pub fn end(mut self, end: Html) -> Self {
+        self.end = end;
+        self
+    }
+
+    #[must_use]
+    pub fn current(mut self, current: bool) -> Self {
+        self.current = current;
+        self
+    }
+
+    #[must_use]
+    pub fn class(mut self, class: impl Into<Classes>) -> Self {
+        self.class = class.into();
+        self
+    }
+
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<AttrValue>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+}
+
+#[derive(Properties, PartialEq)]
+pub struct GroupedLanesProps {
+    /// The lanes, in order.
+    pub lanes: Vec<LaneHead>,
+    /// A row moved: at both ends `list` is the lane, `group` the group and
+    /// `index` the place in that cell (`to.index` counted without the row).
+    pub on_move: Callback<ReorderTreeMove>,
+    /// Whether a row may go to a place; every place when `None`.
+    #[prop_or_default]
+    pub accepts: Option<Callback<ReorderTreeMove, bool>>,
+    /// The texts, overriding the catalog's (which name the group and the
+    /// lane).
+    #[prop_or_default]
+    pub text: Option<Callback<ReorderText, String>>,
+    #[prop_or_default]
+    pub disabled: bool,
+    /// A mouse or pen drags a row from anywhere on it off its controls, a
+    /// finger only by its handle (on by default).
+    #[prop_or(true)]
+    pub body_drag: bool,
+    /// Each handle's name is its `data-tip` tooltip too.
+    #[prop_or_default]
+    pub tips: bool,
+    #[prop_or_default]
+    pub class: Classes,
+    #[prop_or_default]
+    pub testid: Option<AttrValue>,
+    /// The groups, in order.
+    pub children: ChildrenWithProps<LaneGroup>,
+}
+
+impl Default for GroupedLanesProps {
+    fn default() -> Self {
+        Self {
+            lanes: Default::default(),
+            on_move: Default::default(),
+            accepts: Default::default(),
+            text: Default::default(),
+            disabled: Default::default(),
+            body_drag: ::yew::html::IntoPropValue::into_prop_value(true),
+            tips: Default::default(),
+            class: Default::default(),
+            testid: Default::default(),
+            children: Default::default(),
+        }
+    }
+}
+
+/// [`Lanes`] whose rows are in groups: each [`LaneGroup`] is a band across
+/// all the lanes, as tall as its tallest, under a head of its own. The
+/// lanes' heads show once and stay at the top.
+///
+/// On a narrow screen, where the lanes show one at a time, each lane has the
+/// groups it has rows of, one under the other, each under a heading that
+/// stays below the lane's head while its rows scroll.
+///
+/// A row moves to any group of any lane in one drag, an empty one too. From
+/// the keyboard, as in [`Lanes`], Left and Right go to the same group in the
+/// next lane. Up and Down go on past the ends of a group's rows to the same
+/// lane of the group before or after; Home and End stay within the group.
+///
+/// On a narrow screen a group without rows in a lane is not there to move
+/// to: the arrows pass over it, and a drag lands in the nearest group shown.
+/// Give the rows another way there, such as a menu.
+#[function_component]
+pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
+    let phrases = use_translator();
+    let groups: Vec<Rc<LaneGroupProps>> = props.children.iter().map(|g| g.props).collect();
+    let cells = Rc::new(Cells::of(&props.lanes, &groups));
+    let on_move = {
+        let (cells, on_move) = (cells.clone(), props.on_move.clone());
+        Callback::from(move |m: ReorderTreeMove| {
+            if let Some(m) = cells.named(&m) {
+                on_move.emit(m);
+            }
+        })
+    };
+    let accepts = props.accepts.clone().map(|accepts| {
+        let cells = cells.clone();
+        Callback::from(move |m: ReorderTreeMove| cells.named(&m).is_some_and(|m| accepts.emit(m)))
+    });
+
+    let bands = groups.iter().zip(1_usize..).map(|(group, at)| {
+        let count = group
+            .count
+            .unwrap_or_else(|| total(group.children.iter().map(|cell| cell.props.len())));
+        html! {
+            <div key={format!("band {}", group.id)} class={classes!(class::LANES_BAND, group.class.clone())}
+                style={format!("--lane-group-at: {at}")}>
+                <GroupHead name={group.name.clone()} {count} accent={group.accent.clone()} end={group.end.clone()}
+                    menu={group.menu.clone()} testid={group.testid.clone()} />
+            </div>
+        }
+    });
+    let columns = props.lanes.iter().zip(1_usize..).map(|(lane, at)| {
+        let own = |group: &LaneGroupProps| {
+            let mut cells = group.children.iter().map(|cell| cell.props);
+            cells.find(|cell| cell.lane == lane.id)
+        };
+        let count = lane.count.unwrap_or_else(|| {
+            total(groups.iter().filter_map(|g| own(g)).map(|cell| cell.len()))
+        });
+        let shown = groups.iter().map(|group| {
+            let cell = own(group).unwrap_or_default();
+            let absent = cell.children.is_empty().then_some(class::EMPTY);
+            let name = phrases.say_with(
+                id!("sockel-lanes-cell"),
+                &args([("group", group.name.as_str()), ("lane", lane.name.as_str())]),
+            );
+            let testid = group.testid.as_ref().map(|t| AttrValue::from(format!("{t}-{}", lane.id)));
+            html! {
+                <div key={group.id.to_string()} class={classes!(class::LANE_GROUP, absent)}>
+                    <div class={class::LANE_GROUP_TOP}>
+                        <GroupHead name={group.name.clone()} count={cell.len()} accent={group.accent.clone()}
+                            end={group.end.clone()} menu={group.menu.clone()} {testid} />
+                    </div>
+                    <ReorderList id={cell_id(&group.id, &lane.id)} name={AttrValue::from(name)}
+                        class={classes!(class::LANE_ROWS, class::LANE_CELL, cell.class.clone())}
+                        testid={cell.testid.clone()}>
+                        { for cell.children.iter() }
+                    </ReorderList>
+                </div>
+            }
+        });
+        let section = with_testid(
+            html! {
+                <section class={classes!(class::LANE, class::GROUPED, lane.class.clone())}
+                    style={format!("--lane-at: {at}")} aria-label={lane.name.clone()}
+                    aria-current={lane.current.then_some("true")}>
+                    { lane_head(&lane.name, count, &lane.end) }
+                    { for shown }
+                </section>
+            },
+            lane.testid.clone(),
+        );
+        html! { <key={format!("lane {}", lane.id)}>{ section }</> }
+    });
+    let style = format!(
+        "--lanes-count: {}; --lanes-groups: {}",
+        props.lanes.len().max(1),
+        groups.len().max(1)
+    );
+    let tree = yew::props!(ReorderTreeProps {
+        class: classes!(lanes(), props.class.clone()),
+        testid: props.testid.clone(),
+        on_move,
+        accepts,
+        text: props.text.clone(),
+        disabled: props.disabled,
+        tips: props.tips,
+        body_drag: props.body_drag,
+        side_by_side: true,
+        children: html! {
+            <div class={classes!(class::LANES_TRACK, class::GROUPED, class::SCROLL_AREA)} {style}>
+                { for bands }
+                { for columns }
+            </div>
+        },
+    });
+    html! { <GridTree {tree} grid={cells.grid()} /> }
+}
+
+#[derive(Properties, PartialEq)]
+struct GridTreeProps {
+    tree: ReorderTreeProps,
+    grid: Grid,
+}
+
+#[function_component]
+fn GridTree(props: &GridTreeProps) -> Html {
+    use_tree(&props.tree, Some(props.grid.clone()))
+}
+
+fn total(counts: impl Iterator<Item = u32>) -> u32 {
+    counts.fold(0, u32::saturating_add)
+}
+
+/// The list of a group's rows in a lane, which no other pair of ids shares.
+fn cell_id(group: &str, lane: &str) -> AttrValue {
+    format!("{}:{group}:{lane}", group.len()).into()
+}
+
+/// The lists of [`GroupedLanes`], by the ids the app gave their lanes and
+/// groups.
+struct Cells {
+    lanes: Vec<AttrValue>,
+    groups: Vec<AttrValue>,
+    grid: Grid,
+}
+
+impl Cells {
+    fn of(lanes: &[LaneHead], groups: &[Rc<LaneGroupProps>]) -> Self {
+        let grid = lanes.iter().enumerate().flat_map(|(l, lane)| {
+            let list = move |(g, group): (usize, &Rc<LaneGroupProps>)| {
+                (cell_id(&group.id, &lane.id), l, g)
+            };
+            groups.iter().enumerate().map(list)
+        });
+        Self {
+            grid: Rc::new(grid.collect()),
+            lanes: lanes.iter().map(|lane| lane.id.clone()).collect(),
+            groups: groups.iter().map(|group| group.id.clone()).collect(),
+        }
+    }
+
+    fn grid(&self) -> Grid {
+        self.grid.clone()
+    }
+
+    fn spot(&self, spot: &ReorderSpot) -> Option<ReorderSpot> {
+        let (_, lane, group) = self.grid.iter().find(|(id, ..)| *id == spot.list)?;
+        let (lane, group) = (self.lanes.get(*lane)?, self.groups.get(*group)?);
+        Some(ReorderSpot::new(lane.clone(), spot.index).group(group.clone()))
+    }
+
+    /// The tree's move by lane and group.
+    fn named(&self, m: &ReorderTreeMove) -> Option<ReorderTreeMove> {
+        Some(ReorderTreeMove::new(self.spot(&m.from)?, self.spot(&m.to)?))
+    }
+}
+
+#[derive(Properties, Default, PartialEq)]
+pub struct LaneGroupProps {
+    /// The group in the moves, unique among the groups.
+    pub id: AttrValue,
+    /// What the group is called: its head, and with the lane's name in the
+    /// announcements.
+    pub name: AttrValue,
+    /// The count in the head across the lanes; its cells' together when
+    /// `None`. On a narrow screen a lane's heading counts its own cell.
+    #[prop_or_default]
+    pub count: Option<u32>,
+    /// A colour on the head's edge and name.
+    #[prop_or_default]
+    pub accent: Option<AttrValue>,
+    /// The items of a menu on the head, opened by a button at its end, and
+    /// by a right-click or a long press on the head as a
+    /// [`MenuProps::pressed`](crate::MenuProps::pressed) opener's is.
+    #[prop_or_default]
+    pub menu: Html,
+    /// What ends the head, before the menu's button. The head is there once
+    /// across the lanes and once in each lane, only one kind of them shown,
+    /// so this holds no `id` and no state of its own.
+    #[prop_or_default]
+    pub end: Html,
+    /// The head's classes across the lanes.
+    #[prop_or_default]
+    pub class: Classes,
+    /// The head's across the lanes; a lane's heading has it suffixed `-` and
+    /// the lane's id, and the menu of either that suffixed `-menu`.
+    #[prop_or_default]
+    pub testid: Option<AttrValue>,
+    /// Its rows by lane; a lane without a cell has none.
+    #[prop_or_default]
+    pub children: ChildrenWithProps<LaneCell>,
+}
+
+/// One group of [`GroupedLanes`], which draws it; nothing by itself.
+#[function_component]
+pub fn LaneGroup(_: &LaneGroupProps) -> Html {
+    Html::default()
+}
+
+#[derive(Clone, Properties, Default, PartialEq)]
+pub struct LaneCellProps {
+    /// The lane's `id`, once in each group.
+    pub lane: AttrValue,
+    /// How many rows count; those given when `None`.
+    #[prop_or_default]
+    pub count: Option<u32>,
+    /// The classes of the rows' list.
+    #[prop_or_default]
+    pub class: Classes,
+    #[prop_or_default]
+    pub testid: Option<AttrValue>,
+    #[prop_or_default]
+    pub children: ChildrenWithProps<ReorderItem>,
+}
+
+impl LaneCellProps {
+    fn len(&self) -> u32 {
+        self.count
+            .unwrap_or_else(|| u32::try_from(self.children.len()).unwrap_or(u32::MAX))
+    }
+}
+
+/// The rows of a [`LaneGroup`] in one lane, drawn by [`GroupedLanes`];
+/// nothing by itself.
+#[function_component]
+pub fn LaneCell(_: &LaneCellProps) -> Html {
+    Html::default()
+}
+
+#[derive(Properties, PartialEq)]
+struct GroupHeadProps {
+    name: AttrValue,
+    count: u32,
+    accent: Option<AttrValue>,
+    end: Html,
+    menu: Html,
+    testid: Option<AttrValue>,
+}
+
+#[function_component]
+fn GroupHead(props: &GroupHeadProps) -> Html {
+    let head = use_node_ref();
+    let open = use_state_eq(|| false);
+    let on_toggle = {
+        let open = open.clone();
+        Callback::from(move |next| open.set(next))
+    };
+    let has_menu = !crate::button::is_empty(&props.menu);
+    let oncontextmenu = has_menu.then(|| {
+        let (head, show) = (
+            head.clone(),
+            crate::menu::right_click(*open, false, on_toggle.clone()),
+        );
+        Callback::from(move |e: MouseEvent| {
+            // One in a menu opened from the head comes through it in Yew only.
+            let on = e.target_dyn_into::<Node>();
+            if head
+                .cast::<Node>()
+                .is_some_and(|head| head.contains(on.as_ref()))
+            {
+                show.emit(e);
+            }
+        })
+    });
+    let style = props
+        .accent
+        .as_ref()
+        .map(|accent| format!("--lane-group-accent: {accent}"));
+    with_testid(
+        html! {
+            <header ref={head} class={class::LANE_GROUP_HEAD} {style} {oncontextmenu}>
+                <span class={class::LANE_TITLE}>{ props.name.clone() }</span>
+                <Count class={class::LANE_COUNT} value={props.count} />
+                <span class={class::LANE_END}>
+                    { props.end.clone() }
+                    if has_menu {
+                        <Menu label={props.name.clone()} variant={ButtonVariant::Ghost} size={ButtonSize::Small}
+                            open={Some(*open)} {on_toggle}
+                            testid={props.testid.as_ref().map(|t| AttrValue::from(format!("{t}-menu")))}>
+                            { props.menu.clone() }
+                        </Menu>
+                    }
+                </span>
+            </header>
         },
         props.testid.clone(),
     )
@@ -188,5 +620,140 @@ mod tests {
     fn a_body_drag_marks_every_row_as_grabbable() {
         let html = render(2);
         assert_eq!(html.matches(class::REORDER_GRAB).count(), 2, "{html}");
+    }
+
+    fn row(id: &'static str) -> yew::virtual_dom::VChild<ReorderItem> {
+        html_nested! { <ReorderItem {id} name={id}>{ id }</ReorderItem> }
+    }
+
+    /// `One` has rows in both lanes, `Two` in the second alone.
+    #[function_component]
+    fn Grouped() -> Html {
+        let lanes = vec![
+            LaneHead::new("todo", "Todo"),
+            LaneHead::new("done", "Done").count(40).current(true),
+        ];
+        html! {
+            <GroupedLanes {lanes} on_move={Callback::noop()}>
+                <LaneGroup id="one" name="One" accent="teal" menu={html! { "items" }}>
+                    <LaneCell lane="todo">{ row("a") }{ row("b") }</LaneCell>
+                    <LaneCell lane="done">{ row("c") }</LaneCell>
+                </LaneGroup>
+                <LaneGroup id="two" name="Two" testid="two">
+                    <LaneCell lane="done" count={Some(9)}>{ row("d") }</LaneCell>
+                </LaneGroup>
+            </GroupedLanes>
+        }
+    }
+
+    fn grouped() -> String {
+        futures::executor::block_on(
+            yew::LocalServerRenderer::<Grouped>::new()
+                .hydratable(false)
+                .render(),
+        )
+    }
+
+    /// The names and counts of the heads in `html`, in order.
+    fn heads(html: &str, class: &str) -> Vec<(String, String)> {
+        let text = |html: &str| {
+            let (_, rest) = html.split_once('>').unwrap();
+            let mut out = String::new();
+            let mut tag = false;
+            for c in rest.split("</span>").next().unwrap().chars() {
+                match c {
+                    '<' => tag = true,
+                    '>' => tag = false,
+                    c if !tag => out.push(c),
+                    _ => {}
+                }
+            }
+            out
+        };
+        html.split(&format!("class=\"{class}\""))
+            .skip(1)
+            .map(|head| {
+                let name = head.split_once(class::LANE_TITLE).unwrap().1;
+                let count = head.split_once(class::LANE_COUNT).unwrap().1;
+                (text(name), text(count))
+            })
+            .collect()
+    }
+
+    fn pairs(of: &[(&str, &str)]) -> Vec<(String, String)> {
+        let own = |(a, b): &(&str, &str)| ((*a).to_owned(), (*b).to_owned());
+        of.iter().map(own).collect()
+    }
+
+    #[test]
+    fn a_groups_head_counts_every_lane_and_a_lanes_heading_its_own() {
+        let html = grouped();
+        assert_eq!(
+            heads(&html, class::LANE_HEAD),
+            pairs(&[("Todo", "2"), ("Done", "40")]),
+            "{html}"
+        );
+        assert_eq!(
+            heads(&html, class::LANE_GROUP_HEAD),
+            pairs(&[
+                ("One", "3"),
+                ("Two", "9"),
+                ("One", "2"),
+                ("Two", "0"),
+                ("One", "1"),
+                ("Two", "9"),
+            ]),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn only_a_group_without_rows_in_a_lane_is_marked_to_be_left_out() {
+        let html = grouped();
+        let empty = format!("{} {}", class::LANE_GROUP, class::EMPTY);
+        assert_eq!(html.matches(&empty).count(), 1, "{html}");
+        let (_, rest) = html.split_once(&empty).unwrap();
+        let (_, list) = rest.split_once("data-reorder-list-name=").unwrap();
+        assert!(list.starts_with("\"Two, Todo\""), "{html}");
+    }
+
+    #[test]
+    fn a_group_head_has_its_accent_and_its_menu() {
+        let html = grouped();
+        assert_eq!(html.matches("--lane-group-accent: teal").count(), 3);
+        // One button across the lanes and one in each, none for `Two`.
+        assert_eq!(html.matches("aria-haspopup=\"menu\"").count(), 3);
+        assert!(html.contains("data-testid=\"two-todo\""), "{html}");
+    }
+
+    #[test]
+    fn a_move_names_the_lane_and_the_group_at_both_ends() {
+        let lanes = [LaneHead::new("todo", "Todo"), LaneHead::new("done", "Done")];
+        let group = |id: &'static str| yew::props!(LaneGroupProps { id, name: id });
+        let (one, two) = (group("one"), group("two"));
+        let cells = Cells::of(&lanes, &[Rc::new(one), Rc::new(two)]);
+        let spot = |group, lane, at| ReorderSpot::new(cell_id(group, lane), at);
+        let named = |from, to| cells.named(&ReorderTreeMove::new(from, to));
+        assert_eq!(
+            named(spot("one", "todo", 2), spot("two", "done", 0)),
+            Some(ReorderTreeMove::new(
+                ReorderSpot::new("todo", 2).group("one"),
+                ReorderSpot::new("done", 0).group("two"),
+            ))
+        );
+        assert_eq!(named(spot("one", "todo", 2), spot("gone", "done", 0)), None);
+    }
+
+    #[test]
+    fn no_two_cells_share_a_list() {
+        assert_ne!(cell_id("a:b", "c"), cell_id("a", "b:c"));
+    }
+
+    #[test]
+    fn plain_lanes_have_nothing_of_the_groups() {
+        let html = render(2);
+        for class in [class::GROUPED, class::LANE_GROUP, class::LANES_BAND] {
+            assert!(!html.contains(class), "{html}");
+        }
     }
 }

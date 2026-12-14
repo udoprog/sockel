@@ -250,7 +250,8 @@ mod tests {
         let phrases = book().phrases(Lang::EN_US);
         let names = [
             "page", "start", "end", "total", "pages", "name", "folder", "n", "span", "label",
-            "value", "position", "count", "site", "list", "carried", "fixed", "elapsed",
+            "value", "position", "count", "site", "list", "carried", "fixed", "elapsed", "group",
+            "lane",
         ];
         let mut args = Args::new();
         for (n, name) in names.iter().enumerate() {

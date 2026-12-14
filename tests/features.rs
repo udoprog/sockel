@@ -347,8 +347,9 @@ fn feature_sizes() {
 /// Textarea (about 3 kB), and by the quiet Stepper (about 1.3 kB), and by the
 /// heads' `meta_below` (under 500 bytes), and by the CastPlayer and a
 /// terminal's colours (about 2.5 kB), and by its seek bar, whose track and
-/// thumb are written once per browser engine (about 1.5 kB).
-const BUDGET: usize = 151_000;
+/// thumb are written once per browser engine (about 1.5 kB), and by the
+/// GroupedLanes' bands and headings (about 1.9 kB).
+const BUDGET: usize = 153_000;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

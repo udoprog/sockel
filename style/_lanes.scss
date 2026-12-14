@@ -14,13 +14,31 @@
 //   a column `--space-2` apart, and `-empty` over it while it has none),
 //   `-foot` (left out while empty).
 //
+// GroupedLanes: the track and each lane are `.sockel-grouped`, and one markup
+// serves both layouts.
+//
+// - From the breakpoint up the track is a grid of a row for the lanes' heads
+//   and two for each group: its `.sockel-lanes-band`, across all the lanes,
+//   and its rows. A lane spans them all as a subgrid, each
+//   `.sockel-lane-group` in it two of them, so a band is as tall as its
+//   tallest cell. Below the last group the lanes fill the area.
+// - Below it the bands are left out and each lane's groups follow one
+//   another, each under its `.sockel-lane-group-top`, held below the lane's
+//   head. A `.sockel-empty` group is left out.
+// - `.sockel-lane-group-head` is the head in either: the name and the edge in
+//   `--lane-group-accent` (the app's, `accent`), the count and the end.
+//   `.sockel-lane-cell` is a group's rows in a lane, its drop area.
+//
 // Settings: `$lanes-breakpoint` ("phone"). Tokens with their defaults in the
 // rules: `--lane-width`, `--lane-ground`, `--lanes-gap`,
-// `--lanes-phone-width`.
+// `--lanes-phone-width`; with groups `--lane-head-size` (the lanes' heads'
+// height, a control and its padding) and `--lanes-ground` (`--bg`, what the
+// bands are on).
 
 @use "tokens" as base;
 
 $-below: "(width < #{base.breakpoint(base.$lanes-breakpoint)})";
+$-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
 
 .sockel-lanes {
     container: sockel-lanes / inline-size;
@@ -59,7 +77,7 @@ $-below: "(width < #{base.breakpoint(base.$lanes-breakpoint)})";
     align-items: center;
     gap: var(--space-2);
     box-sizing: border-box;
-    min-height: var(--control-height);
+    min-height: var(--lane-head-size, var(--control-height));
     padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
     background: inherit;
@@ -134,5 +152,109 @@ $-below: "(width < #{base.breakpoint(base.$lanes-breakpoint)})";
 
     .sockel-lane {
         scroll-snap-align: start;
+    }
+}
+
+.sockel-lanes-track.sockel-grouped {
+    --lane-head-size: calc(var(--control-height) + 2 * var(--space-1));
+
+    // What `100cqi` in a band's head is: the width shown of the lanes.
+    container-type: inline-size;
+    row-gap: 0;
+    scroll-padding-block-start: var(--lane-head-size);
+}
+
+.sockel-lane-group-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    border-inline-start: var(--space-1) solid var(--lane-group-accent, transparent);
+    color: color-mix(in oklab, var(--lane-group-accent, var(--text)) 65%, var(--text));
+    // A long press opens its menu.
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+.sockel-lane-group,
+.sockel-lane-group-top {
+    background: inherit;
+}
+
+.sockel-lane-cell {
+    box-sizing: border-box;
+    min-height: var(--touch-height);
+}
+
+@container sockel-lanes #{$-above} {
+    .sockel-lanes-track.sockel-grouped {
+        grid-template-columns: repeat(var(--lanes-count), var(--lane-width, 18rem));
+        grid-template-rows: max-content repeat(var(--lanes-groups), max-content max-content) minmax(0, 1fr);
+
+        // Behind the lanes' heads, so no band shows between them.
+        &::before {
+            content: "";
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            grid-area: 1 / 1 / 2 / -1;
+            background: var(--lanes-ground, var(--bg));
+        }
+    }
+
+    .sockel-lanes-band {
+        position: relative;
+        grid-row: calc(2 * var(--lane-group-at));
+        grid-column: 1 / -1;
+        background: var(--lanes-ground, var(--bg));
+
+        > .sockel-lane-group-head {
+            position: sticky;
+            inset-inline-start: 0;
+            inline-size: min(100%, 100cqi);
+        }
+    }
+
+    .sockel-lane.sockel-grouped {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-row: 1 / -1;
+        grid-column: var(--lane-at);
+    }
+
+    .sockel-lane-group {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-row: span 2;
+    }
+
+    .sockel-lane-group-top {
+        display: none;
+    }
+
+    .sockel-lane-cell {
+        grid-row: 2;
+    }
+}
+
+@container sockel-lanes #{$-below} {
+    // As tall as the tallest lane, so every lane's head sticks to its end.
+    .sockel-lanes-track.sockel-grouped {
+        grid-template-rows: minmax(max-content, 1fr);
+    }
+
+    .sockel-lanes-band,
+    .sockel-lane-group.sockel-empty {
+        display: none;
+    }
+
+    .sockel-lane-group-top {
+        position: sticky;
+        top: var(--lane-head-size);
+        z-index: 1;
     }
 }

@@ -30,8 +30,12 @@ const FIXED: &str = "data-reorder-fixed";
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ReorderSpot {
+    /// The list; the lane in [`GroupedLanes`](crate::GroupedLanes).
     pub list: AttrValue,
     pub index: usize,
+    /// The group within the lane, in
+    /// [`GroupedLanes`](crate::GroupedLanes) alone.
+    pub group: Option<AttrValue>,
 }
 
 impl ReorderSpot {
@@ -40,7 +44,15 @@ impl ReorderSpot {
         Self {
             list: list.into(),
             index,
+            group: None,
         }
+    }
+
+    /// In the group `group` of the lane.
+    #[must_use]
+    pub fn group(mut self, group: impl Into<AttrValue>) -> Self {
+        self.group = Some(group.into());
+        self
     }
 }
 
@@ -91,12 +103,13 @@ impl Aim {
         } else {
             self.slot
         };
-        ReorderSpot {
-            list: self.list.clone(),
-            index,
-        }
+        ReorderSpot::new(self.list.clone(), index)
     }
 }
+
+/// Where the lists of a tree stand that are groups within lanes: each one's
+/// `id`, and the places of its lane and its group among theirs.
+pub(crate) type Grid = Rc<Vec<(AttrValue, usize, usize)>>;
 
 /// One list of a tree in document order: where it sits (the list and row
 /// it is inside, by index into the same slice) and how many rows it has.
@@ -295,7 +308,7 @@ impl Live {
             return false;
         };
         let stays = lift.aim.stays(&lift.from);
-        let from = ReorderSpot { list, index };
+        let from = ReorderSpot::new(list, index);
         if stays {
             lift.aim = Aim::to(from.list.clone(), from.index, &from);
         } else {
@@ -352,6 +365,7 @@ struct Tree {
     titles: bool,
     tips: bool,
     side_by_side: bool,
+    grid: Option<Grid>,
     body_drag: bool,
 }
 
@@ -363,6 +377,7 @@ impl PartialEq for Tree {
             && self.on_move == other.on_move
             && self.accepts == other.accepts
             && (self.disabled, self.titles, self.tips) == (other.disabled, other.titles, other.tips)
+            && self.grid == other.grid
             && (self.side_by_side, self.body_drag) == (other.side_by_side, other.body_drag)
     }
 }
@@ -422,6 +437,13 @@ pub struct ReorderTreeProps {
 /// `DROP_AFTER`.
 #[function_component]
 pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
+    use_tree(props, None)
+}
+
+/// A [`ReorderTree`], its lists standing in `grid` when they are groups
+/// within lanes.
+#[hook]
+pub(crate) fn use_tree(props: &ReorderTreeProps, grid: Option<Grid>) -> Html {
     let live = use_mut_ref(Live::default);
     let redraw = use_force_update();
     let root = use_node_ref();
@@ -468,6 +490,7 @@ pub fn ReorderTree(props: &ReorderTreeProps) -> Html {
         titles: props.titles,
         tips: props.tips,
         side_by_side: props.side_by_side,
+        grid,
         body_drag: props.body_drag,
     };
     if early {
@@ -606,10 +629,7 @@ pub fn ReorderList(props: &ReorderListProps) -> Html {
             }
             let grip = TreeGrip {
                 tree: tree.clone(),
-                spot: ReorderSpot {
-                    list: props.id.clone(),
-                    index,
-                },
+                spot: ReorderSpot::new(props.id.clone(), index),
                 key: item.id.clone(),
                 name: item.name.clone(),
                 lifted: is_lifted,
@@ -1070,6 +1090,8 @@ fn reveal(scan: &Scan, row: usize, by: &[Point], lift: Option<&Lift>, root: &Ele
     };
     let Cell { left, top, .. } = cell;
     let (least, most) = shown(&scroller);
+    // What sticks at its top covers it.
+    let least = least + slide::pixels(&scroller, "scroll-padding-top");
     let y = step(top, cell.bottom(), least, most);
     let x = if is_page(&scroller) {
         0.0
@@ -1453,6 +1475,10 @@ impl TreeGrip {
             let Some((el, id, _)) = lists.get(list) else {
                 continue;
             };
+            // A group left out of its lane is no place to go.
+            if self.tree.grid.is_some() && !has_box(el) {
+                continue;
+            }
             let step = Aim {
                 list: id.clone(),
                 slot,
@@ -1480,6 +1506,9 @@ impl TreeGrip {
     fn step(&self, aim: &Aim, key: &str) -> Option<Aim> {
         let (steps, at) = self.steps(aim);
         let at = at?;
+        if let Some(grid) = &self.tree.grid {
+            return grid_step(&steps, at, key, grid);
+        }
         if self.tree.side_by_side {
             return lane_step(&steps, at, key);
         }
@@ -1568,6 +1597,11 @@ impl TreeGrip {
     }
 }
 
+fn has_box(el: &Element) -> bool {
+    let rect = el.get_bounding_client_rect();
+    rect.width() > 0.0 || rect.height() > 0.0
+}
+
 /// The names of a list's element's fixed rows, by index.
 fn fixed_rows(list: &Element) -> Vec<Option<String>> {
     let rows = list.children();
@@ -1626,6 +1660,48 @@ fn lane_step(steps: &[Aim], at: usize, key: &str) -> Option<Aim> {
     }
 }
 
+/// `TreeGrip::step` for groups within lanes: as [`lane_step`] within a list,
+/// Up and Down past its ends to the same lane of the group before or after,
+/// Left and Right to the same group of the lane beside. What takes no row is
+/// passed over.
+fn grid_step(steps: &[Aim], at: usize, key: &str, grid: &Grid) -> Option<Aim> {
+    let across = matches!(key, "ArrowLeft" | "ArrowRight");
+    if !across && let Some(next) = lane_step(steps, at, key) {
+        return Some(next);
+    }
+    let aim = steps.get(at)?;
+    let place = |list: &AttrValue| {
+        let (_, lane, group) = grid.iter().find(|(id, ..)| id == list)?;
+        Some((*lane, *group))
+    };
+    let (lane, group) = place(&aim.list)?;
+    let (_, list) = steps
+        .iter()
+        .filter_map(|step| {
+            let (l, g) = place(&step.list)?;
+            let off = match key {
+                "ArrowLeft" if g == group => lane.checked_sub(l)?,
+                "ArrowRight" if g == group => l.checked_sub(lane)?,
+                "ArrowUp" if l == lane => group.checked_sub(g)?,
+                "ArrowDown" if l == lane => g.checked_sub(group)?,
+                _ => return None,
+            };
+            (off > 0).then_some((off, &step.list))
+        })
+        .min_by_key(|(off, _)| *off)?;
+    let mut places = steps.iter().filter(|a| a.list == *list);
+    match key {
+        "ArrowUp" => places.next_back(),
+        "ArrowDown" => places.next(),
+        _ => {
+            let mut own = steps.iter().filter(|a| a.list == aim.list);
+            let here = own.position(|a| a == aim)?;
+            places.take(here.saturating_add(1)).last()
+        }
+    }
+    .cloned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1661,6 +1737,7 @@ mod tests {
             titles: false,
             tips,
             side_by_side: false,
+            grid: None,
             body_drag: false,
         };
         let live = tree(false);
@@ -1698,6 +1775,58 @@ mod tests {
     }
 
     #[test]
+    fn grouped_lanes_step_from_group_to_group_and_across() {
+        let aim = |list: &'static str, slot| Aim {
+            list: list.into(),
+            slot,
+        };
+        let grid: Grid = Rc::new(vec![
+            ("a1".into(), 0, 0),
+            ("a2".into(), 0, 1),
+            ("a3".into(), 0, 2),
+            ("b1".into(), 1, 0),
+            ("b2".into(), 1, 1),
+            ("b3".into(), 1, 2),
+            ("c1".into(), 2, 0),
+            ("c3".into(), 2, 2),
+        ]);
+        // A row lifted from a1[0] of [row, x]; a2: []; a3: [p]; b1: [];
+        // b2 and b3 take no row; c1: [q, r]; c3: [].
+        let steps = [
+            aim("a1", 0),
+            aim("a1", 2),
+            aim("a2", 0),
+            aim("a3", 0),
+            aim("a3", 1),
+            aim("b1", 0),
+            aim("c1", 0),
+            aim("c1", 1),
+            aim("c1", 2),
+            aim("c3", 0),
+        ];
+        let step = |from: Aim, key| {
+            let at = steps.iter().position(|a| *a == from).unwrap();
+            grid_step(&steps, at, key, &grid)
+        };
+        assert_eq!(step(aim("a1", 0), "ArrowDown"), Some(aim("a1", 2)));
+        assert_eq!(step(aim("a1", 2), "ArrowDown"), Some(aim("a2", 0)));
+        assert_eq!(step(aim("a2", 0), "ArrowDown"), Some(aim("a3", 0)));
+        assert_eq!(step(aim("a3", 1), "ArrowDown"), None);
+        assert_eq!(step(aim("a3", 0), "ArrowUp"), Some(aim("a2", 0)));
+        assert_eq!(step(aim("a2", 0), "ArrowUp"), Some(aim("a1", 2)));
+        assert_eq!(step(aim("a1", 0), "ArrowUp"), None);
+        assert_eq!(step(aim("a1", 2), "ArrowRight"), Some(aim("b1", 0)));
+        assert_eq!(step(aim("b1", 0), "ArrowRight"), Some(aim("c1", 0)));
+        assert_eq!(step(aim("c1", 2), "ArrowLeft"), Some(aim("b1", 0)));
+        assert_eq!(step(aim("a2", 0), "ArrowRight"), None);
+        // Over the lane whose group takes no row.
+        assert_eq!(step(aim("a3", 1), "ArrowRight"), Some(aim("c3", 0)));
+        assert_eq!(step(aim("c1", 2), "ArrowDown"), Some(aim("c3", 0)));
+        assert_eq!(step(aim("a1", 2), "Home"), Some(aim("a1", 0)));
+        assert_eq!(step(aim("a1", 0), "End"), Some(aim("a1", 2)));
+    }
+
+    #[test]
     fn the_slots_step_into_a_nested_list_and_out() {
         // A: [x, C, y], C holding B: [p, q].
         let lists = [TreeList::new(3), TreeList::new(2).parent(0, 1)];
@@ -1715,10 +1844,7 @@ mod tests {
 
     #[test]
     fn positions_count_only_the_rows_that_move() {
-        let from = ReorderSpot {
-            list: "a".into(),
-            index: 2,
-        };
+        let from = ReorderSpot::new("a", 2);
         let aim = |list: &'static str, slot| Aim {
             list: list.into(),
             slot,
@@ -1736,10 +1862,7 @@ mod tests {
 
     #[test]
     fn a_landing_counts_without_the_row_in_its_own_list() {
-        let from = ReorderSpot {
-            list: "a".into(),
-            index: 1,
-        };
+        let from = ReorderSpot::new("a", 1);
         let aim = |list: &'static str, slot| Aim {
             list: list.into(),
             slot,

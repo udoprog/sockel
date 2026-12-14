@@ -174,3 +174,4 @@ sockel-reorder-lifted-carrying-in = { $name } och { $carried } andra lyfta, { $l
 sockel-reorder-moving-beside-in = { $name }, { $list }, plats { $position } av { $count }, intill { $fixed }
 sockel-reorder-dropped-beside-in = Flyttade { $name } till { $list }, { $position } av { $count }, intill { $fixed }
 sockel-reorder-dropped-carrying-in = Flyttade { $name } och { $carried } andra till { $list }, { $position } av { $count }
+sockel-lanes-cell = { $group }, { $lane }

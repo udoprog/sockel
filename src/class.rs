@@ -504,6 +504,8 @@ pub const GLYPH: &str = "sockel-glyph";
 pub const GLYPH_ONLY: &str = "sockel-glyph-only";
 /// `.sockel-grid`
 pub const GRID: &str = "sockel-grid";
+/// `.sockel-grouped`
+pub const GROUPED: &str = "sockel-grouped";
 /// `.sockel-group-detached`
 pub const GROUP_DETACHED: &str = "sockel-group-detached";
 /// `.sockel-group-first`
@@ -602,10 +604,14 @@ pub const LANDING: &str = "sockel-landing";
 pub const LANE: &str = "sockel-lane";
 /// `.sockel-lanes`
 pub const LANES: &str = "sockel-lanes";
+/// `.sockel-lanes-band`
+pub const LANES_BAND: &str = "sockel-lanes-band";
 /// `.sockel-lanes-track`
 pub const LANES_TRACK: &str = "sockel-lanes-track";
 /// `.sockel-lane-body`
 pub const LANE_BODY: &str = "sockel-lane-body";
+/// `.sockel-lane-cell`
+pub const LANE_CELL: &str = "sockel-lane-cell";
 /// `.sockel-lane-count`
 pub const LANE_COUNT: &str = "sockel-lane-count";
 /// `.sockel-lane-empty`
@@ -614,6 +620,12 @@ pub const LANE_EMPTY: &str = "sockel-lane-empty";
 pub const LANE_END: &str = "sockel-lane-end";
 /// `.sockel-lane-foot`
 pub const LANE_FOOT: &str = "sockel-lane-foot";
+/// `.sockel-lane-group`
+pub const LANE_GROUP: &str = "sockel-lane-group";
+/// `.sockel-lane-group-head`
+pub const LANE_GROUP_HEAD: &str = "sockel-lane-group-head";
+/// `.sockel-lane-group-top`
+pub const LANE_GROUP_TOP: &str = "sockel-lane-group-top";
 /// `.sockel-lane-head`
 pub const LANE_HEAD: &str = "sockel-lane-head";
 /// `.sockel-lane-rows`
