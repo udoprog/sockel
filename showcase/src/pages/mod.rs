@@ -54,6 +54,7 @@ mod styles;
 mod tables;
 mod tabs;
 mod terminal;
+mod text_diff;
 mod time;
 mod toasts;
 mod toggles;
@@ -1253,6 +1254,19 @@ pub const PAGES: &[Page] = &[
                 Across::Except(&["narrow container"]),
             ),
         ],
+    },
+    Page {
+        id: "text-diff",
+        title: "TextDiff",
+        group: Group::Media,
+        about: "One file's changes as a unified diff, computed from its old and new text: line numbers on both sides, added and removed lines marked and tinted, and long unchanged runs between hunks counted rather than shown. Binary or very large text says so in one line. It scrolls within its box, so a changing diff never moves the page. Available behind the opt-in diff Cargo feature.",
+        covers: &["TextDiff", "TextDiffProps", "text_diff"],
+        render: || html! { <text_diff::TextDiffPage /> },
+        holds: &[hold(
+            sockel::class::TEXT_DIFF,
+            Size::Box,
+            Across::Except(&["fixed height"]),
+        )],
     },
     Page {
         id: "log-view",

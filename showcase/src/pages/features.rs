@@ -52,7 +52,7 @@ pub fn FeaturesPage() -> Html {
                 { prose("Each component—or closely related group of components—is gated behind \
                    a Cargo feature that controls both its Rust code and its Sass styles. The \
                    `full` feature is enabled by default and includes everything except the \
-                   optional manual viewer, `cast-player` and `terminal`. To shrink your bundle, \
+                   optional manual viewer, `cast-player`, `diff` and `terminal`. To shrink your bundle, \
                    disable default features and list only the components you render; each feature \
                    automatically enables its dependencies. Copy the `Cargo.toml` example from the \
                    Code panel below, or run `scripts/feature-sizes.sh` in the repository to \

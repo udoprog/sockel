@@ -1,0 +1,109 @@
+// TextDiff (src/text_diff.rs): one file's unified diff, in the code type.
+//
+// - `.sockel-text-diff`: the box, scrolling within `--text-diff-height`
+//   (unset: as tall as the diff, up to `--text-diff-max-height`). A long line
+//   scrolls it sideways, never widening the page.
+// - `-table`: the hunks' rows; `-hunk` the cell of a hunk's `@@` header,
+//   `-gap` that of the count of unchanged lines left out, `-note` the row of
+//   a "no newline at end of file" note.
+// - `-line`: a line, `.sockel-added` or `.sockel-removed` tinted in the
+//   success or danger tone; `-num` its old and new numbers, `-mark` its `+`
+//   or `-`, `-text` its text.
+// - `-message`: the one line said instead of a diff (no changes, binary, too
+//   large).
+
+@use "tokens" as base;
+
+.sockel-text-diff {
+    @include base.scroll-area;
+
+    box-sizing: border-box;
+    max-width: 100%;
+    height: var(--text-diff-height, auto);
+    max-height: var(--text-diff-max-height, 24rem);
+    border: var(--space-px) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--code-font);
+    font-size: var(--code-text);
+    line-height: var(--code-line-height);
+    tab-size: var(--code-tab-size);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+
+    &:focus-visible {
+        outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    }
+}
+
+.sockel-text-diff-table {
+    min-width: 100%;
+    border-collapse: collapse;
+}
+
+.sockel-text-diff-num {
+    min-width: 4ch;
+    padding: 0 var(--space-2);
+    vertical-align: top;
+    color: var(--muted);
+    text-align: end;
+    user-select: none;
+}
+
+.sockel-text-diff-mark {
+    width: 2ch;
+    padding: 0;
+    vertical-align: top;
+    color: var(--muted);
+    text-align: center;
+    user-select: none;
+}
+
+.sockel-text-diff-text {
+    width: 100%;
+    padding: 0 var(--space-3) 0 0;
+    vertical-align: top;
+    white-space: pre;
+}
+
+.sockel-text-diff-line {
+    &.sockel-added {
+        background: color-mix(in srgb, var(--success) 14%, transparent);
+
+        > .sockel-text-diff-mark {
+            color: var(--success);
+        }
+    }
+
+    &.sockel-removed {
+        background: color-mix(in srgb, var(--danger) 14%, transparent);
+
+        > .sockel-text-diff-mark {
+            color: var(--danger);
+        }
+    }
+}
+
+.sockel-text-diff-hunk {
+    padding: var(--space-1) var(--space-3);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent-ink, var(--accent));
+    white-space: pre;
+}
+
+.sockel-text-diff-gap {
+    padding: var(--space-1) var(--space-3);
+    background: var(--surface-2, color-mix(in srgb, var(--text) 5%, transparent));
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.sockel-text-diff-note {
+    color: var(--muted);
+}
+
+.sockel-text-diff-message {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    color: var(--muted);
+}

@@ -25,7 +25,13 @@ const ALWAYS: &[&str] = &[
 const SHARED: &[(&str, &[&str])] = &[("segmented", &["choice", "tabs"])];
 
 /// Features `full` leaves out, because they add a dependency.
-const OPT_IN: &[&str] = &["cast-player", "manual", "manual-loading", "terminal"];
+const OPT_IN: &[&str] = &[
+    "cast-player",
+    "diff",
+    "manual",
+    "manual-loading",
+    "terminal",
+];
 
 /// Every feature but `default` and `full`.
 fn features() -> BTreeSet<String> {
@@ -349,8 +355,9 @@ fn feature_sizes() {
 /// terminal's colours (about 2.5 kB), and by its seek bar, whose track and
 /// thumb are written once per browser engine (about 1.5 kB), and by the
 /// GroupedLanes' bands and headings (about 1.9 kB), and by BottomNav's
-/// sections out of the top bar (under 100 bytes).
-const BUDGET: usize = 153_500;
+/// sections out of the top bar (under 100 bytes), and by TextDiff (about 2 kB,
+/// left out of builds without `diff`).
+const BUDGET: usize = 155_500;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

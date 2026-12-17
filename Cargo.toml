@@ -18,7 +18,7 @@ include = ["/build.rs", "/icons", "/locales", "/src", "/style", "/tests", "/READ
 constructible_struct_adds_field = "warn"
 
 [package.metadata.docs.rs]
-features = ["cast-player", "manual-loading", "terminal"]
+features = ["cast-player", "diff", "manual-loading", "terminal"]
 
 [package.metadata.trug]
 dir = "style"
@@ -81,6 +81,7 @@ switch = "switch"
 table = "table"
 tabs = "tabs"
 terminal = "terminal"
+text-diff = "diff"
 time = "time"
 toast = "toast"
 toasts = "toasts"
@@ -88,7 +89,7 @@ toggles = "toggles"
 tooltip = "tooltip"
 
 [package.metadata.sockel.features]
-full = "Every feature below but `cast-player`, `manual`, `manual-loading` and `terminal`; the default."
+full = "Every feature below but `cast-player`, `diff`, `manual`, `manual-loading` and `terminal`; the default."
 action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
@@ -103,6 +104,7 @@ code-snippet = "`CodeSnippet`: code shown as written, highlighted by the app's s
 color-select = "`ColorSelect`: a swatch opening a grid of the app's colours."
 composer = "`Composer`: a message's box at the foot of a conversation."
 confirm = "`Confirm`, `ConfirmPopover`, `ConfirmButton`, `ConfirmInline` and `ConfirmHost`."
+diff = "`TextDiff`: a file's unified diff, computed from its old and new text. Not in `full`: it adds a diff algorithm to the build."
 disclosure = "`Disclosure`: a summary that opens on its details."
 drop-zone = "`DropZone`: where files are dropped or picked."
 field = "`Field`, `FormRows` and `Fieldset`: a control's label, hint and error."
@@ -167,6 +169,7 @@ code-snippet = []
 color-select = ["select"]
 composer = ["drop-zone", "input"]
 confirm = ["action-group", "badge", "button", "notice", "overlay"]
+diff = ["dep:similar"]
 disclosure = ["head", "icons"]
 drop-zone = ["button"]
 field = []
@@ -218,6 +221,7 @@ tooltip = ["overlay"]
 avt = { version = "0.21.0", optional = true }
 js-sys = "0.3.77"
 serde_json = { version = "1.0.157", optional = true }
+similar = { version = "3.3.0", default-features = false, optional = true }
 sockel-core = { version = "0.24.8", path = "core" }
 wasm-bindgen = "0.2.100"
 web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "Performance", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "WheelEvent", "Window"] }

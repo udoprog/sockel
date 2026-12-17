@@ -201,10 +201,10 @@
 //!
 //! Every component, or family of components that only work together, is a Cargo
 //! feature. `full`, the default, enables them all but `terminal` and
-//! `cast-player`, which add a terminal emulator, and `manual` and
-//! `manual-loading`, which add the manual's CSS. A feature gates a component's
-//! Rust and its CSS together, so a component whose feature is off does not
-//! compile, rather than rendering unstyled. Each feature brings in the features
+//! `cast-player`, which add a terminal emulator, `diff`, which adds a diff
+//! algorithm, and `manual` and `manual-loading`, which add the manual's CSS. A
+//! feature gates a component's Rust and its CSS together, so a component whose
+//! feature is off does not compile, rather than rendering unstyled. Each feature brings in the features
 //! it needs; the [features
 //! reference](https://udoprog.github.io/sockel/#features) lists them all. `l10n`,
 //! in `full`, reads the components' words from the app's translator (see
@@ -375,9 +375,9 @@
 //! - **Integrations:** the types a translation engine or a manual format
 //!   implements, such as [`l10n::Translate`] and [`ManualSource`], live in
 //!   [sockel-core], which sockel re-exports and releases in lockstep. An
-//!   integration depends on sockel-core alone. The `cast-player`, `l10n`,
-//!   `manual`, `manual-loading` and `terminal` features are covered like every
-//!   other.
+//!   integration depends on sockel-core alone. The `cast-player`, `diff`,
+//!   `l10n`, `manual`, `manual-loading` and `terminal` features are covered
+//!   like every other.
 //!
 //! <br>
 //!
@@ -602,6 +602,8 @@ mod terminal;
 mod terminal_screen;
 #[cfg(feature = "terminal")]
 mod terminal_window;
+#[cfg(feature = "diff")]
+mod text_diff;
 #[cfg(feature = "time")]
 mod time;
 mod timer;
@@ -848,6 +850,8 @@ pub use table::{
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
 #[cfg(feature = "terminal")]
 pub use terminal::{Terminal, TerminalHandle, TerminalProps, terminal};
+#[cfg(feature = "diff")]
+pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 #[cfg(feature = "time")]
 pub use time::{
     Time, TimeProps, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,

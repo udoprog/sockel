@@ -24,6 +24,8 @@ pub const ACTION_GROUP: &str = "sockel-action-group";
 pub const ACTION_ROW: &str = "sockel-action-row";
 /// `.sockel-active`
 pub const ACTIVE: &str = "sockel-active";
+/// `.sockel-added`
+pub const ADDED: &str = "sockel-added";
 /// `.sockel-alone`
 pub const ALONE: &str = "sockel-alone";
 /// `.sockel-app-shell`
@@ -984,6 +986,8 @@ pub const RATIO: &str = "sockel-ratio";
 pub const READING: &str = "sockel-reading";
 /// `.sockel-refused`
 pub const REFUSED: &str = "sockel-refused";
+/// `.sockel-removed`
+pub const REMOVED: &str = "sockel-removed";
 /// `.sockel-reorder`
 pub const REORDER: &str = "sockel-reorder";
 /// `.sockel-reorder-grab`
@@ -1264,6 +1268,26 @@ pub const TERMINAL_WINDOW: &str = "sockel-terminal-window";
 pub const TEXTAREA: &str = "sockel-textarea";
 /// `.sockel-textarea-grow`
 pub const TEXTAREA_GROW: &str = "sockel-textarea-grow";
+/// `.sockel-text-diff`
+pub const TEXT_DIFF: &str = "sockel-text-diff";
+/// `.sockel-text-diff-gap`
+pub const TEXT_DIFF_GAP: &str = "sockel-text-diff-gap";
+/// `.sockel-text-diff-hunk`
+pub const TEXT_DIFF_HUNK: &str = "sockel-text-diff-hunk";
+/// `.sockel-text-diff-line`
+pub const TEXT_DIFF_LINE: &str = "sockel-text-diff-line";
+/// `.sockel-text-diff-mark`
+pub const TEXT_DIFF_MARK: &str = "sockel-text-diff-mark";
+/// `.sockel-text-diff-message`
+pub const TEXT_DIFF_MESSAGE: &str = "sockel-text-diff-message";
+/// `.sockel-text-diff-note`
+pub const TEXT_DIFF_NOTE: &str = "sockel-text-diff-note";
+/// `.sockel-text-diff-num`
+pub const TEXT_DIFF_NUM: &str = "sockel-text-diff-num";
+/// `.sockel-text-diff-table`
+pub const TEXT_DIFF_TABLE: &str = "sockel-text-diff-table";
+/// `.sockel-text-diff-text`
+pub const TEXT_DIFF_TEXT: &str = "sockel-text-diff-text";
 /// `.sockel-tight`
 pub const TIGHT: &str = "sockel-tight";
 /// `.sockel-time`
