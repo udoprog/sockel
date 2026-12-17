@@ -21,14 +21,15 @@ new brand.
 
 Each brand's directory is a named [trug-icons] set the sockel crate ships,
 keyed `"sockel:<brand>"`. Grant the module read access to the directory and
-list the files you want:
+list the files you want. Grant your app's `icons` folder too: trug-icons lists
+it even when you don't have one.
 
 ```toml
 [[module]]
 package = "trug-icons"
 version = "0.2"
-read = ["pkg:sockel/brands/github/*.svg"]
-config = { sets = { "sockel:github" = ["GitHub_Invertocat_*"] } }
+read = ["icons/*.svg", "pkg:sockel/brands/github/*.svg"]
+config = { sets = { "sockel:github" = ["GitHub_Invertocat_Black", "GitHub_Invertocat_White"] } }
 ```
 
 Each file becomes a variant of the app's `style::Icon`, named after its file:
