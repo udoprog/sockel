@@ -678,6 +678,8 @@ pub const LIBRARY_TOOLBAR: &str = "sockel-library-toolbar";
 pub const LIBRARY_TOOLBAR_HEAD: &str = "sockel-library-toolbar-head";
 /// `.sockel-lifted`
 pub const LIFTED: &str = "sockel-lifted";
+/// `.sockel-lifting`
+pub const LIFTING: &str = "sockel-lifting";
 /// `.sockel-lightbox`
 pub const LIGHTBOX: &str = "sockel-lightbox";
 /// `.sockel-lightbox-back`

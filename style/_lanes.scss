@@ -25,7 +25,8 @@
 //   fill the area.
 // - Below it the bands are left out and each lane's groups follow one
 //   another, each under its `.sockel-lane-group-top`, held below the lane's
-//   head, and its foot after the last. A `.sockel-empty` group is left out.
+//   head, and its foot after the last. A `.sockel-empty` group is left out,
+//   but while the track is `.sockel-lifting` it shows, a place to drop on.
 // - `.sockel-lane-group-head` is the head in either: the name and the edge in
 //   `--lane-group-accent` (the app's, `accent`), the count and the end.
 //   `.sockel-lane-cell` is a group's rows in a lane, its drop area.
@@ -250,7 +251,7 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
     }
 
     .sockel-lanes-band,
-    .sockel-lane-group.sockel-empty {
+    .sockel-lanes-track:not(.sockel-lifting) .sockel-lane-group.sockel-empty {
         display: none;
     }
 

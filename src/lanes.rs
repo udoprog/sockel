@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use crate::l10n::{Say, args, id, use_translator};
-use crate::reorder_tree::{Grid, ReorderTreeProps, use_tree};
+use crate::reorder_tree::{Grid, ReorderTreeProps, use_lifting, use_tree};
 use crate::testid::with_testid;
 use web_sys::Node;
 use yew::prelude::*;
@@ -296,9 +296,8 @@ impl Default for GroupedLanesProps {
 /// next lane. Up and Down go on past the ends of a group's rows to the same
 /// lane of the group before or after; Home and End stay within the group.
 ///
-/// On a narrow screen a group without rows in a lane is not there to move
-/// to: the arrows pass over it, and a drag lands in the nearest group shown.
-/// Give the rows another way there, such as a menu.
+/// On a narrow screen a group without rows in a lane shows only while a row
+/// is lifted, as a place to move it to.
 #[function_component]
 pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
     let phrases = use_translator();
@@ -389,13 +388,31 @@ pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
         body_drag: props.body_drag,
         side_by_side: true,
         children: html! {
-            <div class={classes!(class::LANES_TRACK, class::GROUPED, class::SCROLL_AREA)} {style}>
+            <GroupedTrack {style}>
                 { for bands }
                 { for columns }
-            </div>
+            </GroupedTrack>
         },
     });
     html! { <GridTree {tree} grid={cells.grid()} /> }
+}
+
+#[derive(Properties, PartialEq)]
+struct GroupedTrackProps {
+    style: AttrValue,
+    children: Html,
+}
+
+/// The track of [`GroupedLanes`], `LIFTING` while a row is lifted.
+#[function_component]
+fn GroupedTrack(props: &GroupedTrackProps) -> Html {
+    let lifting = use_lifting().then_some(class::LIFTING);
+    html! {
+        <div class={classes!(class::LANES_TRACK, class::GROUPED, class::SCROLL_AREA, lifting)}
+            style={props.style.clone()}>
+            { props.children.clone() }
+        </div>
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -735,6 +752,13 @@ mod tests {
         let (_, rest) = html.split_once(&empty).unwrap();
         let (_, list) = rest.split_once("data-reorder-list-name=").unwrap();
         assert!(list.starts_with("\"Two, Todo\""), "{html}");
+    }
+
+    #[test]
+    fn a_track_with_nothing_lifted_is_not_lifting() {
+        let html = grouped();
+        assert!(html.contains(class::LANES_TRACK), "{html}");
+        assert!(!html.contains(class::LIFTING), "{html}");
     }
 
     #[test]

@@ -297,7 +297,8 @@ fn Grouped() -> Html {
                    `menu` its head also opens by right-click or long press. A `LaneHead`'s `foot` \
                    follows the lane's last group. Below the phone \
                    breakpoint each lane lists the groups it has rows of, under headings that \
-                   stay while their rows scroll. One `on_move` hears every move, its `from` and \
+                   stay while their rows scroll, and while a row is lifted the rest too, as \
+                   places to drop it. One `on_move` hears every move, its `from` and \
                    `to` naming the lane (`list`) and the `group`. From the keyboard, Left/Right \
                    go to the same group in the next lane, and Up/Down past a group's rows to the \
                    group above or below.") }

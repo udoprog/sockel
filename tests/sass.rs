@@ -513,3 +513,11 @@ fn an_app_reaches_only_the_public_mixins_and_functions() {
         .unwrap();
     assert!(css.contains("text-overflow: ellipsis;"), "{css}");
 }
+
+#[test]
+fn a_narrow_lanes_empty_group_shows_while_a_row_is_lifted() {
+    let css = compile("style/_index.scss");
+    assert!(css.contains(
+        ".sockel-lanes-band,\n  .sockel-lanes-track:not(.sockel-lifting) .sockel-lane-group.sockel-empty {\n    display: none;"
+    ));
+}

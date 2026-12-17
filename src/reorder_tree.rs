@@ -517,6 +517,12 @@ pub(crate) fn use_tree(props: &ReorderTreeProps, grid: Option<Grid>) -> Html {
     )
 }
 
+/// Whether a row of the enclosing tree is lifted.
+#[hook]
+pub(crate) fn use_lifting() -> bool {
+    use_context::<Tree>().is_some_and(|tree| tree.live.borrow().lift.is_some())
+}
+
 fn handle_of(root: &NodeRef, key: &str) -> Option<HtmlElement> {
     let root = root.cast::<Element>()?;
     let row = root
