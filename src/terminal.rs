@@ -13,7 +13,7 @@ use yew::prelude::*;
 
 use crate::class;
 use crate::l10n::{id, label, use_translator};
-use crate::terminal_line::{self, Edit, Key, Line, Mods, Room};
+use crate::terminal_line::{self, Edit, History, Key, Line, Mods, Pasted, Room, Tab, columns};
 use crate::terminal_screen::{Emulator, Run, Size, Work};
 use crate::terminal_window::{Rows, Screen, Window, replace};
 use crate::timer::Frame;
@@ -71,6 +71,8 @@ struct State {
     /// The line last submitted, told with its output once the prompt is back.
     submitted: Option<Submitted>,
     heard: Heard,
+    history: History,
+    pasted: Pasted,
 }
 
 /// The prompt and the line typed after it.
@@ -81,6 +83,8 @@ struct Prompt {
     start: Option<Anchor>,
     /// Whether the screen shows the line as it is.
     drawn: bool,
+    /// Whether the last key was a Tab that left candidates to list.
+    tabbed: bool,
 }
 
 struct Submitted {
@@ -103,6 +107,7 @@ impl Prompt {
             line: Line::default(),
             start: None,
             drawn: false,
+            tabbed: false,
         }
     }
 
@@ -172,6 +177,30 @@ impl Submitted {
     }
 }
 
+/// Writes `text` where the prompt is, which is drawn again after it. Where
+/// the text's end is, when it was written at once.
+fn above(
+    emulator: &mut Option<Emulator>,
+    waiting: &mut String,
+    prompt: &mut Prompt,
+    text: &str,
+) -> Option<Anchor> {
+    prompt.drawn = false;
+    match emulator {
+        // In the same place as it is drawn, so that what follows can be told
+        // apart.
+        Some(emulator) if waiting.is_empty() => {
+            prompt.erase(&mut emulator.terminal);
+            emulator.terminal.feed(text);
+            Some(emulator.terminal.anchor_at_cursor())
+        }
+        _ => {
+            push(waiting, text);
+            None
+        }
+    }
+}
+
 fn move_to(terminal: &mut avt::Terminal, at: Position) {
     if let Ok(row) = usize::try_from(at.row) {
         let (row, col) = (row.saturating_add(1), at.col.saturating_add(1));
@@ -220,6 +249,8 @@ impl TerminalHandle {
                 prompt: None,
                 submitted: None,
                 heard: Heard::default(),
+                history: History::default(),
+                pasted: Pasted::default(),
             }),
         }))
     }
@@ -273,27 +304,127 @@ impl TerminalHandle {
         self.ask();
     }
 
-    /// Edits the line at the prompt, if there is one.
-    fn edit(&self, edit: Edit) {
+    /// Changes the line at the prompt with `f`, if there is one.
+    fn change(&self, f: impl FnOnce(&mut Line, &mut History, Room<'_>)) {
         {
-            let mut state = self.0.state.borrow_mut();
-            let Some(prompt) = &mut state.prompt else {
+            let State {
+                prompt, history, ..
+            } = &mut *self.0.state.borrow_mut();
+            let Some(prompt) = prompt else {
                 return;
             };
-            let Size { cols, rows } = self.0.size;
             let room = Room {
-                cols,
-                rows,
+                cols: self.0.size.cols,
+                rows: self.0.size.rows,
                 prompt: &prompt.text,
             };
-            prompt.line.edit(edit, room);
+            f(&mut prompt.line, history, room);
             prompt.drawn = false;
+            prompt.tabbed = false;
         }
         self.ask();
     }
 
+    /// Edits the line at the prompt, if there is one.
+    fn edit(&self, edit: Edit) {
+        self.change(|line, _, room| line.edit(edit, room));
+    }
+
+    /// Shows the line submitted before the one at the prompt, or after it.
+    fn step(&self, older: bool) {
+        self.change(|line, history, room| {
+            if older {
+                history.older(line, room);
+            } else {
+                history.newer(line, room);
+            }
+        });
+    }
+
+    /// Starts the history over with `lines`, oldest first.
+    fn seed<'a>(&self, lines: impl IntoIterator<Item = &'a str>) {
+        self.0.state.borrow_mut().history.seed(lines);
+    }
+
+    /// The line at the prompt, for completing it.
+    fn completion(&self) -> Option<PromptLine> {
+        let state = self.0.state.borrow();
+        let line = &state.prompt.as_ref()?.line;
+        Some(PromptLine::new(line.text(), line.caret()))
+    }
+
+    /// Completes the word before the caret from `candidates`; when a Tab
+    /// before left them ambiguous, they are listed below the line.
+    fn complete(&self, candidates: Vec<String>) {
+        {
+            let State {
+                emulator,
+                waiting,
+                prompt,
+                heard,
+                ..
+            } = &mut *self.0.state.borrow_mut();
+            let Some(prompt) = prompt else {
+                return;
+            };
+            let room = Room {
+                cols: self.0.size.cols,
+                rows: self.0.size.rows,
+                prompt: &prompt.text,
+            };
+            let tab = prompt.line.complete(candidates, prompt.tabbed, room);
+            prompt.drawn = false;
+            prompt.tabbed = matches!(tab, Tab::Extended | Tab::Ambiguous | Tab::List(_));
+            if let Tab::List(candidates) = tab {
+                let shown: Vec<String> = candidates
+                    .iter()
+                    .map(|candidate| candidate.trim_end().to_owned())
+                    .collect();
+                let cols = usize::from(self.0.size.cols);
+                let text = format!(
+                    "{}{}\r\n{}",
+                    prompt.text,
+                    prompt.line.text(),
+                    columns(&shown, cols)
+                );
+                above(emulator, waiting, prompt, &text);
+                heard.count = heard.count.wrapping_add(1);
+                heard.text = shown.join("\n").into();
+            }
+        }
+        self.ask();
+    }
+
+    /// Takes in pasted text, whose lines are submitted one at a time.
+    fn paste(&self, text: &str) {
+        self.0.state.borrow_mut().pasted.add(text);
+    }
+
+    /// Whether pasted lines wait.
+    fn pasting(&self) -> bool {
+        !self.0.state.borrow().pasted.is_empty()
+    }
+
+    /// Drops the pasted lines that wait, as Ctrl+C does.
+    fn flush(&self) {
+        self.0.state.borrow_mut().pasted.clear();
+    }
+
+    /// Types the next pasted line at the prompt, and submits it if it is
+    /// ended. The line submitted.
+    fn feed(&self) -> Option<String> {
+        let (text, ended) = {
+            let mut state = self.0.state.borrow_mut();
+            state.prompt.as_ref()?;
+            state.pasted.next()?
+        };
+        self.edit(Edit::Insert(text));
+        if ended { self.submit() } else { None }
+    }
+
     /// Ends the line at the prompt: it is written after the prompt, the
-    /// output to come after it, and the prompt starts over. The line ended.
+    /// output to come after it, kept in the history, and the prompt starts
+    /// over. The line ended.
     fn submit(&self) -> Option<String> {
         self.end_line("\r\n", true)
     }
@@ -303,33 +434,27 @@ impl TerminalHandle {
         self.end_line("^C\r\n", false);
     }
 
-    fn end_line(&self, end: &str, heard: bool) -> Option<String> {
+    fn end_line(&self, end: &str, submit: bool) -> Option<String> {
         let line = {
             let State {
                 emulator,
                 waiting,
                 prompt,
                 submitted,
+                history,
                 ..
             } = &mut *self.0.state.borrow_mut();
             let prompt = prompt.as_mut()?;
             let line = prompt.line.take();
+            prompt.tabbed = false;
             let echo = format!("{}{line}{end}", prompt.text);
-            let output = match emulator {
-                // In the same place as it is drawn, so that its output can be
-                // told apart.
-                Some(emulator) if waiting.is_empty() => {
-                    prompt.erase(&mut emulator.terminal);
-                    emulator.terminal.feed(echo.as_str());
-                    Some(emulator.terminal.anchor_at_cursor())
-                }
-                _ => {
-                    push(waiting, &echo);
-                    None
-                }
-            };
-            prompt.drawn = false;
-            *submitted = heard.then(|| Submitted {
+            let output = above(emulator, waiting, prompt, &echo);
+            if submit {
+                history.add(&line);
+            } else {
+                history.reset();
+            }
+            *submitted = submit.then(|| Submitted {
                 line: line.clone(),
                 output,
             });
@@ -473,6 +598,51 @@ fn latest(text: &str, most: usize) -> &str {
         .unwrap_or(end)
 }
 
+/// The line at a [`Terminal`]'s prompt when Tab is pressed, for the app to
+/// give the candidates for the word before the caret.
+///
+/// ```
+/// use sockel::PromptLine;
+///
+/// let line = PromptLine::new("cat do x", 6);
+/// assert_eq!(line.before(), "cat do");
+/// assert_eq!(line.word(), "do");
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PromptLine {
+    pub line: String,
+    /// Where the caret is, in chars from the line's start.
+    pub caret: usize,
+}
+
+impl PromptLine {
+    /// The line `line` with the caret `caret` chars into it, held to its end.
+    /// For testing a completion function.
+    pub fn new(line: impl Into<String>, caret: usize) -> Self {
+        let line = line.into();
+        let caret = caret.min(line.chars().count());
+        Self { line, caret }
+    }
+
+    /// The line up to the caret.
+    pub fn before(&self) -> &str {
+        let end = self
+            .line
+            .char_indices()
+            .nth(self.caret)
+            .map_or(self.line.len(), |(at, _)| at);
+        self.line.get(..end).unwrap_or(&self.line)
+    }
+
+    /// The word before the caret, from the whitespace before it: what a
+    /// candidate replaces.
+    pub fn word(&self) -> &str {
+        let before = self.before();
+        before.rsplit(char::is_whitespace).next().unwrap_or(before)
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub struct TerminalProps {
     /// The terminal drawn, which the app writes to.
@@ -499,6 +669,18 @@ pub struct TerminalProps {
     /// Ctrl+C while busy, to stop the work.
     #[prop_or_default]
     pub on_interrupt: Callback<()>,
+    /// Lines submitted before, oldest first, which Up and Down step through,
+    /// such as those an app kept from `on_submit` to keep them across
+    /// visits. Given, the history starts over with them, and again when they
+    /// change.
+    #[prop_or_default]
+    pub history: Vec<AttrValue>,
+    /// The candidates for the word before the caret, when Tab is pressed.
+    /// A candidate may end with a space, to go on to the next word as a shell
+    /// does after a command but not after a directory. Without it, Tab does
+    /// nothing.
+    #[prop_or_default]
+    pub on_complete: Option<Callback<PromptLine, Vec<String>>>,
     /// The accessible name of the input a line is typed in, else the
     /// catalog's.
     #[prop_or_default]
@@ -521,10 +703,18 @@ pub fn terminal() -> Classes {
 ///
 /// Given a `prompt`, it takes a line typed after it, as a shell does: clicking
 /// it focuses it, and an on-screen keyboard comes up on a phone. The line is
-/// edited with the arrow keys, Home and End, Backspace and Delete, and
-/// Ctrl+A, E, U, K and W; Enter submits it and Ctrl+C drops it, or stops the
-/// work while `busy`. The line holds what fits on the screen with the prompt,
-/// and a pasted line break is a space.
+/// edited with Left and Right, Home and End, Backspace and Delete, Ctrl+A, E,
+/// U, K and W, and Alt+Backspace; Enter submits it and Ctrl+C drops it, or
+/// stops the work while `busy`. The line holds what fits on the screen with
+/// the prompt. Up and Down step through the lines submitted before (the last
+/// 500, blank lines and repeats left out). Tab completes the word before the
+/// caret from `on_complete`'s candidates: one replaces it, several extend it
+/// as far as they agree, and a second Tab lists them below the line. Ctrl+L
+/// clears the screen. Pasted lines are submitted one at a time, each waiting
+/// while `busy`, and the last is left to edit unless a line break ends it.
+///
+/// As Tab stays in the terminal, Escape and then Tab moves the focus on, and
+/// Shift+Tab moves it back.
 ///
 /// Output-only, assistive technology is not told of it: say what matters,
 /// such as that a run is over, in the app's own words. With a prompt, each
@@ -556,7 +746,8 @@ pub fn Terminal(props: &TerminalProps) -> Html {
     let input = prompt.as_ref().map(|prompt| {
         html! {
             <Input {handle} {prompt} busy={props.busy} on_submit={&props.on_submit}
-                on_interrupt={&props.on_interrupt} {node}
+                on_interrupt={&props.on_interrupt} history={props.history.clone()}
+                on_complete={props.on_complete.clone()} {node}
                 label={label(&phrases, &props.input_label, id!("sockel-terminal-input-label"))} />
         }
     });
@@ -585,6 +776,8 @@ struct InputProps {
     busy: bool,
     on_submit: Callback<String>,
     on_interrupt: Callback<()>,
+    history: Vec<AttrValue>,
+    on_complete: Option<Callback<PromptLine, Vec<String>>>,
     label: AttrValue,
     node: NodeRef,
 }
@@ -601,85 +794,107 @@ fn Input(props: &InputProps) -> Html {
         ..
     } = props;
 
-    use_effect_with(
-        (handle.clone(), prompt.clone(), *busy),
-        |(handle, prompt, busy)| {
+    let act = Act {
+        handle: handle.clone(),
+        busy: *busy,
+        on_submit: props.on_submit.clone(),
+        on_interrupt: props.on_interrupt.clone(),
+        on_complete: props.on_complete.clone(),
+    };
+    let keys = use_memo((), {
+        let act = act.clone();
+        |()| Keys {
+            act: RefCell::new(act),
+            next: RefCell::new(None),
+            ran: RefCell::new(None),
+        }
+    });
+    *keys.act.borrow_mut() = act;
+
+    // Gone, it takes the prompt with it. Only then: the line typed is kept
+    // when the prompt's text changes.
+    use_effect_with(handle.clone(), |handle| {
+        let handle = handle.clone();
+        move || handle.prompt(None)
+    });
+    use_effect_with((handle.clone(), prompt.clone(), *busy), {
+        let keys = keys.clone();
+        move |(handle, prompt, busy)| {
             handle.prompt((!busy).then_some(prompt.as_str()));
-            let handle = handle.clone();
-            move || handle.prompt(None)
+            if !busy {
+                // Pasted lines that waited go on.
+                keys.later();
+            }
+        }
+    });
+    use_effect_with(
+        (handle.clone(), props.history.clone()),
+        |(handle, history)| {
+            if !history.is_empty() {
+                handle.seed(history.iter().map(AttrValue::as_str));
+            }
         },
     );
 
-    let act: Rc<dyn Fn(Key)> = Rc::new({
-        let (handle, busy) = (handle.clone(), *busy);
-        let (on_submit, on_interrupt) = (props.on_submit.clone(), props.on_interrupt.clone());
-        move |key| match key {
-            Key::Cancel if busy => on_interrupt.emit(()),
-            // Dropped until the prompt is back.
-            _ if busy => {}
-            Key::Edit(edit) => handle.edit(edit),
-            Key::Submit => {
-                if let Some(line) = handle.submit() {
-                    on_submit.emit(line);
-                }
-            }
-            Key::Cancel => handle.cancel(),
+    // Events yew has no listener for.
+    use_effect_with(node.clone(), {
+        let keys = keys.clone();
+        move |node| {
+            let input = node.cast::<web_sys::HtmlTextAreaElement>();
+            let listeners = input.map(|input| {
+                let ended = {
+                    let (input, keys) = (input.clone(), keys.clone());
+                    move |_: web_sys::Event| {
+                        let text = input.value();
+                        input.set_value("");
+                        keys.key(Key::Edit(Edit::Insert(text)));
+                    }
+                };
+                let before = move |event: web_sys::Event| {
+                    let Some(event) = event.dyn_ref::<InputEvent>() else {
+                        return;
+                    };
+                    if !event.is_composing()
+                        && let Some(key) = terminal_line::input(&event.input_type())
+                    {
+                        event.prevent_default();
+                        keys.key(key);
+                    }
+                };
+                [
+                    Listener::new(&input, "compositionend", ended),
+                    Listener::new(&input, "beforeinput", before),
+                ]
+            });
+            move || drop(listeners)
         }
     });
 
-    // Events yew has no listener for, which call the latest `act`.
-    let latest = use_mut_ref(|| act.clone());
-    *latest.borrow_mut() = act.clone();
-    use_effect_with(node.clone(), move |node| {
-        let input = node.cast::<web_sys::HtmlTextAreaElement>();
-        let listeners = input.map(|input| {
-            let ended = {
-                let (input, latest) = (input.clone(), latest.clone());
-                move |_: web_sys::Event| {
-                    let text = input.value();
-                    input.set_value("");
-                    latest.borrow()(Key::Edit(Edit::Insert(text)));
-                }
-            };
-            let before = move |event: web_sys::Event| {
-                let Some(event) = event.dyn_ref::<InputEvent>() else {
-                    return;
-                };
-                if !event.is_composing()
-                    && let Some(key) = terminal_line::input(&event.input_type())
-                {
-                    event.prevent_default();
-                    latest.borrow()(key);
-                }
-            };
-            [
-                Listener::new(&input, "compositionend", ended),
-                Listener::new(&input, "beforeinput", before),
-            ]
-        });
-        move || drop(listeners)
-    });
-
+    // Escape lets the Tab after it move the focus on.
+    let escaped = use_mut_ref(|| false);
     let onkeydown = {
-        let act = act.clone();
+        let keys = keys.clone();
         move |event: KeyboardEvent| {
             if event.is_composing() || event.default_prevented() {
                 return;
             }
+            let name = event.key();
+            let escaped = std::mem::replace(&mut *escaped.borrow_mut(), name == "Escape");
             let mods = Mods {
                 ctrl: event.ctrl_key(),
                 alt: event.alt_key(),
                 meta: event.meta_key(),
+                shift: event.shift_key(),
             };
-            let Some(key) = terminal_line::key(&event.key(), &event.code(), mods) else {
+            let Some(key) = terminal_line::key(&name, &event.code(), mods) else {
                 return;
             };
             // Ctrl+C copies what is selected.
-            if key == Key::Cancel && selecting() {
+            if (key == Key::Cancel && selecting()) || (key == Key::Complete && escaped) {
                 return;
             }
             event.prevent_default();
-            act(key);
+            keys.key(key);
         }
     };
     let oninput = {
@@ -690,10 +905,10 @@ fn Input(props: &InputProps) -> Html {
             };
             let text = input.value();
             if event.is_composing() {
-                act(Key::Edit(Edit::Compose(text)));
+                keys.key(Key::Edit(Edit::Compose(text)));
             } else {
                 input.set_value("");
-                act(Key::Edit(Edit::Insert(text)));
+                keys.key(Key::Edit(Edit::Insert(text)));
             }
         }
     };
@@ -702,6 +917,109 @@ fn Input(props: &InputProps) -> Html {
         <textarea ref={node} class={class::TERMINAL_INPUT} aria-label={&props.label} rows="1"
             autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
             {onkeydown} {oninput} />
+    }
+}
+
+/// What the keys act on: the latest props.
+#[derive(Clone)]
+struct Act {
+    handle: TerminalHandle,
+    busy: bool,
+    on_submit: Callback<String>,
+    on_interrupt: Callback<()>,
+    on_complete: Option<Callback<PromptLine, Vec<String>>>,
+}
+
+/// Acts on the keys typed, and feeds pasted lines to the prompt a frame
+/// apart, so that an app can be busy with one before the next.
+struct Keys {
+    act: RefCell<Act>,
+    /// The frame the next pasted line goes in.
+    next: RefCell<Option<Frame>>,
+    /// The frame that ran last, which may not be dropped inside its own
+    /// callback.
+    ran: RefCell<Option<Frame>>,
+}
+
+impl Keys {
+    fn act(&self) -> Act {
+        self.act.borrow().clone()
+    }
+
+    fn key(self: &Rc<Self>, key: Key) {
+        let Act {
+            handle,
+            busy,
+            on_submit,
+            on_interrupt,
+            on_complete,
+        } = self.act();
+        match key {
+            Key::Cancel => {
+                handle.flush();
+                if busy {
+                    on_interrupt.emit(());
+                } else {
+                    handle.cancel();
+                }
+            }
+            // Dropped until the prompt is back.
+            _ if busy => {}
+            Key::Edit(Edit::Insert(text)) if handle.pasting() || text.contains(['\n', '\r']) => {
+                handle.paste(&text);
+                self.feed();
+            }
+            Key::Edit(edit) => handle.edit(edit),
+            Key::Submit => {
+                if let Some(line) = handle.submit() {
+                    on_submit.emit(line);
+                }
+            }
+            Key::Older => handle.step(true),
+            Key::Newer => handle.step(false),
+            Key::Complete => {
+                if let Some(on_complete) = on_complete
+                    && let Some(line) = handle.completion()
+                {
+                    handle.complete(on_complete.emit(line));
+                }
+            }
+            Key::ClearScreen => handle.clear(),
+        }
+    }
+
+    /// Submits the next pasted line unless busy, and has the one after it
+    /// wait for the next frame.
+    fn feed(self: &Rc<Self>) {
+        let Act {
+            handle,
+            busy,
+            on_submit,
+            ..
+        } = self.act();
+        if busy {
+            return;
+        }
+        if let Some(line) = handle.feed() {
+            on_submit.emit(line);
+        }
+        self.later();
+    }
+
+    /// Feeds the next pasted line in the next frame, if one waits.
+    fn later(self: &Rc<Self>) {
+        if !self.act.borrow().handle.pasting() || self.next.borrow().is_some() {
+            return;
+        }
+        let keys = Rc::downgrade(self);
+        let frame = Frame::start(move || {
+            if let Some(keys) = keys.upgrade() {
+                let ran = keys.next.borrow_mut().take();
+                *keys.ran.borrow_mut() = ran;
+                keys.feed();
+            }
+        });
+        *self.next.borrow_mut() = frame;
     }
 }
 
@@ -860,6 +1178,8 @@ mod tests {
             on_submit: Callback::noop(),
             busy: false,
             on_interrupt: Callback::noop(),
+            history: Vec::new(),
+            on_complete: None,
             input_label: None,
             class: Classes::new(),
             testid: None,
@@ -1279,5 +1599,153 @@ mod tests {
         handle.write("c");
         assert_eq!(told.get(), 3);
         assert_eq!(text(&drawn(&handle).0)[0], "c ");
+    }
+
+    #[test]
+    fn a_new_prompt_keeps_the_line() {
+        let handle = TerminalHandle::new(16, 2);
+        handle.prompt(Some("$ "));
+        typing(&handle, "ls");
+        drawn(&handle);
+        handle.prompt(Some("\x1b[32m~\x1b[m$ "));
+        assert_eq!(screen(&handle), (vec!["~$ ls ".into(), "".into()], (5, 0)));
+    }
+
+    #[test]
+    fn up_and_down_step_through_the_lines_submitted() {
+        let handle = TerminalHandle::new(20, 3);
+        handle.prompt(Some("$ "));
+        for line in ["one", "two", "two", " "] {
+            typing(&handle, line);
+            handle.submit();
+        }
+        typing(&handle, "thr");
+        handle.step(true);
+        assert_eq!(
+            screen(&handle),
+            (vec!["$ two".into(), "$".into(), "$ two ".into()], (5, 2))
+        );
+        handle.step(true);
+        handle.step(true);
+        assert_eq!(screen(&handle).0[2], "$ one ");
+        handle.step(false);
+        handle.step(false);
+        assert_eq!(screen(&handle).0[2], "$ thr ");
+
+        // Ctrl+C forgets where it was, and the line being typed.
+        handle.step(true);
+        handle.cancel();
+        handle.step(false);
+        assert_eq!(screen(&handle).0[1..], ["$ two^C", "$  "]);
+
+        // Seeded, it starts over with the lines given.
+        handle.seed(["ls", "pwd"]);
+        handle.step(true);
+        handle.step(true);
+        assert_eq!(screen(&handle).0[2], "$ ls ");
+    }
+
+    #[test]
+    fn tab_completes_and_then_lists_the_candidates() {
+        let handle = TerminalHandle::new(24, 5);
+        handle.prompt(Some("$ "));
+        assert_eq!(handle.completion(), Some(PromptLine::new("", 0)));
+        typing(&handle, "cd d x");
+        for _ in 0..2 {
+            handle.edit(Edit::Left);
+        }
+        assert_eq!(handle.completion(), Some(PromptLine::new("cd d x", 4)));
+        let candidates = || {
+            vec![
+                "docs/".to_owned(),
+                "downloads/".to_owned(),
+                "dots ".to_owned(),
+            ]
+        };
+        handle.complete(candidates());
+        assert_eq!(
+            screen(&handle),
+            (
+                vec![
+                    "$ cd do x".into(),
+                    "".into(),
+                    "".into(),
+                    "".into(),
+                    "".into()
+                ],
+                (7, 0)
+            )
+        );
+
+        // Again, they are listed below the line, and told.
+        handle.complete(candidates());
+        assert_eq!(
+            screen(&handle),
+            (
+                vec![
+                    "$ cd do x".into(),
+                    "docs/       dots".into(),
+                    "downloads/".into(),
+                    "$ cd do x".into(),
+                    "".into()
+                ],
+                (7, 3)
+            )
+        );
+        assert_eq!(handle.heard().text, "docs/\ndownloads/\ndots");
+
+        // A key between two Tabs starts over.
+        typing(&handle, "w");
+        let ambiguous = || vec!["down/".to_owned(), "dow/".to_owned()];
+        handle.complete(ambiguous());
+        handle.edit(Edit::Right);
+        handle.edit(Edit::Left);
+        handle.complete(ambiguous());
+        assert_eq!(screen(&handle).0[3], "$ cd dow x");
+        handle.edit(Edit::Backspace);
+        handle.complete(vec!["docs/".to_owned()]);
+        assert_eq!(screen(&handle).0[3], "$ cd docs/ x");
+
+        // Without a prompt there is nothing to complete.
+        handle.prompt(None);
+        assert_eq!(handle.completion(), None);
+        handle.complete(candidates());
+    }
+
+    #[test]
+    fn pasted_lines_are_submitted_in_turn() {
+        let handle = TerminalHandle::new(20, 5);
+        handle.prompt(Some("$ "));
+        typing(&handle, "echo ");
+        handle.paste("a\r\nls\rpw");
+        assert!(handle.pasting());
+        assert_eq!(handle.feed().as_deref(), Some("echo a"));
+        // While busy, the rest waits.
+        handle.prompt(None);
+        assert_eq!(handle.feed(), None);
+        assert!(handle.pasting());
+        handle.prompt(Some("$ "));
+        assert_eq!(handle.feed().as_deref(), Some("ls"));
+        // The last line, not ended, is left to edit.
+        assert_eq!(handle.feed(), None);
+        assert!(!handle.pasting());
+        assert_eq!(
+            screen(&handle),
+            (
+                vec![
+                    "$ echo a".into(),
+                    "$ ls".into(),
+                    "$ pw ".into(),
+                    "".into(),
+                    "".into()
+                ],
+                (4, 2)
+            )
+        );
+
+        handle.paste("x\ny\n");
+        handle.flush();
+        assert!(!handle.pasting());
+        assert_eq!(handle.feed(), None);
     }
 }

@@ -1240,8 +1240,14 @@ pub const PAGES: &[Page] = &[
         id: "terminal",
         title: "Terminal",
         group: Group::Media,
-        about: "A terminal's screen the app writes to as it runs, colours and lines redrawn in place included, as selectable text, and given a prompt, a line the user types and submits. It has the size it was made with, so it never moves the page, and its type shrinks to fit a narrow container. However often the app writes, it draws once a frame. Available behind the opt-in terminal Cargo feature.",
-        covers: &["Terminal", "TerminalHandle", "TerminalProps", "terminal"],
+        about: "A terminal's screen the app writes to as it runs, colours and lines redrawn in place included, as selectable text, and given a prompt, a line the user types and submits, with history, Tab completion and multi-line paste. It has the size it was made with, so it never moves the page, and its type shrinks to fit a narrow container. However often the app writes, it draws once a frame. Available behind the opt-in terminal Cargo feature.",
+        covers: &[
+            "PromptLine",
+            "Terminal",
+            "TerminalHandle",
+            "TerminalProps",
+            "terminal",
+        ],
         render: || html! { <terminal::TerminalPage /> },
         holds: &[
             hold(

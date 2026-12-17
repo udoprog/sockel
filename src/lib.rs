@@ -855,7 +855,7 @@ pub use table::{
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
 #[cfg(feature = "terminal")]
-pub use terminal::{Terminal, TerminalHandle, TerminalProps, terminal};
+pub use terminal::{PromptLine, Terminal, TerminalHandle, TerminalProps, terminal};
 #[cfg(feature = "diff")]
 pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 #[cfg(feature = "time")]

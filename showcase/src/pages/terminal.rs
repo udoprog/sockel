@@ -5,7 +5,7 @@
 use wasm_bindgen::{JsCast, closure::Closure};
 use yew::prelude::*;
 
-use sockel::{ActionGroup, Button, Gap, Stack, Terminal, TerminalHandle, terminal};
+use sockel::{ActionGroup, Button, Gap, PromptLine, Stack, Terminal, TerminalHandle, terminal};
 
 use super::reference::prose;
 use crate::class;
@@ -183,8 +183,24 @@ const WINDOWS: &str = "C:\\Users\\guest> ";
 const HELP: &str = "\x1b[1mecho\x1b[m TEXT    writes the text\r\n\
     \x1b[1mupper\x1b[m TEXT   writes it in capitals\r\n\
     \x1b[1mcount\x1b[m [N]    counts to N slowly (Ctrl+C stops it)\r\n\
-    \x1b[1mclear\x1b[m        empties the screen\r\n\
-    \x1b[1mhelp\x1b[m         this\r\n";
+    \x1b[1mhistory\x1b[m      the lines typed before (Up and Down)\r\n\
+    \x1b[1mclear\x1b[m        empties the screen (or Ctrl+L)\r\n\
+    \x1b[1mhelp\x1b[m         this; Tab completes a command\r\n";
+
+const COMMANDS: [&str; 7] = ["clear", "cls", "count", "echo", "help", "history", "upper"];
+
+/// The commands the word at the start of the line may be.
+fn commands(line: PromptLine) -> Vec<String> {
+    let word = line.word();
+    if line.before().trim_start() != word {
+        return Vec::new();
+    }
+    COMMANDS
+        .iter()
+        .filter(|command| command.starts_with(word))
+        .map(|command| format!("{command} "))
+        .collect()
+}
 
 /// A toy shell: the visitor types commands at the prompt and the app writes
 /// their output.
@@ -193,6 +209,8 @@ fn Shell() -> Html {
     let windows = use_state(|| false);
     let narrow = use_state(|| false);
     let busy = use_state(|| false);
+    // The lines typed, kept by the app as it might keep them across visits.
+    let history = use_state(|| vec![AttrValue::from("echo hello")]);
     // Stops the count that is running.
     let stop = use_mut_ref(|| None::<Box<dyn FnOnce()>>);
     let handle = use_memo((), |()| {
@@ -214,7 +232,12 @@ fn Shell() -> Html {
 
     let on_submit = {
         let (handle, busy, stop) = ((*handle).clone(), busy.clone(), stop.clone());
+        let history = history.clone();
         Callback::from(move |line: String| {
+            let mut lines = (*history).clone();
+            if !line.trim().is_empty() && lines.last().is_none_or(|last| *last != line) {
+                lines.push(line.clone().into());
+            }
             let line = line.trim();
             let (command, rest) = line.split_once(' ').unwrap_or((line, ""));
             let rest = rest.trim();
@@ -224,6 +247,11 @@ fn Shell() -> Html {
                 "echo" => handle.write(&format!("{rest}\r\n")),
                 "upper" => handle.write(&format!("{}\r\n", rest.to_uppercase())),
                 "clear" | "cls" => handle.clear(),
+                "history" => {
+                    for (n, line) in lines.iter().enumerate() {
+                        handle.write(&format!("{:>4}  {line}\r\n", n + 1));
+                    }
+                }
                 "count" => {
                     let to = rest.parse::<usize>().unwrap_or(5).clamp(1, 20);
                     busy.set(true);
@@ -244,6 +272,7 @@ fn Shell() -> Html {
                     "\x1b[31m{command}: command not found\x1b[m (try help)\r\n"
                 )),
             }
+            history.set(lines);
         })
     };
     let on_interrupt = {
@@ -274,7 +303,9 @@ fn Shell() -> Html {
             .text("prompt", if *windows { WINDOWS } else { "$ " })
             .expr("on_submit", "on_submit")
             .expr("busy", "*busy")
-            .expr("on_interrupt", "on_interrupt"),
+            .expr("on_interrupt", "on_interrupt")
+            .expr("history", "(*history).clone()")
+            .expr("on_complete", "Callback::from(commands)"),
     );
 
     html! {
@@ -287,17 +318,44 @@ fn Shell() -> Html {
                    prompt and the line to the terminal and passes the line to `on_submit`, where \
                    the app writes its output; the prompt comes back after it. While `busy`, \
                    there is no prompt, typing is dropped, and Ctrl+C calls `on_interrupt`; \
-                   otherwise Ctrl+C drops the line. Each submitted line is announced politely \
-                   with its output, as far as it is on the screen once the prompt is back. The \
-                   input is labelled from the catalog, or by `input_label`. Try `help`, \
-                   `count 10`, or a command that does not exist.") }
+                   otherwise Ctrl+C drops the line. Up and Down step through the lines submitted \
+                   before, which `history` can give, such as those the app kept from an earlier \
+                   visit. Tab asks `on_complete` for the candidates for the word before the \
+                   caret, given a `PromptLine`: one replaces the word, several extend it as far \
+                   as they agree, and a second Tab lists them below the line. As Tab stays in the \
+                   terminal, Escape and then Tab moves the focus on, and Shift+Tab moves it back. \
+                   Ctrl+L clears the screen and keeps the line. Pasted lines are submitted one at \
+                   a time, each waiting while `busy`. Each submitted line is announced politely \
+                   with its output, as far as it is on the screen once the prompt is back, and so \
+                   are listed candidates. The input is labelled from the catalog, or by \
+                   `input_label`. Try `help`, `co` and Tab, `count 10`, or a command that does \
+                   not exist.") }
             </p>
             <Demo {controls} {code}>
                 <div class={narrow.then_some(class::WIDTH_MEDIUM)}>
                     <Terminal handle={&*handle} {prompt} busy={*busy} {on_submit} {on_interrupt}
+                        history={(*history).clone()} on_complete={Callback::from(commands)}
                         title="Shell" testid="shell" />
                 </div>
             </Demo>
         </>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completes_the_command() {
+        assert_eq!(commands(PromptLine::new("co", 2)), ["count "]);
+        assert_eq!(
+            commands(PromptLine::new("  c x", 3)),
+            ["clear ", "cls ", "count "]
+        );
+        assert_eq!(
+            commands(PromptLine::new("echo co", 7)),
+            Vec::<String>::new()
+        );
     }
 }
