@@ -1264,6 +1264,8 @@ pub const TALL: &str = "sockel-tall";
 pub const TERMINAL: &str = "sockel-terminal";
 /// `.sockel-terminal-bar`
 pub const TERMINAL_BAR: &str = "sockel-terminal-bar";
+/// `.sockel-terminal-input`
+pub const TERMINAL_INPUT: &str = "sockel-terminal-input";
 /// `.sockel-terminal-row`
 pub const TERMINAL_ROW: &str = "sockel-terminal-row";
 /// `.sockel-terminal-run`

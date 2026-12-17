@@ -19,6 +19,8 @@ pub(crate) struct WindowProps {
     pub title: Option<AttrValue>,
     pub label: AttrValue,
     pub testid: Option<AttrValue>,
+    #[prop_or_default]
+    pub onclick: Option<Callback<MouseEvent>>,
     pub children: Html,
 }
 
@@ -31,7 +33,8 @@ pub(crate) fn Window(props: &WindowProps) -> Html {
 
     with_testid(
         html! {
-            <div class={props.class.clone()} role="group" aria-label={&props.label} {style}>
+            <div class={props.class.clone()} role="group" aria-label={&props.label} {style}
+                onclick={props.onclick.clone()}>
                 <div class={class::TERMINAL_WINDOW}>
                     <div class={class::TERMINAL_BAR}>
                         <span class={class::TERMINAL_TITLE}>{ props.title.clone() }</span>

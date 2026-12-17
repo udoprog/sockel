@@ -1,5 +1,6 @@
 //! The Terminal page: a small made-up program that writes to it live, redrawing
-//! its progress in place, and one that writes far more than a frame's worth.
+//! its progress in place, and one that writes far more than a frame's worth;
+//! then a toy shell the visitor types commands into.
 
 use wasm_bindgen::{JsCast, closure::Closure};
 use yew::prelude::*;
@@ -38,9 +39,9 @@ fn program() -> Vec<String> {
     out
 }
 
-/// Calls `f` with 0, 1, 2 and so on every [`TICK`] until it returns false.
-/// What it returns stops it.
-fn ticks(f: impl Fn(usize) -> bool + 'static) -> impl FnOnce() {
+/// Calls `f` with 0, 1, 2 and so on every `ms` until it returns false. What it
+/// returns stops it.
+fn ticks(ms: i32, f: impl Fn(usize) -> bool + 'static) -> impl FnOnce() {
     let id = std::rc::Rc::new(std::cell::Cell::new(0));
     let stop = |id: i32| {
         if let Some(window) = web_sys::window() {
@@ -60,7 +61,7 @@ fn ticks(f: impl Fn(usize) -> bool + 'static) -> impl FnOnce() {
     if let Some(window) = web_sys::window()
         && let Ok(started) = window.set_interval_with_callback_and_timeout_and_arguments_0(
             tick.as_ref().unchecked_ref(),
-            TICK,
+            ms,
         )
     {
         id.set(started);
@@ -91,7 +92,9 @@ pub fn TerminalPage() -> Html {
             let stop = (run > 0).then(|| {
                 let pieces = program();
                 handle.clear();
-                ticks(move |n| pieces.get(n).map(|piece| handle.write(piece)).is_some())
+                ticks(TICK, move |n| {
+                    pieces.get(n).map(|piece| handle.write(piece)).is_some()
+                })
             });
             move || {
                 if let Some(stop) = stop {
@@ -152,9 +155,9 @@ pub fn TerminalPage() -> Html {
                    was made with and its type shrinks to fit a narrow container. It draws once a \
                    frame, and output with more work in it than a frame has time for is drawn over \
                    the next ones; of output that still waits past 4 MB, the oldest is dropped. It \
-                   takes no keys and keeps no scrollback, and new output is not announced. The \
-                   colours are the app's `--terminal-*` ones. To play a recording, use \
-                   `CastPlayer`.") }
+                   keeps no scrollback. Without a `prompt` it takes no keys and new output is not \
+                   announced. The colours are the app's `--terminal-*` ones. To play a recording, \
+                   use `CastPlayer`.") }
             </p>
             <Demo {controls} {code}>
                 <div class={narrow.then_some(class::WIDTH_MEDIUM)}>
@@ -169,6 +172,132 @@ pub fn TerminalPage() -> Html {
                     { format!("terminal() → \"{}\"", terminal().to_string()) }
                 </span>
             </Demo>
+            <Shell />
         </Stack>
+    }
+}
+
+const UNIX: &str = "\x1b[1;32mguest@garden\x1b[m:\x1b[1;34m~\x1b[m$ ";
+const WINDOWS: &str = "C:\\Users\\guest> ";
+
+const HELP: &str = "\x1b[1mecho\x1b[m TEXT    writes the text\r\n\
+    \x1b[1mupper\x1b[m TEXT   writes it in capitals\r\n\
+    \x1b[1mcount\x1b[m [N]    counts to N slowly (Ctrl+C stops it)\r\n\
+    \x1b[1mclear\x1b[m        empties the screen\r\n\
+    \x1b[1mhelp\x1b[m         this\r\n";
+
+/// A toy shell: the visitor types commands at the prompt and the app writes
+/// their output.
+#[function_component]
+fn Shell() -> Html {
+    let windows = use_state(|| false);
+    let narrow = use_state(|| false);
+    let busy = use_state(|| false);
+    // Stops the count that is running.
+    let stop = use_mut_ref(|| None::<Box<dyn FnOnce()>>);
+    let handle = use_memo((), |()| {
+        let handle = TerminalHandle::new(60, 12);
+        handle.write("Type \x1b[1mhelp\x1b[m for the commands.\r\n");
+        handle
+    });
+
+    use_effect_with((), {
+        let stop = stop.clone();
+        move |()| {
+            move || {
+                if let Some(stop) = stop.borrow_mut().take() {
+                    stop();
+                }
+            }
+        }
+    });
+
+    let on_submit = {
+        let (handle, busy, stop) = ((*handle).clone(), busy.clone(), stop.clone());
+        Callback::from(move |line: String| {
+            let line = line.trim();
+            let (command, rest) = line.split_once(' ').unwrap_or((line, ""));
+            let rest = rest.trim();
+            match command {
+                "" => {}
+                "help" => handle.write(HELP),
+                "echo" => handle.write(&format!("{rest}\r\n")),
+                "upper" => handle.write(&format!("{}\r\n", rest.to_uppercase())),
+                "clear" | "cls" => handle.clear(),
+                "count" => {
+                    let to = rest.parse::<usize>().unwrap_or(5).clamp(1, 20);
+                    busy.set(true);
+                    let (handle, busy) = (handle.clone(), busy.clone());
+                    let count = ticks(400, move |n| {
+                        let n = n.saturating_add(1);
+                        handle.write(&format!("{n}\r\n"));
+                        if n >= to {
+                            busy.set(false);
+                        }
+                        n < to
+                    });
+                    if let Some(old) = stop.borrow_mut().replace(Box::new(count)) {
+                        old();
+                    }
+                }
+                command => handle.write(&format!(
+                    "\x1b[31m{command}: command not found\x1b[m (try help)\r\n"
+                )),
+            }
+        })
+    };
+    let on_interrupt = {
+        let (handle, busy, stop) = ((*handle).clone(), busy.clone(), stop.clone());
+        Callback::from(move |()| {
+            if let Some(stop) = stop.borrow_mut().take() {
+                stop();
+            }
+            handle.write("^C\r\n");
+            busy.set(false);
+        })
+    };
+
+    let prompt = if *windows { WINDOWS } else { UNIX };
+    let controls = html! {
+        <>
+            <Toggle label="Windows prompt" value={*windows} on_change={bind(&windows)} />
+            <Toggle label="narrow container" value={*narrow} on_change={bind(&narrow)} />
+        </>
+    };
+    let code = snippet(
+        &[
+            "let terminal = use_memo((), |()| TerminalHandle::new(60, 12));".to_owned(),
+            "let busy = use_state(|| false);".to_owned(),
+        ],
+        El::new("Terminal")
+            .expr("handle", "&*terminal")
+            .text("prompt", if *windows { WINDOWS } else { "$ " })
+            .expr("on_submit", "on_submit")
+            .expr("busy", "*busy")
+            .expr("on_interrupt", "on_interrupt"),
+    );
+
+    html! {
+        <>
+            <p class={class::PROSE}>
+                { prose("Give it a `prompt` and it takes a line typed after it, as a shell does: \
+                   clicking it focuses it, and on a phone the on-screen keyboard comes up. The \
+                   line is edited with the arrow keys, Home and End, Backspace and Delete, and \
+                   Ctrl+A, E, U, K and W, and holds what fits on the screen. Enter writes the \
+                   prompt and the line to the terminal and passes the line to `on_submit`, where \
+                   the app writes its output; the prompt comes back after it. While `busy`, \
+                   there is no prompt, typing is dropped, and Ctrl+C calls `on_interrupt`; \
+                   otherwise Ctrl+C drops the line. Each submitted line is announced politely \
+                   with its output, as far as it is on the screen once the prompt is back. The \
+                   input is labelled from the catalog, or by `input_label`. Try `help`, \
+                   `count 10`, or a command that does not exist.") }
+            </p>
+            <Demo {controls} {code}>
+                <div class={narrow.then_some(class::WIDTH_MEDIUM)}>
+                    <Terminal handle={&*handle} {prompt} busy={*busy} {on_submit} {on_interrupt}
+                        title="Shell" testid="shell" />
+                </div>
+            </Demo>
+        </>
     }
 }

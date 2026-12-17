@@ -601,6 +601,8 @@ mod tabs;
 #[cfg(feature = "terminal")]
 mod terminal;
 #[cfg(feature = "terminal")]
+mod terminal_line;
+#[cfg(feature = "terminal")]
 mod terminal_screen;
 #[cfg(feature = "terminal")]
 mod terminal_window;

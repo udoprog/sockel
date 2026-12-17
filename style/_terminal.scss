@@ -13,6 +13,9 @@
 //   look, its background as tall as the row. `.sockel-cell` and
 //   `.sockel-wide` box a character in one cell or two, so one from another
 //   font moves nothing after it.
+// - `-input`: with a prompt, the textarea keys are typed in, unseen over the
+//   whole window; focused, it rings the window inside its edge, as the
+//   window clips what is outside.
 
 @use "tokens" as base;
 
@@ -21,6 +24,7 @@
 }
 
 .sockel-terminal-window {
+    position: relative;
     box-sizing: border-box;
     width: fit-content;
     max-width: 100%;
@@ -110,5 +114,34 @@
 
     &.sockel-underline.sockel-strikethrough {
         text-decoration-line: underline line-through;
+    }
+}
+
+.sockel-terminal-input {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    // Below 1rem, iOS zooms the page to an input it focuses.
+    font-size: 1rem;
+    resize: none;
+    pointer-events: none;
+    outline: none;
+
+    &::selection {
+        background: transparent;
+    }
+
+    &:focus-visible {
+        @include base.focus-ring-mark(outline, $offset: calc(-1 * var(--focus-ring-width)));
     }
 }

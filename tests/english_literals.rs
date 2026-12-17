@@ -20,6 +20,8 @@ const NOT_TEXT: &[&str] = &[
     "GiB",
     "Home",
     "KiB",
+    // The start of a letter key's `code`.
+    "Key",
     "Meta",
     "MiB",
     // A chord, as `Chord::parse` reads it.

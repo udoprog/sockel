@@ -5,11 +5,15 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
 
+use avt::{Anchor, Position};
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 use yew::html::ImplicitClone;
 use yew::prelude::*;
 
 use crate::class;
 use crate::l10n::{id, label, use_translator};
+use crate::terminal_line::{self, Edit, Key, Line, Mods, Room};
 use crate::terminal_screen::{Emulator, Run, Size, Work};
 use crate::terminal_window::{Rows, Screen, Window, replace};
 use crate::timer::Frame;
@@ -62,6 +66,137 @@ struct State {
     /// Written and not yet fed to the emulator.
     waiting: String,
     views: Vec<Weak<View>>,
+    /// The prompt while the app takes a line, none while it is busy.
+    prompt: Option<Prompt>,
+    /// The line last submitted, told with its output once the prompt is back.
+    submitted: Option<Submitted>,
+    heard: Heard,
+}
+
+/// The prompt and the line typed after it.
+struct Prompt {
+    text: String,
+    line: Line,
+    /// Where it starts on the screen, while it is there.
+    start: Option<Anchor>,
+    /// Whether the screen shows the line as it is.
+    drawn: bool,
+}
+
+struct Submitted {
+    line: String,
+    /// Where its output starts, when it was written at once.
+    output: Option<Anchor>,
+}
+
+/// What assistive technology was last told, and how many times it was told.
+#[derive(Clone, Default, PartialEq)]
+struct Heard {
+    count: u64,
+    text: AttrValue,
+}
+
+impl Prompt {
+    fn new(text: &str) -> Self {
+        Self {
+            text: text.to_owned(),
+            line: Line::default(),
+            start: None,
+            drawn: false,
+        }
+    }
+
+    /// Takes it off the screen, the cursor left where it started.
+    fn erase(&mut self, terminal: &mut avt::Terminal) {
+        self.drawn = false;
+        if let Some(start) = self.start.take().and_then(|start| terminal.resolve(&start)) {
+            move_to(terminal, start);
+            terminal.feed("\x1b[J");
+        }
+    }
+
+    /// Draws it again where the cursor is, as a shell's line editor does, so
+    /// that the cursor is its caret and its rows wrap and scroll as output
+    /// does.
+    fn draw(&mut self, terminal: &mut avt::Terminal) {
+        self.erase(terminal);
+        let (cols, _) = terminal.size();
+        // Past the last column the cursor waits to wrap.
+        if terminal.cursor().col >= cols {
+            terminal.feed("\r\n");
+        }
+        let start = terminal.anchor_at_cursor();
+        terminal.feed(self.text.as_str());
+        terminal.feed(self.line.before().as_str());
+        let composing = self.line.composing();
+        if !composing.is_empty() {
+            terminal.feed(format!("\x1b[4m{composing}\x1b[24m").as_str());
+        }
+        let after = self.line.after();
+        if !after.is_empty() {
+            let caret = terminal.anchor_at_cursor();
+            terminal.feed(after.as_str());
+            if let Some(mut caret) = terminal.resolve(&caret) {
+                // At a row's end, the caret is at the next one's start.
+                if caret.col >= cols {
+                    caret.col = 0;
+                    caret.row = caret.row.saturating_add(1);
+                }
+                move_to(terminal, caret);
+            }
+        }
+        self.start = Some(start);
+        self.drawn = true;
+    }
+}
+
+impl Submitted {
+    /// The line and its output, up to the prompt at `prompt`.
+    fn said(self, terminal: &avt::Terminal, prompt: Option<Position>) -> String {
+        let output = match (self.output, prompt) {
+            (Some(output), Some(prompt)) => {
+                let from = terminal
+                    .resolve(&output)
+                    .and_then(|from| usize::try_from(from.row).ok())
+                    // Scrolled off: what is still on the screen.
+                    .unwrap_or(0);
+                text_between(terminal, from, prompt)
+            }
+            _ => String::new(),
+        };
+        [self.line.trim(), output.trim()]
+            .into_iter()
+            .filter(|text| !text.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+fn move_to(terminal: &mut avt::Terminal, at: Position) {
+    if let Ok(row) = usize::try_from(at.row) {
+        let (row, col) = (row.saturating_add(1), at.col.saturating_add(1));
+        terminal.feed(format!("\x1b[{row};{col}H").as_str());
+    }
+}
+
+/// The text on the screen's rows from `from` to just before `to`.
+fn text_between(terminal: &avt::Terminal, from: usize, to: Position) -> String {
+    let Ok(last) = usize::try_from(to.row) else {
+        return String::new();
+    };
+    let rows = terminal.screen().visible_rows().enumerate();
+    let rows = rows.skip(from).take_while(|&(n, _)| n <= last);
+    let rows: Vec<String> = rows
+        .map(|(n, row)| {
+            let cells = row.cells().iter().enumerate();
+            let text: String = cells
+                .filter(|&(col, cell)| cell.width() > 0 && (n < last || col < to.col))
+                .map(|(_, cell)| cell.char())
+                .collect();
+            text.trim_end().to_owned()
+        })
+        .collect();
+    rows.join("\n")
 }
 
 /// A mounted [`Terminal`]'s end of the handle, for as long as it keeps it.
@@ -82,6 +217,9 @@ impl TerminalHandle {
                 emulator: Emulator::new(size, Work(0)),
                 waiting: String::new(),
                 views: Vec::new(),
+                prompt: None,
+                submitted: None,
+                heard: Heard::default(),
             }),
         }))
     }
@@ -102,8 +240,107 @@ impl TerminalHandle {
             let mut state = self.0.state.borrow_mut();
             state.emulator = Emulator::new(self.0.size, Work(0));
             state.waiting = String::new();
+            if let Some(prompt) = &mut state.prompt {
+                prompt.start = None;
+                prompt.drawn = false;
+            }
         }
         self.ask();
+    }
+
+    /// Shows the prompt `text` after the output, or takes it away.
+    fn prompt(&self, text: Option<&str>) {
+        {
+            let State {
+                emulator, prompt, ..
+            } = &mut *self.0.state.borrow_mut();
+            match (prompt.as_mut(), text) {
+                (Some(prompt), Some(text)) if prompt.text == text => return,
+                (Some(prompt), Some(text)) => {
+                    text.clone_into(&mut prompt.text);
+                    prompt.drawn = false;
+                }
+                (None, Some(text)) => *prompt = Some(Prompt::new(text)),
+                (None, None) => return,
+                (Some(shown), None) => {
+                    if let Some(emulator) = emulator {
+                        shown.erase(&mut emulator.terminal);
+                    }
+                    *prompt = None;
+                }
+            }
+        }
+        self.ask();
+    }
+
+    /// Edits the line at the prompt, if there is one.
+    fn edit(&self, edit: Edit) {
+        {
+            let mut state = self.0.state.borrow_mut();
+            let Some(prompt) = &mut state.prompt else {
+                return;
+            };
+            let Size { cols, rows } = self.0.size;
+            let room = Room {
+                cols,
+                rows,
+                prompt: &prompt.text,
+            };
+            prompt.line.edit(edit, room);
+            prompt.drawn = false;
+        }
+        self.ask();
+    }
+
+    /// Ends the line at the prompt: it is written after the prompt, the
+    /// output to come after it, and the prompt starts over. The line ended.
+    fn submit(&self) -> Option<String> {
+        self.end_line("\r\n", true)
+    }
+
+    /// Drops the line at the prompt, as a shell does on Ctrl+C.
+    fn cancel(&self) {
+        self.end_line("^C\r\n", false);
+    }
+
+    fn end_line(&self, end: &str, heard: bool) -> Option<String> {
+        let line = {
+            let State {
+                emulator,
+                waiting,
+                prompt,
+                submitted,
+                ..
+            } = &mut *self.0.state.borrow_mut();
+            let prompt = prompt.as_mut()?;
+            let line = prompt.line.take();
+            let echo = format!("{}{line}{end}", prompt.text);
+            let output = match emulator {
+                // In the same place as it is drawn, so that its output can be
+                // told apart.
+                Some(emulator) if waiting.is_empty() => {
+                    prompt.erase(&mut emulator.terminal);
+                    emulator.terminal.feed(echo.as_str());
+                    Some(emulator.terminal.anchor_at_cursor())
+                }
+                _ => {
+                    push(waiting, &echo);
+                    None
+                }
+            };
+            prompt.drawn = false;
+            *submitted = heard.then(|| Submitted {
+                line: line.clone(),
+                output,
+            });
+            line
+        };
+        self.ask();
+        Some(line)
+    }
+
+    fn heard(&self) -> Heard {
+        self.0.state.borrow().heard.clone()
     }
 
     /// Has the views draw that are not about to.
@@ -134,17 +371,46 @@ impl TerminalHandle {
         view
     }
 
-    /// Feeds the emulator what waits, as far as a frame's work goes. Whether
-    /// some still waits.
+    /// Feeds the emulator what waits, as far as a frame's work goes, and
+    /// then the prompt. Whether some still waits.
     fn advance(&self) -> bool {
         let State {
-            emulator, waiting, ..
+            emulator,
+            waiting,
+            prompt,
+            submitted,
+            heard,
+            ..
         } = &mut *self.0.state.borrow_mut();
         let Some(emulator) = emulator else {
             return false;
         };
-        emulator.work = Work(FRAME);
-        *waiting = emulator.feed(waiting).to_owned();
+        if !waiting.is_empty() {
+            // Output goes where the prompt was, which comes back after it.
+            if let Some(prompt) = prompt {
+                prompt.erase(&mut emulator.terminal);
+            }
+            emulator.work = Work(FRAME);
+            *waiting = emulator.feed(waiting).to_owned();
+        }
+        if waiting.is_empty()
+            && let Some(prompt) = prompt
+            && !prompt.drawn
+        {
+            let terminal = &mut emulator.terminal;
+            prompt.draw(terminal);
+            if let Some(submitted) = submitted.take() {
+                let start = prompt
+                    .start
+                    .as_ref()
+                    .and_then(|start| terminal.resolve(start));
+                let text = submitted.said(terminal, start);
+                if !text.is_empty() {
+                    heard.count = heard.count.wrapping_add(1);
+                    heard.text = text.into();
+                }
+            }
+        }
         !waiting.is_empty()
     }
 
@@ -217,6 +483,26 @@ pub struct TerminalProps {
     /// The window's accessible name, else its title, else the catalog's.
     #[prop_or_default]
     pub label: Option<AttrValue>,
+    /// The prompt a line is typed after, such as `"$ "`, which may be
+    /// coloured with ANSI escape sequences. Without it the terminal takes no
+    /// keys.
+    #[prop_or_default]
+    pub prompt: Option<AttrValue>,
+    /// A line typed at the prompt, once Enter is pressed. The prompt and the
+    /// line are written to the terminal first, so its output follows them.
+    #[prop_or_default]
+    pub on_submit: Callback<String>,
+    /// While the app works on a line: the prompt is gone and what is typed
+    /// is dropped.
+    #[prop_or_default]
+    pub busy: bool,
+    /// Ctrl+C while busy, to stop the work.
+    #[prop_or_default]
+    pub on_interrupt: Callback<()>,
+    /// The accessible name of the input a line is typed in, else the
+    /// catalog's.
+    #[prop_or_default]
+    pub input_label: Option<AttrValue>,
     #[prop_or_default]
     pub class: Classes,
     #[prop_or_default]
@@ -229,30 +515,234 @@ pub fn terminal() -> Classes {
 }
 
 /// A terminal's window over the screen of a [`TerminalHandle`], as text that
-/// can be selected. It only shows output: it takes no keys and keeps no lines
-/// scrolled off. It has the size the handle was made with, so the page holds
-/// still while the app writes, and its type shrinks to fit a narrower
-/// container.
+/// can be selected. It keeps no lines scrolled off. It has the size the handle
+/// was made with, so the page holds still while the app writes, and its type
+/// shrinks to fit a narrower container.
 ///
-/// Assistive technology is not told of new output: say what matters, such as
-/// that a run is over, in the app's own words.
+/// Given a `prompt`, it takes a line typed after it, as a shell does: clicking
+/// it focuses it, and an on-screen keyboard comes up on a phone. The line is
+/// edited with the arrow keys, Home and End, Backspace and Delete, and
+/// Ctrl+A, E, U, K and W; Enter submits it and Ctrl+C drops it, or stops the
+/// work while `busy`. The line holds what fits on the screen with the prompt,
+/// and a pasted line break is a space.
+///
+/// Output-only, assistive technology is not told of it: say what matters,
+/// such as that a run is over, in the app's own words. With a prompt, each
+/// submitted line is told politely together with its output, as far as it is
+/// on the screen once the prompt is back.
 #[function_component]
 pub fn Terminal(props: &TerminalProps) -> Html {
     let phrases = use_translator();
-    let TerminalProps { handle, title, .. } = props;
+    let node = use_node_ref();
+    let TerminalProps {
+        handle,
+        title,
+        prompt,
+        ..
+    } = props;
     let name = props.label.clone().or_else(|| title.clone());
+
+    let onclick = prompt.is_some().then(|| {
+        let node = node.clone();
+        Callback::from(move |_: MouseEvent| {
+            // Not while text is selected, which focusing would lose.
+            if !selecting()
+                && let Some(input) = node.cast::<web_sys::HtmlElement>()
+            {
+                _ = input.focus();
+            }
+        })
+    });
+    let input = prompt.as_ref().map(|prompt| {
+        html! {
+            <Input {handle} {prompt} busy={props.busy} on_submit={&props.on_submit}
+                on_interrupt={&props.on_interrupt} {node}
+                label={label(&phrases, &props.input_label, id!("sockel-terminal-input-label"))} />
+        }
+    });
 
     html! {
         <Window class={classes!(terminal(), props.class.clone())} size={handle.0.size} {title}
-            label={label(&phrases, &name, id!("sockel-terminal-label"))} testid={&props.testid}>
-            <Live {handle} />
+            label={label(&phrases, &name, id!("sockel-terminal-label"))} testid={&props.testid}
+            {onclick}>
+            <Live {handle} heard={prompt.is_some()} />
+            { input }
         </Window>
+    }
+}
+
+/// Whether text on the page is selected.
+fn selecting() -> bool {
+    web_sys::window()
+        .and_then(|window| window.get_selection().ok().flatten())
+        .is_some_and(|selection| !selection.is_collapsed())
+}
+
+#[derive(Properties, PartialEq)]
+struct InputProps {
+    handle: TerminalHandle,
+    prompt: AttrValue,
+    busy: bool,
+    on_submit: Callback<String>,
+    on_interrupt: Callback<()>,
+    label: AttrValue,
+    node: NodeRef,
+}
+
+/// The input keys are typed in, unseen over the window: what is typed is
+/// taken out of it at once, and drawn at the prompt.
+#[function_component]
+fn Input(props: &InputProps) -> Html {
+    let InputProps {
+        handle,
+        prompt,
+        busy,
+        node,
+        ..
+    } = props;
+
+    use_effect_with(
+        (handle.clone(), prompt.clone(), *busy),
+        |(handle, prompt, busy)| {
+            handle.prompt((!busy).then_some(prompt.as_str()));
+            let handle = handle.clone();
+            move || handle.prompt(None)
+        },
+    );
+
+    let act: Rc<dyn Fn(Key)> = Rc::new({
+        let (handle, busy) = (handle.clone(), *busy);
+        let (on_submit, on_interrupt) = (props.on_submit.clone(), props.on_interrupt.clone());
+        move |key| match key {
+            Key::Cancel if busy => on_interrupt.emit(()),
+            // Dropped until the prompt is back.
+            _ if busy => {}
+            Key::Edit(edit) => handle.edit(edit),
+            Key::Submit => {
+                if let Some(line) = handle.submit() {
+                    on_submit.emit(line);
+                }
+            }
+            Key::Cancel => handle.cancel(),
+        }
+    });
+
+    // Events yew has no listener for, which call the latest `act`.
+    let latest = use_mut_ref(|| act.clone());
+    *latest.borrow_mut() = act.clone();
+    use_effect_with(node.clone(), move |node| {
+        let input = node.cast::<web_sys::HtmlTextAreaElement>();
+        let listeners = input.map(|input| {
+            let ended = {
+                let (input, latest) = (input.clone(), latest.clone());
+                move |_: web_sys::Event| {
+                    let text = input.value();
+                    input.set_value("");
+                    latest.borrow()(Key::Edit(Edit::Insert(text)));
+                }
+            };
+            let before = move |event: web_sys::Event| {
+                let Some(event) = event.dyn_ref::<InputEvent>() else {
+                    return;
+                };
+                if !event.is_composing()
+                    && let Some(key) = terminal_line::input(&event.input_type())
+                {
+                    event.prevent_default();
+                    latest.borrow()(key);
+                }
+            };
+            [
+                Listener::new(&input, "compositionend", ended),
+                Listener::new(&input, "beforeinput", before),
+            ]
+        });
+        move || drop(listeners)
+    });
+
+    let onkeydown = {
+        let act = act.clone();
+        move |event: KeyboardEvent| {
+            if event.is_composing() || event.default_prevented() {
+                return;
+            }
+            let mods = Mods {
+                ctrl: event.ctrl_key(),
+                alt: event.alt_key(),
+                meta: event.meta_key(),
+            };
+            let Some(key) = terminal_line::key(&event.key(), &event.code(), mods) else {
+                return;
+            };
+            // Ctrl+C copies what is selected.
+            if key == Key::Cancel && selecting() {
+                return;
+            }
+            event.prevent_default();
+            act(key);
+        }
+    };
+    let oninput = {
+        let node = node.clone();
+        move |event: InputEvent| {
+            let Some(input) = node.cast::<web_sys::HtmlTextAreaElement>() else {
+                return;
+            };
+            let text = input.value();
+            if event.is_composing() {
+                act(Key::Edit(Edit::Compose(text)));
+            } else {
+                input.set_value("");
+                act(Key::Edit(Edit::Insert(text)));
+            }
+        }
+    };
+
+    html! {
+        <textarea ref={node} class={class::TERMINAL_INPUT} aria-label={&props.label} rows="1"
+            autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"
+            {onkeydown} {oninput} />
+    }
+}
+
+/// A listener on an element, removed when dropped.
+struct Listener {
+    target: web_sys::EventTarget,
+    kind: &'static str,
+    closure: Closure<dyn Fn(web_sys::Event)>,
+}
+
+impl Listener {
+    fn new(
+        target: &web_sys::EventTarget,
+        kind: &'static str,
+        f: impl Fn(web_sys::Event) + 'static,
+    ) -> Option<Self> {
+        let closure = Closure::<dyn Fn(web_sys::Event)>::new(f);
+        target
+            .add_event_listener_with_callback(kind, closure.as_ref().unchecked_ref())
+            .ok()?;
+        Some(Self {
+            target: target.clone(),
+            kind,
+            closure,
+        })
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        _ = self
+            .target
+            .remove_event_listener_with_callback(self.kind, self.closure.as_ref().unchecked_ref());
     }
 }
 
 #[derive(Properties, PartialEq)]
 struct LiveProps {
     handle: TerminalHandle,
+    /// Whether submitted lines and their output are told.
+    heard: bool,
 }
 
 enum LiveMsg {
@@ -264,6 +754,7 @@ enum LiveMsg {
 struct Live {
     view: Rc<View>,
     rows: Rows,
+    heard: Heard,
     frame: Option<Frame>,
 }
 
@@ -276,10 +767,12 @@ impl Component for Live {
         let mut live = Self {
             view: handle.view(ctx.link().callback(|()| LiveMsg::Written)),
             rows: Rows::default(),
+            heard: Heard::default(),
             frame: None,
         };
         handle.advance();
         replace(&mut live.rows, handle.rows());
+        live.heard = handle.heard();
         live
     }
 
@@ -304,7 +797,10 @@ impl Component for Live {
                 if more {
                     self.ask(ctx);
                 }
-                replace(&mut self.rows, handle.rows())
+                let heard = handle.heard();
+                let told = heard != self.heard;
+                self.heard = heard;
+                replace(&mut self.rows, handle.rows()) || told
             }
         }
     }
@@ -315,8 +811,23 @@ impl Component for Live {
         true
     }
 
-    fn view(&self, _: &Context<Self>) -> Html {
-        html! { <Screen rows={&self.rows} /> }
+    fn view(&self, ctx: &Context<Self>) -> Html {
+        let screen = html! { <Screen rows={&self.rows} /> };
+        if !ctx.props().heard {
+            return screen;
+        }
+        let Heard { count, text } = &self.heard;
+        html! {
+            <>
+                { screen }
+                <div class={class::VISUALLY_HIDDEN} aria-live="polite">
+                    // A new element each time, so the same text is told again.
+                    if *count > 0 {
+                        <p key={*count}>{ text }</p>
+                    }
+                </div>
+            </>
+        }
     }
 }
 
@@ -345,6 +856,11 @@ mod tests {
             handle: handle.clone(),
             title: None,
             label: None,
+            prompt: None,
+            on_submit: Callback::noop(),
+            busy: false,
+            on_interrupt: Callback::noop(),
+            input_label: None,
             class: Classes::new(),
             testid: None,
         }
@@ -498,6 +1014,244 @@ mod tests {
         assert_eq!(latest("日本", 4), "本");
         assert_eq!(latest("日本", 1), "");
         assert_eq!(latest("all", 9), "all");
+    }
+
+    /// The screen's text once all that waits is drawn, and where the cursor
+    /// is, as (column, row).
+    fn screen(handle: &TerminalHandle) -> (Vec<String>, (usize, usize)) {
+        let rows = text(&drawn(handle).0);
+        let state = handle.0.state.borrow();
+        let cursor = state.emulator.as_ref().unwrap().terminal.cursor();
+        (rows, (cursor.col, cursor.row))
+    }
+
+    fn typing(handle: &TerminalHandle, text: &str) {
+        handle.edit(Edit::Insert(text.to_owned()));
+    }
+
+    #[test]
+    fn with_a_prompt_it_takes_input() {
+        let handle = TerminalHandle::new(16, 3);
+        handle.prompt(Some("$ "));
+        let html = render(TerminalProps {
+            prompt: Some("$ ".into()),
+            ..props(&handle)
+        });
+        assert!(
+            html.contains(&format!(
+                "<textarea aria-label=\"Command\" rows=\"1\" autocapitalize=\"off\" \
+                 autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" \
+                 class=\"{}\"></textarea>",
+                class::TERMINAL_INPUT
+            )),
+            "{html}"
+        );
+        assert!(
+            html.contains("<div class=\"sockel-terminal-row\">$"),
+            "{html}"
+        );
+        assert!(
+            html.contains("<div aria-live=\"polite\" class=\"sockel-visually-hidden\"></div>"),
+            "{html}"
+        );
+        let html = render(TerminalProps {
+            prompt: Some("$ ".into()),
+            input_label: Some("Shell".into()),
+            ..props(&handle)
+        });
+        assert!(html.contains("aria-label=\"Shell\" rows"), "{html}");
+    }
+
+    #[test]
+    fn the_prompt_follows_the_output() {
+        let handle = TerminalHandle::new(16, 3);
+        handle.write("hello\r\n");
+        handle.prompt(Some("$ "));
+        typing(&handle, "ls");
+        // The cursor is a cell of its own.
+        assert_eq!(
+            screen(&handle),
+            (vec!["hello".into(), "$ ls ".into(), "".into()], (4, 1))
+        );
+
+        // Output written while it is shown goes before it.
+        handle.write("news\r\n");
+        assert_eq!(screen(&handle).0, ["hello", "news", "$ ls "]);
+        // Output not ending a line is gone on with by the prompt, as in a shell.
+        handle.write("tail");
+        assert_eq!(screen(&handle).0, ["hello", "news", "tail$ ls "]);
+
+        // Taken away, and back.
+        handle.prompt(None);
+        assert_eq!(
+            screen(&handle),
+            (vec!["hello".into(), "news".into(), "tail ".into()], (4, 2))
+        );
+        typing(&handle, "dropped");
+        handle.prompt(Some("> "));
+        assert_eq!(screen(&handle).0, ["hello", "news", "tail>  "]);
+    }
+
+    #[test]
+    fn the_cursor_is_the_caret() {
+        let handle = TerminalHandle::new(10, 4);
+        handle.prompt(Some("$ "));
+        typing(&handle, "abcdefghij");
+        assert_eq!(
+            screen(&handle),
+            (
+                vec!["$ abcdefgh".into(), "ij ".into(), "".into(), "".into()],
+                (2, 1)
+            )
+        );
+        for _ in 0..3 {
+            handle.edit(Edit::Left);
+        }
+        assert_eq!(screen(&handle).1, (9, 0));
+        // At a row's end, the caret is at the next one's start.
+        handle.edit(Edit::Right);
+        assert_eq!(screen(&handle).1, (0, 1));
+        handle.edit(Edit::Home);
+        handle.edit(Edit::Delete);
+        assert_eq!(
+            screen(&handle),
+            (
+                vec!["$ bcdefghi".into(), "j".into(), "".into(), "".into()],
+                (2, 0)
+            )
+        );
+        // A composition is drawn at the caret, underlined.
+        handle.edit(Edit::Compose("日本".to_owned()));
+        assert_eq!(
+            screen(&handle),
+            (
+                vec!["$ 日本bcde".into(), "fghij".into(), "".into(), "".into()],
+                (6, 0)
+            )
+        );
+        let rows = drawn(&handle).0;
+        assert!(rows[0][1].look.underline, "{:?}", rows[0]);
+    }
+
+    #[test]
+    fn a_long_line_scrolls_and_shrinks_back() {
+        let handle = TerminalHandle::new(5, 3);
+        handle.write("one\r\ntwo\r\n");
+        handle.prompt(Some("$ "));
+        typing(&handle, "abcdefghijklmnop");
+        // Two rows of the three, one kept for where the prompt starts.
+        assert_eq!(
+            screen(&handle),
+            (vec!["two".into(), "$ abc".into(), "defgh".into()], (5, 2))
+        );
+        handle.edit(Edit::KillStart);
+        assert_eq!(
+            screen(&handle),
+            (vec!["two".into(), "$  ".into(), "".into()], (2, 1))
+        );
+    }
+
+    #[test]
+    fn submitting_writes_the_line_and_its_output_follows() {
+        let handle = TerminalHandle::new(20, 4);
+        handle.prompt(Some("$ "));
+        typing(&handle, "echo hi");
+        drawn(&handle);
+        assert_eq!(handle.submit().as_deref(), Some("echo hi"));
+        handle.write("hi\r\n");
+        assert_eq!(
+            screen(&handle),
+            (
+                vec!["$ echo hi".into(), "hi".into(), "$  ".into(), "".into()],
+                (2, 2)
+            )
+        );
+        assert_eq!(handle.heard().text, "echo hi\nhi");
+        assert_eq!(handle.heard().count, 1);
+
+        // Busy, there is no prompt and no line.
+        typing(&handle, "sleep");
+        assert_eq!(handle.submit().as_deref(), Some("sleep"));
+        handle.prompt(None);
+        typing(&handle, "lost");
+        assert_eq!(handle.submit(), None);
+        handle.write("z");
+        assert_eq!(screen(&handle).0, ["$ echo hi", "hi", "$ sleep", "z "]);
+        handle.write("\r\n");
+        handle.prompt(Some("$ "));
+        assert_eq!(screen(&handle).0, ["hi", "$ sleep", "z", "$  "]);
+        assert_eq!(handle.heard().text, "sleep\nz");
+        assert_eq!(handle.heard().count, 2);
+
+        // The same again is told again; an empty line with nothing is not told.
+        typing(&handle, "sleep");
+        handle.submit();
+        handle.write("z\r\n");
+        drawn(&handle);
+        assert_eq!(handle.heard().count, 3);
+        handle.submit();
+        drawn(&handle);
+        assert_eq!(handle.heard().count, 3);
+    }
+
+    #[test]
+    fn output_scrolled_off_is_not_told() {
+        let handle = TerminalHandle::new(20, 3);
+        handle.prompt(Some("$ "));
+        typing(&handle, "count");
+        drawn(&handle);
+        handle.submit();
+        handle.write("1\r\n2\r\n3\r\n4\r\n");
+        assert_eq!(screen(&handle).0, ["3", "4", "$  "]);
+        assert_eq!(handle.heard().text, "count\n3\n4");
+
+        // Nor what a clear took.
+        typing(&handle, "clear");
+        handle.submit();
+        handle.clear();
+        assert_eq!(screen(&handle).0, ["$  ", "", ""]);
+        assert_eq!(handle.heard().text, "clear");
+    }
+
+    #[test]
+    fn a_line_submitted_before_output_is_drawn_follows_it() {
+        let handle = TerminalHandle::new(20, 4);
+        handle.prompt(Some("$ "));
+        handle.write("late\r\n");
+        typing(&handle, "x");
+        handle.submit();
+        handle.write("out\r\n");
+        assert_eq!(screen(&handle).0, ["late", "$ x", "out", "$  "]);
+        assert_eq!(handle.heard().text, "x");
+    }
+
+    #[test]
+    fn cancelling_drops_the_line() {
+        let handle = TerminalHandle::new(20, 3);
+        handle.prompt(Some("$ "));
+        typing(&handle, "rm -r");
+        drawn(&handle);
+        handle.cancel();
+        assert_eq!(
+            screen(&handle),
+            (vec!["$ rm -r^C".into(), "$  ".into(), "".into()], (2, 1))
+        );
+        assert_eq!(handle.heard().count, 0);
+    }
+
+    #[test]
+    fn clearing_keeps_the_line() {
+        let handle = TerminalHandle::new(10, 3);
+        handle.write("a\r\nb\r\n");
+        handle.prompt(Some("$ "));
+        typing(&handle, "ab");
+        handle.edit(Edit::Left);
+        drawn(&handle);
+        handle.clear();
+        assert_eq!(
+            screen(&handle),
+            (vec!["$ ab".into(), "".into(), "".into()], (3, 0))
+        );
     }
 
     #[test]

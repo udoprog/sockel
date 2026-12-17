@@ -124,6 +124,7 @@ sockel-lightbox-close = Close
 sockel-code-editor-completions = Completions
 sockel-log-view-to-latest = Jump to latest
 sockel-log-view-new = { $count } new
+sockel-terminal-input-label = Command
 sockel-terminal-label = Terminal
 sockel-cast-player-label = Terminal recording
 sockel-cast-player-play = Play
