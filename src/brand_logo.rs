@@ -16,10 +16,12 @@ pub enum Theme {
 
 #[derive(Properties, PartialEq)]
 pub struct BrandLogoProps {
-    /// The owner's file for a light theme (usually its black logo), or for
-    /// both when `dark` is unset.
+    /// The URL of the owner's file for a light theme (usually its black
+    /// logo), or for both when `dark` is unset, such as
+    /// `style::Icon::GithubInvertocatBlack.url()`.
     pub src: AttrValue,
-    /// The owner's file for a dark theme (usually its white logo).
+    /// The URL of the owner's file for a dark theme (usually its white
+    /// logo), such as `style::Icon::GithubInvertocatWhite.url()`.
     #[prop_or_default]
     pub dark: Option<AttrValue>,
     /// What the logo stands for ("GitHub"), or `""` when a label beside it

@@ -9,6 +9,41 @@ use crate::controls::{heading_link, section_head};
 
 const ID: &str = "migrating";
 
+const BRAND_FILES_0_25: &[Change] = &[
+    (
+        "`GitHub_Invertocat_Black`, `Icon::GitHubInvertocatBlack`",
+        "`github-invertocat-black`, `Icon::GithubInvertocatBlack`",
+    ),
+    (
+        "`GitHub_Invertocat_White`, `Icon::GitHubInvertocatWhite`",
+        "`github-invertocat-white`, `Icon::GithubInvertocatWhite`",
+    ),
+    (
+        "`GitHub_Invertocat_Black_Clearspace`, `Icon::GitHubInvertocatBlackClearspace`",
+        "`github-invertocat-black-clearspace`, `Icon::GithubInvertocatBlackClearspace`",
+    ),
+    (
+        "`GitHub_Invertocat_White_Clearspace`, `Icon::GitHubInvertocatWhiteClearspace`",
+        "`github-invertocat-white-clearspace`, `Icon::GithubInvertocatWhiteClearspace`",
+    ),
+    (
+        "`GitHub_Lockup_Black`, `Icon::GitHubLockupBlack`",
+        "`github-lockup-black`, `Icon::GithubLockupBlack`",
+    ),
+    (
+        "`GitHub_Lockup_White`, `Icon::GitHubLockupWhite`",
+        "`github-lockup-white`, `Icon::GithubLockupWhite`",
+    ),
+    (
+        "`GitHub_Lockup_Black_Clearspace`, `Icon::GitHubLockupBlackClearspace`",
+        "`github-lockup-black-clearspace`, `Icon::GithubLockupBlackClearspace`",
+    ),
+    (
+        "`GitHub_Lockup_White_Clearspace`, `Icon::GitHubLockupWhiteClearspace`",
+        "`github-lockup-white-clearspace`, `Icon::GithubLockupWhiteClearspace`",
+    ),
+];
+
 /// Typical 0.24 changes, before and after.
 const EXAMPLE_0_24: &str = r#"// 0.23
 let classes = ButtonProps { variant, ..Default::default() }.classes();
@@ -508,6 +543,16 @@ pub fn MigratingPage() -> Html {
                    follow each section from the oldest up. Releases before 0.10 have no \
                    list here: move to 0.10 first.") }
             </p>
+            <Stack gap={Gap::Snug}>
+                { section_head(ID, "0.24 to 0.25") }
+                <p class={class::PROSE}>
+                    { prose("The GitHub logo files in the `sockel:github` set, new in 0.24.9, \
+                       are renamed to kebab-case. An app using the set renames its entries \
+                       under `sets` and the matching `style::Icon` variants; the grant and \
+                       the files' contents are the same.") }
+                </p>
+                { table("Brand logos, 0.24 to 0.25", &["0.24.9", "0.25"], BRAND_FILES_0_25) }
+            </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "0.23 to 0.24") }
                 <p class={class::PROSE}>

@@ -16,18 +16,18 @@ is allowed. The summary below is only a convenience and may be out of date.
 
 These are the SVGs from GitHub's logo download,
 <https://brand.github.com/GitHub_Logos.zip> (`GitHub Logos/SVG/`), copied
-byte for byte with their original names.
+byte for byte and renamed to kebab-case.
 
-| File                                     | What it is                                   |
-| ---------------------------------------- | -------------------------------------------- |
-| `GitHub_Invertocat_Black.svg`            | The Invertocat mark, black                   |
-| `GitHub_Invertocat_White.svg`            | The Invertocat mark, white                   |
-| `GitHub_Invertocat_Black_Clearspace.svg` | The Invertocat, black, padded for clear space |
-| `GitHub_Invertocat_White_Clearspace.svg` | The Invertocat, white, padded for clear space |
-| `GitHub_Lockup_Black.svg`                | The Invertocat with the wordmark, black      |
-| `GitHub_Lockup_White.svg`                | The Invertocat with the wordmark, white      |
-| `GitHub_Lockup_Black_Clearspace.svg`     | The lockup, black, padded for clear space    |
-| `GitHub_Lockup_White_Clearspace.svg`     | The lockup, white, padded for clear space    |
+| File                                     | Download name                            | What it is                                    |
+| ---------------------------------------- | ---------------------------------------- | --------------------------------------------- |
+| `github-invertocat-black.svg`            | `GitHub_Invertocat_Black.svg`            | The Invertocat mark, black                    |
+| `github-invertocat-white.svg`            | `GitHub_Invertocat_White.svg`            | The Invertocat mark, white                    |
+| `github-invertocat-black-clearspace.svg` | `GitHub_Invertocat_Black_Clearspace.svg` | The Invertocat, black, padded for clear space |
+| `github-invertocat-white-clearspace.svg` | `GitHub_Invertocat_White_Clearspace.svg` | The Invertocat, white, padded for clear space |
+| `github-lockup-black.svg`                | `GitHub_Lockup_Black.svg`                | The Invertocat with the wordmark, black       |
+| `github-lockup-white.svg`                | `GitHub_Lockup_White.svg`                | The Invertocat with the wordmark, white       |
+| `github-lockup-black-clearspace.svg`     | `GitHub_Lockup_Black_Clearspace.svg`     | The lockup, black, padded for clear space     |
+| `github-lockup-white-clearspace.svg`     | `GitHub_Lockup_White_Clearspace.svg`     | The lockup, white, padded for clear space     |
 
 ## Summary of the guidelines
 

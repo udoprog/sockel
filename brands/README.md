@@ -29,18 +29,18 @@ it even when you don't have one.
 package = "trug-icons"
 version = "0.2"
 read = ["icons/*.svg", "pkg:sockel/brands/github/*.svg"]
-config = { sets = { "sockel:github" = ["GitHub_Invertocat_Black", "GitHub_Invertocat_White"] } }
+config = { sets = { "sockel:github" = ["github-invertocat-black", "github-invertocat-white"] } }
 ```
 
 Each file becomes a variant of the app's `style::Icon`, named after its file:
-`GitHub_Invertocat_Black.svg` is `Icon::GitHubInvertocatBlack`. Render it as
+`github-invertocat-black.svg` is `Icon::GithubInvertocatBlack`. Render it as
 an `<img>`, for instance with sockel's `BrandLogo`, passing the black file as
 `src` and the white one as `dark`:
 
 ```rust
 html! {
-    <BrandLogo src={Icon::GitHubInvertocatBlack.url()}
-        dark={Icon::GitHubInvertocatWhite.url()}
+    <BrandLogo src={Icon::GithubInvertocatBlack.url()}
+        dark={Icon::GithubInvertocatWhite.url()}
         alt="GitHub" />
 }
 ```

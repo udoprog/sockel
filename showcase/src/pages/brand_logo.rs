@@ -10,11 +10,11 @@ use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
 
 pub(super) const INVERTOCAT_BLACK: &str =
-    include_str!("../../../brands/github/GitHub_Invertocat_Black.svg");
+    include_str!("../../../brands/github/github-invertocat-black.svg");
 pub(super) const INVERTOCAT_WHITE: &str =
-    include_str!("../../../brands/github/GitHub_Invertocat_White.svg");
-const LOCKUP_BLACK: &str = include_str!("../../../brands/github/GitHub_Lockup_Black.svg");
-const LOCKUP_WHITE: &str = include_str!("../../../brands/github/GitHub_Lockup_White.svg");
+    include_str!("../../../brands/github/github-invertocat-white.svg");
+const LOCKUP_BLACK: &str = include_str!("../../../brands/github/github-lockup-black.svg");
+const LOCKUP_WHITE: &str = include_str!("../../../brands/github/github-lockup-white.svg");
 
 #[derive(Clone, Copy, PartialEq)]
 enum Logo {
@@ -30,10 +30,11 @@ impl Logo {
         }
     }
 
-    fn stem(self) -> &'static str {
+    /// The start of trug-icons' variant names for its two files.
+    fn variant(self) -> &'static str {
         match self {
-            Logo::Invertocat => "GitHub_Invertocat",
-            Logo::Lockup => "GitHub_Lockup",
+            Logo::Invertocat => "GithubInvertocat",
+            Logo::Lockup => "GithubLockup",
         }
     }
 }
@@ -96,10 +97,14 @@ pub fn BrandLogoPage() -> Html {
         </>
     };
 
-    let stem = logo.stem();
+    let variant = logo.variant();
     let el = El::new("BrandLogo")
-        .text("src", &format!("brands/{stem}_Black.svg"))
-        .text_if(!*one_file, "dark", &format!("brands/{stem}_White.svg"))
+        .expr("src", format!("style::Icon::{variant}Black.url()"))
+        .expr_if(
+            !*one_file,
+            "dark",
+            format!("style::Icon::{variant}White.url()"),
+        )
         .text("alt", "GitHub")
         .expr_if(
             theme.is_some(),
