@@ -242,6 +242,11 @@
 //! scrim and so on). The status colours are mixed toward `--text`, so they keep
 //! their contrast on light and dark backgrounds alike.
 //!
+//! The one thing sockel itself picks by theme is which of a [`BrandLogo`]'s
+//! files to show. It follows `prefers-color-scheme`, unless the app sets
+//! `data-theme="light"` or `data-theme="dark"` on `:root`, as an app with a
+//! theme toggle does.
+//!
 //! sockel's scales (type sizes, spacing, radii, control heights) are custom
 //! properties too, which the app can override in its own CSS, at the root or for
 //! part of the page:
@@ -340,7 +345,8 @@
 //!   breaking anyone; the fields stay readable.
 //! - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
 //!   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
-//!   renders each with [`MaskIcon`], in the text's colour.
+//!   renders each with [`MaskIcon`], in the text's colour. Another brand's
+//!   logo, which may not be recoloured, is a [`BrandLogo`] of its owner's files.
 //!
 //! <br>
 //!
@@ -361,7 +367,8 @@
 //!   structs are built with `new()` or `default()` and setters. New variants,
 //!   fields and setters arrive in minor releases.
 //! - **CSS and Sass:** class names in [`class`], the app's colour properties,
-//!   the documented custom properties, Sass variable names, `$omit` part names
+//!   the documented custom properties, the `data-theme` attribute on `:root`,
+//!   Sass variable names, `$omit` part names
 //!   and the mixins and functions `pkg:sockel` forwards are stable. Their values
 //!   are not, nor is the markup inside a component or which inner element
 //!   carries a part's class. Other Sass paths, such as `pkg:sockel/tokens`, are
@@ -450,6 +457,8 @@ pub use tone::Tone;
 mod action_group;
 #[cfg(feature = "badge")]
 mod badge;
+#[cfg(feature = "brand-logo")]
+mod brand_logo;
 #[cfg(feature = "button")]
 mod button;
 #[cfg(feature = "card-grid")]
@@ -625,6 +634,8 @@ pub use badge::{
     Badge, BadgeFace, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillFace, PillProps,
     count, count_text, dot,
 };
+#[cfg(feature = "brand-logo")]
+pub use brand_logo::{BrandLogo, BrandLogoProps, Theme};
 #[cfg(feature = "button")]
 pub use button::{Button, ButtonFace, ButtonProps, ButtonSize, ButtonVariant};
 #[cfg(feature = "card-grid")]

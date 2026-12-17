@@ -100,6 +100,18 @@ fn icon_keeps_a_passed_class() {
 }
 
 #[test]
+fn brand_logo_keeps_a_passed_class() {
+    keeps(
+        render::<BrandLogo>(yew::props!(BrandLogoProps {
+            src: "brands/acme.svg",
+            alt: "Acme",
+            class: classes!(MINE)
+        })),
+        &format!("{} {MINE}", class::BRAND_LOGO),
+    );
+}
+
+#[test]
 fn mask_icon_keeps_a_passed_class() {
     keeps(
         render::<MaskIcon>(yew::props!(MaskIconProps {

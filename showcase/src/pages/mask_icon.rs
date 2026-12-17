@@ -76,7 +76,7 @@ const SIZES: &[(&str, &str)] = &[
     ("Small text", "font-size: 0.75rem"),
 ];
 
-fn data_url(svg: &str) -> String {
+pub(super) fn data_url(svg: &str) -> String {
     let mut url = String::from("data:image/svg+xml,");
     for b in svg.trim().bytes() {
         if b.is_ascii_alphanumeric() || b"-_.~/:=;,()!*'".contains(&b) {

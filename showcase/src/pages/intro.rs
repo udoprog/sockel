@@ -1,11 +1,13 @@
 use yew::prelude::*;
 
 use sockel::{
-    Button, ButtonVariant, Card, CardGrid, Choice, ChoiceOption, Cluster, ColorOption, ColorSelect,
-    Count, Field, Gap, Inset, Pill, Stack, Switch, TextInput, Tone,
+    BrandLogo, Button, ButtonVariant, Card, CardGrid, Choice, ChoiceOption, Cluster, ColorOption,
+    ColorSelect, Count, Field, Gap, Inset, Pill, Stack, Switch, TextInput, Tone,
 };
 
+use super::brand_logo::{INVERTOCAT_BLACK, INVERTOCAT_WHITE};
 use super::fields::use_control_id;
+use super::mask_icon::data_url;
 use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
@@ -81,7 +83,9 @@ pub fn IntroPage() -> Html {
             </p>
             <Cluster>
                 <Button variant={ButtonVariant::Primary} href={DOCS}>{ "Read the docs" }</Button>
-                <Button href={REPOSITORY}>{ "Source on GitHub" }</Button>
+                <Button href={REPOSITORY} icon={html! {
+                    <BrandLogo src={data_url(INVERTOCAT_BLACK)} dark={data_url(INVERTOCAT_WHITE)} alt="" />
+                }}>{ "Source on GitHub" }</Button>
             </Cluster>
             <CardGrid>
                 { for STRENGTHS.iter().map(|(title, text)| html! {

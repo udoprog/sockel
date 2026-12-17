@@ -357,8 +357,9 @@ fn feature_sizes() {
 /// GroupedLanes' bands and headings (about 1.9 kB), and by BottomNav's
 /// sections out of the top bar (under 100 bytes), and by the Terminal's input
 /// for a prompt (under 400 bytes), and by TextDiff (about 2 kB) and DiffView
-/// (about 900 bytes), both left out of builds without `diff`.
-const BUDGET: usize = 156_900;
+/// (about 900 bytes), both left out of builds without `diff`, and by BrandLogo
+/// and its file for each theme (under 600 bytes before compression).
+const BUDGET: usize = 157_200;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

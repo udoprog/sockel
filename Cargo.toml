@@ -30,6 +30,7 @@ unstyled = ["sockel-cast-player", "sockel-loading", "sockel-page-head-back", "so
 [package.metadata.trug.gate]
 actions = "action-group"
 badges = "badge"
+brand-logo = "brand-logo"
 buttons = "button"
 checkbox = "checkbox"
 chip = "chip"
@@ -92,6 +93,7 @@ tooltip = "tooltip"
 [package.metadata.sockel.features]
 full = "Every feature below but `cast-player`, `diff`, `manual`, `manual-loading` and `terminal`; the default."
 action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
+brand-logo = "`BrandLogo`: another brand's logo as its owner supplied it, the owner's file for a light or a dark theme."
 badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
 button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
 card-grid = "`CardGrid`: cards in columns of one width, as many as fit."
@@ -155,9 +157,10 @@ tooltip = "`Tooltip`, `HoverCard` and `ReasonButton`."
 
 [features]
 default = ["full"]
-full = ["action-group", "badge", "button", "card-grid", "checkbox", "chip", "chip-select", "choice", "code-editor", "code-snippet", "color-select", "composer", "confirm", "disclosure", "drop-zone", "field", "file-browser", "head", "icons", "input", "l10n", "lanes", "layout", "library-toolbar", "lightbox", "loadable", "log-view", "mask-icon", "media", "menu", "notice", "overlay", "pager", "panel", "picker", "property-list", "quantity", "reorder", "rows", "save-bar", "seam", "search-select", "select", "shell", "shortcuts", "skeleton", "split-view", "stepper", "switch", "table", "tabs", "time", "toast", "toasts", "toggles", "tooltip"]
+full = ["action-group", "badge", "brand-logo", "button", "card-grid", "checkbox", "chip", "chip-select", "choice", "code-editor", "code-snippet", "color-select", "composer", "confirm", "disclosure", "drop-zone", "field", "file-browser", "head", "icons", "input", "l10n", "lanes", "layout", "library-toolbar", "lightbox", "loadable", "log-view", "mask-icon", "media", "menu", "notice", "overlay", "pager", "panel", "picker", "property-list", "quantity", "reorder", "rows", "save-bar", "seam", "search-select", "select", "shell", "shortcuts", "skeleton", "split-view", "stepper", "switch", "table", "tabs", "time", "toast", "toasts", "toggles", "tooltip"]
 action-group = []
 badge = ["icons"]
+brand-logo = []
 button = ["icons", "skeleton"]
 card-grid = []
 cast-player = ["button", "dep:serde_json", "terminal"]

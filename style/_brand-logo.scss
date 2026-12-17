@@ -1,0 +1,49 @@
+// Another brand's logo, as its owner supplied it (src/brand_logo.rs): an
+// `<img>` of the owner's file, never a mask in the text's colour, since brand
+// guidelines forbid recolouring.
+//
+// - `.sockel-brand-logo`: the box, `--glyph-size` tall as `Icon`'s is and as
+//   wide as the file.
+// - `.sockel-brand-logo-img`: the owner's file, its height the box's and its
+//   width from its proportions.
+// - `.sockel-brand-logo-light` / `.sockel-brand-logo-dark`: the files for a
+//   light and a dark theme, when the component renders both. Which shows
+//   follows `prefers-color-scheme`, unless the app sets `data-theme="light"`
+//   or `data-theme="dark"` on `:root`: the one theme hook sockel reads.
+
+.sockel-brand-logo {
+    display: inline-flex;
+    flex: none;
+    height: var(--glyph-size);
+    vertical-align: -0.125em;
+}
+
+.sockel-brand-logo-img {
+    display: block;
+    width: auto;
+    height: 100%;
+}
+
+.sockel-brand-logo-dark {
+    display: none;
+}
+
+@mixin dark {
+    .sockel-brand-logo-light {
+        display: none;
+    }
+
+    .sockel-brand-logo-dark {
+        display: block;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        @include dark;
+    }
+}
+
+:root[data-theme="dark"] {
+    @include dark;
+}

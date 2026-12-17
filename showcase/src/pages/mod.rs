@@ -1,5 +1,6 @@
 mod actions;
 mod badges;
+mod brand_logo;
 mod buttons;
 mod cast_player;
 mod code_editor;
@@ -1029,6 +1030,19 @@ pub const PAGES: &[Page] = &[
             sockel::class::MASK_ICON,
             Size::Both,
             Across::Only(&["icon", "label", "focus", "click"]),
+        )],
+    },
+    Page {
+        id: "brand-logo",
+        title: "BrandLogo",
+        group: Group::Media,
+        about: "Shows another brand's logo, such as GitHub's on a link to a repository, as its owner supplied it: the owner's file for a light or a dark theme, never recoloured. It is 1em tall and as wide as the file, so it sits in a Button's icon slot like an Icon.",
+        covers: &["BrandLogo", "BrandLogoProps", "Theme"],
+        render: || html! { <brand_logo::BrandLogoPage /> },
+        holds: &[hold(
+            sockel::class::BRAND_LOGO,
+            Size::Height,
+            Across::Only(&["theme", "one file", "focus", "click"]),
         )],
     },
     Page {

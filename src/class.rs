@@ -94,6 +94,14 @@ pub const BOTTOM_NAV_LABEL: &str = "sockel-bottom-nav-label";
 pub const BOXED: &str = "sockel-boxed";
 /// `.sockel-busy`
 pub const BUSY: &str = "sockel-busy";
+/// `.sockel-brand-logo`
+pub const BRAND_LOGO: &str = "sockel-brand-logo";
+/// `.sockel-brand-logo-dark`
+pub const BRAND_LOGO_DARK: &str = "sockel-brand-logo-dark";
+/// `.sockel-brand-logo-img`
+pub const BRAND_LOGO_IMG: &str = "sockel-brand-logo-img";
+/// `.sockel-brand-logo-light`
+pub const BRAND_LOGO_LIGHT: &str = "sockel-brand-logo-light";
 /// `.sockel-button`
 pub const BUTTON: &str = "sockel-button";
 /// `.sockel-button-after`

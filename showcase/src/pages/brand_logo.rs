@@ -1,0 +1,146 @@
+use yew::prelude::*;
+
+use super::mask_icon::data_url;
+use super::reference::prose;
+use crate::class;
+
+use sockel::{BrandLogo, Button, Cluster, Gap, Stack, Theme};
+
+use crate::code::{El, snippet};
+use crate::controls::{Demo, Select, Toggle, bind};
+
+pub(super) const INVERTOCAT_BLACK: &str =
+    include_str!("../../../brands/github/GitHub_Invertocat_Black.svg");
+pub(super) const INVERTOCAT_WHITE: &str =
+    include_str!("../../../brands/github/GitHub_Invertocat_White.svg");
+const LOCKUP_BLACK: &str = include_str!("../../../brands/github/GitHub_Lockup_Black.svg");
+const LOCKUP_WHITE: &str = include_str!("../../../brands/github/GitHub_Lockup_White.svg");
+
+#[derive(Clone, Copy, PartialEq)]
+enum Logo {
+    Invertocat,
+    Lockup,
+}
+
+impl Logo {
+    fn files(self) -> (&'static str, &'static str) {
+        match self {
+            Logo::Invertocat => (INVERTOCAT_BLACK, INVERTOCAT_WHITE),
+            Logo::Lockup => (LOCKUP_BLACK, LOCKUP_WHITE),
+        }
+    }
+
+    fn stem(self) -> &'static str {
+        match self {
+            Logo::Invertocat => "GitHub_Invertocat",
+            Logo::Lockup => "GitHub_Lockup",
+        }
+    }
+}
+
+const LOGOS: &[(&str, Logo)] = &[("Invertocat", Logo::Invertocat), ("Lockup", Logo::Lockup)];
+
+const THEMES: &[(&str, Option<Theme>)] = &[
+    ("The page's", None),
+    ("Light", Some(Theme::Light)),
+    ("Dark", Some(Theme::Dark)),
+];
+
+const SIZES: &[(&str, &str)] = &[
+    ("1em (text size)", ""),
+    ("2em", "font-size: 2em"),
+    ("Small text", "font-size: 0.75rem"),
+];
+
+#[derive(Properties, PartialEq)]
+struct LogosProps {
+    logo: Logo,
+    theme: Option<Theme>,
+    size: &'static str,
+    one_file: bool,
+}
+
+#[function_component]
+fn Logos(props: &LogosProps) -> Html {
+    let style = (!props.size.is_empty()).then_some(props.size);
+    let (black, white) = props.logo.files();
+    let src = AttrValue::from(data_url(black));
+    let dark = (!props.one_file).then(|| AttrValue::from(data_url(white)));
+    html! {
+        <Stack>
+            <div {style}><Cluster>
+                <span class={class::OUTLINED}>
+                    <BrandLogo src={src.clone()} dark={dark.clone()} alt="GitHub" theme={props.theme} />
+                </span>
+                <Button icon={html! {
+                    <BrandLogo {src} {dark} alt="" theme={props.theme} />
+                }}>{ "Source on GitHub" }</Button>
+            </Cluster></div>
+        </Stack>
+    }
+}
+
+#[function_component]
+pub fn BrandLogoPage() -> Html {
+    let logo = use_state(|| Logo::Invertocat);
+    let theme = use_state(|| None);
+    let size = use_state(|| "");
+    let one_file = use_state(|| false);
+
+    let controls = html! {
+        <>
+            <Select<Logo> label="logo" options={LOGOS} value={*logo} on_change={bind(&logo)} />
+            <Select<Option<Theme>> label="theme" options={THEMES} value={*theme} on_change={bind(&theme)} />
+            <Select<&'static str> label="Size" options={SIZES} value={*size} on_change={bind(&size)} />
+            <Toggle label="one file" value={*one_file} on_change={bind(&one_file)} />
+        </>
+    };
+
+    let stem = logo.stem();
+    let el = El::new("BrandLogo")
+        .text("src", &format!("brands/{stem}_Black.svg"))
+        .text_if(!*one_file, "dark", &format!("brands/{stem}_White.svg"))
+        .text("alt", "GitHub")
+        .expr_if(
+            theme.is_some(),
+            "theme",
+            match *theme {
+                Some(Theme::Dark) => "Theme::Dark",
+                _ => "Theme::Light",
+            },
+        );
+    let code = snippet(
+        &[],
+        if size.is_empty() {
+            el
+        } else {
+            El::new("div").text("style", *size).child(el)
+        },
+    );
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("`BrandLogo` shows another brand's logo, such as GitHub's on a link to a \
+                   repository, as an `<img>` of its owner's file: brand guidelines forbid \
+                   recolouring a logo, so it is never a `MaskIcon` in the text's colour. `src` is \
+                   the owner's file for a light theme and `dark` the one for a dark theme (leave \
+                   it out for a logo that suits both). Which shows follows \
+                   `prefers-color-scheme`, unless the app sets `data-theme=\"light\"` or \
+                   `data-theme=\"dark\"` on `:root`, as this page's theme switch does; `theme` \
+                   picks one outright, for an app whose theme comes from elsewhere. It is \
+                   `--glyph-size` tall (`1em`) and as wide as the file, so it sits in `Button`'s \
+                   `icon` like an `Icon`.") }
+            </p>
+            <p class={class::PROSE}>
+                { prose("`alt` says what the logo stands for, or is `\"\"` beside a label that \
+                   already names it. sockel's repository keeps the logos it uses in `brands/`, \
+                   each beside its owner's guidelines: what a logo may be used for, never \
+                   recoloured or changed, and always less prominent than the app's own brand.") }
+            </p>
+            <Demo {controls} {code}>
+                <Logos logo={*logo} theme={*theme} size={*size} one_file={*one_file} />
+            </Demo>
+        </Stack>
+    }
+}
