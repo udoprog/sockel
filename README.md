@@ -349,6 +349,14 @@ build and a provided translator changes nothing.
   the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
   renders each with [`MaskIcon`], in the text's colour. Another brand's
   logo, which may not be recoloured, is a [`BrandLogo`] of its owner's files.
+  sockel ships GitHub's as the named set `github`, kept apart in
+  [`brands/`](https://github.com/udoprog/sockel/tree/main/brands) under
+  GitHub's terms rather than sockel's license: grant
+  `read = ["pkg:sockel/brands/github/*.svg"]`, list them under
+  `sets = { "sockel:github" = ["GitHub_Invertocat_*"] }` and pass
+  `style::Icon::GitHubInvertocatBlack.url()` as the `src`, never to a
+  `MaskIcon`. An `<img>` resolves that relative URL against the page, so
+  the app's `index.html` needs `<base data-trug-public-url href="/">`.
 
 <br>
 

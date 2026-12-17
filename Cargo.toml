@@ -12,7 +12,7 @@ repository = "https://github.com/udoprog/sockel"
 license = "MIT OR Apache-2.0"
 keywords = ["components", "css", "ui", "wasm", "yew"]
 categories = ["gui", "wasm", "web-programming"]
-include = ["/build.rs", "/icons", "/locales", "/src", "/style", "/tests", "/README.md"]
+include = ["/brands", "/build.rs", "/icons", "/locales", "/src", "/style", "/tests", "/README.md"]
 
 [package.metadata.cargo-semver-checks.lints]
 constructible_struct_adds_field = "warn"
@@ -26,6 +26,9 @@ entry = "_index.scss"
 classes = "src/class.rs"
 icons = "icons"
 unstyled = ["sockel-cast-player", "sockel-loading", "sockel-page-head-back", "sockel-trailing"]
+
+[package.metadata.trug.icon-sets]
+github = "brands/github"
 
 [package.metadata.trug.gate]
 actions = "action-group"

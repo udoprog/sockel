@@ -23,7 +23,7 @@ fn manifest() -> String {
 }
 
 fn section(name: &str) -> BTreeMap<String, String> {
-    let manifest = manifest();
+    let manifest = format!("\n{}", manifest());
     let section = manifest.split(&format!("\n{name}\n")).nth(1).unwrap();
     section
         .lines()
@@ -51,6 +51,23 @@ pub fn trug_gate() -> BTreeMap<String, String> {
     section("[package.metadata.trug.gate]")
         .into_iter()
         .map(|(partial, feature)| (partial, feature.trim_matches('"').to_owned()))
+        .collect()
+}
+
+/// `[package.metadata.trug.icon-sets]`: each named icon set and its folder.
+pub fn icon_sets() -> BTreeMap<String, String> {
+    section("[package.metadata.trug.icon-sets]")
+        .into_iter()
+        .map(|(set, folder)| (set, folder.trim_matches('"').to_owned()))
+        .collect()
+}
+
+/// The package's `include` list.
+pub fn package_include() -> Vec<String> {
+    let include = section("[package]").remove("include").unwrap();
+    let include = include.trim_matches(['[', ']']).split(", ");
+    include
+        .map(|path| path.trim_matches('"').to_owned())
         .collect()
 }
 

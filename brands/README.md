@@ -17,6 +17,42 @@ new brand.
 | ------------------ | ------------ | ------------------------------------------------ |
 | [GitHub](github/)  | GitHub, Inc. | <https://brand.github.com/foundations/logo>      |
 
+## Using a logo in an app
+
+Each brand's directory is a named [trug-icons] set the sockel crate ships,
+keyed `"sockel:<brand>"`. Grant the module read access to the directory and
+list the files you want:
+
+```toml
+[[module]]
+package = "trug-icons"
+version = "0.2"
+read = ["pkg:sockel/brands/github/*.svg"]
+config = { sets = { "sockel:github" = ["GitHub_Invertocat_*"] } }
+```
+
+Each file becomes a variant of the app's `style::Icon`, named after its file:
+`GitHub_Invertocat_Black.svg` is `Icon::GitHubInvertocatBlack`. Render it as
+an `<img>`, for instance with sockel's `BrandLogo`, passing the black file as
+`src` and the white one as `dark`:
+
+```rust
+html! {
+    <BrandLogo src={Icon::GitHubInvertocatBlack.url()}
+        dark={Icon::GitHubInvertocatWhite.url()}
+        alt="GitHub" />
+}
+```
+
+Never render one with `MaskIcon`: a mask redraws the logo in the text's
+colour. The URLs are relative, and an `<img>` resolves them against the page,
+so the app's `index.html` needs `<base data-trug-public-url href="/">` for
+them to load on a nested route.
+
+[trug-icons]: https://docs.rs/trug-icons
+
+## Rules
+
 General rules for every logo here:
 
 - Keep the files exactly as the owner supplied them. Don't change colours or
