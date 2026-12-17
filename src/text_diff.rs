@@ -31,6 +31,10 @@ pub struct TextDiffProps {
     /// The most lines a text may have to be diffed.
     #[prop_or(10_000)]
     pub max_lines: usize,
+    /// As tall as the diff, with no height of its own: for a diff inside a
+    /// scroll of its own, such as a [`DiffView`](crate::DiffView)'s.
+    #[prop_or_default]
+    pub full: bool,
     /// The diff's accessible name, such as the file's path.
     #[prop_or_default]
     pub label: Option<AttrValue>,
@@ -52,7 +56,8 @@ pub fn text_diff() -> Classes {
 /// Binary text (holding a NUL), or text over `max_bytes` or `max_lines`, says
 /// so in one line instead. The box scrolls within its height, at most
 /// `--text-diff-max-height` (24rem); set `--text-diff-height` for a box that
-/// keeps one height whatever the diff.
+/// keeps one height whatever the diff, or `full` for one as tall as the
+/// diff.
 #[function_component]
 pub fn TextDiff(props: &TextDiffProps) -> Html {
     let phrases = use_translator();
@@ -162,7 +167,7 @@ pub fn TextDiff(props: &TextDiffProps) -> Html {
 
     with_testid(
         html! {
-            <div class={classes!(text_diff(), props.class.clone())} role="region"
+            <div class={classes!(text_diff(), props.full.then_some(class::FULL), props.class.clone())} role="region"
                 aria-label={name} tabindex="0">
                 { body }
             </div>
@@ -630,6 +635,17 @@ mod tests {
         assert!(html.contains(">Removed</span>"), "{html}");
         assert!(html.contains("\\ No newline at end of file"), "{html}");
         assert!(html.contains("aria-label=\"Diff\""), "{html}");
+    }
+
+    #[test]
+    fn full_is_a_modifier() {
+        let mut full = props(Some("a"), Some("b"));
+        full.full = true;
+        let html = render(full);
+        assert!(
+            html.contains(&format!("class=\"{} {}\"", class::TEXT_DIFF, class::FULL)),
+            "{html}"
+        );
     }
 
     #[test]

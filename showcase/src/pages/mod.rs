@@ -8,6 +8,7 @@ mod color_select;
 mod confirms;
 mod conversation;
 mod dialog;
+mod diff_view;
 mod disclosures;
 mod drops;
 mod elevation;
@@ -1254,6 +1255,25 @@ pub const PAGES: &[Page] = &[
                 Across::Except(&["narrow container"]),
             ),
         ],
+    },
+    Page {
+        id: "diff-view",
+        title: "DiffView",
+        group: Group::Media,
+        about: "A set of changed paths, like git diff --staged: each with a badge of how it changed, a rename's old path, metadata changes as old → new, and its text diff. Every entry is shown; it scrolls within its box, so changes coming and going never move the page. Available behind the opt-in diff Cargo feature.",
+        covers: &[
+            "DiffView",
+            "DiffViewProps",
+            "diff_view",
+            "Change",
+            "ChangeKind",
+        ],
+        render: || html! { <diff_view::DiffViewPage /> },
+        holds: &[hold(
+            sockel::class::DIFF_VIEW,
+            Size::Box,
+            Across::Except(&["fixed height"]),
+        )],
     },
     Page {
         id: "text-diff",

@@ -1,0 +1,54 @@
+// DiffView (src/diff_view.rs): changed paths, each with its kind and its
+// text diff, laid out with the stack and cluster primitives.
+//
+// - `.sockel-diff-view`: the box, scrolling within `--diff-view-height`
+//   (unset: as tall as its entries, up to `--diff-view-max-height`). Each
+//   text diff inside is `full`, so the box is the one scroll.
+// - `-entry`: one path, a stack of its head (a cluster of its badge and
+//   path), details and diff; `-path` the path (a rename's `from → to`),
+//   wrapping anywhere rather than widening the page; `-detail` a change
+//   besides the text (`old → new`).
+// - `-empty`: what it says with no changes.
+
+@use "tokens" as base;
+
+.sockel-diff-view {
+    @include base.scroll-area;
+
+    box-sizing: border-box;
+    max-width: 100%;
+    height: var(--diff-view-height, auto);
+    max-height: var(--diff-view-max-height, 32rem);
+    padding: var(--space-3);
+    border: var(--space-px) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+
+    &:focus-visible {
+        outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    }
+}
+
+.sockel-diff-view-entry {
+    min-width: 0;
+}
+
+.sockel-diff-view-path,
+.sockel-diff-view-detail {
+    @include base.mono;
+
+    min-width: 0;
+    font-size: var(--code-text);
+    overflow-wrap: anywhere;
+}
+
+.sockel-diff-view-detail {
+    color: var(--muted);
+}
+
+.sockel-diff-view-empty {
+    margin: 0;
+    color: var(--muted);
+}

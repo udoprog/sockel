@@ -355,9 +355,9 @@ fn feature_sizes() {
 /// terminal's colours (about 2.5 kB), and by its seek bar, whose track and
 /// thumb are written once per browser engine (about 1.5 kB), and by the
 /// GroupedLanes' bands and headings (about 1.9 kB), and by BottomNav's
-/// sections out of the top bar (under 100 bytes), and by TextDiff (about 2 kB,
-/// left out of builds without `diff`).
-const BUDGET: usize = 155_500;
+/// sections out of the top bar (under 100 bytes), and by TextDiff (about 2 kB)
+/// and DiffView (about 900 bytes), both left out of builds without `diff`.
+const BUDGET: usize = 156_400;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {

@@ -334,6 +334,16 @@ pub const DIALOG_FOOT: &str = "sockel-dialog-foot";
 pub const DIALOG_HEAD: &str = "sockel-dialog-head";
 /// `.sockel-dialog-layer`
 pub const DIALOG_LAYER: &str = "sockel-dialog-layer";
+/// `.sockel-diff-view`
+pub const DIFF_VIEW: &str = "sockel-diff-view";
+/// `.sockel-diff-view-detail`
+pub const DIFF_VIEW_DETAIL: &str = "sockel-diff-view-detail";
+/// `.sockel-diff-view-empty`
+pub const DIFF_VIEW_EMPTY: &str = "sockel-diff-view-empty";
+/// `.sockel-diff-view-entry`
+pub const DIFF_VIEW_ENTRY: &str = "sockel-diff-view-entry";
+/// `.sockel-diff-view-path`
+pub const DIFF_VIEW_PATH: &str = "sockel-diff-view-path";
 /// `.sockel-disabled`
 pub const DISABLED: &str = "sockel-disabled";
 /// `.sockel-disclosure`

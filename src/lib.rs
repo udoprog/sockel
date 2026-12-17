@@ -484,6 +484,8 @@ mod composer;
 mod confirm;
 #[cfg(feature = "overlay")]
 mod dialog;
+#[cfg(feature = "diff")]
+mod diff_view;
 #[cfg(feature = "disclosure")]
 mod disclosure;
 #[cfg(feature = "drop-zone")]
@@ -666,6 +668,8 @@ pub use confirm::{
 };
 #[cfg(feature = "overlay")]
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
+#[cfg(feature = "diff")]
+pub use diff_view::{Change, ChangeKind, DiffView, DiffViewProps, diff_view};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
 #[cfg(feature = "drop-zone")]

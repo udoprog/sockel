@@ -2,7 +2,8 @@
 //
 // - `.sockel-text-diff`: the box, scrolling within `--text-diff-height`
 //   (unset: as tall as the diff, up to `--text-diff-max-height`). A long line
-//   scrolls it sideways, never widening the page.
+//   scrolls it sideways, never widening the page. `.sockel-full` is as tall
+//   as the diff, for one inside a scroll of its own.
 // - `-table`: the hunks' rows; `-hunk` the cell of a hunk's `@@` header,
 //   `-gap` that of the count of unchanged lines left out, `-note` the row of
 //   a "no newline at end of file" note.
@@ -33,6 +34,12 @@
 
     &:focus-visible {
         outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    }
+
+    &.sockel-full {
+        height: auto;
+        max-height: none;
+        scrollbar-gutter: auto;
     }
 }
 
