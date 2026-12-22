@@ -245,3 +245,11 @@ yew = { version = "0.23.0", features = ["ssr"] }
 resolver = "3"
 members = [".", "core", "showcase"]
 exclude = [".claude"]
+
+# Full debug info makes builds several times larger. A backtrace still has its
+# lines in these crates, and function names elsewhere.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
