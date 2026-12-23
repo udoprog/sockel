@@ -544,6 +544,17 @@ pub fn MigratingPage() -> Html {
                    list here: move to 0.10 first.") }
             </p>
             <Stack gap={Gap::Snug}>
+                { section_head(ID, "0.25 to 0.26") }
+                <p class={class::PROSE}>
+                    { prose("Nothing in sockel itself changed, but the crates that implement its \
+                       traits have a feature for each breaking release. With `l10n`, take \
+                       phrasebook 0.3.1 and turn on `sockel026` in place of `sockel024`; its \
+                       `phrasebook::sockel024` module is now `phrasebook::sockel026`. With \
+                       `manual`, take trug-manual 0.4.2 and turn on `sockel-core026` in place \
+                       of `sockel-core024`.") }
+                </p>
+            </Stack>
+            <Stack gap={Gap::Snug}>
                 { section_head(ID, "0.24 to 0.25") }
                 <p class={class::PROSE}>
                     { prose("The GitHub logo files in the `sockel:github` set, new in 0.24.9, \

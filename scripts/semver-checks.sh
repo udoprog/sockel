@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Checks each published package's API against its latest release on
 # crates.io with cargo-semver-checks, and says which version bump the change
-# needs. A package not on crates.io yet (sockel-core until its first release)
-# is skipped with a note.
+# needs. A package not on crates.io yet is skipped with a note.
 #
-# A change that needs a "major" bump is a breaking one: 0.24 from 0.23, 2.0
+# A change that needs a "major" bump is a breaking one: 0.27 from 0.26, 2.0
 # from 1.x. Until 1.0 a deliberate breaking release is expected, so that is
 # reported and does not fail the script; it fails only when the check itself
 # cannot run. Set SEMVER_STRICT=1 to fail on any bump the version in
@@ -17,9 +16,9 @@
 # literal.
 #
 # Usage: semver-checks.sh [PACKAGE...]; sockel and sockel-core unless given.
-# Needs cargo-semver-checks and network access to crates.io. Set
-# CARGO_BUILD_JOBS as the board's build policy asks. On GitHub Actions the
-# verdicts go to the job summary and breaks to a warning annotation.
+# Needs cargo-semver-checks and network access to crates.io. CARGO_BUILD_JOBS
+# limits how much it builds at a time. On GitHub Actions the verdicts go to the
+# job summary and breaks to a warning annotation.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -45,9 +44,15 @@ index_path() {
 }
 
 for package in "${packages[@]}"; do
-    if ! curl -sSf -o /dev/null "https://index.crates.io/$(index_path "$package")" 2>/dev/null; then
+    found=$(curl -sS -o /dev/null -w '%{http_code}' "https://index.crates.io/$(index_path "$package")")
+    if [ "$found" = 404 ]; then
         echo "$package: not on crates.io yet, nothing to compare against; skipped"
         echo "- \`$package\`: not on crates.io yet, skipped" >>"$summary"
+        continue
+    elif [ "$found" != 200 ]; then
+        echo "- \`$package\`: crates.io did not answer (HTTP $found)" >>"$summary"
+        echo "$package: crates.io did not answer (HTTP $found)" >&2
+        status=1
         continue
     fi
 

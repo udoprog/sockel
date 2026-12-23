@@ -1662,7 +1662,7 @@ pub const PAGES: &[Page] = &[
         id: "lanes",
         title: "Lanes",
         group: Group::Lists,
-        about: "Side-by-side kanban-style columns built on ReorderTree where cards can be dragged or moved by keyboard within and between columns. Column headers stay pinned while scrolling, and narrow viewports snap one column at a time. GroupedLanes adds groups as bands across the columns.",
+        about: "Side-by-side columns built on ReorderTree where cards can be dragged or moved by keyboard within and between columns. Column headers stay pinned while scrolling, and narrow viewports snap one column at a time. GroupedLanes adds groups as bands across the columns.",
         covers: &[
             "Lanes",
             "LanesProps",

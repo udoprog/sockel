@@ -8,8 +8,8 @@
 # Usage: check-packaged.sh [README]; the blocks come from README.md unless
 # another file is given.
 # Needs trug with `trug check` (on PATH, or $TRUG). Works offline from
-# cargo's cache, in target/package-check/. Set CARGO_BUILD_JOBS as the
-# board's build policy asks.
+# cargo's cache, in target/package-check/. CARGO_BUILD_JOBS limits how much it
+# builds at a time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
@@ -50,6 +50,14 @@ cd "$scratch/app"
 for file in Cargo.toml index.html Trug.toml style/_sockel.scss style/_index.scss src/main.rs; do
     [[ -s $file ]] || { echo "README has no check block for $file" >&2; exit 1; }
 done
+# What the README tells an app to depend on must admit this version: the same
+# minor release (below 1.0) or major one.
+wanted=$(sed -n -e 's/^sockel = "\([^"]*\)".*/\1/p' \
+    -e 's/^sockel = {[^}]*version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+if [[ $sockel_version != "$wanted" && $sockel_version != "$wanted".* ]]; then
+    echo "the README asks for sockel \"$wanted\", but this is $sockel_version" >&2
+    exit 1
+fi
 sed -i "1i [package]\nname = \"packaged-app\"\nedition = \"2024\"\npublish = false\n" Cargo.toml
 sed -i \
     -e "s/^\(sockel = \)\"[^\"]*\"/\1\"$sockel_version\"/" \

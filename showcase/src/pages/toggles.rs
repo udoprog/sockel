@@ -556,7 +556,7 @@ const KINDS: &[(&str, OptionCardKind)] = &[
 
 const CARDS: &[(&str, &str)] = &[
     ("Keep", "Leave the card where it is"),
-    ("Move", "Send it back to ready for another worker"),
+    ("Move", "Send it to another list"),
     ("Close", "Mark it invalid"),
 ];
 

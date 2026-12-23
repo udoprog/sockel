@@ -161,7 +161,7 @@ pub fn PropertyListPage() -> Html {
                             on_change={pick(&priority)} label="Priority" width={SelectWidth::Fill}
                             disabled={*disabled} />
                     </PropertyRow>
-                    <PropertyRow label={label("Owner")} hint="Empty until a worker claims it">
+                    <PropertyRow label={label("Owner")} hint="Empty until someone takes it">
                         <InlineEdit value={(*owner).clone()} label="Owner" placeholder="Nobody"
                             on_commit={commit(&owner)} disabled={*disabled} />
                     </PropertyRow>

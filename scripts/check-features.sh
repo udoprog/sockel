@@ -3,12 +3,12 @@
 # none: `cargo check --no-default-features --features <f>` per feature in
 # Cargo.toml's [features]. That each feature's CSS holds no other feature's
 # rules, and that every partial is gated or always in, is sockel's
-# `tests/features.rs`, run here too. Run from anywhere in the repository; set
-# CARGO_BUILD_JOBS as the board's build policy asks.
+# `tests/features.rs`, run here too. Run from anywhere in the repository;
+# CARGO_BUILD_JOBS limits how much it builds at a time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-features=$(sed -n '/^\[features\]/,/^\[/{s/^\([a-z][a-z-]*\) = .*/\1/p}' Cargo.toml |
+features=$(sed -n '/^\[features\]/,/^\[/{s/^\([a-z][a-z0-9-]*\) = .*/\1/p}' Cargo.toml |
     grep -vx -e default -e full)
 failed=()
 for feature in "" $features; do

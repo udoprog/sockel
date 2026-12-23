@@ -282,7 +282,7 @@ pub fn ComposerPage() -> Html {
         &[],
         El::new("Composer")
             .expr("draft_key", "Some(session.id.clone())")
-            .text("placeholder", "Message the lead")
+            .text("placeholder", "Message the team")
             .flag("attachments", *attachments)
             .expr_if(!*enter_sends, "enter_sends", "false")
             .expr_if(
@@ -354,7 +354,7 @@ pub fn ComposerPage() -> Html {
                     <ul class={class::SAMPLE}>
                         { for sent.iter().map(|s| html! { <li>{ s.clone() }</li> }) }
                     </ul>
-                    <Composer draft_key={AttrValue::from(*key)} placeholder="Message the lead"
+                    <Composer draft_key={AttrValue::from(*key)} placeholder="Message the team"
                         attachments={*attachments} enter_sends={*enter_sends} busy={*busy}
                         send_icon={icon.then(|| html! { <Icon glyph={Glyph::ChevronUp} /> })}
                         send_icon_only={*icon_only} send_attached={*attached} send_hint={*hint}

@@ -4,8 +4,8 @@
 # `<feature> <KB>` rows, with `(none)` and `full` among them. The measuring is
 # the ignored test `feature_sizes` in tests/features.rs. Offline.
 #
-# Run from anywhere in the repository; set CARGO_BUILD_JOBS as the board's
-# build policy asks.
+# Run from anywhere in the repository; CARGO_BUILD_JOBS limits how much it
+# builds at a time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

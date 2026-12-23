@@ -6,7 +6,7 @@ with `MaskIcon`:
 ```toml
 [[module]]
 package = "trug-icons"
-version = "0.1"
+version = "0.2"
 read = ["pkg:sockel/icons/*.svg"]
 config = { sets = { sockel = ["x-mark", "chevron-*"] } }
 ```
