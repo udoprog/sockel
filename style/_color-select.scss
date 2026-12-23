@@ -168,3 +168,11 @@
     cursor: pointer;
     @include base.focus-ring;
 }
+
+@media (forced-colors: active) {
+    // The colour is what it shows.
+    .sockel-color-swatch {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+    }
+}

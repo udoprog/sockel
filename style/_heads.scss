@@ -33,8 +33,8 @@
 // - `$head-trail-separator` (`"\203A"`) is the mark after each crumb of a trail;
 //   `$head-trail-mark` (a mask image such as a `url(...)`, unset by default) draws an
 //   icon in the muted ink instead, `$head-trail-mark-size` (`1em`) its box.
-// - `.sockel-page-head.sockel-compact`: the head of a compact page (the game's): the
-//   actions as icons (their label text hidden), and on a phone one row,
+// - `.sockel-page-head.sockel-compact`: the head of a compact page: its actions
+//   as icons (`--label-display` is `none` in it, for the labels an app draws), and on a phone one row,
 //   the title on two lines, the actions on their row and the back link's
 //   words (`.sockel-page-head-back-label`) gone.
 // - `.sockel-page-head.sockel-one-row`: a head that stays one row on a phone. With
@@ -260,7 +260,8 @@
     }
 }
 
-// The compact head's actions are icons: their words (the label text) hide,
+// The compact head's actions are icons: an app's label text that reads
+// `--label-display` hides,
 // and a phone's buttons are tighter (`base.button`).
 .sockel-page-head.sockel-compact {
     --label-display: none;

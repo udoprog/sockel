@@ -326,3 +326,11 @@
         height: 0;
     }
 }
+
+@media (forced-colors: active) {
+    .sockel-menu-item:hover,
+    .sockel-menu-item:focus-visible {
+        outline-offset: calc(-1 * var(--focus-ring-width));
+        outline: var(--focus-ring-width) solid Highlight;
+    }
+}

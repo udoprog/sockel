@@ -153,3 +153,24 @@
     overflow-wrap: anywhere;
 }
 
+@media (forced-colors: active) {
+    .sockel-checkbox-input:checked,
+    .sockel-checkbox-input:indeterminate {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background: Highlight;
+    }
+
+    .sockel-checkbox-input.sockel-plain {
+        background: Canvas;
+    }
+
+    .sockel-checkbox-input.sockel-radio:checked {
+        box-shadow: inset 0 0 0 calc(var(--check-size) / 4) Canvas;
+    }
+
+    .sockel-checkbox-glyph {
+        forced-color-adjust: none;
+        color: HighlightText;
+    }
+}

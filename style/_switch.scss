@@ -1,4 +1,4 @@
-// Switch (src/checkbox.rs). An on state is marked by colour and background,
+// Switch (src/switch.rs). An on state is marked by colour and background,
 // never by weight, and the track is a fixed size.
 //
 // - `.sockel-switch`: a button (`role="switch"`) of a track and thumb
@@ -97,4 +97,21 @@
 .sockel-switch-label {
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+    .sockel-switch-thumb {
+        forced-color-adjust: none;
+        background: ButtonText;
+    }
+
+    .sockel-switch.sockel-on .sockel-switch-track {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background: Highlight;
+    }
+
+    .sockel-switch.sockel-on .sockel-switch-thumb {
+        background: HighlightText;
+    }
 }

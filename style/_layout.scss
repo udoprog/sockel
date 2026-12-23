@@ -48,14 +48,12 @@
 //   keeps its own width), `.sockel-push-end` (an item, and what follows it, at the
 //   end of its row), `.sockel-contents` (an element whose children are its
 //   parent's items, as a pager's list in a row of chips).
-// - `.sockel-workspace-page`: a page the width of the workspace (home, characters,
-//   a character, games, search, help, a web of relationships).
+// - `.sockel-workspace-page`: a page the width of the workspace.
 // - `.sockel-plain-list`: a `ul`/`ol` with no bullets, margin or padding (with
 //   `.sockel-stack` for a column of rows).
 // - `.sockel-library-page`: the page width of a library or admin index (with
-//   `.sockel-stack.sockel-loose`): xrefs, systems, tables, rolls, widgets, books, trait
-//   sets, sheets, keywords, groups, audit, tools, polls. `.sockel-reading`: its
-//   blocks read narrow (`--page-reading`), as a long entry's text.
+//   `.sockel-stack.sockel-loose`). `.sockel-reading`: its blocks read narrow
+//   (`--page-reading`), as a long entry's text.
 //
 // The space between a page's blocks is its stack's gap, not margins on
 // the blocks.
@@ -219,53 +217,7 @@ $-gaps: (
     row-gap: var(--space-1);
 }
 
-// `contain-overscroll`'s: a scroll timeline is inactive while its box does
-// not overflow on that axis, so these hold only while it does.
-@keyframes sockel-contain-x {
-    from,
-    to {
-        overscroll-behavior-x: contain;
-    }
-}
-
-@keyframes sockel-contain-y {
-    from,
-    to {
-        overscroll-behavior-y: contain;
-    }
-}
-
 @if base.emits("layout.toolbar") {
-    @property --sockel-fade-start {
-        syntax: "<length>";
-        inherits: false;
-        initial-value: 0;
-    }
-
-    @property --sockel-fade-end {
-        syntax: "<length>";
-        inherits: false;
-        initial-value: 0;
-    }
-
-    @keyframes sockel-toolbar-fade {
-        0% {
-            --sockel-fade-start: 0;
-            --sockel-fade-end: var(--space-7);
-        }
-
-        10%,
-        90% {
-            --sockel-fade-start: var(--space-7);
-            --sockel-fade-end: var(--space-7);
-        }
-
-        100% {
-            --sockel-fade-start: var(--space-7);
-            --sockel-fade-end: 0;
-        }
-    }
-
     .sockel-toolbar {
         display: flex;
         flex-wrap: nowrap;

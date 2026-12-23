@@ -16,3 +16,11 @@
     background-color: currentColor;
     mask: var(--icon, none) center / contain no-repeat;
 }
+
+@media (forced-colors: active) {
+    // The colour is the icon; a forced ground would leave a blank.
+    .sockel-mask-icon {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
+}

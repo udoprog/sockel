@@ -1,6 +1,7 @@
 // The tokens as custom properties on `:root`, apart from the tokens module
 // so that loading it (`meta.load-css`, or an app's `@use`) emits no CSS,
-// and the motion tokens' keyframes (`sockel-fade`, `-pop`, `-rise`, `-sheet`).
+// and the keyframes the mixins animate with: the motion tokens' (`sockel-fade`,
+// `-pop`, `-rise`, `-sheet`), `contain-overscroll`'s and `scroll-fade`'s.
 
 @use "tokens" as *;
 
@@ -344,5 +345,52 @@
         from {
             transform: translateY(100%);
         }
+    }
+}
+
+// `contain-overscroll`'s: a scroll timeline is inactive while its box does
+// not overflow on that axis, so these hold only while it does.
+@keyframes sockel-contain-x {
+    from,
+    to {
+        overscroll-behavior-x: contain;
+    }
+}
+
+@keyframes sockel-contain-y {
+    from,
+    to {
+        overscroll-behavior-y: contain;
+    }
+}
+
+// `scroll-fade`'s.
+@property --sockel-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --sockel-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes sockel-toolbar-fade {
+    0% {
+        --sockel-fade-start: 0;
+        --sockel-fade-end: var(--space-7);
+    }
+
+    10%,
+    90% {
+        --sockel-fade-start: var(--space-7);
+        --sockel-fade-end: var(--space-7);
+    }
+
+    100% {
+        --sockel-fade-start: var(--space-7);
+        --sockel-fade-end: 0;
     }
 }

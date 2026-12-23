@@ -96,6 +96,10 @@
     flex: none;
     transition: transform 0.12s;
 
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+
     .sockel-log-group.sockel-open > .sockel-log-group-head > & {
         transform: rotate(90deg);
     }

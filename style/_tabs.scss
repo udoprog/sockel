@@ -304,3 +304,12 @@
         }
     }
 }
+
+@media (forced-colors: active) {
+    // Shadows are not drawn: the chosen tab's line is its text's.
+    .sockel-tab[aria-selected="true"],
+    .sockel-tab[aria-current="page"] {
+        text-decoration: underline var(--tab-underline);
+        text-underline-offset: var(--space-1);
+    }
+}

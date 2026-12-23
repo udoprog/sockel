@@ -358,8 +358,9 @@ fn feature_sizes() {
 /// sections out of the top bar (under 100 bytes), and by the Terminal's input
 /// for a prompt (under 400 bytes), and by TextDiff (about 2 kB) and DiffView
 /// (about 900 bytes), both left out of builds without `diff`, and by BrandLogo
-/// and its file for each theme (under 600 bytes before compression).
-const BUDGET: usize = 157_200;
+/// and its file for each theme (under 600 bytes before compression), and by
+/// what forced colours would hide (about 1.3 kB).
+const BUDGET: usize = 158_600;
 
 /// The stylesheet with every feature, compressed, with `$omit` set.
 fn compressed(omit: &[&str]) -> usize {
