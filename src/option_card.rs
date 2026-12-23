@@ -78,10 +78,20 @@ impl OptionCardBox {
 /// box. Controlled: it shows `checked`.
 #[function_component]
 pub fn OptionCard(props: &OptionCardProps) -> Html {
-    let onchange = props
-        .on_change
-        .reform(|e: Event| e.target_unchecked_into::<HtmlInputElement>().checked());
     let radio = props.kind == OptionCardKind::Radio;
+    let onchange = {
+        let (on_change, shown) = (props.on_change.clone(), props.checked);
+        Callback::from(move |e: Event| {
+            let input = e.target_unchecked_into::<HtmlInputElement>();
+            let checked = input.checked();
+            // The browser toggled it; it shows what the owner says. A radio
+            // has unset the others of its group, so it is left.
+            if !radio {
+                input.set_checked(shown);
+            }
+            on_change.emit(checked);
+        })
+    };
 
     html! {
         <label class={classes!(props.options().classes(), props.class.clone())}>

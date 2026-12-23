@@ -111,7 +111,7 @@ fn scroller_of(bar: &Element) -> Option<Element> {
 /// hint and error included, where it is in one.
 fn kept_clear(focused: Element) -> Element {
     #[cfg(feature = "field")]
-    if let Ok(Some(field)) = focused.closest(&format!(".{}", class::FIELD)) {
+    if let Ok(Some(field)) = focused.closest(&format!(".{}, .{}", class::FIELD, class::FORM_ROW)) {
         return field;
     }
     focused

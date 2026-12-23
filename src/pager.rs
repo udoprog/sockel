@@ -274,8 +274,9 @@ pub fn Pager(props: &PagerProps) -> Html {
     if let Some(counts) = props.counts {
         let size = counts.size.max(1);
         let total = counts.total;
-        let start = props.page.saturating_mul(size).saturating_add(1).min(total);
-        let end = props.page.saturating_add(1).saturating_mul(size).min(total);
+        let page = props.page.min(page_count(total, size).saturating_sub(1));
+        let start = page.saturating_mul(size).saturating_add(1).min(total);
+        let end = page.saturating_add(1).saturating_mul(size).min(total);
         let summary = PagerSummary::new(
             phrases.say_with(
                 id!("sockel-pager-counts-shown"),
@@ -284,7 +285,13 @@ pub fn Pager(props: &PagerProps) -> Html {
             phrases.say_with(
                 id!("sockel-pager-counts-position"),
                 &args([
-                    ("page", props.page.saturating_add(1)),
+                    (
+                        "page",
+                        props
+                            .page
+                            .min(props.pages.saturating_sub(1))
+                            .saturating_add(1),
+                    ),
                     ("pages", props.pages.max(1)),
                 ]),
             ),
@@ -294,11 +301,15 @@ pub fn Pager(props: &PagerProps) -> Html {
 
     let pages = props.pages.max(1);
     let page = props.page.min(pages.saturating_sub(1));
-    let blocked = props.disabled || props.busy;
 
     let go = |to: usize| {
         let on_page = props.on_page.clone();
-        Callback::from(move |_: MouseEvent| on_page.emit(to))
+        let busy = props.busy;
+        Callback::from(move |_: MouseEvent| {
+            if !busy {
+                on_page.emit(to);
+            }
+        })
     };
     let step = |label: &AttrValue, forward: bool, to: usize, off: bool, edge: bool| {
         let double =
@@ -307,7 +318,7 @@ pub fn Pager(props: &PagerProps) -> Html {
         html! {
             <button type="button" class={classes!(pager_button(edge), hidden)} aria-label={label.clone()}
                 title={props.titles.then(|| label.clone())}
-                disabled={blocked || off} onclick={go(to)}>
+                disabled={props.disabled || off} aria-disabled={props.busy.then_some("true")} onclick={go(to)}>
                 <span class={classes!(class::PAGER_MARK, (!forward).then_some(class::PAGER_FLIP))} aria-hidden="true">
                     <Icon glyph={Glyph::ChevronRight} />
                     { double }
@@ -334,7 +345,7 @@ pub fn Pager(props: &PagerProps) -> Html {
                         aria-label={label}
                         aria-current={current.then_some("page")}
                         data-sort-page={props.drop_page.as_ref().filter(|_| !current).map(|f| f.emit(n))}
-                        disabled={blocked}
+                        disabled={props.disabled} aria-disabled={props.busy.then_some("true")}
                         onclick={if current { Callback::noop() } else { go(n) }}>
                         { n.saturating_add(1) }
                     </button>
@@ -390,16 +401,16 @@ fn summary_pager(
     next_label: &AttrValue,
 ) -> Html {
     let pages = props.pages.max(1);
-    let page = props.page;
-    let blocked = props.disabled || props.busy;
+    let page = props.page.min(pages.saturating_sub(1));
 
     let step = |label: &AttrValue, forward: bool, to: usize, off: bool| {
-        let on_page = props.on_page.clone();
+        let (on_page, busy) = (props.on_page.clone(), props.busy);
         let hidden = (!props.phone_steps).then_some(class::DESKTOP_ONLY);
         html! {
             <button type="button" class={classes!(class::PAGER_BUTTON, hidden)} aria-label={label.clone()}
                 title={props.titles.then(|| label.clone())}
-                disabled={blocked || off} onclick={Callback::from(move |_: MouseEvent| on_page.emit(to))}>
+                disabled={props.disabled || off} aria-disabled={busy.then_some("true")}
+                onclick={Callback::from(move |_: MouseEvent| if !busy { on_page.emit(to) })}>
                 <span class={classes!(class::PAGER_MARK, (!forward).then_some(class::PAGER_FLIP))} aria-hidden="true">
                     <Icon glyph={Glyph::ChevronRight} />
                 </span>
@@ -627,6 +638,16 @@ mod tests {
             counts: Some(PagerCounts::new(0, 50)),
         }));
         assert!(html.contains("0–0 of 0"), "{html}");
+
+        // A page past the end is the last.
+        let html = render(yew::props!(PagerProps {
+            page: 9,
+            pages: 7,
+            on_page: Callback::noop(),
+            counts: Some(PagerCounts::new(312, 50)),
+        }));
+        assert!(html.contains("301–312 of 312"), "{html}");
+        assert!(html.contains("Page 7 of 7"), "{html}");
 
         let html = render(yew::props!(PagerProps {
             page: 1,

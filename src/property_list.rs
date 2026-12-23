@@ -14,6 +14,7 @@ use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::l10n::label;
+use crate::timer::Latest;
 use crate::{Button, ButtonSize, ButtonVariant, class};
 
 /// A property list's classes: `property-list`, `boxed` when its fields show
@@ -241,6 +242,19 @@ pub fn InlineEdit(props: &InlineEditProps) -> Html {
     let refocus = use_memo((), |()| Rc::new(Cell::new(false)));
     let field = use_node_ref();
     let face = use_node_ref();
+    // Removed while editing, the edit ends all the same.
+    let told = use_memo((), |()| Latest::new(Callback::<bool>::noop()));
+    told.set(props.on_editing.clone());
+    {
+        let open = open.clone();
+        use_effect_with((), move |()| {
+            move || {
+                if open.replace(false) {
+                    told.get().emit(false);
+                }
+            }
+        });
+    }
 
     {
         let (field, face, refocus) = (field.clone(), face.clone(), refocus.clone());

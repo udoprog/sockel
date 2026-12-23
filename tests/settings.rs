@@ -436,7 +436,10 @@ fn a_pager_takes_its_look_from_settings() {
     ] {
         assert!(button.contains(&line.to_owned()), "{line} in {button:?}");
     }
-    let hover = declarations(&tuned.css, ".sockel-pager-button:hover:not(:disabled)");
+    let hover = declarations(
+        &tuned.css,
+        ".sockel-pager-button:hover:not(:disabled, [aria-disabled=true])",
+    );
     assert!(
         hover.contains(&"color: var(--text)".to_owned()),
         "{hover:?}"

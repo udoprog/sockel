@@ -21,7 +21,8 @@ pub enum FieldInputs {
 #[derive(Properties, Default, PartialEq)]
 pub struct FieldProps {
     /// The control's `id`, which the label's `for` names; the control in
-    /// `children` takes it. With `group`, the field's own.
+    /// `children` takes it. With `group`, no element has it: the ids of the
+    /// label, hint and error start with it.
     pub id: AttrValue,
     pub label: Html,
     /// Marks the label with `*`; the control sets `required` itself.

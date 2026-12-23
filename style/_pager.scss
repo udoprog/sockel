@@ -83,7 +83,7 @@
     line-height: 1;
     cursor: pointer;
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
         background: base.$pager-button-hover-fill;
         color: base.$pager-button-hover-ink;
     }
@@ -100,7 +100,8 @@
         }
     }
 
-    &:disabled {
+    &:disabled,
+    &[aria-disabled="true"] {
         opacity: 0.5;
         @include base.inert-cursor(base.$button-disabled-cursor);
     }

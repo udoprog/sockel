@@ -62,9 +62,18 @@ pub fn Checkbox(props: &CheckboxProps) -> Html {
             }
         });
     }
-    let onchange = props
-        .on_change
-        .reform(|e: Event| e.target_unchecked_into::<HtmlInputElement>().checked());
+    let onchange = {
+        let (on_change, shown) = (props.on_change.clone(), props.checked);
+        let indeterminate = props.indeterminate;
+        Callback::from(move |e: Event| {
+            let input = e.target_unchecked_into::<HtmlInputElement>();
+            let checked = input.checked();
+            // The browser toggled it; it shows what the owner says.
+            input.set_checked(shown);
+            input.set_indeterminate(indeterminate);
+            on_change.emit(checked);
+        })
+    };
     let own = props
         .mark
         .as_ref()
