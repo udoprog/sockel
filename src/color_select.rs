@@ -244,6 +244,7 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
     let redraw = use_force_update();
     // Enter or Space opened or picked: the click that follows would toggle it.
     let swallow = use_mut_ref(|| false);
+    let onkeyup = crate::listbox::use_released(&swallow);
 
     let on_dismiss = {
         let open = open.clone();
@@ -522,7 +523,7 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
                 aria-invalid={invalid.then_some("true")}
                 aria-busy={props.busy.then_some("true")}
                 disabled={props.disabled}
-                {onclick} {onmousedown} onkeydown={escape.after(onkeydown)}>
+                {onclick} {onmousedown} {onkeyup} onkeydown={escape.after(onkeydown)}>
                 { face_swatch }
                 if !swatch_only {
                     { text }

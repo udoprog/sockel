@@ -511,6 +511,10 @@ where
         let labels: Vec<String> = options.iter().map(|o| o.label.to_string()).collect();
         let tab_cycles = props.tab_cycles;
         Callback::from(move |e: KeyboardEvent| {
+            // An input method's own keys.
+            if e.is_composing() {
+                return;
+            }
             let key = e.key();
             if tab_cycles && key == "Tab" {
                 let at = state.borrow().active();
@@ -1012,6 +1016,14 @@ where
         let open = open.clone();
         Callback::from(move |_: Dismiss| open.set(false))
     };
+    {
+        let open = open.clone();
+        use_effect_with(props.disabled, move |&disabled| {
+            if disabled {
+                open.set(false);
+            }
+        });
+    }
     let on_pick = {
         let (open, on_change, value) = (open.clone(), props.on_change.clone(), props.value.clone());
         Callback::from(move |v: T| {

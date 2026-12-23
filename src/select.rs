@@ -341,6 +341,7 @@ where
     // Enter or Space opened or picked: the browser's click that follows
     // would toggle it again.
     let swallow = use_mut_ref(|| false);
+    let onkeyup = crate::listbox::use_released(&swallow);
     // What the filter field holds, and the field.
     let filter = use_state(String::new);
     let input = use_node_ref();
@@ -699,6 +700,10 @@ where
             let (state, redraw, pick) = (state.clone(), redraw.clone(), pick.clone());
             let (open, face, pickable) = (open.clone(), face.clone(), pickable.clone());
             Callback::from(move |e: KeyboardEvent| {
+                // An input method's own keys.
+                if e.is_composing() {
+                    return;
+                }
                 let key = e.key();
                 if key == "Tab" {
                     // From the face, so Tab goes on as from a closed field.
@@ -816,7 +821,7 @@ where
                 aria-invalid={invalid.then_some("true")}
                 aria-busy={props.busy.then_some("true")}
                 disabled={props.disabled}
-                {onclick} {onmousedown} onkeydown={escape.after(onkeydown)}>
+                {onclick} {onmousedown} {onkeyup} onkeydown={escape.after(onkeydown)}>
                 <span class={class::SELECT_VALUE}>
                     { for options.iter().enumerate().map(text) }
                     { for summary }

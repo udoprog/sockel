@@ -116,11 +116,20 @@ where
     let state = use_mut_ref(Listbox::default);
     let redraw = use_force_update();
     let swallow = use_mut_ref(|| false);
+    let onkeyup = crate::listbox::use_released(&swallow);
 
     let on_dismiss = {
         let open = open.clone();
         Callback::from(move |_: Dismiss| open.set(false))
     };
+    {
+        let open = open.clone();
+        use_effect_with(props.disabled, move |&disabled| {
+            if disabled {
+                open.set(false);
+            }
+        });
+    }
     let searchable = props.choices.len() > SEARCH_FROM;
     let (placed, escape) = crate::popover::use_popover_keyed(
         *open && !searchable,
@@ -219,6 +228,14 @@ where
                 ) {
                     e.prevent_default();
                     show(matches!(key.as_str(), "ArrowUp" | "End"));
+                } else if let Some(c) = printable(&e) {
+                    e.prevent_default();
+                    show(false);
+                    if !searchable {
+                        state
+                            .borrow_mut()
+                            .typeahead(&pickable, &names, c, e.time_stamp());
+                    }
                 }
                 return;
             }
@@ -328,12 +345,12 @@ where
         <>
             { with_testid(html! { <button ref={face} type="button"
                 class={classes!(filter_picker(!props.chosen.is_empty()), props.class.clone())}
-                aria-haspopup="listbox" aria-expanded={open.to_string()}
-                aria-controls={open.then(|| list_id.clone())}
-                aria-activedescendant={active.map(|i| option_id(&id, i))}
+                role="combobox" aria-haspopup="listbox" aria-expanded={open.to_string()}
+                aria-controls={(*open && !searchable).then(|| list_id.clone())}
+                aria-activedescendant={active.filter(|_| !searchable).map(|i| option_id(&id, i))}
                 aria-label={name.clone()} title={name}
                 disabled={props.disabled}
-                {onclick} {onmousedown} onkeydown={escape.after(onkeydown)}>
+                {onclick} {onmousedown} {onkeyup} onkeydown={escape.after(onkeydown)}>
                 <span class={class::FILTER_PICKER_TEXT}>{ text }</span>
                 <span class={classes!(class::FILTER_PICKER_COUNT, (more == 0).then_some(class::OFF))}
                     aria-hidden="true">

@@ -427,6 +427,27 @@ where
             query.set(None);
         })
     };
+    {
+        let (open, query) = (open.clone(), query.clone());
+        use_effect_with(props.disabled, move |&disabled| {
+            if disabled {
+                open.set(false);
+                query.set(None);
+            }
+        });
+    }
+    // Opened with nothing typed while the options answer the last search:
+    // those of no search are asked for.
+    {
+        let on_search = props.on_search.clone();
+        let answered = props.answers.as_ref().is_some_and(|a| !a.trim().is_empty());
+        let fresh = !props.filter && query.is_none() && answered;
+        use_effect_with(*open, move |&open| {
+            if open && fresh {
+                on_search.emit(String::new());
+            }
+        });
+    }
     let (placed, escape) = crate::popover::use_popover_keyed(
         *open,
         field.clone(),
@@ -597,6 +618,10 @@ where
         let (on_dismiss, free_text) = (on_dismiss.clone(), props.free_text);
         let (typed, pending) = (typed.clone(), pending.clone());
         Callback::from(move |e: KeyboardEvent| {
+            // An input method's own keys.
+            if e.is_composing() {
+                return;
+            }
             let key = e.key();
             // A key can come before the render its typing asked for: the
             // list is open by then, and the rows here are not its matches.

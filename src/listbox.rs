@@ -8,14 +8,31 @@
 //! [`option_id`] and [`listbox_option`], and scrolls the active one into
 //! view when [`Listbox::take_scroll`] says it moved by keyboard.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use yew::prelude::*;
 
 use crate::class;
 use crate::input::{InputSize, size_class};
 use crate::roving::{self, Typeahead, typeahead};
+use crate::timer::Timer;
 
 /// How far PageUp and PageDown move.
 pub(crate) const LISTBOX_PAGE: usize = 10;
+
+/// Forgets a click to `swallow` once a key is let go: the click a browser
+/// makes of a key whose press was taken comes with its release or not at
+/// all, and the next one is a real one.
+#[hook]
+pub(crate) fn use_released(swallow: &Rc<RefCell<bool>>) -> Callback<KeyboardEvent> {
+    let timer = use_mut_ref(|| None::<Timer>);
+    let swallow = swallow.clone();
+    Callback::from(move |_: KeyboardEvent| {
+        let swallow = swallow.clone();
+        *timer.borrow_mut() = Timer::start(0, move || *swallow.borrow_mut() = false);
+    })
+}
 
 /// The id of option `index` of the list whose ids start with `base`.
 pub fn option_id(base: &str, index: usize) -> String {
