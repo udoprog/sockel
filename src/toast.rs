@@ -1,10 +1,12 @@
 //! Toast and ToastHost (`style/_toasts.scss`).
 
 use crate::testid::with_testid;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use crate::l10n::id;
 use crate::l10n::use_translator;
+use crate::roving::typing;
 use crate::timer::use_timeout;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class, use_overlays};
 use wasm_bindgen::JsCast;
@@ -156,24 +158,26 @@ impl Once {
     }
 }
 
-fn typing(target: Option<web_sys::EventTarget>) -> bool {
-    target
-        .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
-        .is_some_and(|t| {
-            matches!(t.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT")
-                || t.closest("[contenteditable]").ok().flatten().is_some()
-        })
+thread_local! {
+    /// The toasts whose action the undo key runs, the newest last.
+    static UNDOS: RefCell<Vec<Rc<()>>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Ctrl/Cmd+Z on the document while held.
+/// Ctrl/Cmd+Z on the document while held and the newest.
 struct UndoKey {
+    id: Rc<()>,
     closure: Closure<dyn Fn(KeyboardEvent)>,
 }
 
 impl UndoKey {
     fn new(act: Callback<()>) -> Option<Self> {
+        let id = Rc::new(());
+        let own = id.clone();
         let closure = Closure::<dyn Fn(KeyboardEvent)>::new(move |e: KeyboardEvent| {
+            let newest =
+                || UNDOS.with_borrow(|all| all.last().is_some_and(|last| Rc::ptr_eq(last, &own)));
             if !e.repeat()
+                && !e.default_prevented()
                 && is_undo(
                     &e.key(),
                     e.ctrl_key(),
@@ -182,8 +186,11 @@ impl UndoKey {
                     e.alt_key(),
                     typing(e.target()),
                 )
+                && newest()
             {
                 e.prevent_default();
+                // The next press is the one before's.
+                UNDOS.with_borrow_mut(|all| all.pop());
                 act.emit(());
             }
         });
@@ -191,12 +198,14 @@ impl UndoKey {
         document
             .add_event_listener_with_callback("keydown", closure.as_ref().unchecked_ref())
             .ok()?;
-        Some(Self { closure })
+        UNDOS.with_borrow_mut(|all| all.push(id.clone()));
+        Some(Self { id, closure })
     }
 }
 
 impl Drop for UndoKey {
     fn drop(&mut self) {
+        UNDOS.with_borrow_mut(|all| all.retain(|id| !Rc::ptr_eq(id, &self.id)));
         if let Some(document) = web_sys::window().and_then(|w| w.document()) {
             _ = document.remove_event_listener_with_callback(
                 "keydown",

@@ -576,11 +576,13 @@ pub fn ConfirmInline(props: &ConfirmInlineProps) -> Html {
     }
 
     let onkeydown = {
-        let set = set.clone();
+        let (set, busy) = (set.clone(), props.busy);
         Callback::from(move |e: KeyboardEvent| {
             if asking && e.key() == "Escape" {
                 e.stop_propagation();
-                set.emit(false);
+                if !busy {
+                    set.emit(false);
+                }
             }
         })
     };
@@ -779,14 +781,22 @@ pub fn ConfirmHost() -> Html {
     let phrases = use_translator();
     let shown = use_state(|| None::<ConfirmRequest>);
     let showing = use_mut_ref(Showing::default);
+    // A question is a dialog of its own: one asked as another is answered
+    // takes the focus anew.
+    let serial = use_mut_ref(|| 0u32);
 
     {
         let (shown, showing) = (shown.setter(), showing.clone());
+        let serial = serial.clone();
         use_effect_with((), move |()| {
             let (set, held) = (shown, showing.clone());
             HOST.set(Some(Callback::from(
                 move |(request, reply): (ConfirmRequest, Reply)| {
                     held.borrow_mut().replace(reply);
+                    {
+                        let mut serial = serial.borrow_mut();
+                        *serial = serial.wrapping_add(1);
+                    }
                     set.set(Some(request));
                 },
             )));
@@ -805,9 +815,10 @@ pub fn ConfirmHost() -> Html {
         })
     };
     let request = (*shown).clone();
+    let serial = *serial.borrow();
 
     html! {
-        <Confirm open={request.is_some()}
+        <Confirm key={serial.to_string()} open={request.is_some()}
             title={request.as_ref().map(|r| r.title.clone()).unwrap_or_default()}
             explanation={request.as_ref().map(|r| r.explanation.clone()).unwrap_or_default()}
             details={request.as_ref().map(|r| r.details.clone()).unwrap_or_default()}

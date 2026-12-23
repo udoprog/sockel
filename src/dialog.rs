@@ -1,6 +1,7 @@
 //! Dialog (`style/_dialog.scss`).
 
 use crate::testid::with_testid;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::l10n::id;
@@ -105,7 +106,7 @@ pub struct DialogProps {
     pub class: Classes,
     #[prop_or_default]
     pub testid: Option<AttrValue>,
-    /// Keys pressed inside the dialog, after its own handling. A handler that
+    /// Keys pressed inside the dialog, before its own handling. A handler that
     /// calls `prevent_default()` on an Escape keeps the dialog open.
     #[prop_or_default]
     pub onkeydown: Callback<KeyboardEvent>,
@@ -196,8 +197,12 @@ fn wrap_target(
 }
 
 /// Keeps Tab inside `root`: from its last control to its first, and Shift+Tab
-/// the other way; from outside it or from `root` itself, into it.
+/// the other way; from outside it or from `root` itself, into it. A control
+/// that took the key (one that indents or completes on it) keeps it.
 pub(crate) fn wrap_tab(root: &Element, e: &web_sys::KeyboardEvent) {
+    if e.default_prevented() {
+        return;
+    }
     let all = focusable(root);
     let (Some(first), Some(last)) = (all.first(), all.last()) else {
         e.prevent_default();
@@ -255,10 +260,72 @@ fn outside(layer: &Element) -> Vec<Element> {
         }
         on_path = parent;
     }
-    out.retain(|e| !e.has_attribute("inert"));
+    out.retain(|e| !e.has_attribute("inert") || Inert::holds(e));
     #[cfg(feature = "toasts")]
     out.retain(|e| !has(e, class::TOAST_HOST));
     out
+}
+
+thread_local! {
+    /// What modal layers made inert, and how many hold each: one may open
+    /// before another it takes over from has closed.
+    static INERT: RefCell<Vec<(Element, usize)>> = const { RefCell::new(Vec::new()) };
+    /// The open dialogs' layers and what had the focus before each.
+    static ORIGINS: RefCell<Vec<(Element, HtmlElement)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Everything outside a modal layer, out of reach until this is dropped.
+pub(crate) struct Inert(Vec<Element>);
+
+impl Inert {
+    pub(crate) fn around(layer: &Element) -> Self {
+        let elements = outside(layer);
+        INERT.with_borrow_mut(|held| {
+            for element in &elements {
+                match held.iter_mut().find(|(e, _)| e == element) {
+                    Some((_, count)) => *count = count.saturating_add(1),
+                    None => {
+                        _ = element.set_attribute("inert", "");
+                        held.push((element.clone(), 1));
+                    }
+                }
+            }
+        });
+        Self(elements)
+    }
+
+    fn holds(element: &Element) -> bool {
+        INERT.with_borrow(|held| held.iter().any(|(e, _)| e == element))
+    }
+}
+
+impl Drop for Inert {
+    fn drop(&mut self) {
+        INERT.with_borrow_mut(|held| {
+            for element in &self.0 {
+                if let Some((_, count)) = held.iter_mut().find(|(e, _)| e == element) {
+                    *count = count.saturating_sub(1);
+                }
+            }
+            held.retain(|(element, count)| {
+                if *count == 0 {
+                    _ = element.remove_attribute("inert");
+                }
+                *count > 0
+            });
+        });
+    }
+}
+
+/// What had the focus before the dialog this one takes over from, whose
+/// layer is gone and with it the focus.
+fn handed_on() -> Option<HtmlElement> {
+    ORIGINS.with_borrow(|open| {
+        open.iter()
+            .rev()
+            .find(|(layer, _)| !layer.is_connected())
+            .map(|(_, before)| before.clone())
+    })
 }
 
 /// Whether `e` comes from an element outside the dialog's layer (an app's
@@ -298,8 +365,9 @@ pub fn Dialog(props: &DialogProps) -> Html {
         let (latest, mode, overlays) = (latest.clone(), mode.clone(), overlays.clone());
         use_effect_with(props.open, move |&open| {
             let mut held = None;
-            let mut kept = Vec::new();
+            let mut kept = None;
             let mut before = None;
+            let mut origin = None;
             let mut lock = None;
             let mut shown = None;
 
@@ -312,13 +380,19 @@ pub fn Dialog(props: &DialogProps) -> Html {
                     .as_ref()
                     .and_then(|d| d.active_element())
                     .and_then(|e| e.dyn_into::<HtmlElement>().ok());
+                if focus_lost()
+                    && let Some(handed) = handed_on()
+                {
+                    before = Some(handed);
+                }
 
                 if let Some(root) = layer_ref.cast::<Element>() {
-                    shown = Shown::of(root.clone());
-                    kept = outside(&root);
-                    for element in &kept {
-                        _ = element.set_attribute("inert", "");
+                    if let Some(before) = &before {
+                        ORIGINS.with_borrow_mut(|open| open.push((root.clone(), before.clone())));
                     }
+                    origin = Some(root.clone());
+                    shown = Shown::of(root.clone());
+                    kept = Some(Inert::around(&root));
                 }
                 if let Some(panel) = panel_ref.cast::<HtmlElement>() {
                     let first = panel
@@ -343,6 +417,10 @@ pub fn Dialog(props: &DialogProps) -> Html {
                             return;
                         }
                         let e = e.unchecked_ref::<web_sys::KeyboardEvent>();
+                        // An input method's own keys.
+                        if e.is_composing() {
+                            return;
+                        }
                         match e.key().as_str() {
                             "Escape" => {
                                 if !e.default_prevented()
@@ -367,8 +445,9 @@ pub fn Dialog(props: &DialogProps) -> Html {
             move || {
                 drop(held);
                 *layer.borrow_mut() = None;
-                for element in &kept {
-                    _ = element.remove_attribute("inert");
+                drop(kept);
+                if let Some(origin) = origin {
+                    ORIGINS.with_borrow_mut(|open| open.retain(|(layer, _)| *layer != origin));
                 }
                 drop(lock);
                 let within = layer_ref.cast::<Element>().is_some_and(|root| {

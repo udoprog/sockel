@@ -12,9 +12,14 @@ use crate::l10n::{Id, id};
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::dialog::{Inert, wrap_tab};
 use crate::l10n::label;
 use crate::layer::ScrollLock;
-use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlay, use_overlays};
+use crate::popover::focus_lost;
+use crate::timer::Timer;
+use crate::{
+    Button, ButtonFace, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlay, use_overlays,
+};
 
 /// One image of a [`Lightbox`].
 #[derive(Clone, Debug, PartialEq)]
@@ -143,10 +148,13 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
             let before = open
                 .then(|| web_sys::window()?.document()?.active_element())
                 .flatten();
+            let mut kept = None;
             if let Some(root) = root.cast::<HtmlElement>() {
+                kept = Some(Inert::around(&root));
                 _ = root.focus();
             }
             move || {
+                drop(kept);
                 drop(lock);
                 if let Some(before) =
                     before.and_then(|e| wasm_bindgen::JsCast::dyn_into::<HtmlElement>(e).ok())
@@ -154,6 +162,27 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
                     _ = before.focus();
                 }
             }
+        });
+    }
+    // A button disabled at an end of the set or the zoom drops the focus,
+    // and with it the keys.
+    {
+        let root = root.clone();
+        use_effect_with((props.index, *zoom), move |_| {
+            let timer = Timer::start(0, move || {
+                let Some(root) = root.cast::<HtmlElement>() else {
+                    return;
+                };
+                let disabled = web_sys::window()
+                    .and_then(|w| w.document()?.active_element())
+                    .is_some_and(|a| {
+                        root.contains(Some(&a)) && a.matches(":disabled").unwrap_or(false)
+                    });
+                if disabled || focus_lost() {
+                    _ = root.focus();
+                }
+            });
+            move || drop(timer)
         });
     }
     {
@@ -193,7 +222,14 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
 
     let onkeydown = {
         let (step, set_zoom, at) = (step.clone(), set_zoom.clone(), *zoom);
+        let root = root.clone();
         Callback::from(move |e: KeyboardEvent| {
+            if e.key() == "Tab"
+                && let Some(root) = root.cast::<Element>()
+            {
+                wrap_tab(&root, &e);
+                return;
+            }
             if e.ctrl_key() || e.meta_key() || e.alt_key() {
                 return;
             }
@@ -303,9 +339,11 @@ pub fn Lightbox(props: &LightboxProps) -> Html {
                     { tool(Glyph::Minus, id!("sockel-lightbox-zoom-out"), zoom_out, !zoomed, None) }
                     { tool(Glyph::Plus, id!("sockel-lightbox-zoom-in"), zoom_in, zoom.saturating_add(1) >= LIGHTBOX_ZOOMS.len(), None) }
                     if let Some(href) = item.href.clone() {
-                        <Button variant={ButtonVariant::Quiet} size={ButtonSize::Small} {href}
-                            icon={html! { <Icon glyph={Glyph::Eye} /> }}
-                            label={phrases.say(id!("sockel-lightbox-open")).to_string()} />
+                        <a {href} target="_blank" rel="noopener noreferrer"
+                            class={ButtonFace::default().variant(ButtonVariant::Quiet).size(ButtonSize::Small).icon(true).classes()}
+                            aria-label={phrases.say(id!("sockel-lightbox-open")).to_string()}>
+                            <Icon glyph={Glyph::Eye} />
+                        </a>
                     }
                     { tool(Glyph::Close, id!("sockel-lightbox-close"), close, false, None) }
                 </span>
