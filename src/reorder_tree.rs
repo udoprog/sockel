@@ -12,7 +12,7 @@ use yew::prelude::*;
 
 use crate::reorder::{
     AWAY, CONTROLS, HOLD, ReorderItem, ReorderText, SLOP, SURFACE, beside, is_page, phrase,
-    phrase_in, place, scroller_of, shown, with_data,
+    phrase_in, place, scroller_of, shown, stale_press, swallow_click, with_data,
 };
 use crate::slide::{self, Cell, Point};
 use crate::timer::Timer;
@@ -20,6 +20,8 @@ use crate::tooltip::next_id;
 use crate::tree_slide::{ACROSS, LIST, Scan, scroll_to};
 use crate::{DragHandle, class};
 
+/// A row.
+const ROW: &str = "[data-reorder-key]";
 /// A list's `name`, which the announcements placing a row in it say.
 const LIST_NAME: &str = "data-reorder-list-name";
 /// A row that stays put, which the positions announced do not count.
@@ -161,6 +163,11 @@ struct Lift {
 
 struct Drag {
     id: i32,
+    /// The row's key: a row's events reach the rows around it too.
+    key: AttrValue,
+    /// What takes the pointer once a press on the row's body moves past
+    /// `SLOP`, so one that never does keeps its click; `None` once taken.
+    deferred: Option<HtmlElement>,
     /// Where the pointer holds the row, from its corner.
     grip: Point,
     /// The pointer's client position at its last move.
@@ -224,8 +231,9 @@ struct Live {
     /// The key of a row just moved, to focus once its new place is
     /// rendered.
     focus: Option<AttrValue>,
-    /// A drag just ended, so the click it ends in is not the row's.
-    dragged: bool,
+    /// The pointer whose drag Escape ended, until it is let go: the click
+    /// that ends in is not the row's.
+    escaped: Option<i32>,
     /// Counts the changes the lists render.
     version: u32,
     /// The rows' names as last rendered, by list.
@@ -535,8 +543,7 @@ fn handle_of(root: &NodeRef, key: &str) -> Option<HtmlElement> {
 }
 
 fn handle_in(row: &Element) -> Option<HtmlElement> {
-    row.query_selector(&format!(".{}", class::DRAG_HANDLE))
-        .ok()??
+    own_handle(row, &format!(".{}", class::DRAG_HANDLE))?
         .dyn_into()
         .ok()
 }
@@ -648,27 +655,18 @@ pub fn ReorderList(props: &ReorderListProps) -> Html {
                     Callback::from(move |e: PointerEvent| down.body_down(e)),
                     Callback::from(move |e: PointerEvent| if moved.by_row() { moved.pointer_move(&e) }),
                     Callback::from(move |e: PointerEvent| if up.by_row() { up.pointer_up(&e) }),
-                    Callback::from(move |_: PointerEvent| if cancel.by_row() { cancel.cancel() }),
+                    Callback::from(move |e: PointerEvent| if cancel.by_row() { cancel.pointer_cancel(&e) }),
                 )
             });
             let (onpointerdown, onpointermove, onpointerup, onpointercancel) = match body {
                 Some((down, moved, up, cancel)) => (Some(down), Some(moved), Some(up), Some(cancel)),
                 None => (None, None, None, None),
             };
-            let onclick = {
-                let live = tree.live.clone();
-                let onclick = item.onclick.clone();
-                Callback::from(move |e: MouseEvent| {
-                    if !std::mem::take(&mut live.borrow_mut().dragged) {
-                        onclick.emit(e);
-                    }
-                })
-            };
             let row = with_testid(html! {
                 <div class={classes} data-reorder-key={item.id.clone()}
                     data-reorder-fixed={item.fixed.then(|| item.name.clone())} hidden={item.lifted_only && !lifting}
                     tabindex={props.focusable.then_some("-1")} aria-current={item.current.then_some("true")}
-                    {onclick} ondblclick={item.ondblclick.clone()} oncontextmenu={item.oncontextmenu.clone()}
+                    onclick={item.onclick.clone()} ondblclick={item.ondblclick.clone()} oncontextmenu={item.oncontextmenu.clone()}
                     {onpointerdown} {onpointermove} {onpointerup} {onpointercancel}
                     onmouseenter={item.onmouseenter.clone()} onmouseleave={item.onmouseleave.clone()}>
                     { item.children.clone() }
@@ -739,7 +737,7 @@ pub fn ReorderTreeHandle(props: &ReorderTreeHandleProps) -> Html {
             onpointerdown={Callback::from(move |e| down.pointer_down(e))}
             onpointermove={Callback::from(move |e: PointerEvent| moved.pointer_move(&e))}
             onpointerup={Callback::from(move |e: PointerEvent| up.pointer_up(&e))}
-            onpointercancel={Callback::from(move |_| cancel.cancel())}
+            onpointercancel={Callback::from(move |e: PointerEvent| cancel.pointer_cancel(&e))}
             onkeydown={Callback::from(move |e| key.key_down(e))}
             onblur={Callback::from(move |_| blur.blur())} />
     }
@@ -1112,14 +1110,15 @@ fn reveal(scan: &Scan, row: usize, by: &[Point], lift: Option<&Lift>, root: &Ele
 }
 
 impl TreeGrip {
-    /// Whether the row is held by itself, not by its handle.
+    /// Whether the row itself hears the pointer that holds it, not its
+    /// handle: one without a handle, or a body press yet to move.
     fn by_row(&self) -> bool {
-        self.tree
-            .live
-            .borrow()
-            .drag
-            .as_ref()
-            .is_some_and(|d| d.by_row)
+        let live = self.tree.live.borrow();
+        live.escaped.is_some()
+            || live
+                .drag
+                .as_ref()
+                .is_some_and(|d| d.key == self.key && (d.by_row || d.deferred.is_some()))
     }
 
     /// Says `text` of the row placed in `list`, naming the list when it
@@ -1347,7 +1346,7 @@ impl TreeGrip {
         else {
             return;
         };
-        self.begin(&e, &handle, false);
+        self.begin(&e, &handle, false, false);
     }
 
     /// A press on the row off its handle and controls (`body_drag`), by a
@@ -1369,6 +1368,10 @@ impl TreeGrip {
             return;
         };
         let handle_class = format!(".{}", class::DRAG_HANDLE);
+        // The press reaches the rows around the one pressed too.
+        if target.closest(ROW).ok().flatten().as_ref() != Some(&row) {
+            return;
+        }
         // A press in a portal (a menu the row opened) bubbles through the
         // row in Yew without being in its element; one on the handle is the
         // handle's.
@@ -1383,15 +1386,15 @@ impl TreeGrip {
         {
             return;
         }
-        let handle = row.query_selector(&handle_class).ok().flatten();
+        let handle = own_handle(&row, &handle_class);
         let by_row = handle.is_none();
         let Ok(handle) = handle.unwrap_or(row).dyn_into::<HtmlElement>() else {
             return;
         };
-        self.begin(&e, &handle, by_row);
+        self.begin(&e, &handle, by_row, true);
     }
 
-    fn begin(&self, e: &PointerEvent, handle: &HtmlElement, by_row: bool) {
+    fn begin(&self, e: &PointerEvent, handle: &HtmlElement, by_row: bool, defer: bool) {
         let (Some(row), Some(root)) = (
             self.row().and_then(|r| r.dyn_into::<HtmlElement>().ok()),
             self.tree.root.cast::<HtmlElement>(),
@@ -1400,7 +1403,9 @@ impl TreeGrip {
         };
         e.prevent_default();
         let _ = handle.focus();
-        let _ = handle.set_pointer_capture(e.pointer_id());
+        if !defer {
+            let _ = handle.set_pointer_capture(e.pointer_id());
+        }
         let mut scan = Scan::of(&root, Some(&self.key), (0.0, 0.0));
         scan.find_places();
         let Some(home) = scan.row_at() else {
@@ -1408,10 +1413,12 @@ impl TreeGrip {
         };
         let at = (f64::from(e.client_x()), f64::from(e.client_y()));
         let mut live = self.tree.live.borrow_mut();
-        live.dragged = false;
+        live.escaped = None;
         live.scan = Some(scan);
         live.drag = Some(Drag {
             id: e.pointer_id(),
+            key: self.key.clone(),
+            deferred: defer.then(|| handle.clone()),
             grip: (at.0 - home.0, at.1 - home.1),
             at,
             by: (0.0, 0.0),
@@ -1426,6 +1433,10 @@ impl TreeGrip {
         let (aim, away) = {
             let mut live = self.tree.live.borrow_mut();
             let live = &mut *live;
+            // A body press let go where the row never heard it.
+            live.drag.take_if(|d| {
+                d.id == e.pointer_id() && d.deferred.is_some() && stale_press(d.active, e.buttons())
+            });
             let Some(drag) = live.drag.as_mut().filter(|d| d.id == e.pointer_id()) else {
                 return;
             };
@@ -1437,6 +1448,9 @@ impl TreeGrip {
             if !drag.active && (corner.0 - home.0).hypot(corner.1 - home.1) < SLOP {
                 return;
             }
+            if let Some(handle) = drag.deferred.take() {
+                let _ = handle.set_pointer_capture(drag.id);
+            }
             drag.active = true;
             drag.follow(home);
             self.tree.aim(scan, drag, &self.spot)
@@ -1444,9 +1458,23 @@ impl TreeGrip {
         self.set_aim(aim, true, away);
     }
 
+    fn pointer_cancel(&self, e: &PointerEvent) {
+        let ours = {
+            let mut live = self.tree.live.borrow_mut();
+            live.escaped.take_if(|id| *id == e.pointer_id());
+            live.drag.as_ref().is_some_and(|d| d.id == e.pointer_id())
+        };
+        if ours {
+            self.cancel();
+        }
+    }
+
     fn pointer_up(&self, e: &PointerEvent) {
         let (active, away) = {
             let mut live = self.tree.live.borrow_mut();
+            if live.escaped.take_if(|id| *id == e.pointer_id()).is_some() {
+                swallow_click();
+            }
             let Some(active) = live
                 .drag
                 .as_ref()
@@ -1455,8 +1483,9 @@ impl TreeGrip {
             else {
                 return;
             };
-            live.dragged = active;
-            if !active {
+            if active {
+                swallow_click();
+            } else {
                 live.drag = None;
             }
             (active, live.lift.as_ref().is_some_and(|l| l.away))
@@ -1529,6 +1558,11 @@ impl TreeGrip {
 
     fn key_down(&self, e: KeyboardEvent) {
         let key = e.key();
+        // A key held down lifts or drops once.
+        if e.repeat() && matches!(key.as_str(), " " | "Enter") {
+            e.prevent_default();
+            return;
+        }
         let lift = self
             .tree
             .live
@@ -1544,6 +1578,10 @@ impl TreeGrip {
             Some((_, true)) => {
                 if key == "Escape" {
                     e.prevent_default();
+                    {
+                        let mut live = self.tree.live.borrow_mut();
+                        live.escaped = live.drag.as_ref().map(|d| d.id);
+                    }
                     self.cancel();
                 }
             }
@@ -1601,6 +1639,14 @@ impl TreeGrip {
             self.cancel();
         }
     }
+}
+
+/// The handle of `row` itself, not one of a row in a list inside it.
+fn own_handle(row: &Element, handle: &str) -> Option<Element> {
+    let found = row.query_selector_all(handle).ok()?;
+    (0..found.length())
+        .filter_map(|i| found.item(i)?.dyn_into::<Element>().ok())
+        .find(|h| h.closest(ROW).ok().flatten().as_ref() == Some(row))
 }
 
 fn has_box(el: &Element) -> bool {

@@ -516,7 +516,7 @@ fn past_end(
 
 /// Whether a press not yet a drag has ended unheard: the primary button
 /// is no longer held (`buttons`) as the pointer moves.
-fn stale_press(active: bool, buttons: u16) -> bool {
+pub(crate) fn stale_press(active: bool, buttons: u16) -> bool {
     !active && buttons & 1 == 0
 }
 
@@ -1155,6 +1155,9 @@ struct Live {
     /// Ends a hold or a slide, by `due`.
     timer: Option<Timer>,
     due: bool,
+    /// The pointer whose drag Escape ended, until it is let go: the click
+    /// that ends in is not the row's.
+    escaped: Option<i32>,
 }
 
 impl Live {
@@ -1495,7 +1498,7 @@ fn reveal(list: &Element, cell: Cell, by: Point) {
 
 /// Keeps the click a drag ends in from reaching anything: once, at the
 /// window before anyone else hears it, or not at all once this task ends.
-fn swallow_click() {
+pub(crate) fn swallow_click() {
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -2266,13 +2269,15 @@ impl Ctx {
     fn row_only(self, then: Callback<PointerEvent>) -> Callback<PointerEvent> {
         Callback::from(move |e: PointerEvent| {
             // The row hears a body press until it takes the pointer.
-            if self
-                .live
-                .borrow()
-                .drag
-                .as_ref()
-                .is_some_and(|d| d.by_row || d.deferred.is_some())
-            {
+            let hears = {
+                let live = self.live.borrow();
+                live.escaped.is_some()
+                    || live
+                        .drag
+                        .as_ref()
+                        .is_some_and(|d| d.by_row || d.deferred.is_some())
+            };
+            if hears {
                 then.emit(e);
             }
         })
@@ -2319,6 +2324,7 @@ impl Ctx {
             _ticker: ticker.flatten(),
         };
         let mut live = self.live.borrow_mut();
+        live.escaped = None;
         live.drag = Some(drag);
         live.layout = Some(layout);
     }
@@ -2432,8 +2438,18 @@ impl Ctx {
 
     fn pointer_up(self) -> Callback<PointerEvent> {
         Callback::from(move |e: PointerEvent| {
-            let drag = self.live.borrow_mut().drag.take();
-            let Some(mut drag) = drag.filter(|d| d.id == e.pointer_id()) else {
+            let (escaped, drag) = {
+                let mut live = self.live.borrow_mut();
+                let ours = e.pointer_id();
+                (
+                    live.escaped.take_if(|id| *id == ours).is_some(),
+                    live.drag.take_if(|d| d.id == ours),
+                )
+            };
+            if escaped {
+                swallow_click();
+            }
+            let Some(mut drag) = drag else {
                 return;
             };
             mark_over(&mut drag, None);
@@ -2458,8 +2474,13 @@ impl Ctx {
     }
 
     fn pointer_cancel(self) -> Callback<PointerEvent> {
-        Callback::from(move |_: PointerEvent| {
-            if self.live.borrow().drag.is_some() {
+        Callback::from(move |e: PointerEvent| {
+            let ours = {
+                let mut live = self.live.borrow_mut();
+                live.escaped.take_if(|id| *id == e.pointer_id());
+                live.drag.as_ref().is_some_and(|d| d.id == e.pointer_id())
+            };
+            if ours {
                 self.cancel();
             }
         })
@@ -2468,11 +2489,20 @@ impl Ctx {
     fn key_down(self) -> Callback<KeyboardEvent> {
         Callback::from(move |e: KeyboardEvent| {
             let key = e.key();
+            // A key held down lifts or drops once.
+            if e.repeat() && matches!(key.as_str(), " " | "Enter") {
+                e.prevent_default();
+                return;
+            }
             let lift = self.live.borrow().lift;
             match lift {
                 Some(lift) if lift.pointer => {
                     if key == "Escape" {
                         e.prevent_default();
+                        {
+                            let mut live = self.live.borrow_mut();
+                            live.escaped = live.drag.as_ref().map(|d| d.id);
+                        }
                         self.cancel();
                     }
                 }
