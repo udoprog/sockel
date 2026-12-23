@@ -73,6 +73,11 @@ fn use_describes(anchor: NodeRef, id: AttrValue, active: bool) {
 
 /// The shown state of a tip or card and its timer.
 struct Control {
+    /// The pointer is over the card itself.
+    over: Cell<bool>,
+    /// It has just closed, which may hand the focus back to the anchor.
+    closing: Cell<bool>,
+    closed: RefCell<Option<Timer>>,
     open: UseStateHandle<bool>,
     flag: Cell<bool>,
     open_ms: Cell<u32>,
@@ -85,9 +90,20 @@ impl Control {
         self.timer.take();
     }
 
-    fn now(&self, open: bool) {
+    fn now(self: &Rc<Self>, open: bool) {
         self.cancel();
-        self.flag.set(open);
+        self.set(open);
+    }
+
+    fn set(self: &Rc<Self>, open: bool) {
+        if !open {
+            self.over.set(false);
+        }
+        if self.flag.replace(open) && !open {
+            self.closing.set(true);
+            let this = self.clone();
+            *self.closed.borrow_mut() = Timer::start(0, move || this.closing.set(false));
+        }
         self.open.set(open);
     }
 
@@ -102,10 +118,7 @@ impl Control {
             Some(0) => self.now(entering),
             Some(ms) => {
                 let this = self.clone();
-                *self.timer.borrow_mut() = Timer::start(ms, move || {
-                    this.flag.set(entering);
-                    this.open.set(entering);
-                });
+                *self.timer.borrow_mut() = Timer::start(ms, move || this.set(entering));
             }
             None => {}
         }
@@ -134,6 +147,9 @@ fn use_hover(open_ms: u32, close_ms: u32) -> Hover {
     let control = {
         let open = open.clone();
         use_memo((), move |()| Control {
+            over: Cell::new(false),
+            closing: Cell::new(false),
+            closed: RefCell::new(None),
             open,
             flag: Cell::new(false),
             open_ms: Cell::new(open_ms),
@@ -160,9 +176,23 @@ fn use_hover(open_ms: u32, close_ms: u32) -> Hover {
 #[hook]
 fn use_anchor_events(anchor: NodeRef, hover: &Hover) {
     let control = hover.control.clone();
-    use_effect_with(anchor, move |anchor| {
+    // The anchor may mount, or be another element, after this did.
+    let heard = use_mut_ref(|| (None::<Element>, Vec::<Listener>::new()));
+    {
+        let heard = heard.clone();
+        use_effect_with((), move |()| {
+            move || {
+                heard.take();
+            }
+        });
+    }
+    use_effect(move || {
+        let found = anchor.cast::<Element>();
+        if heard.borrow().0 == found {
+            return;
+        }
         let mut held: Vec<Listener> = Vec::new();
-        if let Some(element) = anchor.cast::<Element>() {
+        if let Some(element) = &found {
             let mut on = |kind: &'static str, f: Box<dyn Fn(&web_sys::Event)>| {
                 held.push(Listener::new(
                     element.clone().into(),
@@ -186,13 +216,22 @@ fn use_anchor_events(anchor: NodeRef, hover: &Hover) {
             on(
                 "focusin",
                 Box::new(move |_| {
-                    if target.matches(":focus-visible").unwrap_or(false) {
+                    if !c.closing.get() && target.matches(":focus-visible").unwrap_or(false) {
                         c.now(true);
                     }
                 }),
             );
             let c = control.clone();
-            on("focusout", Box::new(move |_| c.now(false)));
+            on(
+                "focusout",
+                Box::new(move |_| {
+                    // A press in the card takes the focus from the anchor,
+                    // and must not take the card from under it.
+                    if !c.over.get() {
+                        c.now(false);
+                    }
+                }),
+            );
             let c = control.clone();
             on("pointerdown", Box::new(move |_| c.now(false)));
 
@@ -202,7 +241,7 @@ fn use_anchor_events(anchor: NodeRef, hover: &Hover) {
                 control.pointer(true);
             }
         }
-        move || drop(held)
+        heard.replace((found, held));
     });
 }
 
@@ -213,8 +252,9 @@ fn is_touch(e: &web_sys::Event) -> bool {
 
 #[derive(Properties, PartialEq)]
 pub struct TooltipProps {
-    /// What it names or explains; nothing is shown while it is empty.
+    /// What it names or explains.
     pub anchor: NodeRef,
+    /// Nothing is shown while it is empty.
     pub text: AttrValue,
     #[prop_or(Side::Above)]
     pub side: Side,
@@ -389,8 +429,8 @@ pub fn HoverCard(props: &HoverCardProps) -> Html {
         html! {
             <div ref={node} id={(*id).clone()} role="group" aria-label={props.title.clone()} {style}
                 class={classes!(hover_card(placed.is_some()), props.class.clone())}
-                onpointerenter={Callback::from(move |_| enter.pointer(true))}
-                onpointerleave={Callback::from(move |_| leave.pointer(false))}>
+                onpointerenter={Callback::from(move |_| { enter.over.set(true); enter.pointer(true); })}
+                onpointerleave={Callback::from(move |_| { leave.over.set(false); leave.pointer(false); })}>
                 <div class={class::POPOVER_BODY}>{ props.children.clone() }</div>
             </div>
         },
@@ -604,6 +644,21 @@ pub fn DataTips() -> Html {
                             if some && !is_touch(&e) {
                                 c.pointer(true);
                             }
+                        }
+                    },
+                ));
+                // Out of the window, no `pointerover` says it left.
+                let (c, gone) = (control.clone(), last.clone());
+                held.push(Listener::new(
+                    window.clone().into(),
+                    "pointerout",
+                    true,
+                    move |e| {
+                        if e.dyn_ref::<web_sys::PointerEvent>()
+                            .is_some_and(|p| p.related_target().is_none())
+                        {
+                            c.now(false);
+                            gone.take();
                         }
                     },
                 ));

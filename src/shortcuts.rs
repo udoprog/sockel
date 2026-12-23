@@ -503,20 +503,11 @@ fn changed(watchers: Vec<Callback<()>>) {
     }
 }
 
-fn typing(e: &KeyboardEvent) -> bool {
-    e.target()
-        .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
-        .is_some_and(|t| {
-            matches!(t.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT")
-                || t.closest("[contenteditable]").ok().flatten().is_some()
-        })
-}
-
 fn on_key(e: KeyboardEvent) {
     if e.default_prevented() || e.is_composing() {
         return;
     }
-    let typing = typing(&e);
+    let typing = crate::roving::typing(e.target());
     let found = REGISTRY.with_borrow(|r| r.find(&e, typing));
     if let Some(run) = found {
         e.prevent_default();

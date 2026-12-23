@@ -234,6 +234,14 @@ fn use_menu_keys(
                 let mut typed = typed.borrow_mut();
                 // Space activates the item unless a search is under way.
                 let Some(query) = typed.push(c, e.time_stamp()) else {
+                    // A button does so itself, a link does not.
+                    if let Some(link) = at
+                        .and_then(|i| items.get(i))
+                        .filter(|item| item.tag_name() == "A")
+                    {
+                        e.prevent_default();
+                        link.click();
+                    }
                     return;
                 };
                 let labels: Vec<_> = items.iter().map(label_of).collect();

@@ -14,6 +14,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::popover::focus_lost;
 use crate::{
     Button, ButtonSize, ButtonVariant, Cluster, Confirm, Dialog, DialogSize, Field, Gap, Glyph,
     Icon, NavItem, NavList, Notice, PickRow, RowList, SearchField, Stack, TextInput, Tone, class,
@@ -703,9 +704,19 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                         let navigate = navigate.clone();
                         let set_name = set_name.clone();
                         let name = entry.name.clone();
+                        let (landing, rows_ref) = (landing.clone(), rows_ref.clone());
 
-                        Callback::from(move |_: MouseEvent| {
+                        Callback::from(move |e: MouseEvent| {
                             if is_dir {
+                                // The second click of a double-click may
+                                // meet a row of the directory just opened.
+                                if e.detail() > 1 {
+                                    return;
+                                }
+                                *landing.borrow_mut() = rows_ref
+                                    .cast::<Element>()
+                                    .and_then(|r| r.first_element_child())
+                                    .map(|rows| Landing { rows, name: None });
                                 navigate.emit((path.clone(), false));
                             } else {
                                 set_name.emit(name.clone());
@@ -894,6 +905,8 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         let location = state.location.clone();
 
         Callback::from(move |e: KeyboardEvent| match e.key().as_str() {
+            // An input method's own keys.
+            _ if e.is_composing() => {}
             "Enter" => {
                 e.prevent_default();
                 navigate.emit((location.clone(), false));
@@ -1231,18 +1244,6 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         </Dialog>
         { confirm }
         </>
-    }
-}
-
-/// Whether the focus went nowhere, as when the focused element is removed.
-fn focus_lost() -> bool {
-    let Some(document) = web_sys::window().and_then(|w| w.document()) else {
-        return false;
-    };
-
-    match document.active_element() {
-        None => true,
-        Some(active) => document.body().is_some_and(|body| active == *body),
     }
 }
 

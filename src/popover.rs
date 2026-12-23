@@ -434,7 +434,6 @@ impl Drop for Listener {
     }
 }
 
-/// What the viewport lets a fixed box use: without a scrollbar.
 /// The ancestors of `element` whose overflow clips it.
 fn clippers(element: &Element) -> Vec<Element> {
     let Some(window) = web_sys::window() else {
@@ -678,6 +677,16 @@ fn use_placement(
     let latest = use_mut_ref(Callback::noop);
     *latest.borrow_mut() = on_dismiss;
     let on_dismiss = latest;
+    // Whether it is still open as last rendered, or gone with its owner: a
+    // change of its place while open is no closing.
+    let stays = use_memo((), |()| Cell::new(false));
+    stays.set(open);
+    {
+        let stays = stays.clone();
+        use_effect_with((), move |()| move || stays.set(false));
+    }
+    // What had the focus and whether it was inside, kept over such a change.
+    let kept = use_mut_ref(|| None::<(Option<HtmlElement>, bool)>);
 
     {
         let placed = placed.clone();
@@ -704,6 +713,10 @@ fn use_placement(
                     .and_then(|d| d.active_element())
                     .filter(|a| anchor.node().is_some_and(|n| n.contains(Some(a))))
                     .and_then(|a| a.dyn_into::<HtmlElement>().ok());
+                if let Some((before, was_inside)) = kept.take() {
+                    opener = before;
+                    inside.set(was_inside);
+                }
                 if let Some(element) = popover.cast::<Element>() {
                     shown = (!tip).then(|| Shown::of(element.clone())).flatten();
                     for kind in ["focusin", "pointerdown"] {
@@ -814,7 +827,12 @@ fn use_placement(
                                 }
                                 // Only keydown reaches here; unchecked, as an
                                 // event from another frame fails `instanceof`.
-                                let key = e.unchecked_ref::<web_sys::KeyboardEvent>().key();
+                                let e = e.unchecked_ref::<web_sys::KeyboardEvent>();
+                                // An input method's own keys.
+                                if e.is_composing() {
+                                    return;
+                                }
+                                let key = e.key();
                                 if let Some(why) = Dismiss::for_key(&key) {
                                     e.prevent_default();
                                     refocus.set(Some(why.returns_focus()));
@@ -857,6 +875,10 @@ fn use_placement(
                 drop(held);
                 if let Some((watch, _)) = observer {
                     watch.disconnect();
+                }
+                if open && stays.get() {
+                    kept.replace(Some((opener, inside.get())));
+                    return;
                 }
                 // Unmounted by its owner, it still holds the focus it is
                 // about to drop.

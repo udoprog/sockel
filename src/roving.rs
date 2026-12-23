@@ -167,6 +167,31 @@ impl Typeahead {
     }
 }
 
+/// Whether `target` is where text is typed or keys choose: a field, not a
+/// checkbox or a button.
+#[cfg(any(feature = "shortcuts", feature = "toasts"))]
+pub(crate) fn typing(target: Option<web_sys::EventTarget>) -> bool {
+    let Some(target) = target.and_then(|t| t.dyn_into::<Element>().ok()) else {
+        return false;
+    };
+    let field = match target.tag_name().as_str() {
+        "INPUT" => types(&target.get_attribute("type").unwrap_or_default()),
+        "TEXTAREA" | "SELECT" => true,
+        _ => false,
+    };
+    field || target.closest("[contenteditable]").ok().flatten().is_some()
+}
+
+/// Whether an input of type `kind` takes keys for itself; a radio and a
+/// range take the arrows.
+#[cfg(any(feature = "shortcuts", feature = "toasts"))]
+fn types(kind: &str) -> bool {
+    !matches!(
+        kind.to_ascii_lowercase().as_str(),
+        "button" | "checkbox" | "color" | "file" | "image" | "reset" | "submit"
+    )
+}
+
 /// A key that types a character, Space included, rather than a command
 /// (none with Ctrl, Meta or Alt held): for a filter or type-ahead.
 pub fn printable(e: &KeyboardEvent) -> Option<char> {
@@ -232,6 +257,13 @@ pub(crate) fn keydown(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(any(feature = "shortcuts", feature = "toasts"))]
+    #[test]
+    fn a_checkbox_is_not_typed_in() {
+        assert!(types("") && types("text") && types("search") && types("range"));
+        assert!(!types("checkbox") && !types("Submit"));
+    }
 
     #[test]
     fn groups_wrap_over_disabled_options() {
