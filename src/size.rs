@@ -81,6 +81,14 @@ impl Framed {
         *self.frame.borrow_mut() = id;
     }
 
+    /// The reading still waiting for its frame, which then reports nothing.
+    pub(crate) fn take(&self) -> Option<f64> {
+        if let (Some(id), Some(window)) = (self.frame.borrow_mut().take(), web_sys::window()) {
+            _ = window.cancel_animation_frame(id);
+        }
+        self.gate.borrow_mut().frame()
+    }
+
     pub(crate) fn reset(&self) {
         self.gate.borrow_mut().reset();
     }

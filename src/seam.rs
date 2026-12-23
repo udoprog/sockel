@@ -173,7 +173,8 @@ pub fn Seam(props: &SeamProps) -> Html {
     let held = use_state_eq(|| false);
     let pointer = use_mut_ref(|| None::<i32>);
     let span = use_mut_ref(|| None::<Span>);
-    let latest = use_mut_ref(|| props.at);
+    // The share this drag last reported; none before it moved.
+    let latest = use_mut_ref(|| None::<f64>);
 
     let on_change = use_mut_ref(Callback::<f64>::noop);
     *on_change.borrow_mut() = props.on_change.clone();
@@ -198,11 +199,12 @@ pub fn Seam(props: &SeamProps) -> Html {
             }
             *span.borrow_mut() = measure(&root, &grip, [&start, &end], axis);
             *pointer.borrow_mut() = Some(e.pointer_id());
+            *latest.borrow_mut() = None;
             let mut framed = framed.borrow_mut();
             let framed = framed.get_or_insert_with(|| {
                 let (on_change, latest) = (on_change.clone(), latest.clone());
                 Framed::new(move |at| {
-                    *latest.borrow_mut() = at;
+                    *latest.borrow_mut() = Some(at);
                     on_change.borrow().emit(at);
                 })
             });
@@ -225,13 +227,25 @@ pub fn Seam(props: &SeamProps) -> Html {
 
     let release = {
         let (pointer, held, latest) = (pointer.clone(), held.clone(), latest.clone());
-        let on_settle = props.on_settle.clone();
+        let (on_change, on_settle) = (props.on_change.clone(), props.on_settle.clone());
         Callback::from(move |e: PointerEvent| {
-            if pointer.borrow_mut().take() != Some(e.pointer_id()) {
+            let ours = pointer
+                .borrow_mut()
+                .take_if(|id| *id == e.pointer_id())
+                .is_some();
+            if !ours {
                 return;
             }
             held.set(false);
-            on_settle.emit(*latest.borrow());
+            // The last move may still wait for its frame.
+            let waiting = framed.borrow().as_ref().and_then(Framed::take);
+            if let Some(at) = waiting {
+                on_change.emit(at);
+            }
+            let last = waiting.or(*latest.borrow());
+            if let Some(at) = last {
+                on_settle.emit(at);
+            }
         })
     };
 
