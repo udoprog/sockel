@@ -153,10 +153,13 @@ pub fn QuantityField(props: &QuantityFieldProps) -> Html {
     let units = &props.units;
     let last = units.len().saturating_sub(1);
     let (min, max) = (props.min, props.max.max(props.min));
-    let unit = use_state(|| props.value.map_or(0, |v| readable_unit(v, units)));
+    let unit = use_state_eq(|| props.value.map_or(0, |v| readable_unit(v, units)));
     // What this field last reported: a value other than it came from outside
     // and is shown in its most readable unit.
     let sent = use_mut_ref(|| props.value);
+    // The number last stepped or typed and what it was in base units, for
+    // `on_commit`: the unit may have changed since.
+    let last_set = use_mut_ref(|| None::<(i64, i64)>);
 
     if units.is_empty() {
         return html! {};
@@ -189,15 +192,26 @@ pub fn QuantityField(props: &QuantityFieldProps) -> Html {
 
     let on_number = {
         let (on_change, sent) = (props.on_change.clone(), sent.clone());
+        let (unit, last_set) = (unit.clone(), last_set.clone());
         Callback::from(move |n: i64| {
             let next = to_base(n, factor, min, max);
             *sent.borrow_mut() = Some(next);
+            *last_set.borrow_mut() = Some((n, next));
+            // The unit it is shown in, which an outside value may have picked.
+            unit.set(shown);
             on_change.emit(Some(next));
         })
     };
 
     let on_settle = props.on_commit.clone().map(|on_commit| {
-        Callback::from(move |n: i64| on_commit.emit(Some(to_base(n, factor, min, max))))
+        let last_set = last_set.clone();
+        Callback::from(move |n: i64| {
+            let base = last_set
+                .borrow_mut()
+                .take_if(|(number, _)| *number == n)
+                .map_or_else(|| to_base(n, factor, min, max), |(_, base)| base);
+            on_commit.emit(Some(base));
+        })
     });
 
     let on_unit = {

@@ -104,14 +104,14 @@ pub fn number_width(min: i64, max: i64, decimals: u8, pad: u8) -> usize {
 /// direction, within `min..=max`: from 7, +5 onto 5s is 10 and -5 is 5.
 pub fn step_by(value: i64, delta: i64, snap: i64, min: i64, max: i64) -> i64 {
     let snap = snap.max(1);
+    let down_to = |n: i64| n.div_euclid(snap).saturating_mul(snap);
+    let up_to = |n: i64| down_to(n.saturating_neg()).saturating_neg();
     let next = value.saturating_add(delta);
-    let next = if delta >= 0 {
-        next.div_euclid(snap).saturating_mul(snap)
-    } else {
-        next.saturating_neg()
-            .div_euclid(snap)
-            .saturating_mul(snap)
-            .saturating_neg()
+    // At least to the next multiple, for a `snap` longer than the step.
+    let next = match delta {
+        0 => down_to(next),
+        1.. => down_to(next).max(down_to(value).saturating_add(snap)),
+        _ => up_to(next).min(up_to(value).saturating_sub(snap)),
     };
     next.clamp(min, max.max(min))
 }
@@ -536,7 +536,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
         let on_valid = props.on_valid.clone();
         let on_empty = props.on_empty.clone();
         let value = props.value;
-        let pending = pending.clone();
+        let (pending, timer) = (pending.clone(), timer.clone());
         let wanted = props.on_commit.is_some();
         Callback::from(move |e: InputEvent| {
             let text = e.target_unchecked_into::<HtmlInputElement>().value();
@@ -544,6 +544,9 @@ pub fn Stepper(props: &StepperProps) -> Html {
             if let Some(on_empty) = on_empty.as_ref().filter(|_| text.trim().is_empty()) {
                 draft.set(None);
                 on_valid.emit(true);
+                // The number before is not to be committed any more.
+                pending.borrow_mut().take();
+                timer.borrow_mut().take();
                 if !mixed {
                     on_empty.emit(());
                 }
@@ -694,7 +697,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
                 value={shown} aria-label={props.label.clone()}
                 placeholder={props.placeholder.clone().filter(|_| mixed)}
                 readonly={props.text.is_some()} aria-valuetext={props.text.clone()}
-                aria-valuenow={typed.map(|n| format_number(n, decimals, 0))}
+                aria-valuenow={typed.filter(|_| !mixed || draft.is_some()).map(|n| format_number(n, decimals, 0))}
                 aria-valuemin={format_number(min, decimals, 0)}
                 aria-valuemax={format_number(max, decimals, 0)}
                 aria-describedby={describedby} aria-invalid={invalid.then_some("true")}
@@ -789,6 +792,18 @@ mod tests {
             class: Classes::new(),
             testid: None,
         }
+    }
+
+    #[test]
+    fn a_snap_longer_than_the_step_still_moves() {
+        assert_eq!(step_by(5, 1, 5, 0, 60), 10);
+        assert_eq!(step_by(7, 1, 5, 0, 60), 10);
+        assert_eq!(step_by(5, -1, 5, 0, 60), 0);
+        assert_eq!(step_by(7, -1, 5, 0, 60), 5);
+        assert_eq!(step_by(-7, 1, 5, -60, 60), -5);
+        // A step longer than the snap is as before.
+        assert_eq!(step_by(7, 5, 5, 0, 60), 10);
+        assert_eq!(step_by(7, -5, 5, 0, 60), 5);
     }
 
     #[test]
