@@ -189,6 +189,10 @@ fn local(at: i64) -> (String, String) {
         return (String::new(), String::new());
     }
     let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(at as f64 * 1000.0));
+    // Beyond what a `Date` holds, where `to_iso_string` throws.
+    if date.get_time().is_nan() {
+        return (String::new(), String::new());
+    }
     let text = format!(
         "{:04}-{:02}-{:02} {:02}:{:02}",
         date.get_full_year(),

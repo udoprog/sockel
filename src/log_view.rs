@@ -28,12 +28,13 @@ use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{
-    AddEventListenerOptions, Element, MutationObserver, MutationObserverInit, ResizeObserver,
-    WheelEvent,
+    AddEventListenerOptions, Element, FocusOptions, HtmlElement, MutationObserver,
+    MutationObserverInit, ResizeObserver, WheelEvent,
 };
 use yew::prelude::*;
 
 use crate::l10n::label;
+use crate::timer::Latest;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 
 /// How near its end, in pixels, a log still counts as at it: a row's
@@ -305,11 +306,13 @@ pub fn LogView(props: &LogViewProps) -> Html {
 
     let follow = {
         let (following, stuck, unseen) = (following.clone(), stuck.clone(), unseen.clone());
-        let on_follow = props.on_follow.clone();
+        // The listeners below outlive the render that made them.
+        let on_follow = use_memo((), |()| Latest::new(Callback::<bool>::noop()));
+        on_follow.set(props.on_follow.clone());
         move |on: bool| {
             if stuck.replace(on) != on {
                 following.set(on);
-                on_follow.emit(on);
+                on_follow.get().emit(on);
             }
             if on {
                 unseen.set(0);
@@ -376,6 +379,12 @@ pub fn LogView(props: &LogViewProps) -> Html {
         Callback::from(move |_: MouseEvent| {
             follow(true);
             to_end(&scroll, &last_top);
+            // The button goes, and would take the focus with it.
+            if let Some(scroll) = scroll.cast::<HtmlElement>() {
+                let options = FocusOptions::new();
+                options.set_prevent_scroll(true);
+                _ = scroll.focus_with_options(&options);
+            }
         })
     };
 

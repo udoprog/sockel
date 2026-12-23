@@ -9,6 +9,8 @@ use crate::l10n::label;
 use crate::l10n::use_translator;
 use crate::timer::use_timeout;
 use crate::{Glyph, Icon, class, use_field};
+use wasm_bindgen::JsValue;
+use wasm_bindgen_futures::JsFuture;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
@@ -88,8 +90,8 @@ pub struct SecretInputProps {
     pub titles: bool,
     /// The accessible name when there is no label for `id`.
     pub label: AttrValue,
-    /// The secret, when the copy button is pressed (the text is on the
-    /// clipboard too).
+    /// The secret, once the copy button has put it on the clipboard; not
+    /// told where the page may not write to it (one served over plain http).
     #[prop_or_default]
     pub on_copy: Callback<String>,
     #[prop_or_default]
@@ -148,6 +150,25 @@ impl Default for SecretInputProps {
             testid: Default::default(),
         }
     }
+}
+
+/// Puts `text` on the clipboard and tells `copied` once it is there.
+fn copy_text(text: &AttrValue, copied: Callback<String>) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    // Undefined outside a secure context, whatever its type says.
+    let clipboard = window.navigator().clipboard();
+    if AsRef::<JsValue>::as_ref(&clipboard).is_undefined() {
+        return;
+    }
+    let written = JsFuture::from(clipboard.write_text(text));
+    let text = text.to_string();
+    yew::platform::spawn_local(async move {
+        if written.await.is_ok() {
+            copied.emit(text);
+        }
+    });
 }
 
 /// A password field with three slots after the text: show or hide (the
@@ -222,10 +243,7 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
         let value = value.clone();
         let on_copy = props.on_copy.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Some(window) = web_sys::window() {
-                let _ = window.navigator().clipboard().write_text(&value);
-            }
-            on_copy.emit(value.to_string());
+            copy_text(&value, on_copy.clone());
         })
     };
     let clear = {

@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use crate::field_context::FieldSlot;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::Element;
@@ -57,6 +58,10 @@ impl Overlays {
             Host::Body => body_host(),
             Host::Element(element) => Some(element.clone()),
             Host::InPlace => None,
+        };
+        // What opens beside or over a field's control is not that control.
+        let content = html! {
+            <ContextProvider<FieldSlot> context={FieldSlot(None)}>{ content }</ContextProvider<FieldSlot>>
         };
         match host {
             Some(host) => create_portal(content, host),

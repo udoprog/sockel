@@ -138,8 +138,8 @@ pub struct CodeEditorProps {
     pub spans: Rc<[CodeSpan]>,
     #[prop_or_default]
     pub diagnostics: Rc<[Diagnostic]>,
-    /// Asked for the completions as the text or cursor changes, and on
-    /// Ctrl+Space; none, no list.
+    /// Asked for the completions as the text is typed and on Ctrl+Space;
+    /// none, no list.
     #[prop_or_default]
     pub complete: Option<Callback<CompletionQuery, Option<Rc<Completions>>>>,
     /// The lines it is tall at least; one with a `size`.
@@ -382,6 +382,11 @@ pub fn CodeEditor(props: &CodeEditorProps) -> Html {
         );
         Callback::from(move |e: KeyboardEvent| {
             if readonly {
+                return;
+            }
+
+            // An input method's own keys.
+            if e.is_composing() {
                 return;
             }
 

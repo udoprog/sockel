@@ -715,6 +715,10 @@ impl Default for SearchFieldProps {
 /// text.
 #[function_component]
 pub fn SearchField(props: &SearchFieldProps) -> Html {
+    let (field_id, describedby, invalid) =
+        use_field()
+            .unwrap_or_default()
+            .control(&props.id, &None, props.invalid);
     let phrases = use_translator();
     let own = use_node_ref();
     let input = props.input_ref.clone().unwrap_or(own);
@@ -746,7 +750,12 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
             if let Some(onkeydown) = &onkeydown {
                 onkeydown.emit(e.clone());
             }
-            if e.key() == "Escape" && escape_clears && !empty && !e.default_prevented() {
+            if e.key() == "Escape"
+                && escape_clears
+                && !empty
+                && !e.is_composing()
+                && !e.default_prevented()
+            {
                 e.prevent_default();
                 clear.emit(());
             }
@@ -762,18 +771,19 @@ pub fn SearchField(props: &SearchFieldProps) -> Html {
         <span class={classes!(
             InputBox::default()
                 .size(props.size)
-                .invalid(props.invalid)
+                .invalid(invalid)
                 .disabled(props.disabled)
                 .busy(props.busy)
                 .classes(),
             props.class.clone()
         )} aria-busy={props.busy.then_some("true")}>
             <span class={class::INPUT_MARK}><Icon {glyph} /></span>
-            { with_testid(html! { <input class={class::INPUT_CONTROL} type="search" id={props.id.clone()}
+            { with_testid(html! { <input class={class::INPUT_CONTROL} type="search" id={field_id}
                 value={props.value.clone()}
                 placeholder={props.placeholder.clone().unwrap_or_else(|| props.label.clone())}
                 title={props.title.clone()} aria-keyshortcuts={props.keyshortcuts.clone()}
-                aria-label={props.label.clone()} aria-invalid={props.invalid.then_some("true")}
+                aria-label={props.label.clone()} aria-describedby={describedby}
+                aria-invalid={invalid.then_some("true")}
                 disabled={props.disabled} enterkeyhint="search"
                 data-autofocus={props.autofocus.then_some("")}
                 role={combobox.then_some("combobox")}
