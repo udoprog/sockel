@@ -409,8 +409,17 @@ fn use_tab_list(props: &TabsProps, small: bool) -> Html {
         let tabs = props.tabs.clone();
         Callback::from(move |e: KeyboardEvent| {
             let off = disabled(&tabs);
-            if let Some(tab) = roving::keydown(&e, "tablist", "tab", &off, stop, Arrows::Horizontal)
-                .and_then(|next| tabs.get(next))
+            let more = format!(".{}", class::TAB_MORE);
+            if let Some(tab) = roving::keydown(
+                &e,
+                "tablist",
+                "tab",
+                &off,
+                stop,
+                Arrows::Horizontal,
+                Some(&more),
+            )
+            .and_then(|next| tabs.get(next))
             {
                 choose.emit(tab.value.clone());
             }
