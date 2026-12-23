@@ -11,7 +11,7 @@ mod route;
 #[path = "style.rs"]
 mod class;
 
-use phrasebook02::{Lang, Phrasebook, Phrases, browser};
+use phrasebook::{Lang, Phrasebook, Phrases, browser};
 use wasm_bindgen::{JsCast, closure::Closure};
 use yew::prelude::*;
 

@@ -24,7 +24,7 @@ const JSON: &str = r##"{
          "html": "<h1 id=\"the-manual\">The manual</h1>\n<p>Start with <a href=\"#Manual/installing\">Installing</a>, then read the <a href=\"#Manual/reference/\">reference</a>.</p>\n<h2 id=\"learning\">Learning</h2>\n<ul><li><a href=\"#Manual/installing\">Installing</a></li></ul>\n<h2 id=\"reference\">Reference</h2>\n<ul><li><a href=\"#Manual/reference/\">Reference</a></li></ul>",
          "blob": "https://github.com/udoprog/sockel/blob/main/README.md"},
         {"route": "installing", "path": "installing.md", "title": "Installing", "heading": false,
-         "html": "<p>Add it with cargo:</p>\n<pre><code>cargo add sockel --features manual\n</code></pre>\n<p>trug-manual's <code>sockel</code> feature makes its manuals a <code>ManualSource</code>.</p>\n<blockquote><p>It is not in <code>full</code>.</p></blockquote>",
+         "html": "<p>Add it with cargo:</p>\n<pre><code>cargo add sockel --features manual\n</code></pre>\n<p>trug-manual's <code>sockel-core026</code> feature makes its manuals a <code>ManualSource</code>.</p>\n<blockquote><p>It is not in <code>full</code>.</p></blockquote>",
          "blob": "https://github.com/udoprog/sockel/blob/main/Cargo.toml"},
         {"route": "reference/", "path": "reference/README.md", "title": "Reference", "heading": true,
          "html": "<h1 id=\"reference\">Reference</h1>\n<table><thead><tr><th>prop</th><th>what</th></tr></thead><tbody><tr><td><code>manual</code></td><td>the manual, once the app has it</td></tr><tr><td><code>route</code></td><td>the current page</td></tr></tbody></table>\n<h2 id=\"props\">Props</h2>\n<p>See <a href=\"#Manual/reference/props\">Props</a>.</p>",

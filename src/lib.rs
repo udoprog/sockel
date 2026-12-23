@@ -211,7 +211,7 @@
 //! [Translations](#translations)); without it they are English, and their message
 //! ids are left out. `manual` renders a manual the app already has, any
 //! [`ManualSource`], such as one `trug_manual::include!()` gives with
-//! trug-manual's `sockel` feature; `manual-loading` adds its loading, error and
+//! trug-manual's `sockel-core026` feature; `manual-loading` adds its loading, error and
 //! retry views, for one fetched at run time.
 //!
 //! The stylesheet follows the features: trug emits only the CSS of the features

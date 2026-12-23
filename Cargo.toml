@@ -237,8 +237,8 @@ yew = "0.23.0"
 
 [dev-dependencies]
 futures = "0.3"
-phrasebook = "0.2.1"
-sasso = { version = "=0.22.1", default-features = false }
+phrasebook = "0.3.1"
+sasso = { version = "=0.22.2", default-features = false }
 yew = { version = "0.23.0", features = ["ssr"] }
 
 [workspace]

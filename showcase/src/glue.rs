@@ -1,9 +1,10 @@
-//! The showcase's own glue to phrasebook and trug-manual, until their sockel
-//! features are published.
+//! The showcase's own glue to phrasebook and trug-manual. Their sockel features
+//! implement the traits of the sockel-core on crates.io, which are not those of
+//! the one in this repository that the showcase builds against.
 
 use std::rc::Rc;
 
-use phrasebook02::{Catalog, Lang, Phrases, Source};
+use phrasebook::{Catalog, Lang, Phrases, Source};
 use sockel::l10n::{Args, Translate, Translator, Value};
 use sockel::{ManualGroup, ManualItem, ManualPage, ManualSource};
 use yew::prelude::*;
@@ -23,7 +24,7 @@ struct Words(Phrases);
 
 impl Translate for Words {
     fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
-        let mut out = phrasebook02::Args::new();
+        let mut out = phrasebook::Args::new();
         for (name, value) in args.iter() {
             match value {
                 Value::Str(text) => out.set(name, &**text),
