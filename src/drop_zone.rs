@@ -12,6 +12,7 @@ use web_sys::File;
 use yew::prelude::*;
 
 use crate::l10n::label;
+use crate::timer::Latest;
 use crate::{Button, ButtonSize, class};
 
 /// Why a file was not taken.
@@ -144,15 +145,17 @@ pub(crate) fn receive<T: Incoming>(
 
 /// Whether a dragged file of media type `kind` is one of `accept`, while it
 /// is dragged and its name is not known yet: `None` when that cannot be
-/// told, since the type is unknown or `accept` names extensions only.
+/// told, since the type is unknown or `accept` names an extension it may have.
 fn accepts_kind(accept: &str, kind: &str) -> Option<bool> {
     let by_type = accept.split(',').any(|entry| entry.contains('/'));
+    let by_name = accept.split(',').any(|entry| entry.trim().starts_with('.'));
 
     if kind.is_empty() || !by_type {
         return None;
     }
 
-    Some(accepts(accept, "", kind))
+    let taken = accepts(accept, "", kind);
+    (taken || !by_name).then_some(taken)
 }
 
 fn carries_files(event: &web_sys::DragEvent) -> bool {
@@ -368,7 +371,9 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
     {
         let page_drag = page_drag.clone();
         let over = over.clone();
-        let take = take.clone();
+        // The listener outlives the render that made it.
+        let latest = use_memo((), |()| Latest::new(Callback::<Vec<File>>::noop()));
+        latest.set(take.clone());
         let zone = zone.clone();
 
         use_effect_with(
@@ -445,6 +450,7 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
                     }
 
                     if paste && !idle {
+                        let latest = latest.clone();
                         listeners.extend(WindowListener::new("paste", move |event| {
                             if typing(&event) && !(paste_in_fields && inside(&zone, &event)) {
                                 return;
@@ -459,7 +465,7 @@ pub fn DropZone(props: &DropZoneProps) -> Html {
 
                             if !files.is_empty() {
                                 event.prevent_default();
-                                take.emit(files);
+                                latest.get().emit(files);
                             }
                         }));
                     }
@@ -647,6 +653,13 @@ mod tests {
 
     fn names(classes: Classes) -> Vec<String> {
         classes.into_iter().map(|c| c.to_string()).collect()
+    }
+
+    #[test]
+    fn a_dragged_file_may_have_an_accepted_extension() {
+        assert_eq!(accepts_kind(".pdf,image/*", "application/pdf"), None);
+        assert_eq!(accepts_kind(".pdf,image/*", "image/png"), Some(true));
+        assert_eq!(accepts_kind("image/*", "application/pdf"), Some(false));
     }
 
     #[test]

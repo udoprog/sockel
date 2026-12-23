@@ -5,6 +5,7 @@
 use crate::testid::with_testid;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::l10n::id;
 use crate::l10n::use_translator;
@@ -98,7 +99,8 @@ pub struct ComposerProps {
     /// while there is neither text nor a file.
     pub on_send: Callback<ComposerMessage>,
     /// The key its draft is kept under (a conversation's id), across
-    /// unmounting and between keys; none kept while `None`.
+    /// unmounting and between keys; none kept while `None`. The files
+    /// attached are each key's own too, while it is mounted.
     #[prop_or_default]
     pub draft_key: Option<AttrValue>,
     /// Controlled mode: the text shown, followed on every change. Edits go to
@@ -230,6 +232,48 @@ pub fn composed(text: &str) -> String {
         .to_owned()
 }
 
+/// The files attached, by `draft_key`: another conversation has its own.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Attached(Vec<(Option<AttrValue>, Vec<File>)>);
+
+enum Attach {
+    Add(Option<AttrValue>, Vec<File>),
+    Remove(Option<AttrValue>, usize),
+    Clear(Option<AttrValue>),
+}
+
+impl Attached {
+    fn of(&self, key: &Option<AttrValue>) -> &[File] {
+        self.0
+            .iter()
+            .find(|(k, _)| k == key)
+            .map_or(&[], |(_, files)| files.as_slice())
+    }
+}
+
+impl Reducible for Attached {
+    type Action = Attach;
+
+    fn reduce(self: Rc<Self>, action: Attach) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            Attach::Add(key, files) => match next.0.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, all)) => all.extend(files),
+                None => next.0.push((key, files)),
+            },
+            Attach::Remove(key, at) => {
+                if let Some((_, all)) = next.0.iter_mut().find(|(k, _)| *k == key)
+                    && at < all.len()
+                {
+                    all.remove(at);
+                }
+            }
+            Attach::Clear(key) => next.0.retain(|(k, _)| *k != key),
+        }
+        Rc::new(next)
+    }
+}
+
 /// Fits a textarea's height to its text, up to the CSS `max-height`
 /// (`--composer-max-height`), past which it scrolls.
 fn fit(area: &HtmlTextAreaElement) {
@@ -255,7 +299,8 @@ pub fn Composer(props: &ComposerProps) -> Html {
         .value
         .as_ref()
         .map_or_else(|| (*own).clone(), |v| v.to_string());
-    let files = use_state(Vec::<File>::new);
+    let attached = use_reducer(Attached::default);
+    let files = attached.of(&key).to_vec();
     let area = use_node_ref();
 
     // Another key: its own draft.
@@ -282,12 +327,13 @@ pub fn Composer(props: &ComposerProps) -> Html {
 
     let send = {
         let (own, files, key) = (own.clone(), files.clone(), key.clone());
+        let attached = attached.dispatcher();
         let text = text.clone();
         let (on_send, blocked) = (props.on_send.clone(), props.busy || props.disabled);
         Callback::from(move |()| {
             let message = ComposerMessage {
                 text: composed(&text),
-                files: (*files).clone(),
+                files: files.clone(),
             };
             if blocked || (message.text.is_empty() && message.files.is_empty()) {
                 return;
@@ -298,7 +344,7 @@ pub fn Composer(props: &ComposerProps) -> Html {
                 }
                 own.set(String::new());
             }
-            files.set(Vec::new());
+            attached.dispatch(Attach::Clear(key.clone()));
             on_send.emit(message);
         })
     };
@@ -345,12 +391,8 @@ pub fn Composer(props: &ComposerProps) -> Html {
         })
     };
     let on_files = {
-        let files = files.clone();
-        Callback::from(move |taken: Vec<File>| {
-            let mut all = (*files).clone();
-            all.extend(taken);
-            files.set(all);
-        })
+        let (attached, key) = (attached.dispatcher(), key.clone());
+        Callback::from(move |taken: Vec<File>| attached.dispatch(Attach::Add(key.clone(), taken)))
     };
     let onclick = Callback::from(move |_: MouseEvent| send.emit(()));
 
@@ -370,11 +412,9 @@ pub fn Composer(props: &ComposerProps) -> Html {
             <ul class={class::COMPOSER_FILES}>
                 { for files.iter().enumerate().map(|(i, file)| {
                     let remove = {
-                        let files = files.clone();
+                        let (attached, key) = (attached.dispatcher(), key.clone());
                         Callback::from(move |_: MouseEvent| {
-                            let mut left = (*files).clone();
-                            left.remove(i);
-                            files.set(left);
+                            attached.dispatch(Attach::Remove(key.clone(), i));
                         })
                     };
                     html! {
@@ -453,7 +493,7 @@ pub fn Composer(props: &ComposerProps) -> Html {
     let body = if props.attachments {
         html! {
             <DropZone accept={props.accept.clone()} max_size={props.max_size} multiple=true
-                paste=true disabled={props.disabled || props.busy}
+                paste=true paste_in_fields=true disabled={props.disabled || props.busy}
                 pick={Some(label(&phrases, &props.attach_label, id!("sockel-composer-attach")))}
                 {on_files} on_refused={props.on_refused.clone()}>
                 { for list }
