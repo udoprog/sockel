@@ -11,7 +11,7 @@ mod route;
 #[path = "style.rs"]
 mod class;
 
-use phrasebook::{Lang, Phrasebook, Phrases, browser};
+use phrasebook::{Lang, Phrasebook, Phrases, browser, lang};
 use wasm_bindgen::{JsCast, closure::Closure};
 use yew::prelude::*;
 
@@ -34,7 +34,7 @@ const THEMES: &[(&str, Theme)] = &[
     ("Dark", Theme::Dark),
 ];
 
-const SV_SE: Lang = Lang::new("sv-SE");
+const SV_SE: Lang = lang!("sv-SE");
 
 /// The languages the showcase offers, by their own names.
 const LANGUAGES: &[(&str, Lang)] = &[("English", Lang::EN_US), ("Svenska", SV_SE)];
@@ -132,7 +132,7 @@ fn App() -> Html {
         Callback::from(move |lang: Lang| {
             let next = phrases.with_lang(lang);
             browser::set_document_lang(lang);
-            next.store();
+            browser::store(next.lang());
             phrases.set(next);
         })
     };

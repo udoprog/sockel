@@ -4,19 +4,24 @@
 
 use std::rc::Rc;
 
-use phrasebook::{Catalog, Lang, Phrases, Source};
+use phrasebook::{Catalog, Phrases, Source, lang};
 use sockel::l10n::{Args, Translate, Translator, Value};
 use sockel::{ManualGroup, ManualItem, ManualPage, ManualSource};
 use yew::prelude::*;
 
-const fn source(n: usize) -> Source {
-    let source = &sockel::l10n::SOURCES[n];
-    Source::new(Lang::new(source.lang()), source.ftl())
+macro_rules! source {
+    ($n:literal) => {
+        Source::new(
+            lang!(sockel::l10n::SOURCES[$n].lang()),
+            sockel::l10n::SOURCES[$n].ftl(),
+        )
+    };
 }
 
+const SOURCES: &[Source] = &[source!(0), source!(1)];
+
 /// sockel's catalogs, for the phrasebook.
-pub static CATALOG: Catalog =
-    Catalog::new("sockel", &[source(0), source(1)]).with_prefix(sockel::l10n::PREFIX);
+pub static CATALOG: Catalog = Catalog::new("sockel", SOURCES).with_prefix(sockel::l10n::PREFIX);
 
 /// The app's phrases, as sockel's translator.
 #[derive(PartialEq)]

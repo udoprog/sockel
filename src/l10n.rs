@@ -177,19 +177,21 @@ impl Say for Option<Translator> {
 pub(crate) mod testing {
     use std::rc::Rc;
 
-    use phrasebook::{Catalog, Lang, Phrasebook, Phrases, Source};
+    use phrasebook::{Catalog, Lang, Phrasebook, Phrases, Source, lang};
 
     use super::{Args, Translate, Translator, Value};
 
-    pub(crate) const SV_SE: Lang = Lang::new("sv-SE");
+    pub(crate) const SV_SE: Lang = lang!("sv-SE");
 
-    const fn source(n: usize) -> Source {
-        let source = &super::SOURCES[n];
-        Source::new(Lang::new(source.lang()), source.ftl())
+    macro_rules! source {
+        ($n:literal) => {
+            Source::new(lang!(super::SOURCES[$n].lang()), super::SOURCES[$n].ftl())
+        };
     }
 
-    pub(crate) static CATALOG: Catalog =
-        Catalog::new("sockel", &[source(0), source(1)]).with_prefix(super::PREFIX);
+    const SOURCES: &[Source] = &[source!(0), source!(1)];
+
+    pub(crate) static CATALOG: Catalog = Catalog::new("sockel", SOURCES).with_prefix(super::PREFIX);
 
     #[derive(PartialEq)]
     pub(crate) struct Book(pub(crate) Phrases);

@@ -548,10 +548,17 @@ pub fn MigratingPage() -> Html {
                 <p class={class::PROSE}>
                     { prose("Nothing in sockel itself changed, but the crates that implement its \
                        traits have a feature for each breaking release. With `l10n`, take \
-                       phrasebook 0.3.1 and turn on `sockel026` in place of `sockel024`; its \
-                       `phrasebook::sockel024` module is now `phrasebook::sockel026`. With \
-                       `manual`, take trug-manual 0.4.2 and turn on `sockel-core026` in place \
-                       of `sockel-core024`.") }
+                       phrasebook 0.4.1, which needs Rust 1.95, and turn on `sockel026` in \
+                       place of `sockel024`; the `phrasebook::sockel024` module becomes \
+                       `phrasebook::sockel026`. In phrasebook 0.4, `Phrases` is not itself a \
+                       `Translate`, so an app that called `Translator::new(phrases)` calls \
+                       `phrasebook::sockel026::translator(phrases)`. A fixed language is \
+                       written `lang!(\"sv-SE\")` rather than `Lang::new(\"sv-SE\")`, \
+                       `phrases.store()` is `browser::store(phrases.lang())`, and \
+                       `html_around(phrases, id, args, name, element)` is \
+                       `html_msg(phrases, id, args, [(name, element)])`. With `manual`, take \
+                       trug-manual 0.4.2 and turn on `sockel-core026` in place of \
+                       `sockel-core024`.") }
                 </p>
             </Stack>
             <Stack gap={Gap::Snug}>
