@@ -10,7 +10,7 @@ use std::rc::Rc;
 use crate::l10n::id;
 use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
-use web_sys::{File, HtmlTextAreaElement};
+use web_sys::{File, HtmlElement, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::l10n::label;
@@ -276,13 +276,31 @@ impl Reducible for Attached {
 
 /// Fits a textarea's height to its text, up to the CSS `max-height`
 /// (`--composer-max-height`), past which it scrolls.
+///
+/// Measuring takes the field down to one line. Its parent is held at its
+/// height meanwhile: were it to shrink, a scroller sharing the column would
+/// grow, and one at its end be moved up for good.
 fn fit(area: &HtmlTextAreaElement) {
     let style = area.style();
+    let around = area.parent_element().and_then(|parent| {
+        let height = web_sys::window()?
+            .get_computed_style(&parent)
+            .ok()??
+            .get_property_value("height")
+            .ok()?;
+        let style = parent.dyn_into::<HtmlElement>().ok()?.style();
+        let before = style.get_property_value("min-height").unwrap_or_default();
+        _ = style.set_property("min-height", &height);
+        Some((style, before))
+    });
     _ = style.set_property("height", "auto");
     _ = style.set_property(
         "height",
         &format!("{}px", area.scroll_height().saturating_add(2)),
     );
+    if let Some((style, before)) = around {
+        _ = style.set_property("min-height", &before);
+    }
 }
 
 /// A growing textarea (from one line to `--composer-max-height`) with Send
