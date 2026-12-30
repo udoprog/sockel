@@ -521,3 +521,14 @@ fn a_narrow_lanes_empty_group_shows_while_a_row_is_lifted() {
         ".sockel-lanes-band,\n  .sockel-lanes-track:not(.sockel-lifting) .sockel-lane-group.sockel-empty {\n    display: none;"
     ));
 }
+
+#[test]
+fn a_lanes_group_has_a_ground_only_below_the_breakpoint() {
+    let css = compile("style/_index.scss");
+    let rule = ".sockel-lane-group,\n  .sockel-lane-group-top {\n    background: inherit;\n  }";
+    let at = css.find(rule).expect("the narrow layout's ground");
+    let query = css[..at].rfind("@container").expect("a container query");
+    assert!(css[query..].starts_with("@container sockel-lanes (width < "));
+    // A group covers its band while it slides, so none from the breakpoint up.
+    assert_eq!(css.matches(".sockel-lane-group,").count(), 1);
+}

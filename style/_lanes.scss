@@ -181,11 +181,6 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
     user-select: none;
 }
 
-.sockel-lane-group,
-.sockel-lane-group-top {
-    background: inherit;
-}
-
 .sockel-lane-cell {
     box-sizing: border-box;
     min-height: var(--touch-height);
@@ -253,6 +248,14 @@ $-above: "(width >= #{base.breakpoint(base.$lanes-breakpoint)})";
     .sockel-lanes-band,
     .sockel-lanes-track:not(.sockel-lifting) .sockel-lane-group.sockel-empty {
         display: none;
+    }
+
+    // Rows pass under a held heading, which takes the lane's ground through
+    // its group. Only here: from the breakpoint up a group spans its band's
+    // row too, and while it slides a ground would be painted over the band.
+    .sockel-lane-group,
+    .sockel-lane-group-top {
+        background: inherit;
     }
 
     .sockel-lane-group-top {
