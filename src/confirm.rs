@@ -864,7 +864,7 @@ mod tests {
     }
 
     fn run(answer: Answer) -> Option<bool> {
-        let mut answer = Box::pin(answer);
+        let mut answer = std::pin::pin!(answer);
         let waker = futures::task::noop_waker();
         match answer.as_mut().poll(&mut Context::from_waker(&waker)) {
             Poll::Ready(value) => Some(value),
