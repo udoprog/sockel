@@ -110,7 +110,8 @@ impl Aim {
 }
 
 /// Where the lists of a tree stand that are groups within lanes: each one's
-/// `id`, and the places of its lane and its group among theirs.
+/// `id`, and the places of its lane and its group among theirs. [`nested`]
+/// adds the lists inside them.
 pub(crate) type Grid = Rc<Vec<(AttrValue, usize, usize)>>;
 
 /// One list of a tree in document order: where it sits (the list and row
@@ -147,6 +148,27 @@ pub(crate) fn tree_slots(lists: &[TreeList]) -> Vec<(usize, usize)> {
         }
     }
     out
+}
+
+/// `grid` with the lists nested in its cells, in document order (`lists`):
+/// each stands where its cell does, which comes first there.
+fn nested<'a>(grid: &Grid, lists: impl Iterator<Item = (&'a AttrValue, TreeList)>) -> Grid {
+    let mut places: Vec<Option<(usize, usize)>> = Vec::new();
+    let mut out = Vec::new();
+    for (id, list) in lists {
+        let place = match list.parent {
+            Some((outer, _)) => places.get(outer).copied().flatten(),
+            None => grid
+                .iter()
+                .find(|(cell, ..)| cell == id)
+                .map(|(_, lane, group)| (*lane, *group)),
+        };
+        places.push(place);
+        if let Some((lane, group)) = place {
+            out.push((id.clone(), lane, group));
+        }
+    }
+    Rc::new(out)
 }
 
 struct Lift {
@@ -1497,13 +1519,13 @@ impl TreeGrip {
         }
     }
 
-    /// The places the row may go, in reading order, and the index of
-    /// `aim` among them.
-    fn steps(&self, aim: &Aim) -> (Vec<Aim>, Option<usize>) {
-        let Some(root) = self.tree.root.cast::<Element>() else {
-            return (Vec::new(), None);
-        };
-        let lists = lists_of(&root);
+    /// The places the row may go among `lists`, in reading order, and the
+    /// index of `aim` among them.
+    fn steps(
+        &self,
+        aim: &Aim,
+        lists: &[(Element, AttrValue, TreeList)],
+    ) -> (Vec<Aim>, Option<usize>) {
         let shape: Vec<TreeList> = lists.iter().map(|(_, _, l)| *l).collect();
         let mut out: Vec<Aim> = Vec::new();
         for (list, slot) in tree_slots(&shape) {
@@ -1539,10 +1561,12 @@ impl TreeGrip {
     }
 
     fn step(&self, aim: &Aim, key: &str) -> Option<Aim> {
-        let (steps, at) = self.steps(aim);
+        let lists = lists_of(&self.tree.root.cast::<Element>()?);
+        let (steps, at) = self.steps(aim, &lists);
         let at = at?;
         if let Some(grid) = &self.tree.grid {
-            return grid_step(&steps, at, key, grid);
+            let grid = nested(grid, lists.iter().map(|(_, id, list)| (id, *list)));
+            return grid_step(&steps, at, key, &grid);
         }
         if self.tree.side_by_side {
             return lane_step(&steps, at, key);
@@ -1713,34 +1737,44 @@ fn lane_step(steps: &[Aim], at: usize, key: &str) -> Option<Aim> {
 }
 
 /// `TreeGrip::step` for groups within lanes: as [`lane_step`] within a list,
-/// Up and Down past its ends to the same lane of the group before or after,
-/// Left and Right to the same group of the lane beside. What takes no row is
-/// passed over.
+/// Up and Down past a cell's ends to the same lane of the group before or
+/// after, Left and Right through the lists nested in the cell and on to the
+/// same group of the lane beside. What takes no row is passed over.
 fn grid_step(steps: &[Aim], at: usize, key: &str, grid: &Grid) -> Option<Aim> {
     let across = matches!(key, "ArrowLeft" | "ArrowRight");
     if !across && let Some(next) = lane_step(steps, at, key) {
         return Some(next);
     }
     let aim = steps.get(at)?;
+    // A list's lane and its turn in reading order, its group, and whether it
+    // is the cell itself.
     let place = |list: &AttrValue| {
-        let (_, lane, group) = grid.iter().find(|(id, ..)| id == list)?;
-        Some((*lane, *group))
+        let turn = grid.iter().position(|(id, ..)| id == list)?;
+        let (_, lane, group) = grid.get(turn)?;
+        let cell = grid.iter().position(|(_, l, g)| (l, g) == (lane, group));
+        Some(((*lane, turn), *group, cell == Some(turn)))
     };
-    let (lane, group) = place(&aim.list)?;
-    let (_, list) = steps
+    let (here, group, is_cell) = place(&aim.list)?;
+    if !across && !is_cell {
+        return None;
+    }
+    let lists = steps
         .iter()
-        .filter_map(|step| {
-            let (l, g) = place(&step.list)?;
-            let off = match key {
-                "ArrowLeft" if g == group => lane.checked_sub(l)?,
-                "ArrowRight" if g == group => l.checked_sub(lane)?,
-                "ArrowUp" if l == lane => group.checked_sub(g)?,
-                "ArrowDown" if l == lane => g.checked_sub(group)?,
-                _ => return None,
-            };
-            (off > 0).then_some((off, &step.list))
-        })
-        .min_by_key(|(off, _)| *off)?;
+        .filter_map(|step| Some((place(&step.list)?, &step.list)));
+    let beside = lists
+        .clone()
+        .filter(|((_, g, _), _)| *g == group)
+        .map(|((turn, ..), list)| (turn, list));
+    let along = lists
+        .filter(|(((lane, _), _, cell), _)| *cell && *lane == here.0)
+        .map(|((_, g, _), list)| (g, list));
+    let list = match key {
+        "ArrowLeft" => beside.filter(|(t, _)| *t < here).max_by_key(|(t, _)| *t)?.1,
+        "ArrowRight" => beside.filter(|(t, _)| *t > here).min_by_key(|(t, _)| *t)?.1,
+        "ArrowUp" => along.filter(|(g, _)| *g < group).max_by_key(|(g, _)| *g)?.1,
+        "ArrowDown" => along.filter(|(g, _)| *g > group).min_by_key(|(g, _)| *g)?.1,
+        _ => return None,
+    };
     let mut places = steps.iter().filter(|a| a.list == *list);
     match key {
         "ArrowUp" => places.next_back(),
@@ -1876,6 +1910,115 @@ mod tests {
         assert_eq!(step(aim("c1", 2), "ArrowDown"), Some(aim("c3", 0)));
         assert_eq!(step(aim("a1", 2), "Home"), Some(aim("a1", 0)));
         assert_eq!(step(aim("a1", 0), "End"), Some(aim("a1", 2)));
+    }
+
+    /// Lane `a` with the groups `a1`: [row, x, y] and `a2`: [], lane `b` with
+    /// `b1`: [p] and `b2`: []. In `x` are the lists `in`: [q], itself holding
+    /// `deep`: [], and `on`: [].
+    fn boxed() -> (Vec<(AttrValue, TreeList)>, Grid) {
+        let lists = vec![
+            ("a1".into(), TreeList::new(3)),
+            ("in".into(), TreeList::new(1).parent(0, 1)),
+            ("deep".into(), TreeList::new(0).parent(1, 0)),
+            ("on".into(), TreeList::new(0).parent(0, 1)),
+            ("a2".into(), TreeList::new(0)),
+            ("b1".into(), TreeList::new(1)),
+            ("b2".into(), TreeList::new(0)),
+        ];
+        let grid: Grid = Rc::new(vec![
+            ("a1".into(), 0, 0),
+            ("a2".into(), 0, 1),
+            ("b1".into(), 1, 0),
+            ("b2".into(), 1, 1),
+        ]);
+        let grid = nested(&grid, lists.iter().map(|(id, list)| (id, *list)));
+        (lists, grid)
+    }
+
+    /// The step from `slot` of `list` in [`boxed`], but for the lists that
+    /// take no row.
+    fn boxed_step(list: &str, slot: usize, key: &str, refused: &[&str]) -> Option<(String, usize)> {
+        let (lists, grid) = boxed();
+        let shape: Vec<TreeList> = lists.iter().map(|(_, l)| *l).collect();
+        let steps: Vec<Aim> = tree_slots(&shape)
+            .into_iter()
+            .map(|(at, slot)| Aim {
+                list: lists[at].0.clone(),
+                slot,
+            })
+            .filter(|a| !refused.contains(&a.list.as_str()))
+            .collect();
+        let at = steps
+            .iter()
+            .position(|a| a.list == list && a.slot == slot)
+            .unwrap();
+        grid_step(&steps, at, key, &grid).map(|a| (a.list.to_string(), a.slot))
+    }
+
+    fn to(list: &str, slot: usize) -> Option<(String, usize)> {
+        Some((list.to_owned(), slot))
+    }
+
+    #[test]
+    fn a_nested_list_stands_where_its_cell_does() {
+        let (_, grid) = boxed();
+        let places: Vec<_> = grid
+            .iter()
+            .map(|(id, l, g)| (id.as_str(), *l, *g))
+            .collect();
+        assert_eq!(
+            places,
+            [
+                ("a1", 0, 0),
+                ("in", 0, 0),
+                ("deep", 0, 0),
+                ("on", 0, 0),
+                ("a2", 0, 1),
+                ("b1", 1, 0),
+                ("b2", 1, 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn grouped_lanes_step_into_the_nested_lists_and_out_to_the_next_lane() {
+        let step = |list, slot, key| boxed_step(list, slot, key, &[]);
+        assert_eq!(step("a1", 3, "ArrowRight"), to("in", 1));
+        assert_eq!(step("a1", 0, "ArrowRight"), to("in", 0));
+        assert_eq!(step("in", 1, "ArrowRight"), to("deep", 0));
+        assert_eq!(step("deep", 0, "ArrowRight"), to("on", 0));
+        assert_eq!(step("on", 0, "ArrowRight"), to("b1", 0));
+        assert_eq!(step("b1", 1, "ArrowRight"), None);
+        assert_eq!(step("b1", 1, "ArrowLeft"), to("on", 0));
+        assert_eq!(step("on", 0, "ArrowLeft"), to("deep", 0));
+        assert_eq!(step("deep", 0, "ArrowLeft"), to("in", 0));
+        assert_eq!(step("in", 1, "ArrowLeft"), to("a1", 1));
+        assert_eq!(step("a1", 1, "ArrowLeft"), None);
+    }
+
+    #[test]
+    fn up_and_down_stay_in_a_nested_list_and_pass_it_by_from_a_cell() {
+        let step = |list, slot, key| boxed_step(list, slot, key, &[]);
+        assert_eq!(step("in", 0, "ArrowDown"), to("in", 1));
+        assert_eq!(step("in", 1, "ArrowUp"), to("in", 0));
+        assert_eq!(step("in", 0, "End"), to("in", 1));
+        assert_eq!(step("in", 1, "Home"), to("in", 0));
+        assert_eq!(step("in", 1, "ArrowDown"), None);
+        assert_eq!(step("in", 0, "ArrowUp"), None);
+        assert_eq!(step("a1", 1, "ArrowDown"), to("a1", 2));
+        assert_eq!(step("a1", 3, "ArrowDown"), to("a2", 0));
+        assert_eq!(step("a2", 0, "ArrowUp"), to("a1", 3));
+    }
+
+    #[test]
+    fn a_nested_list_or_a_cell_that_takes_no_row_is_passed_over() {
+        let step = |list, key, refused: &[&str]| boxed_step(list, 0, key, refused);
+        assert_eq!(step("a1", "ArrowRight", &["in"]), to("deep", 0));
+        assert_eq!(step("a1", "ArrowRight", &["in", "deep", "on"]), to("b1", 0));
+        assert_eq!(step("b1", "ArrowLeft", &["on"]), to("deep", 0));
+        assert_eq!(step("in", "ArrowLeft", &["a1"]), None);
+        assert_eq!(step("b1", "ArrowLeft", &["a1", "on", "deep"]), to("in", 0));
+        assert_eq!(step("a2", "ArrowUp", &["a1"]), None);
     }
 
     #[test]

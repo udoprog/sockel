@@ -2,7 +2,7 @@ use yew::prelude::*;
 
 use sockel::{
     Button, ButtonSize, ButtonVariant, Gap, GroupedLanes, Lane, LaneCell, LaneGroup, LaneHead,
-    Lanes, MenuItem, ReorderItem, ReorderTreeHandle, ReorderTreeMove, Stack,
+    Lanes, MenuItem, ReorderItem, ReorderList, ReorderTreeHandle, ReorderTreeMove, Stack,
 };
 
 use super::reference::prose;
@@ -173,37 +173,57 @@ const GROUPS: &[Group] = &[
     ("later", "Later", None, [&["Translate it"], &[], &[], &[]]),
 ];
 
-/// Each group's rows by lane.
-type Cells = Vec<[Vec<AttrValue>; 4]>;
+/// The row with a list of its own, and that list's rows at first.
+const BOX: (&str, &[&str]) = ("Fix the sign-up", &["Check the form", "Test the mail"]);
+const BOX_LIST: &str = "sign-up";
 
-fn cells() -> Cells {
-    let own = |rows: &&[&'static str]| rows.iter().map(|r| AttrValue::from(*r)).collect();
-    GROUPS
-        .iter()
-        .map(|(.., lanes)| lanes.each_ref().map(own))
-        .collect()
+#[derive(Clone)]
+struct Rows {
+    /// Each group's by lane.
+    cells: Vec<[Vec<AttrValue>; 4]>,
+    /// Those in [`BOX`].
+    boxed: Vec<AttrValue>,
 }
 
-/// Applies a move within or between the groups and the lanes.
-fn apply_grouped(cells: &mut Cells, m: &ReorderTreeMove) {
-    let find = |spot: &sockel::ReorderSpot| {
-        let group = GROUPS
-            .iter()
-            .position(|g| spot.group.as_deref() == Some(g.0));
-        let lane = LANES.iter().position(|(name, _)| spot.list == *name);
-        group.zip(lane)
-    };
-    let (Some((from, a)), Some((to, b))) = (find(&m.from), find(&m.to)) else {
-        return;
-    };
-    let row = cells[from][a].remove(m.from.index);
-    let into = &mut cells[to][b];
-    into.insert(m.to.index.min(into.len()), row);
+impl Rows {
+    fn new() -> Self {
+        let own = |rows: &&[&'static str]| rows.iter().map(|r| AttrValue::from(*r)).collect();
+        Self {
+            cells: GROUPS
+                .iter()
+                .map(|(.., lanes)| lanes.each_ref().map(own))
+                .collect(),
+            boxed: own(&BOX.1),
+        }
+    }
+
+    fn list(&mut self, spot: &sockel::ReorderSpot) -> Option<&mut Vec<AttrValue>> {
+        let Some(group) = &spot.group else {
+            return (spot.list == BOX_LIST).then_some(&mut self.boxed);
+        };
+        let group = GROUPS.iter().position(|g| *group == g.0)?;
+        let lane = LANES.iter().position(|(name, _)| spot.list == *name)?;
+        self.cells.get_mut(group)?.get_mut(lane)
+    }
+
+    /// Applies a move within or between the groups, the lanes and the box.
+    fn apply(&mut self, m: &ReorderTreeMove) {
+        if self.list(&m.to).is_none() {
+            return;
+        }
+        let from = self.list(&m.from).filter(|rows| m.from.index < rows.len());
+        let Some(row) = from.map(|rows| rows.remove(m.from.index)) else {
+            return;
+        };
+        if let Some(into) = self.list(&m.to) {
+            into.insert(m.to.index.min(into.len()), row);
+        }
+    }
 }
 
 #[function_component]
 fn Grouped() -> Html {
-    let cells = use_state(cells);
+    let rows = use_state(Rows::new);
     let menu = use_state(|| true);
     let foot = use_state(|| true);
     let guarded = use_state(|| false);
@@ -220,16 +240,16 @@ fn Grouped() -> Html {
         </>
     };
     let on_move = {
-        let (cells, said) = (cells.clone(), said.clone());
+        let (rows, said) = (rows.clone(), said.clone());
         Callback::from(move |m: ReorderTreeMove| {
-            let mut next = (*cells).clone();
-            apply_grouped(&mut next, &m);
+            let mut next = (*rows).clone();
+            next.apply(&m);
             let spot = |s: &sockel::ReorderSpot| {
-                let group = s.group.as_deref().unwrap_or_default();
-                format!("{group}/{}:{}", s.list, s.index)
+                let group = s.group.iter().map(|group| format!("{group}/"));
+                format!("{}{}:{}", group.collect::<String>(), s.list, s.index)
             };
             said.set(format!("Moved {} to {}", spot(&m.from), spot(&m.to)));
-            cells.set(next);
+            rows.set(next);
         })
     };
     let accepts = guarded.then(|| Callback::from(|m: ReorderTreeMove| m.to.list != "Done"));
@@ -261,6 +281,7 @@ fn Grouped() -> Html {
     );
 
     let text = *text;
+    let boxed = &rows.boxed;
     let lanes: Vec<LaneHead> = LANES
         .iter()
         .map(|(name, _)| {
@@ -289,6 +310,30 @@ fn Grouped() -> Html {
             </>
         }
     };
+    let card = |row: &AttrValue| {
+        html_nested! {
+            <ReorderItem id={row.clone()} name={row.clone()} class={class::LANE_CARD}>
+                <ReorderTreeHandle />
+                <span>{ text.of(row) }</span>
+            </ReorderItem>
+        }
+    };
+    let item = |row: &AttrValue| {
+        if *row != BOX.0 {
+            return card(row);
+        }
+        html_nested! {
+            <ReorderItem id={row.clone()} name={row.clone()} class={class::REORDER_GROUP}>
+                <div class={class::LANE_CARD}>
+                    <ReorderTreeHandle />
+                    <strong>{ text.of(row) }</strong>
+                </div>
+                <ReorderList id={BOX_LIST} name={row.clone()} class={class::REORDER_ENTRIES}>
+                    { for boxed.iter().map(card) }
+                </ReorderList>
+            </ReorderItem>
+        }
+    };
     html! {
         <>
             <p class={class::PROSE}>
@@ -301,22 +346,18 @@ fn Grouped() -> Html {
                    places to drop it. One `on_move` hears every move, its `from` and \
                    `to` naming the lane (`list`) and the `group`. From the keyboard, Left/Right \
                    go to the same group in the next lane, and Up/Down past a group's rows to the \
-                   group above or below.") }
+                   group above or below. A row can hold a `ReorderList` of its own, whose `id` \
+                   names it in the moves, without a `group`; Left/Right step through it too.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::LANES_BOX}>
                     <GroupedLanes {lanes} {on_move} {accepts}>
-                        { for GROUPS.iter().zip(cells.iter()).map(|((id, name, accent, _), rows)| html_nested! {
+                        { for GROUPS.iter().zip(&rows.cells).map(|((id, name, accent, _), rows)| html_nested! {
                             <LaneGroup id={*id} name={text.of(name)} accent={accent.map(AttrValue::from)}
                                 menu={if *menu { items(name) } else { Html::default() }}>
                                 { for LANES.iter().zip(rows).map(|((lane, _), rows)| html_nested! {
                                     <LaneCell lane={*lane}>
-                                        { for rows.iter().map(|row| html_nested! {
-                                            <ReorderItem id={row.clone()} name={row.clone()} class={class::LANE_CARD}>
-                                                <ReorderTreeHandle />
-                                                <span>{ text.of(row) }</span>
-                                            </ReorderItem>
-                                        }) }
+                                        { for rows.iter().map(&item) }
                                     </LaneCell>
                                 }) }
                             </LaneGroup>

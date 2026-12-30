@@ -240,8 +240,11 @@ pub struct GroupedLanesProps {
     pub lanes: Vec<LaneHead>,
     /// A row moved: at both ends `list` is the lane, `group` the group and
     /// `index` the place in that cell (`to.index` counted without the row).
+    /// An end in a [`ReorderList`] nested in a row has that list's `id` as
+    /// `list`, and no `group`.
     pub on_move: Callback<ReorderTreeMove>,
-    /// Whether a row may go to a place; every place when `None`.
+    /// Whether a row may go to a place, named as in `on_move`; every place
+    /// when `None`.
     #[prop_or_default]
     pub accepts: Option<Callback<ReorderTreeMove, bool>>,
     /// The texts, overriding the catalog's (which name the group and the
@@ -296,6 +299,10 @@ impl Default for GroupedLanesProps {
 /// next lane. Up and Down go on past the ends of a group's rows to the same
 /// lane of the group before or after; Home and End stay within the group.
 ///
+/// A [`ReorderList`] in a row's children takes rows too. Left and Right go
+/// through the lists nested in a group's rows on the way to the next lane;
+/// Up, Down, Home and End stay within a nested list.
+///
 /// On a narrow screen a group without rows in a lane shows only while a row
 /// is lifted, as a place to move it to.
 #[function_component]
@@ -303,18 +310,8 @@ pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
     let phrases = use_translator();
     let groups: Vec<Rc<LaneGroupProps>> = props.children.iter().map(|g| g.props).collect();
     let cells = Rc::new(Cells::of(&props.lanes, &groups));
-    let on_move = {
-        let (cells, on_move) = (cells.clone(), props.on_move.clone());
-        Callback::from(move |m: ReorderTreeMove| {
-            if let Some(m) = cells.named(&m) {
-                on_move.emit(m);
-            }
-        })
-    };
-    let accepts = props.accepts.clone().map(|accepts| {
-        let cells = cells.clone();
-        Callback::from(move |m: ReorderTreeMove| cells.named(&m).is_some_and(|m| accepts.emit(m)))
-    });
+    let on_move = cells.naming(&props.on_move);
+    let accepts = props.accepts.as_ref().map(|a| cells.naming(a));
 
     let bands = groups.iter().zip(1_usize..).map(|(group, at)| {
         let count = group
@@ -462,15 +459,27 @@ impl Cells {
         self.grid.clone()
     }
 
-    fn spot(&self, spot: &ReorderSpot) -> Option<ReorderSpot> {
-        let (_, lane, group) = self.grid.iter().find(|(id, ..)| *id == spot.list)?;
-        let (lane, group) = (self.lanes.get(*lane)?, self.groups.get(*group)?);
-        Some(ReorderSpot::new(lane.clone(), spot.index).group(group.clone()))
+    /// `spot` by lane and group; as it is in a list nested in a row.
+    fn spot(&self, spot: &ReorderSpot) -> ReorderSpot {
+        let cell = self.grid.iter().find(|(id, ..)| *id == spot.list);
+        let cell = cell.and_then(|(_, l, g)| self.lanes.get(*l).zip(self.groups.get(*g)));
+        match cell {
+            Some((lane, group)) => ReorderSpot::new(lane.clone(), spot.index).group(group.clone()),
+            None => spot.clone(),
+        }
     }
 
-    /// The tree's move by lane and group.
-    fn named(&self, m: &ReorderTreeMove) -> Option<ReorderTreeMove> {
-        Some(ReorderTreeMove::new(self.spot(&m.from)?, self.spot(&m.to)?))
+    fn named(&self, m: &ReorderTreeMove) -> ReorderTreeMove {
+        ReorderTreeMove::new(self.spot(&m.from), self.spot(&m.to))
+    }
+
+    /// The app's callback, for the tree's moves.
+    fn naming<T: 'static>(
+        self: &Rc<Self>,
+        app: &Callback<ReorderTreeMove, T>,
+    ) -> Callback<ReorderTreeMove, T> {
+        let (cells, app) = (self.clone(), app.clone());
+        Callback::from(move |m: ReorderTreeMove| app.emit(cells.named(&m)))
     }
 }
 
@@ -784,22 +793,63 @@ mod tests {
         assert!(html.contains("data-testid=\"two-todo\""), "{html}");
     }
 
+    fn todo_and_done() -> Cells {
+        let lanes = [LaneHead::new("todo", "Todo"), LaneHead::new("done", "Done")];
+        let group = |id: &'static str| Rc::new(yew::props!(LaneGroupProps { id, name: id }));
+        Cells::of(&lanes, &[group("one"), group("two")])
+    }
+
     #[test]
     fn a_move_names_the_lane_and_the_group_at_both_ends() {
-        let lanes = [LaneHead::new("todo", "Todo"), LaneHead::new("done", "Done")];
-        let group = |id: &'static str| yew::props!(LaneGroupProps { id, name: id });
-        let (one, two) = (group("one"), group("two"));
-        let cells = Cells::of(&lanes, &[Rc::new(one), Rc::new(two)]);
         let spot = |group, lane, at| ReorderSpot::new(cell_id(group, lane), at);
-        let named = |from, to| cells.named(&ReorderTreeMove::new(from, to));
+        let m = ReorderTreeMove::new(spot("one", "todo", 2), spot("two", "done", 0));
         assert_eq!(
-            named(spot("one", "todo", 2), spot("two", "done", 0)),
-            Some(ReorderTreeMove::new(
+            todo_and_done().named(&m),
+            ReorderTreeMove::new(
                 ReorderSpot::new("todo", 2).group("one"),
                 ReorderSpot::new("done", 0).group("two"),
-            ))
+            )
         );
-        assert_eq!(named(spot("one", "todo", 2), spot("gone", "done", 0)), None);
+    }
+
+    #[test]
+    fn a_nested_list_keeps_its_id_in_a_move_and_has_no_group() {
+        let cells = todo_and_done();
+        let cell = ReorderSpot::new(cell_id("one", "todo"), 2);
+        let named = ReorderSpot::new("todo", 2).group("one");
+        // Its id may be a lane's too.
+        for id in ["box", "todo"] {
+            let inner = |at| ReorderSpot::new(id, at);
+            let is = |from: &ReorderSpot, to: &ReorderSpot| {
+                cells.named(&ReorderTreeMove::new(from.clone(), to.clone()))
+            };
+            assert_eq!(
+                is(&cell, &inner(1)),
+                ReorderTreeMove::new(named.clone(), inner(1))
+            );
+            assert_eq!(
+                is(&inner(0), &inner(1)),
+                ReorderTreeMove::new(inner(0), inner(1))
+            );
+            assert_eq!(
+                is(&inner(0), &cell),
+                ReorderTreeMove::new(inner(0), named.clone())
+            );
+        }
+    }
+
+    #[test]
+    fn accepts_is_asked_of_a_nested_list_and_may_refuse_it() {
+        let accepts = Callback::from(|m: ReorderTreeMove| m.to.list != "box");
+        let asked = Rc::new(todo_and_done()).naming(&accepts);
+        let cell = ReorderSpot::new(cell_id("one", "todo"), 0);
+        let (shut, open) = (ReorderSpot::new("box", 0), ReorderSpot::new("bag", 0));
+        let ask = |from: &ReorderSpot, to: &ReorderSpot| {
+            asked.emit(ReorderTreeMove::new(from.clone(), to.clone()))
+        };
+        assert!(!ask(&cell, &shut));
+        assert!(ask(&cell, &open));
+        assert!(ask(&shut, &cell));
     }
 
     #[test]
