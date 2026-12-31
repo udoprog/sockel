@@ -1601,3 +1601,56 @@ same! { code_editors:
     { <y::Field id="f" label={html! { "L" }} error="E"><y::CodeEditor value="" on_input={yew::Callback::noop()} /></y::Field> }
         => { <l::Field id="f" label=|| "L" error="E"><l::CodeEditor value="" on_input=|_| () /></l::Field> },
 }
+
+const OLD: &str = "a\n\nc <d>\ne\nf\ng\nh\ni\nj\nk\nl\nm";
+const NEW: &str = "a\n\nc & d\ne\nf\ng\nh\ni\nj\nk\nl\nm\n";
+
+same! { text_diffs:
+    { <y::TextDiff /> } => { <l::TextDiff /> },
+    { <y::TextDiff old={OLD} new={NEW} context=1 label="a.rs" class="mine" testid="t" /> }
+        => { <l::TextDiff old=OLD new=NEW context=1 label="a.rs" class="mine" testid="t" /> },
+    { <y::TextDiff new={NEW} full=true /> } => { <l::TextDiff new=NEW full=true /> },
+    { <y::TextDiff old="" /> } => { <l::TextDiff old="" /> },
+    { <y::TextDiff old={"\0"} /> } => { <l::TextDiff old="\0" /> },
+    { <y::TextDiff old={OLD} new={NEW} max_lines=2 /> } => { <l::TextDiff old=OLD new=NEW max_lines=2 /> },
+    { <y::TextDiff old={OLD} new={NEW} max_bytes=2 /> } => { <l::TextDiff old=OLD new=NEW max_bytes=2 /> },
+}
+
+fn yew_changes() -> std::rc::Rc<[y::Change]> {
+    [
+        y::Change::new("a.rs", y::ChangeKind::Modified)
+            .old_text(OLD)
+            .new_text(NEW),
+        y::Change::new("b.rs", y::ChangeKind::Renamed).from("c.rs"),
+        y::Change::new("run", y::ChangeKind::Metadata)
+            .detail("100644", "100755")
+            .detail("a", "b"),
+        y::Change::new("run", y::ChangeKind::TypeChanged),
+        y::Change::new("new", y::ChangeKind::Added).new_text(""),
+        y::Change::new("gone", y::ChangeKind::Removed),
+    ]
+    .into()
+}
+
+fn changes() -> Vec<l::Change> {
+    vec![
+        l::Change::new("a.rs", l::ChangeKind::Modified)
+            .old_text(OLD)
+            .new_text(NEW),
+        l::Change::new("b.rs", l::ChangeKind::Renamed).from("c.rs"),
+        l::Change::new("run", l::ChangeKind::Metadata)
+            .detail("100644", "100755")
+            .detail("a", "b"),
+        l::Change::new("run", l::ChangeKind::TypeChanged),
+        l::Change::new("new", l::ChangeKind::Added).new_text(""),
+        l::Change::new("gone", l::ChangeKind::Removed),
+    ]
+}
+
+same! { diff_views:
+    { <y::DiffView changes={yew_changes()} context=1 label="Staged" class="mine" testid="t" /> }
+        => { <l::DiffView changes=changes() context=1 label="Staged" class="mine" testid="t" /> },
+    { <y::DiffView changes={std::rc::Rc::from([])} /> } => { <l::DiffView changes=Vec::new() /> },
+    { <y::DiffView changes={std::rc::Rc::from([])} empty="Nothing" /> }
+        => { <l::DiffView changes=Vec::new() empty="Nothing" /> },
+}

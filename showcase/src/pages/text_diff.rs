@@ -5,10 +5,12 @@ use yew::prelude::*;
 
 use sockel_yew023::{Gap, Stack, TextDiff, text_diff};
 
+use super::leptos::diffs as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const OLD: &str = "use std::fs;
 use std::io;
@@ -75,7 +77,7 @@ fn main() -> io::Result<()> {
 const README: &str = "# app\n\nServes the config's name on its port.\n";
 
 #[derive(Clone, Copy, PartialEq)]
-enum Sample {
+pub enum Sample {
     Modified,
     Added,
     Removed,
@@ -95,8 +97,44 @@ const SAMPLES: &[(&str, Sample)] = &[
 
 const CONTEXTS: &[(&str, usize)] = &[("3", 3), ("0", 0), ("1", 1), ("10", 10)];
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub sample: Sample,
+    pub context: usize,
+}
+
+/// A sample's texts and how it is diffed.
+pub struct File {
+    pub old: Option<&'static str>,
+    pub new: Option<&'static str>,
+    pub max_lines: usize,
+    pub label: &'static str,
+}
+
+pub fn sample(sample: Sample) -> File {
+    let file = |old, new, label| File {
+        old,
+        new,
+        max_lines: 10_000,
+        label,
+    };
+    match sample {
+        Sample::Modified => file(Some(OLD), Some(NEW), "src/main.rs"),
+        Sample::Added => file(None, Some(README), "README.md"),
+        Sample::Removed => file(Some(README), None, "README.md"),
+        Sample::Same => file(Some(OLD), Some(OLD), "src/main.rs"),
+        Sample::Binary => file(Some("\u{89}PNG\r\n\u{1a}\n\0\0\0\rIHDR"), None, "logo.png"),
+        Sample::TooLarge => File {
+            max_lines: 20,
+            ..file(Some(OLD), Some(NEW), "src/main.rs")
+        },
+    }
+}
+
 #[function_component]
 pub fn TextDiffPage() -> Html {
+    let framework = use_framework();
     let sample = use_state(|| Sample::Modified);
     let context = use_state(|| 3usize);
     let fixed = use_state(|| true);
@@ -109,19 +147,12 @@ pub fn TextDiffPage() -> Html {
         </>
     };
 
-    let (old, new, max_lines, label): (Option<&str>, Option<&str>, usize, &str) = match *sample {
-        Sample::Modified => (Some(OLD), Some(NEW), 10_000, "src/main.rs"),
-        Sample::Added => (None, Some(README), 10_000, "README.md"),
-        Sample::Removed => (Some(README), None, 10_000, "README.md"),
-        Sample::Same => (Some(OLD), Some(OLD), 10_000, "src/main.rs"),
-        Sample::Binary => (
-            Some("\u{89}PNG\r\n\u{1a}\n\0\0\0\rIHDR"),
-            None,
-            10_000,
-            "logo.png",
-        ),
-        Sample::TooLarge => (Some(OLD), Some(NEW), 20, "src/main.rs"),
-    };
+    let File {
+        old,
+        new,
+        max_lines,
+        label,
+    } = self::sample(*sample);
 
     let el = El::new("TextDiff")
         .expr("old", "old")
@@ -130,19 +161,32 @@ pub fn TextDiffPage() -> Html {
         .expr_if(*context != 3, "context", context.to_string())
         .expr_if(max_lines != 10_000, "max_lines", max_lines.to_string());
     let code = if *fixed {
-        snippet(
+        snippet_in(
+            framework,
             &[],
             El::new("div")
                 .text("style", "--text-diff-height: 16rem")
                 .child(el),
         )
     } else {
-        snippet(&[], el)
+        snippet_in(framework, &[], el)
     };
 
-    let shown = html! {
-        <TextDiff old={old.map(AttrValue::from)} new={new.map(AttrValue::from)}
-            context={*context} {max_lines} label={label} testid="text-diff" />
+    let shown = match framework {
+        Framework::Yew023 => html! {
+            <TextDiff old={old.map(AttrValue::from)} new={new.map(AttrValue::from)}
+                context={*context} {max_lines} label={label} testid="text-diff" />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                sample: *sample,
+                context: *context,
+            };
+            html! {
+                <Island<Shown, ()> {state} on_event={Callback::noop()}
+                    view={leptos::text_diff as fn(_, _) -> _} />
+            }
+        }
     };
     let style = fixed.then_some("--text-diff-height: 16rem");
 

@@ -12,6 +12,9 @@ license = "MIT OR Apache-2.0"
 keywords = ["components", "css", "leptos", "ui", "wasm"]
 categories = ["gui", "wasm", "web-programming"]
 
+[package.metadata.docs.rs]
+features = ["diff"]
+
 [package.metadata.trug]
 classes = "src/class.rs"
 
@@ -34,6 +37,7 @@ code-snippet = ["sockel-style/code-snippet"]
 color-select = ["select", "sockel-style/color-select"]
 composer = ["drop-zone", "input", "sockel-style/composer"]
 confirm = ["action-group", "badge", "button", "notice", "overlay", "sockel-style/confirm"]
+diff = ["badge", "dep:similar", "layout", "sockel-style/diff"]
 disclosure = ["head", "icons", "sockel-style/disclosure"]
 drop-zone = ["button", "sockel-style/drop-zone"]
 field = ["sockel-style/field"]
@@ -80,6 +84,7 @@ toggles = ["checkbox", "chip", "choice", "switch", "sockel-style/toggles"]
 [dependencies]
 leptos = { version = "0.8.23", default-features = false }
 send_wrapper = "0.6.0"
+similar = { version = "3.3.0", default-features = false, optional = true }
 sockel-core = { version = "1.0.0", path = "../core" }
 sockel-style = { version = "0.26.3", path = "../style", default-features = false }
 wasm-bindgen = "0.2.132"

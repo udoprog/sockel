@@ -7,10 +7,12 @@ use yew::prelude::*;
 
 use sockel_yew023::{Change, ChangeKind, DiffView, Gap, Stack, diff_view};
 
+use super::leptos::diffs as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const MAIN_OLD: &str = "fn main() {
     let name = std::env::args().nth(1).unwrap_or_default();
@@ -44,7 +46,7 @@ const README: &str = "# hello\n\nGreets whoever is named on its command line.\n"
 const NOTES: &str = "todo:\n- greet in Swedish\n";
 
 #[derive(Clone, Copy, PartialEq)]
-enum Set {
+pub enum Set {
     Every,
     Next,
     None,
@@ -56,7 +58,7 @@ const SETS: &[(&str, Set)] = &[
     ("none", Set::None),
 ];
 
-fn changes(set: Set) -> Rc<[Change]> {
+pub fn changes(set: Set) -> Rc<[Change]> {
     let every = [
         Change::new("README.md", ChangeKind::Added).new_text(README),
         Change::new("src/main.rs", ChangeKind::Modified)
@@ -89,6 +91,7 @@ fn changes(set: Set) -> Rc<[Change]> {
 
 #[function_component]
 pub fn DiffViewPage() -> Html {
+    let framework = use_framework();
     let set = use_state(|| Set::Every);
     let fixed = use_state(|| true);
 
@@ -100,23 +103,37 @@ pub fn DiffViewPage() -> Html {
     };
 
     let el = El::new("DiffView").expr("changes", "changes");
-    let lets = ["let changes = Rc::from([\n    \
+    let list = match framework {
+        Framework::Yew023 => ("Rc::from([", "]);"),
+        Framework::Leptos08 => ("vec![", "];"),
+    };
+    let lets = [format!(
+        "let changes = {}\n    \
          Change::new(\"src/main.rs\", ChangeKind::Modified).old_text(old).new_text(new),\n    \
          Change::new(\"src/greeting.rs\", ChangeKind::Renamed).from(\"src/hello.rs\"),\n    \
          Change::new(\"scripts/run\", ChangeKind::Metadata).detail(\"100644\", \"100755\"),\n\
-         ]);"
-    .to_owned()];
+         {}",
+        list.0, list.1
+    )];
     let code = if *fixed {
-        snippet(
+        snippet_in(
+            framework,
             &lets,
             El::new("div")
                 .text("style", "--diff-view-height: 24rem")
                 .child(el),
         )
     } else {
-        snippet(&lets, el)
+        snippet_in(framework, &lets, el)
     };
 
+    let shown = match framework {
+        Framework::Yew023 => html! { <DiffView changes={changes(*set)} testid="diff-view" /> },
+        Framework::Leptos08 => html! {
+            <Island<Set, ()> state={*set} on_event={Callback::noop()}
+                view={leptos::diff_view as fn(_, _) -> _} />
+        },
+    };
     let style = fixed.then_some("--diff-view-height: 24rem");
 
     html! {
@@ -135,9 +152,7 @@ pub fn DiffViewPage() -> Html {
                    behind the opt-in `diff` Cargo feature.") }
             </p>
             <Demo {controls} {code}>
-                <div {style}>
-                    <DiffView changes={changes(*set)} testid="diff-view" />
-                </div>
+                <div {style}>{ shown }</div>
                 <span class={class::CONTROL_LABEL}>
                     { format!("diff_view() → \"{}\"", diff_view().to_string()) }
                 </span>

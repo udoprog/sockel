@@ -90,6 +90,8 @@ mod brand_logo;
 mod button;
 #[cfg(feature = "card-grid")]
 mod card_grid;
+#[cfg(feature = "diff")]
+mod changes;
 #[cfg(feature = "checkbox")]
 mod checkbox;
 #[cfg(feature = "chip")]
@@ -122,6 +124,8 @@ mod composer;
 mod confirm;
 #[cfg(feature = "overlay")]
 mod dialog;
+#[cfg(feature = "diff")]
+mod diff_view;
 #[cfg(feature = "disclosure")]
 mod disclosure;
 #[cfg(feature = "seam")]
@@ -167,6 +171,8 @@ mod leaving;
 mod library_toolbar;
 #[cfg(feature = "lightbox")]
 mod lightbox;
+#[cfg(feature = "diff")]
+mod line_diff;
 #[cfg(feature = "select")]
 mod listbox;
 #[cfg(feature = "select")]
@@ -275,6 +281,8 @@ mod tab_row;
 mod table;
 #[cfg(feature = "tabs")]
 mod tabs;
+#[cfg(feature = "diff")]
+mod text_diff;
 #[cfg(feature = "time")]
 mod time;
 #[cfg(feature = "tooltip")]
@@ -311,6 +319,8 @@ pub use brand_logo::{BrandLogo, BrandLogoProps, Theme};
 pub use button::{Button, ButtonFace, ButtonProps, ButtonSize, ButtonVariant};
 #[cfg(feature = "card-grid")]
 pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
+#[cfg(feature = "diff")]
+pub use changes::{Change, ChangeKind};
 #[cfg(feature = "checkbox")]
 pub use checkbox::{Checkbox, CheckboxProps, checkbox};
 #[cfg(feature = "chip")]
@@ -352,6 +362,8 @@ pub use confirm::{
 };
 #[cfg(feature = "overlay")]
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
+#[cfg(feature = "diff")]
+pub use diff_view::{DiffView, DiffViewProps, diff_view};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
 #[cfg(feature = "seam")]
@@ -536,6 +548,8 @@ pub use table::{
 };
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
+#[cfg(feature = "diff")]
+pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 #[cfg(feature = "time")]
 pub use time::{Time, TimeProps, time, use_wake_at};
 #[cfg(feature = "toasts")]
@@ -547,6 +561,7 @@ pub use tree_drag::{ReorderSpot, ReorderTreeMove};
 #[cfg(any(
     feature = "code-snippet",
     feature = "composer",
+    feature = "diff",
     feature = "quantity",
     feature = "reorder"
 ))]

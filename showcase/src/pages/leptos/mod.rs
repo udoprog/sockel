@@ -4,6 +4,7 @@
 pub mod code;
 pub mod color_select;
 pub mod confirms;
+pub mod diffs;
 pub mod files;
 pub mod lanes;
 pub mod library;
@@ -58,6 +59,7 @@ macro_rules! twins {
 twins! {
     ButtonSize { Regular, Small, Touch }
     ButtonVariant { Secondary, Primary, Ghost, Quiet, Danger }
+    ChangeKind { Modified, Added, Removed, Renamed, TypeChanged, Metadata }
     ColorSelectWidth { Fixed, Fill, Swatch }
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }

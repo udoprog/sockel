@@ -1,122 +1,17 @@
 //! DiffView: a list of changed paths, each with its kind and its text diff
 //! (`style/_diff-view.scss`).
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use yew::prelude::*;
 
 use crate::badge::Badge;
+use crate::changes::{Change, change_keys};
 use crate::class;
 use crate::l10n::{Say, id, label, use_translator};
 use crate::layout::{Cluster, Gap, Stack};
 use crate::testid::with_testid;
 use crate::text_diff::TextDiff;
-use crate::tone::Tone;
-
-/// How a path changed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ChangeKind {
-    Added,
-    Removed,
-    Modified,
-    /// Renamed or moved, from the change's [`Change::from`].
-    Renamed,
-    /// A file became a symlink, a directory or the like.
-    TypeChanged,
-    /// Only its metadata changed, such as its mode or a symlink's target.
-    Metadata,
-}
-
-impl ChangeKind {
-    fn tone(self) -> Tone {
-        match self {
-            ChangeKind::Added => Tone::Success,
-            ChangeKind::Removed => Tone::Danger,
-            ChangeKind::Modified => Tone::Accent,
-            ChangeKind::Renamed | ChangeKind::TypeChanged => Tone::Warning,
-            ChangeKind::Metadata => Tone::Neutral,
-        }
-    }
-
-    fn phrase(self) -> crate::l10n::Id {
-        match self {
-            ChangeKind::Added => id!("sockel-diff-view-added"),
-            ChangeKind::Removed => id!("sockel-diff-view-removed"),
-            ChangeKind::Modified => id!("sockel-diff-view-modified"),
-            ChangeKind::Renamed => id!("sockel-diff-view-renamed"),
-            ChangeKind::TypeChanged => id!("sockel-diff-view-type-changed"),
-            ChangeKind::Metadata => id!("sockel-diff-view-metadata"),
-        }
-    }
-}
-
-/// One changed path of a [`DiffView`], built with [`Change::new`] and its
-/// setters.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct Change {
-    /// The path as the app formats it; the new one of a rename.
-    pub path: AttrValue,
-    pub kind: ChangeKind,
-    /// The path before a rename or move.
-    pub from: Option<AttrValue>,
-    /// The text before the change, `None` where it had none.
-    pub old: Option<AttrValue>,
-    /// The text after the change, `None` where it has none.
-    pub new: Option<AttrValue>,
-    /// What changed besides the text, each `old → new`: a type (`file`,
-    /// `symlink`), a mode, a symlink's target.
-    pub details: Vec<(AttrValue, AttrValue)>,
-}
-
-impl Change {
-    #[must_use]
-    pub fn new(path: impl Into<AttrValue>, kind: ChangeKind) -> Self {
-        Self {
-            path: path.into(),
-            kind,
-            from: None,
-            old: None,
-            new: None,
-            details: Vec::new(),
-        }
-    }
-
-    /// The path it was renamed or moved from.
-    #[must_use]
-    pub fn from(mut self, from: impl Into<AttrValue>) -> Self {
-        self.from = Some(from.into());
-        self
-    }
-
-    /// Its text before the change, shown as a [`TextDiff`] with
-    /// [`Change::new_text`]; leave both out for a change with no text.
-    #[must_use]
-    pub fn old_text(mut self, old: impl Into<AttrValue>) -> Self {
-        self.old = Some(old.into());
-        self
-    }
-
-    /// Its text after the change.
-    #[must_use]
-    pub fn new_text(mut self, new: impl Into<AttrValue>) -> Self {
-        self.new = Some(new.into());
-        self
-    }
-
-    /// Adds a change besides the text, shown as `old → new`.
-    #[must_use]
-    pub fn detail(mut self, old: impl Into<AttrValue>, new: impl Into<AttrValue>) -> Self {
-        self.details.push((old.into(), new.into()));
-        self
-    }
-
-    fn has_text(&self) -> bool {
-        self.old.is_some() || self.new.is_some()
-    }
-}
 
 #[derive(Properties, PartialEq)]
 pub struct DiffViewProps {
@@ -160,15 +55,8 @@ pub fn DiffView(props: &DiffViewProps) -> Html {
         let empty = label(&phrases, &props.empty, id!("sockel-diff-view-none"));
         html! { <p class={class::DIFF_VIEW_EMPTY}>{ empty }</p> }
     } else {
-        let mut seen = HashMap::<&str, usize>::new();
-        let entries = props.changes.iter().map(|change| {
-            let count = seen.entry(change.path.as_str()).or_default();
-            let key = match *count {
-                0 => change.path.to_string(),
-                n => format!("{}\u{0}{n}", change.path),
-            };
-            *count = count.saturating_add(1);
-
+        let entries = change_keys(&props.changes).into_iter().zip(&*props.changes);
+        let entries = entries.map(|(key, change)| {
             let details = change.details.iter().map(|(old, new)| {
                 html! {
                     <p class={class::DIFF_VIEW_DETAIL}>{ format!("{old} → {new}") }</p>
@@ -214,6 +102,7 @@ pub fn DiffView(props: &DiffViewProps) -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ChangeKind;
 
     fn render(changes: Vec<Change>) -> String {
         let props = yew::props!(DiffViewProps {

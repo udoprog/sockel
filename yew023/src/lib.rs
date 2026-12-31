@@ -498,6 +498,8 @@ mod cast_playback;
 mod cast_player;
 #[cfg(feature = "cast-player")]
 mod cast_screen;
+#[cfg(feature = "diff")]
+mod changes;
 #[cfg(feature = "checkbox")]
 mod checkbox;
 #[cfg(feature = "chip")]
@@ -578,6 +580,8 @@ mod leaving;
 mod library_toolbar;
 #[cfg(feature = "lightbox")]
 mod lightbox;
+#[cfg(feature = "diff")]
+mod line_diff;
 #[cfg(feature = "select")]
 mod listbox;
 #[cfg(feature = "select")]
@@ -740,6 +744,8 @@ pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
 pub use cast::{Cast, CastError, CastErrorKind};
 #[cfg(feature = "cast-player")]
 pub use cast_player::{CastPlayback, CastPlayer, CastPlayerHandle, CastPlayerProps, cast_player};
+#[cfg(feature = "diff")]
+pub use changes::{Change, ChangeKind};
 #[cfg(feature = "checkbox")]
 pub use checkbox::{Checkbox, CheckboxProps, checkbox};
 #[cfg(feature = "chip")]
@@ -782,7 +788,7 @@ pub use confirm::{
 #[cfg(feature = "overlay")]
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
 #[cfg(feature = "diff")]
-pub use diff_view::{Change, ChangeKind, DiffView, DiffViewProps, diff_view};
+pub use diff_view::{DiffView, DiffViewProps, diff_view};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
 #[cfg(feature = "seam")]
@@ -1002,6 +1008,7 @@ pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
 #[cfg(any(
     feature = "code-snippet",
     feature = "composer",
+    feature = "diff",
     feature = "quantity",
     feature = "reorder"
 ))]
