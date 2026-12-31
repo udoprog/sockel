@@ -2,10 +2,12 @@ use yew::prelude::*;
 
 use sockel_yew023::{DropState, DropZone, Gap, Refusal, Stack, accepts, drop_zone, refusal};
 
+use super::leptos::files as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet, text_node};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const ACCEPTS: &[(&str, &str)] = &[
     ("Images", "image/*"),
@@ -14,12 +16,34 @@ const ACCEPTS: &[(&str, &str)] = &[
 ];
 const SIZES: &[(&str, Option<u64>)] = &[("No limit", None), ("1 KB", Some(1024))];
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub accept: &'static str,
+    pub max_size: Option<u64>,
+    pub words: String,
+    pub multiple: bool,
+    pub pick: bool,
+    pub paste: bool,
+    pub tall: bool,
+    pub busy: bool,
+    pub error: bool,
+    pub disabled: bool,
+}
+
+/// What the zone told: the names of the files it took, or why it did not.
+pub enum Told {
+    Taken(Vec<String>),
+    Refused(Refusal),
+}
+
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
 #[function_component]
 pub fn DropZonePage() -> Html {
+    let framework = use_framework();
     let accept = use_state(|| "image/*");
     let max_size = use_state(|| None::<u64>);
     let text = use_state(|| Text::Short);
@@ -49,7 +73,8 @@ pub fn DropZonePage() -> Html {
     };
 
     let words = text.of("Drop images here");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("DropZone")
             .text_if(!accept.is_empty(), "accept", &accept)
@@ -58,26 +83,34 @@ pub fn DropZonePage() -> Html {
             .flag("paste", *paste)
             .flag("tall", *tall)
             .expr_if(*pick, "pick", "\"Choose a file\"")
-            .expr_if(*busy, "busy", "Some(\"Uploading\".into())")
-            .expr_if(*error, "error", "Some(\"Upload failed\".into())")
+            .expr_if(
+                *busy,
+                "busy",
+                match framework {
+                    Framework::Yew023 => "Some(\"Uploading\".into())",
+                    Framework::Leptos08 => "\"Uploading\"",
+                },
+            )
+            .expr_if(
+                *error,
+                "error",
+                match framework {
+                    Framework::Yew023 => "Some(\"Upload failed\".into())",
+                    Framework::Leptos08 => "\"Upload failed\"",
+                },
+            )
             .flag("disabled", *disabled)
             .expr("on_files", "on_files")
             .expr("on_refused", "on_refused")
             .line_if(!words.is_empty(), text_node(&words)),
     );
 
-    let on_files = {
+    let on_names = {
         let taken = taken.clone();
         let refused = refused.clone();
-        Callback::from(move |files: Vec<web_sys::File>| {
+        Callback::from(move |files: Vec<String>| {
             refused.set(None);
-            taken.set(
-                files
-                    .iter()
-                    .map(|file| file.name())
-                    .collect::<Vec<_>>()
-                    .join(", "),
-            );
+            taken.set(files.join(", "));
         })
     };
     let on_refused = bind_some(&refused);
@@ -90,6 +123,44 @@ pub fn DropZonePage() -> Html {
         DropState::Error
     } else {
         DropState::Idle
+    };
+
+    let zone = match framework {
+        Framework::Yew023 => {
+            let on_files = on_names
+                .reform(|files: Vec<web_sys::File>| files.iter().map(|file| file.name()).collect());
+            html! {
+                <DropZone accept={*accept} max_size={*max_size} multiple={*multiple} paste={*paste} tall={*tall}
+                    pick={pick.then_some(AttrValue::Static("Choose a file"))}
+                    busy={busy.then_some(AttrValue::Static("Uploading"))}
+                    error={error.then_some(AttrValue::Static("Upload failed"))}
+                    disabled={*disabled} {on_files} {on_refused}>
+                    <p class={class::CONTROL_LABEL}>{ words }</p>
+                </DropZone>
+            }
+        }
+        Framework::Leptos08 => {
+            let state = Shown {
+                accept: *accept,
+                max_size: *max_size,
+                words,
+                multiple: *multiple,
+                pick: *pick,
+                paste: *paste,
+                tall: *tall,
+                busy: *busy,
+                error: *error,
+                disabled: *disabled,
+            };
+            let on_event = Callback::from(move |told: Told| match told {
+                Told::Taken(names) => on_names.emit(names),
+                Told::Refused(why) => on_refused.emit(why),
+            });
+            html! {
+                <Island<Shown, Told> {state} {on_event}
+                    view={leptos::drop_zone as fn(_, _) -> _} />
+            }
+        }
     };
 
     html! {
@@ -108,13 +179,7 @@ pub fn DropZonePage() -> Html {
                    Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <DropZone accept={*accept} max_size={*max_size} multiple={*multiple} paste={*paste} tall={*tall}
-                    pick={pick.then_some(AttrValue::Static("Choose a file"))}
-                    busy={busy.then_some(AttrValue::Static("Uploading"))}
-                    error={error.then_some(AttrValue::Static("Upload failed"))}
-                    disabled={*disabled} {on_files} {on_refused}>
-                    <p class={class::CONTROL_LABEL}>{ words }</p>
-                </DropZone>
+                { zone }
                 <span class={class::CONTROL_LABEL}>
                     { format!("Accepted files: {}", if taken.is_empty() { "none" } else { taken.as_str() }) }
                 </span>

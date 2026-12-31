@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::toasts as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -10,8 +11,9 @@ use sockel_yew023::{
 
 use super::fields::use_control_id;
 
-use crate::code::{El, snippet, text_node};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const TONES: &[(&str, Tone)] = &[
     ("Neutral", Tone::Neutral),
@@ -23,12 +25,50 @@ const TONES: &[(&str, Tone)] = &[
 
 const DURATIONS: &[(&str, u32)] = &[("8 s", 8000), ("3 s", 3000), ("Until dismissed", 0)];
 
+/// What the page's controls set of a toast.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Shown {
+    pub tone: Tone,
+    pub text: Text,
+    pub icon: bool,
+    pub action: bool,
+    pub shortcut: bool,
+    pub live: bool,
+    pub raised: bool,
+    pub duration: u32,
+}
+
+/// What a toast told.
+pub enum Told {
+    Undone,
+    Dismissed,
+}
+
+/// What the page's controls set of a save bar.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Bar {
+    pub dirty: bool,
+    pub busy: bool,
+    pub disabled: bool,
+    pub discard: bool,
+    pub sticky: bool,
+    pub text: Text,
+    pub status: Text,
+}
+
+/// What a save bar told.
+pub enum BarTold {
+    Saved,
+    Discarded,
+}
+
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
 #[function_component]
 pub fn ToastPage() -> Html {
+    let framework = use_framework();
     let tone = use_state(|| Tone::Accent);
     let text = use_state(|| Text::Short);
     let icon = use_state(|| true);
@@ -67,12 +107,20 @@ pub fn ToastPage() -> Html {
 
     let words = text.of("Removed 3 items");
     let glyph = || icon.then(|| html! { <Icon glyph={Glyph::Check} /> });
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("ToastHost").flag("raised", *raised).child(
             El::new("Toast")
                 .expr_if(*tone != Tone::Accent, "tone", format!("Tone::{:?}", *tone))
-                .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Check} /> }")
+                .expr_if(
+                    *icon,
+                    "icon",
+                    match framework {
+                        Framework::Yew023 => "html! { <Icon glyph={Glyph::Check} /> }",
+                        Framework::Leptos08 => "|| view! { <Icon glyph=Glyph::Check /> }",
+                    },
+                )
                 .text_if(*action, "action", "Undo")
                 .expr_if(*action, "on_action", "on_undo")
                 .expr("on_dismiss", "on_dismiss")
@@ -81,6 +129,57 @@ pub fn ToastPage() -> Html {
                 .line_if(!words.is_empty(), text_node(&words)),
         ),
     );
+
+    let (sample, live) = match framework {
+        Framework::Yew023 => (
+            html! {
+                <Toast tone={*tone} icon={glyph()} duration=0
+                    action={action.then_some(AttrValue::Static("Undo"))}>
+                    { words.clone() }
+                </Toast>
+            },
+            html! {
+                <>
+                if *live {
+                    <ToastHost raised={*raised}>
+                        <Toast key={*shows} tone={*tone} icon={glyph()} duration={*duration}
+                            shortcut={*shortcut}
+                            action={action.then_some(AttrValue::Static("Undo"))}
+                            on_action={on_action.clone()} on_dismiss={on_dismiss.clone()}>
+                            { words.clone() }
+                        </Toast>
+                    </ToastHost>
+                }
+                </>
+            },
+        ),
+        Framework::Leptos08 => {
+            let state = Shown {
+                tone: *tone,
+                text: *text,
+                icon: *icon,
+                action: *action,
+                shortcut: *shortcut,
+                live: *live,
+                raised: *raised,
+                duration: *duration,
+            };
+            let on_event = Callback::from(move |told: Told| match told {
+                Told::Undone => on_action.emit(()),
+                Told::Dismissed => on_dismiss.emit(()),
+            });
+            (
+                html! {
+                    <Island<Shown, Told> {state} on_event={Callback::noop()}
+                        view={leptos::toast as fn(_, _) -> _} />
+                },
+                html! {
+                    <Island<Shown, Told> {state} {on_event}
+                        view={leptos::live as fn(_, _) -> _} />
+                },
+            )
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -99,21 +198,9 @@ pub fn ToastPage() -> Html {
             <Demo {controls} {code}>
                 { shown("toast(tone)", &toast(*tone)) }
                 { shown("toast_host(raised)", &toast_host(*raised)) }
-                <Toast tone={*tone} icon={glyph()} duration=0
-                    action={action.then_some(AttrValue::Static("Undo"))}>
-                    { words.clone() }
-                </Toast>
+                { sample }
                 <div class={class::SAMPLE}>{ "Page content beneath the toast host" }</div>
-                if *live {
-                    <ToastHost raised={*raised}>
-                        <Toast key={*shows} tone={*tone} icon={glyph()} duration={*duration}
-                            shortcut={*shortcut}
-                            action={action.then_some(AttrValue::Static("Undo"))}
-                            on_action={on_action.clone()} on_dismiss={on_dismiss.clone()}>
-                            { words.clone() }
-                        </Toast>
-                    </ToastHost>
-                }
+                { live }
                 <span class={class::CONTROL_LABEL}>
                     { format!("Undone {} times. Toggle Live toast to show it fixed at the bottom of the window, hover it to pause its timer, or press Ctrl+Z when shortcut is enabled.", *undone) }
                 </span>
@@ -124,6 +211,7 @@ pub fn ToastPage() -> Html {
 
 #[function_component]
 pub fn SaveBarPage() -> Html {
+    let framework = use_framework();
     let dirty = use_state(|| true);
     let busy = use_state(|| false);
     let disabled = use_state(|| false);
@@ -162,7 +250,8 @@ pub fn SaveBarPage() -> Html {
 
     let label = text.of("Unsaved changes");
     let status_text = status.of("Could not save: offline");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("SaveBar")
             .flag("dirty", *dirty)
@@ -172,12 +261,50 @@ pub fn SaveBarPage() -> Html {
             .expr_if(
                 *status != Text::Empty,
                 "status",
-                "html! { <span>{ error }</span> }",
+                match framework {
+                    Framework::Yew023 => "html! { <span>{ error }</span> }",
+                    Framework::Leptos08 => "move || view! { <span>{error}</span> }",
+                },
             )
             .expr_if(*discard, "on_discard", "on_discard")
             .expr("on_save", "on_save")
             .flag("sticky", *sticky),
     );
+
+    let bar = match framework {
+        Framework::Yew023 => html! {
+                <SaveBar dirty={*dirty} busy={*busy} disabled={*disabled} sticky={*sticky}
+                    label={(*text != Text::Short).then_some(label)}
+                    status={html! { { status_text } }}
+                    on_save={on_save.clone()}
+                    on_discard={discard.then_some(on_discard)}>
+                    <Button>{ "Preview" }</Button>
+                </SaveBar>
+        },
+        Framework::Leptos08 => {
+            let state = Bar {
+                dirty: *dirty,
+                busy: *busy,
+                disabled: *disabled,
+                discard: *discard,
+                sticky: *sticky,
+                text: *text,
+                status: *status,
+            };
+            let on_event = {
+                let saves = saves.clone();
+                Callback::from(move |told: BarTold| {
+                    if let BarTold::Saved = told {
+                        saves.set(*saves + 1);
+                    }
+                })
+            };
+            html! {
+                <Island<Bar, BarTold> {state} {on_event}
+                    view={leptos::save_bar as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -200,13 +327,7 @@ pub fn SaveBarPage() -> Html {
                     <TextInput id={name_id.clone()} value={(*name).clone()} on_input={on_name}
                         describedby={field_describedby(&name_id, true, false)} />
                 </Field>
-                <SaveBar dirty={*dirty} busy={*busy} disabled={*disabled} sticky={*sticky}
-                    label={(*text != Text::Short).then_some(label)}
-                    status={html! { { status_text } }}
-                    on_save={on_save.clone()}
-                    on_discard={discard.then_some(on_discard)}>
-                    <Button>{ "Preview" }</Button>
-                </SaveBar>
+                { bar }
                 <div class={class::SAMPLE}>{ "Content after the form" }</div>
                 <span class={class::CONTROL_LABEL}>
                     { format!("Saved {} times. The bar holds its height even when clean, and the browser unload warning stays active only while dirty.", *saves) }

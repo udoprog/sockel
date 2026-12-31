@@ -1338,3 +1338,91 @@ same! { grouped_lanes:
     { <y::GroupedLanes lanes={Vec::new()} on_move={yew::Callback::noop()}>{ for std::iter::empty::<yew::virtual_dom::VChild<y::LaneGroup>>() }</y::GroupedLanes> }
         => { <l::GroupedLanes lanes=Vec::new() groups=Vec::new() on_move=|_| {} /> },
 }
+
+same! { toasts:
+    { <y::Toast>{ "Removed" }</y::Toast> } => { <l::Toast>"Removed"</l::Toast> },
+    { <y::Toast tone={y::Tone::Danger} icon={Some(icon())} action="Undo" action_icon={Some(icon())}
+        action_testid="undo" close_label="Shut" duration=0 shortcut=true class="mine" testid="t">{ "a" }</y::Toast> }
+        => { <l::Toast tone=l::Tone::Danger icon=mark() action="Undo" action_icon=mark()
+            action_testid="undo" close_label="Shut" duration=0_u32 shortcut=true class="mine" testid="t">"a"</l::Toast> },
+    { <y::ToastHost raised=true class="mine" testid="t"><y::Toast tone={y::Tone::Neutral}>{ "a" }</y::Toast></y::ToastHost> }
+        => { <l::ToastHost raised=true class="mine" testid="t"><l::Toast tone=l::Tone::Neutral>"a"</l::Toast></l::ToastHost> },
+    { <y::ToastHost /> } => { <l::ToastHost /> },
+}
+
+same! { save_bars:
+    { <y::SaveBar dirty=false /> } => { <l::SaveBar dirty=false /> },
+    { <y::SaveBar dirty=true busy=true submit=true sticky=true on_discard={Some(yew::Callback::noop())}
+        status={icon()} class="mine" testid="t"><b>{ "More" }</b></y::SaveBar> }
+        => { <l::SaveBar dirty=true busy=true submit=true sticky=true on_discard=|_| ()
+            status=mark() class="mine" testid="t"><b>"More"</b></l::SaveBar> },
+    { <y::SaveBar dirty=true disabled=true label="L" save_label="S" discard_label="D"
+        on_discard={Some(yew::Callback::noop())} /> }
+        => { <l::SaveBar dirty=true disabled=true label="L" save_label="S" discard_label="D" on_discard=|_| () /> },
+}
+
+same! { drop_zones:
+    { <y::DropZone on_files={yew::Callback::noop()} /> } => { <l::DropZone on_files=|_| () /> },
+    { <y::DropZone accept="image/*" multiple=true pick="Choose" class="mine" testid="t" on_files={yew::Callback::noop()}>{ "a" }</y::DropZone> }
+        => { <l::DropZone accept="image/*" multiple=true pick="Choose" class="mine" testid="t" on_files=|_| ()>"a"</l::DropZone> },
+    { <y::DropZone busy="Saving" error="No" pick="Choose" tall=true on_files={yew::Callback::noop()} /> }
+        => { <l::DropZone busy="Saving" error="No" pick="Choose" tall=true on_files=|_| () /> },
+    { <y::DropZone error="Failed" on_files={yew::Callback::noop()} /> }
+        => { <l::DropZone error="Failed" on_files=|_| () /> },
+    { <y::DropZone error="Failed" disabled=true pick="Choose" on_files={yew::Callback::noop()} /> }
+        => { <l::DropZone error="Failed" disabled=true pick="Choose" on_files=|_| () /> },
+}
+
+same! { steppers:
+    { <y::Stepper label="N" min={0} max={100} value={0} on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=100 value=0 on_change=|_| () /> },
+    { <y::Stepper label="N" min={-50} max={9} value={9} id="i" size={y::InputSize::Touch} invalid=true busy=true
+        fill=true faint=true unit="ft" class="mine" testid="t" autofocus=true on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=-50 max=9 value=9 id="i" size=l::InputSize::Touch invalid=true busy=true
+            fill=true faint=true unit="ft" class="mine" testid="t" autofocus=true on_change=|_| () /> },
+    { <y::Stepper label="N" min={0} max={1000} value={250} decimals={2} pad={2} less_label="L" more_label="M"
+        can_less=false on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=1000 value=250 decimals=2 pad=2 less_label="L" more_label="M"
+            can_less=false on_change=|_| () /> },
+    { <y::Stepper label="N" min={0} max={9} value={3} mixed=true placeholder="mixed" disabled=true on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=9 value=3 mixed=true placeholder="mixed" disabled=true on_change=|_| () /> },
+    { <y::Stepper label="N" min={0} max={9} value={3} quiet=true mixed=true unit="ft" testid="t" on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=9 value=3 quiet=true mixed=true unit="ft" testid="t" on_change=|_| () /> },
+    { <y::Stepper label="N" min={0} max={9} value={3} unit="ft" unit_apart=true on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=9 value=3 unit="ft" unit_apart=true on_change=|_| () /> },
+    { <y::Stepper label="N" min={0} max={900} value={270} text="4 h 30 min" chars={11} on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=900 value=270 text="4 h 30 min" chars=11 on_change=|_| () /> },
+    { <y::Stepper label="N" min={0} max={9} value={12} strict=true on_change={yew::Callback::noop()} /> }
+        => { <l::Stepper label="N" min=0 max=9 value=12 strict=true on_change=|_| () /> },
+    { <y::Field id="f" label={html! { "L" }} error="E"><y::Stepper label="N" min={0} max={9} value={3} on_change={yew::Callback::noop()} /></y::Field> }
+        => { <l::Field id="f" label=|| "L" error="E"><l::Stepper label="N" min=0 max=9 value=3 on_change=|_| () /></l::Field> },
+}
+
+same! { quantities:
+    { <y::QuantityField label="TTL" value={Some(7_200)} units={y::durations()} min={0} max={2_419_200} on_change={yew::Callback::noop()} /> }
+        => { <l::QuantityField label="TTL" value=Some(7_200) units=l::durations() min=0 max=2_419_200 on_change=|_| () /> },
+    { <y::QuantityField label="TTL" value={None::<i64>} off_label="Off" units={y::byte_sizes()} min={1} max={4096}
+        id="i" size={y::InputSize::Small} invalid=true testid="t" unit_label="U" on_change={yew::Callback::noop()} /> }
+        => { <l::QuantityField label="TTL" value=None off_label="Off" units=l::byte_sizes() min=1 max=4096
+            id="i" size=l::InputSize::Small invalid=true testid="t" unit_label="U" on_change=|_| () /> },
+    { <y::QuantityField label="TTL" value={Some(5)} units={Vec::<y::Unit>::new()} min={0} max={9} on_change={yew::Callback::noop()} /> }
+        => { <l::QuantityField label="TTL" value=Some(5) units=Vec::new() min=0 max=9 on_change=|_| () /> },
+}
+
+same! { composers:
+    { <y::Composer on_send={yew::Callback::noop()} /> } => { <l::Composer on_send=|_| () /> },
+    { <y::Composer value="Hi there" attachments=true accept="image/*" send_icon={Some(icon())} send_tip="Send it"
+        actions={icon()} send_hint=true placeholder="Say" field_testid="f" send_testid="s" class="mine" testid="t"
+        on_send={yew::Callback::noop()} /> }
+        => { <l::Composer value="Hi there" attachments=true accept="image/*" send_icon=slot() send_tip="Send it"
+            actions=mark() send_hint=true placeholder="Say" field_testid="f" send_testid="s" class="mine" testid="t"
+            on_send=|_| () /> },
+    { <y::Composer value="Hi" send_icon={Some(icon())} send_icon_only=true send_attached=true send_label="Go"
+        actions={icon()} enter_sends=false send_hint=true send_hint_label="sends" on_send={yew::Callback::noop()} /> }
+        => { <l::Composer value="Hi" send_icon=slot() send_icon_only=true send_attached=true send_label="Go"
+            actions=mark() enter_sends=false send_hint=true send_hint_label="sends" on_send=|_| () /> },
+    { <y::Composer value="Hi" send_attached=true busy=true attachments=true on_send={yew::Callback::noop()} /> }
+        => { <l::Composer value="Hi" send_attached=true busy=true attachments=true on_send=|_| () /> },
+    { <y::Composer label="Reply" disabled=true on_send={yew::Callback::noop()} /> }
+        => { <l::Composer label="Reply" disabled=true on_send=|_| () /> },
+}

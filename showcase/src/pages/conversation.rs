@@ -9,7 +9,7 @@ use sockel_yew023::{
     lightbox, lightbox_key, log_group, log_view, send_chord, set_composer_draft,
 };
 
-use super::leptos::overlays as leptos;
+use super::leptos::{files, overlays as leptos};
 use super::reference::prose;
 use crate::class;
 use crate::code::{El, snippet, snippet_in};
@@ -282,10 +282,40 @@ pub fn LogViewPage() -> Html {
     }
 }
 
+/// What the page's controls set of a composer.
+#[derive(Clone, PartialEq)]
+pub struct ComposerShown {
+    pub key: &'static str,
+    pub enter_sends: bool,
+    pub attachments: bool,
+    pub busy: bool,
+    pub icon: bool,
+    pub icon_only: bool,
+    pub attached: bool,
+    pub hint: bool,
+    pub value: Option<String>,
+}
+
+/// What a composer told: the text and how many files it sent, or an edit.
+pub enum ComposerTold {
+    Sent(String, usize),
+    Input(String),
+}
+
 const KEYS: &[(&str, &str)] = &[("Session A", "session-a"), ("Session B", "session-b")];
 
 #[function_component]
 pub fn ComposerPage() -> Html {
+    let framework = use_framework();
+    // Each framework's crate keeps drafts of its own.
+    type Get = fn(&str) -> Option<String>;
+    let (draft, set_draft): (Get, fn(&str, &str)) = match framework {
+        Framework::Yew023 => (composer_draft, set_composer_draft),
+        Framework::Leptos08 => (
+            sockel_leptos08::composer_draft,
+            sockel_leptos08::set_composer_draft,
+        ),
+    };
     let key = use_state(|| "session-a");
     let enter_sends = use_state(|| true);
     let attachments = use_state(|| true);
@@ -311,32 +341,49 @@ pub fn ComposerPage() -> Html {
             <Toggle label="value (controlled)" value={*controlled} on_change={bind(&controlled)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Composer")
-            .expr("draft_key", "Some(session.id.clone())")
+            .expr(
+                "draft_key",
+                match framework {
+                    Framework::Yew023 => "Some(session.id.clone())",
+                    Framework::Leptos08 => "session.id",
+                },
+            )
             .text("placeholder", "Message the team")
             .flag("attachments", *attachments)
             .expr_if(!*enter_sends, "enter_sends", "false")
             .expr_if(
                 *icon,
                 "send_icon",
-                "Some(html! { <Icon glyph={Glyph::ChevronUp} /> })",
+                match framework {
+                    Framework::Yew023 => "Some(html! { <Icon glyph={Glyph::ChevronUp} /> })",
+                    Framework::Leptos08 => "Some(chevron)",
+                },
             )
             .flag("send_icon_only", *icon_only)
             .flag("send_attached", *attached)
             .flag("send_hint", *hint)
             .flag("busy", *busy)
-            .expr_if(*controlled, "value", "Some(text.clone().into())")
+            .expr_if(
+                *controlled,
+                "value",
+                match framework {
+                    Framework::Yew023 => "Some(text.clone().into())",
+                    Framework::Leptos08 => "text",
+                },
+            )
             .expr_if(*controlled, "on_input", "set_text")
             .text("send_tip", "Send (Enter; Shift+Enter starts a new line)")
             .expr("on_send", "send"),
     );
     let on_send = {
         let (sent, value) = (sent.clone(), value.clone());
-        Callback::from(move |m: ComposerMessage| {
+        Callback::from(move |(text, files): (String, usize)| {
             let mut all = (*sent).clone();
-            all.push(format!("{:?} with {} files", m.text, m.files.len()));
+            all.push(format!("{text:?} with {files} files"));
             sent.set(all);
             // Controlled: the app clears the text once the send is confirmed.
             value.set(String::new());
@@ -351,10 +398,10 @@ pub fn ComposerPage() -> Html {
     } else {
         "session-a"
     };
-    let kept = composer_draft(other).unwrap_or_default();
+    let kept = draft(other).unwrap_or_default();
     // Seeds the other session's draft once, so switching shows one kept.
-    if composer_draft("session-b").is_none() && sent.is_empty() {
-        set_composer_draft("session-b", "A draft kept for session B");
+    if draft("session-b").is_none() && sent.is_empty() {
+        set_draft("session-b", "A draft kept for session B");
     }
     let rule = format!(
         "send_chord({}) = {:?}; composed(\"\\nhi\\n\") = {:?}; composer(busy) → \"{}\"",
@@ -363,6 +410,43 @@ pub fn ComposerPage() -> Html {
         composed("\nhi\n"),
         composer(true).to_string(),
     );
+
+    let message = match framework {
+        Framework::Yew023 => {
+            let on_send = on_send.reform(|m: ComposerMessage| (m.text, m.files.len()));
+            html! {
+                    <Composer draft_key={AttrValue::from(*key)} placeholder="Message the team"
+                        attachments={*attachments} enter_sends={*enter_sends} busy={*busy}
+                        send_icon={icon.then(|| html! { <Icon glyph={Glyph::ChevronUp} /> })}
+                        send_icon_only={*icon_only} send_attached={*attached} send_hint={*hint}
+                        value={controlled.then(|| AttrValue::from((*value).clone()))} {on_input}
+                        send_tip="Send (Enter; Shift+Enter starts a new line)"
+                        field_testid="composer-field" send_testid="composer-send"
+                        {on_send} />
+            }
+        }
+        Framework::Leptos08 => {
+            let state = ComposerShown {
+                key: *key,
+                enter_sends: *enter_sends,
+                attachments: *attachments,
+                busy: *busy,
+                icon: *icon,
+                icon_only: *icon_only,
+                attached: *attached,
+                hint: *hint,
+                value: controlled.then(|| (*value).clone()),
+            };
+            let on_event = Callback::from(move |told: ComposerTold| match told {
+                ComposerTold::Sent(text, files) => on_send.emit((text, files)),
+                ComposerTold::Input(text) => on_input.emit(text),
+            });
+            html! {
+                <Island<ComposerShown, ComposerTold> {state} {on_event}
+                    view={files::composer as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -387,14 +471,7 @@ pub fn ComposerPage() -> Html {
                     <ul class={class::SAMPLE}>
                         { for sent.iter().map(|s| html! { <li>{ s.clone() }</li> }) }
                     </ul>
-                    <Composer draft_key={AttrValue::from(*key)} placeholder="Message the team"
-                        attachments={*attachments} enter_sends={*enter_sends} busy={*busy}
-                        send_icon={icon.then(|| html! { <Icon glyph={Glyph::ChevronUp} /> })}
-                        send_icon_only={*icon_only} send_attached={*attached} send_hint={*hint}
-                        value={controlled.then(|| AttrValue::from((*value).clone()))} {on_input}
-                        send_tip="Send (Enter; Shift+Enter starts a new line)"
-                        field_testid="composer-field" send_testid="composer-send"
-                        {on_send} />
+                    { message }
                     <span class={class::CONTROL_LABEL}>
                         { format!("Saved draft for the other session: {kept:?}. Drop or paste a file, or click Attach. {rule}") }
                     </span>

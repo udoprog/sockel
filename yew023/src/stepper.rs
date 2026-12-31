@@ -4,6 +4,9 @@ use crate::input::{InputBox, InputSize, quiet_classes, shows_nothing};
 use crate::l10n::id;
 use crate::l10n::label;
 use crate::l10n::use_translator;
+use crate::numbers::{
+    COMMIT_DELAY, Commit, Count, Step, commit_due, format_number, key_step, parse_decimal,
+};
 use crate::testid::with_testid;
 use crate::timer::Timer;
 use crate::{Glyph, Icon, class, use_field};
@@ -11,158 +14,6 @@ use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-
-/// The number in typed `text`, if it is one.
-pub fn parse_number(text: &str) -> Option<i64> {
-    parse_decimal(text, 0)
-}
-
-/// The number typed as `text` in units of the last of `decimals` digits:
-/// at most that many after a point or comma (none, and no separator, for
-/// 0), a sign allowed.
-pub fn parse_decimal(text: &str, decimals: u8) -> Option<i64> {
-    let text = text.trim();
-    let (negative, digits) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text.strip_prefix('+').unwrap_or(text)),
-    };
-    let (whole, part) = digits.split_once(['.', ',']).unwrap_or((digits, ""));
-
-    if whole.is_empty() && part.is_empty()
-        || part.len() > usize::from(decimals)
-        || digits.len() != whole.len().saturating_add(part.len()) && decimals == 0
-        || !whole
-            .chars()
-            .chain(part.chars())
-            .all(|c| c.is_ascii_digit())
-    {
-        return None;
-    }
-
-    let scale = 10_i64.checked_pow(u32::from(decimals))?;
-    let whole = if whole.is_empty() {
-        0
-    } else {
-        whole.parse::<i64>().ok()?
-    };
-    let part = format!("{part:0<width$}", width = usize::from(decimals));
-    let part = if part.is_empty() {
-        0
-    } else {
-        part.parse::<i64>().ok()?
-    };
-    let value = whole.checked_mul(scale)?.checked_add(part)?;
-    if negative {
-        value.checked_neg()
-    } else {
-        Some(value)
-    }
-}
-
-/// `value` as a stepper writes it: its last `decimals` digits after the
-/// point, trailing zeros left out, and at least `pad` digits before it.
-pub fn format_number(value: i64, decimals: u8, pad: u8) -> String {
-    let scale = 10_u64.saturating_pow(u32::from(decimals));
-    let sign = if value < 0 { "-" } else { "" };
-    let abs = value.unsigned_abs();
-    let whole = abs.checked_div(scale).unwrap_or_default();
-    let part = abs.checked_rem(scale).unwrap_or_default();
-    let whole = format!("{sign}{whole:0pad$}", pad = usize::from(pad));
-
-    if part == 0 {
-        return whole;
-    }
-
-    let part = format!("{part:0width$}", width = usize::from(decimals));
-    format!("{whole}.{}", part.trim_end_matches('0'))
-}
-
-/// The characters the box of a stepper must hold for the bounds `min` and
-/// `max`: the sign, the integer digits of the wider bound (at least `pad`),
-/// and the separator with every one of `decimals` places, whatever trailing
-/// zeros `format_number` leaves out. With no decimals, the longest of the
-/// two as `format_number` writes them.
-pub fn number_width(min: i64, max: i64, decimals: u8, pad: u8) -> usize {
-    let scale = 10_i64.saturating_pow(u32::from(decimals));
-    let one = |n: i64| {
-        let whole = n
-            .checked_div(scale)
-            .unwrap_or_default()
-            .saturating_mul(scale);
-        let sign = usize::from(n < 0 && whole == 0);
-        sign.saturating_add(format_number(whole, decimals, pad).len())
-    };
-    let places = if decimals == 0 {
-        0
-    } else {
-        usize::from(decimals).saturating_add(1)
-    };
-    one(min).max(one(max)).saturating_add(places)
-}
-
-/// `value` moved by `delta` onto the nearest multiple of `snap` in that
-/// direction, within `min..=max`: from 7, +5 onto 5s is 10 and -5 is 5.
-pub fn step_by(value: i64, delta: i64, snap: i64, min: i64, max: i64) -> i64 {
-    let snap = snap.max(1);
-    let down_to = |n: i64| n.div_euclid(snap).saturating_mul(snap);
-    let up_to = |n: i64| down_to(n.saturating_neg()).saturating_neg();
-    let next = value.saturating_add(delta);
-    // At least to the next multiple, for a `snap` longer than the step.
-    let next = match delta {
-        0 => down_to(next),
-        1.. => down_to(next).max(down_to(value).saturating_add(snap)),
-        _ => up_to(next).min(up_to(value).saturating_sub(snap)),
-    };
-    next.clamp(min, max.max(min))
-}
-
-/// As [`step_by`], but a step that would pass a bound is refused (`None`)
-/// rather than stopped at it.
-pub fn step_within(value: i64, delta: i64, snap: i64, min: i64, max: i64) -> Option<i64> {
-    let next = step_by(value, delta, snap, i64::MIN, i64::MAX);
-    (min..=max).contains(&next).then_some(next)
-}
-
-/// The number a `live` stepper reports as `text` is typed: one within
-/// `min..=max` other than `value`; nothing when not `live`.
-fn live_value(live: bool, text: &str, value: i64, decimals: u8, min: i64, max: i64) -> Option<i64> {
-    parse_decimal(text, decimals).filter(|n| live && *n != value && (min..=max).contains(n))
-}
-
-/// What a step starts from: the number typed and not yet committed
-/// (within the bounds), else `value`.
-fn step_base(draft: Option<&str>, value: i64, decimals: u8, min: i64, max: i64) -> i64 {
-    draft
-        .and_then(|d| parse_decimal(d, decimals))
-        .map_or(value, |n| n.clamp(min, max))
-}
-
-/// How far a key steps and onto what multiple, if it is one of a stepper's
-/// step keys: the arrows step by `arrow` (onto no multiple) or else by
-/// `step` onto multiples of `snap`; Page Up and Down ten times as far.
-pub fn key_step(key: &str, step: i64, snap: i64, arrow: Option<i64>) -> Option<(i64, i64)> {
-    let (by, snap) = match arrow {
-        Some(arrow) => (arrow, 1),
-        None => (step, snap),
-    };
-
-    Some(match key {
-        "ArrowUp" => (by, snap),
-        "ArrowDown" => (by.saturating_neg(), snap),
-        "PageUp" => (by.saturating_mul(10), snap),
-        "PageDown" => (by.saturating_mul(10).saturating_neg(), snap),
-        _ => return None,
-    })
-}
-
-/// The value to report as committed: `pending` (the last number stepped or
-/// typed since the last commit), when it is not the one `committed` already.
-fn commit_due(pending: Option<i64>, committed: Option<i64>) -> Option<i64> {
-    pending.filter(|n| Some(*n) != committed)
-}
-
-/// How long after the last step, in milliseconds, `on_commit` waits.
-const COMMIT_DELAY: u32 = 500;
 
 #[derive(Properties, PartialEq)]
 pub struct StepperProps {
@@ -406,29 +257,30 @@ pub fn Stepper(props: &StepperProps) -> Html {
     let less_label = label(&phrases, &props.less_label, id!("sockel-stepper-decrease"));
     let more_label = label(&phrases, &props.more_label, id!("sockel-stepper-increase"));
     let draft = use_state(|| None::<String>);
-    let (min, max) = (props.min, props.max.max(props.min));
-    let (decimals, pad) = (props.decimals, props.pad);
-    let (strict, live, mixed) = (props.strict, props.live, props.mixed);
+    let count = Count {
+        value: props.value,
+        min: props.min,
+        max: props.max.max(props.min),
+        decimals: props.decimals,
+        strict: props.strict,
+        live: props.live,
+    };
+    let Count {
+        min, max, decimals, ..
+    } = count;
+    let mixed = props.mixed;
     let chars = props.chars.map_or_else(
-        || {
-            props
-                .placeholder
-                .iter()
-                .map(|p| p.chars().count())
-                .fold(number_width(min, max, decimals, pad), usize::max)
-        },
+        || count.chars(props.pad, props.placeholder.as_deref()),
         usize::from,
     );
     let shown = match draft.as_deref() {
         _ if props.text.is_some() => props.text.as_deref().unwrap_or_default().to_owned(),
         Some(draft) => draft.to_owned(),
         None if mixed => String::new(),
-        None => format_number(props.value, decimals, pad),
+        None => format_number(props.value, decimals, props.pad),
     };
-    let typed = draft
-        .as_deref()
-        .map_or(Some(props.value), |d| parse_decimal(d, decimals));
-    let typed_ok = typed.is_some_and(|n| (min..=max).contains(&n));
+    let typed = count.typed(draft.as_deref());
+    let typed_ok = count.valid(draft.as_deref());
 
     // A draft the value has left stays only while it says the value, such
     // as `1.` on the way to `1.5`.
@@ -508,23 +360,14 @@ pub fn Stepper(props: &StepperProps) -> Html {
             let Some(text) = draft.as_deref() else {
                 return;
             };
-            let typed = parse_decimal(text, decimals);
-
-            if strict {
-                match typed.filter(|n| (min..=max).contains(n)) {
-                    // Told as it was typed, when it was a number within.
-                    Some(_) if live => {
-                        draft.set(None);
-                        on_valid.emit(true);
-                    }
-                    Some(n) => set.emit(n),
-                    None => {}
+            match count.commit(text) {
+                Commit::Keep => {}
+                Commit::Drop => draft.set(None),
+                Commit::Told => {
+                    draft.set(None);
+                    on_valid.emit(true);
                 }
-            } else {
-                match typed {
-                    Some(n) => set.emit(n.clamp(min, max)),
-                    None => draft.set(None),
-                }
+                Commit::Set(n) => set.emit(n),
             }
             flush.emit(());
         })
@@ -535,7 +378,6 @@ pub fn Stepper(props: &StepperProps) -> Html {
         let on_change = props.on_change.clone();
         let on_valid = props.on_valid.clone();
         let on_empty = props.on_empty.clone();
-        let value = props.value;
         let (pending, timer) = (pending.clone(), timer.clone());
         let wanted = props.on_commit.is_some();
         Callback::from(move |e: InputEvent| {
@@ -553,9 +395,8 @@ pub fn Stepper(props: &StepperProps) -> Html {
                 return;
             }
 
-            let within = parse_decimal(&text, decimals).filter(|n| (min..=max).contains(n));
-            on_valid.emit(within.is_some());
-            if let Some(n) = live_value(live, &text, value, decimals, min, max) {
+            on_valid.emit(count.valid(Some(&text)));
+            if let Some(n) = count.live(&text) {
                 on_change.emit(n);
                 if wanted {
                     *pending.borrow_mut() = Some(n);
@@ -589,33 +430,20 @@ pub fn Stepper(props: &StepperProps) -> Html {
         e.target_unchecked_into::<HtmlInputElement>().select();
     });
 
-    // What a step starts from: what is typed, which a strict stepper takes
-    // as it is (a step from outside lands on the nearest bound).
-    let base = if strict {
-        typed
-    } else {
-        Some(step_base(draft.as_deref(), props.value, decimals, min, max))
-    };
     let step = {
         let set = set.clone();
         let draft = draft.clone();
         let on_step = props.on_step.clone();
-        Callback::from(move |(by, snap): (i64, i64)| {
-            let Some(base) = base else {
-                return;
-            };
-
-            if base < min {
-                set.emit(min);
-            } else if base > max {
-                set.emit(max);
-            } else if let Some(on_step) = &on_step {
-                draft.set(None);
-                on_step.emit((by, snap));
-            } else if !strict {
-                set.emit(step_by(base, by, snap, min, max));
-            } else if let Some(next) = step_within(base, by, snap, min, max) {
-                set.emit(next);
+        Callback::from(move |by: (i64, i64)| {
+            match count.step(draft.as_deref(), by, on_step.is_some()) {
+                Step::Refused => {}
+                Step::Owner => {
+                    draft.set(None);
+                    if let Some(on_step) = &on_step {
+                        on_step.emit(by);
+                    }
+                }
+                Step::Set(n) => set.emit(n),
             }
         })
     };
@@ -624,6 +452,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
         let set = set.clone();
         let step = step.clone();
         let commit = commit.clone();
+        let base = count.base(draft.as_deref());
         let (by, arrow, on_step) = (props.step, props.arrow, props.on_step.is_some());
         Callback::from(move |e: KeyboardEvent| {
             let key = e.key();
@@ -639,13 +468,10 @@ pub fn Stepper(props: &StepperProps) -> Html {
             }
         })
     };
-    // Outside its bounds it steps back onto the nearest.
     let button = |dir: i64, glyph: Glyph, label: &AttrValue, suffix: &str, may: bool| {
         let step = step.clone();
         let by = dir.saturating_mul(props.step);
-        let can = !props.disabled
-            && base.is_some_and(|n| if dir < 0 { n > min } else { n < max })
-            && (may || !typed_ok);
+        let can = !props.disabled && count.can(draft.as_deref(), dir, may);
         let onclick = Callback::from(move |_: MouseEvent| step.emit((by, snap)));
         with_testid(
             html! {
@@ -693,7 +519,7 @@ pub fn Stepper(props: &StepperProps) -> Html {
             { before }
             { with_testid(html! { <input class={classes!(class::INPUT_CONTROL, class::STEPPER_CONTROL, (props.value == 0 && !mixed).then_some(class::ZERO))}
                 id={field_id} type="text" role="spinbutton" autocomplete="off"
-                inputmode={if min < 0 { "text" } else if decimals > 0 { "decimal" } else { "numeric" }}
+                inputmode={count.inputmode()}
                 value={shown} aria-label={props.label.clone()}
                 placeholder={props.placeholder.clone().filter(|_| mixed)}
                 readonly={props.text.is_some()} aria-valuetext={props.text.clone()}
@@ -795,26 +621,6 @@ mod tests {
     }
 
     #[test]
-    fn a_snap_longer_than_the_step_still_moves() {
-        assert_eq!(step_by(5, 1, 5, 0, 60), 10);
-        assert_eq!(step_by(7, 1, 5, 0, 60), 10);
-        assert_eq!(step_by(5, -1, 5, 0, 60), 0);
-        assert_eq!(step_by(7, -1, 5, 0, 60), 5);
-        assert_eq!(step_by(-7, 1, 5, -60, 60), -5);
-        // A step longer than the snap is as before.
-        assert_eq!(step_by(7, 5, 5, 0, 60), 10);
-        assert_eq!(step_by(7, -5, 5, 0, 60), 5);
-    }
-
-    #[test]
-    fn a_commit_is_due_for_a_number_not_yet_committed() {
-        assert_eq!(commit_due(Some(5), Some(4)), Some(5));
-        assert_eq!(commit_due(Some(5), None), Some(5));
-        assert_eq!(commit_due(Some(5), Some(5)), None);
-        assert_eq!(commit_due(None, Some(5)), None);
-    }
-
-    #[test]
     fn the_box_is_an_input_box_with_modifiers() {
         assert_eq!(
             names(stepper(InputSize::Regular, false, false, false)),
@@ -838,34 +644,9 @@ mod tests {
     }
 
     #[test]
-    fn a_live_stepper_reports_numbers_within_its_bounds_as_typed() {
-        assert_eq!(live_value(true, "12", 7, 0, 0, 100), Some(12));
-        assert_eq!(live_value(true, "7", 7, 0, 0, 100), None);
-        assert_eq!(live_value(true, "150", 7, 0, 0, 100), None);
-        assert_eq!(live_value(true, "", 7, 0, 0, 100), None);
-        assert_eq!(live_value(false, "12", 7, 0, 0, 100), None);
-    }
-
-    #[test]
-    fn a_step_starts_from_what_is_typed() {
-        assert_eq!(step_base(Some("3"), 0, 0, 0, 100), 3);
-        assert_eq!(step_base(Some("150"), 0, 0, 0, 100), 100);
-        assert_eq!(step_base(Some("x"), 7, 0, 0, 100), 7);
-        assert_eq!(step_base(None, 7, 0, 0, 100), 7);
-    }
-
-    #[test]
     fn the_number_is_marked_at_zero() {
         assert!(render(props(0)).contains(class::ZERO));
         assert!(!render(props(5)).contains(class::ZERO));
-    }
-
-    #[test]
-    fn typed_text_is_a_number_or_nothing() {
-        assert_eq!(parse_number(" 12 "), Some(12));
-        assert_eq!(parse_number("-3"), Some(-3));
-        assert_eq!(parse_number("1."), None);
-        assert_eq!(parse_number(""), None);
     }
 
     #[test]
@@ -901,50 +682,6 @@ mod tests {
     }
 
     #[test]
-    fn width_counts_every_decimal_place() {
-        let wide = |n, decimals| format_number(n, decimals, 0).len();
-        assert_eq!(number_width(0, 100, 2, 0), 4);
-        assert!(number_width(0, 100, 2, 0) >= wide(7, 2));
-        assert!(number_width(0, 100, 2, 0) >= wide(100, 2).max("1.00".len()));
-        assert_eq!(number_width(0, 10_000, 2, 0), 6);
-        assert_eq!(number_width(-50, 50, 2, 0), 5);
-        assert_eq!(number_width(-50, 50, 1, 0), 4);
-        assert_eq!(number_width(0, 100, 0, 0), 3);
-        assert_eq!(number_width(-5, 120, 0, 0), 3);
-        assert_eq!(number_width(1, 12, 0, 3), 3);
-    }
-
-    #[test]
-    fn numbers_are_written_and_read_with_their_decimals() {
-        assert_eq!(format_number(12, 0, 0), "12");
-        assert_eq!(format_number(3, 0, 2), "03");
-        assert_eq!(format_number(150, 2, 0), "1.5");
-        assert_eq!(format_number(5, 2, 0), "0.05");
-        assert_eq!(format_number(-200, 2, 0), "-2");
-
-        assert_eq!(parse_decimal("1.5", 2), Some(150));
-        assert_eq!(parse_decimal("1,25", 2), Some(125));
-        assert_eq!(parse_decimal("1.", 2), Some(100));
-        assert_eq!(parse_decimal(".5", 2), Some(50));
-        assert_eq!(parse_decimal("1.5", 0), None);
-        assert_eq!(parse_decimal("1.", 0), None);
-        assert_eq!(parse_decimal("1.234", 2), None);
-        assert_eq!(parse_decimal("x", 0), None);
-        assert_eq!(parse_decimal("-", 0), None);
-    }
-
-    #[test]
-    fn steps_snap_in_their_direction() {
-        assert_eq!(step_by(3, 5, 5, 0, 100), 5);
-        assert_eq!(step_by(7, -5, 5, 0, 100), 5);
-        assert_eq!(step_by(-3, -5, 5, -100, 100), -5);
-        assert_eq!(step_by(98, 5, 5, 0, 100), 100);
-        assert_eq!(key_step("ArrowUp", 5, 5, None), Some((5, 5)));
-        assert_eq!(key_step("PageDown", 5, 5, Some(1)), Some((-10, 1)));
-        assert_eq!(key_step("Home", 5, 5, None), None);
-    }
-
-    #[test]
     fn a_unit_wraps_the_box_and_the_buttons_carry_the_test_id() {
         let html = render(StepperProps {
             unit: Some("ft".into()),
@@ -971,16 +708,6 @@ mod tests {
         });
         assert!(html.contains("placeholder=\"mixed\""), "{html}");
         assert!(html.contains("value=\"\""), "{html}");
-    }
-
-    #[test]
-    fn a_step_within_refuses_to_pass_a_bound() {
-        assert_eq!(step_within(3, 1, 1, 1, 10), Some(4));
-        assert_eq!(step_within(7, -5, 5, 0, 100), Some(5));
-        assert_eq!(step_within(98, 5, 5, 0, 100), Some(100));
-        assert_eq!(step_within(97, 5, 1, 0, 100), None);
-        assert_eq!(step_within(1, -1, 1, 1, 10), None);
-        assert_eq!(step_within(10, 1, 1, 1, 10), None);
     }
 
     #[test]

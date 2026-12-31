@@ -521,6 +521,8 @@ mod color_keys;
 #[cfg(feature = "color-select")]
 mod color_select;
 #[cfg(feature = "composer")]
+mod compose;
+#[cfg(feature = "composer")]
 mod composer;
 #[cfg(feature = "confirm")]
 mod confirm;
@@ -530,6 +532,8 @@ mod dialog;
 mod diff_view;
 #[cfg(feature = "disclosure")]
 mod disclosure;
+#[cfg(feature = "drop-zone")]
+mod drop_files;
 #[cfg(feature = "drop-zone")]
 mod drop_zone;
 #[cfg(feature = "property-list")]
@@ -594,6 +598,8 @@ mod modal;
 mod nav_list;
 #[cfg(feature = "notice")]
 mod notice;
+#[cfg(feature = "stepper")]
+mod numbers;
 #[cfg(feature = "checkbox")]
 mod option_card;
 #[cfg(any(feature = "shell", feature = "tabs"))]
@@ -696,6 +702,12 @@ mod tooltip;
 mod tree_drag;
 #[cfg(feature = "reorder")]
 mod tree_slide;
+#[cfg(feature = "toasts")]
+mod undo_key;
+#[cfg(feature = "quantity")]
+mod units;
+#[cfg(feature = "save-bar")]
+mod unsaved;
 #[cfg(feature = "lightbox")]
 mod viewer;
 #[cfg(any(feature = "drop-zone", feature = "reorder"))]
@@ -751,10 +763,9 @@ pub use color_select::{
     color_input_value, color_key, color_list, color_name, color_option, color_swatch,
 };
 #[cfg(feature = "composer")]
-pub use composer::{
-    Composer, ComposerMessage, ComposerProps, composed, composer, composer_draft, send_chord,
-    set_composer_draft,
-};
+pub use compose::{ComposerMessage, composed, composer_draft, send_chord, set_composer_draft};
+#[cfg(feature = "composer")]
+pub use composer::{Composer, ComposerProps, composer};
 #[cfg(feature = "confirm")]
 pub use confirm::{
     Confirm, ConfirmButton, ConfirmButtonProps, ConfirmHost, ConfirmInline, ConfirmInlineProps,
@@ -768,7 +779,9 @@ pub use diff_view::{Change, ChangeKind, DiffView, DiffViewProps, diff_view};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
 #[cfg(feature = "drop-zone")]
-pub use drop_zone::{DropState, DropZone, DropZoneProps, Refusal, accepts, drop_zone, refusal};
+pub use drop_files::{DropState, Refusal, accepts, refusal};
+#[cfg(feature = "drop-zone")]
+pub use drop_zone::{DropZone, DropZoneProps, drop_zone};
 #[cfg(feature = "property-list")]
 pub use edit_keys::{EditKey, edit_key};
 #[cfg(feature = "notice")]
@@ -844,6 +857,8 @@ pub use menu::{
 pub use nav_list::{NavItem, NavList, NavListProps, nav_list};
 #[cfg(feature = "notice")]
 pub use notice::{Notice, NoticeProps, notice};
+#[cfg(feature = "stepper")]
+pub use numbers::{format_number, key_step, parse_decimal, parse_number, step_by, step_within};
 #[cfg(feature = "checkbox")]
 pub use option_card::{OptionCard, OptionCardBox, OptionCardKind, OptionCardProps};
 #[cfg(feature = "overlay")]
@@ -873,10 +888,7 @@ pub use property_list::{
     PropertyRowProps, property_list, property_row,
 };
 #[cfg(feature = "quantity")]
-pub use quantity::{
-    QuantityField, QuantityFieldProps, Unit, byte_sizes, convert, durations, quantity,
-    readable_unit, unit_bounds,
-};
+pub use quantity::{QuantityField, QuantityFieldProps, quantity};
 #[cfg(feature = "reorder")]
 pub use reorder::{
     DragHandle, DragHandleProps, Reorder, ReorderHandle, ReorderHandleProps, ReorderItem,
@@ -901,7 +913,7 @@ pub use rows::{
     pick_row, row_list_item,
 };
 #[cfg(feature = "save-bar")]
-pub use save_bar::{SaveBar, SaveBarBox, SaveBarProps, UnloadGuard, unsaved, use_unload_guard};
+pub use save_bar::{SaveBar, SaveBarBox, SaveBarProps, use_unload_guard};
 #[cfg(feature = "seam")]
 pub use seam::{Seam, SeamAxis, SeamProps, seam};
 #[cfg(feature = "search-select")]
@@ -945,10 +957,7 @@ pub use split_view::{SplitView, SplitViewProps, split_view};
 #[cfg(feature = "badge")]
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "stepper")]
-pub use stepper::{
-    Stepper, StepperField, StepperProps, format_number, key_step, parse_decimal, parse_number,
-    step_by, step_within,
-};
+pub use stepper::{Stepper, StepperField, StepperProps};
 #[cfg(feature = "switch")]
 pub use switch::{Switch, SwitchFace, SwitchProps};
 #[cfg(feature = "table")]
@@ -973,10 +982,14 @@ pub use tooltip::{
     DataTips, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps, Tooltip, TooltipProps,
     hover_card, tooltip,
 };
+#[cfg(feature = "quantity")]
+pub use units::{Unit, byte_sizes, convert, durations, readable_unit, unit_bounds};
+#[cfg(feature = "save-bar")]
+pub use unsaved::{UnloadGuard, unsaved};
 #[cfg(feature = "lightbox")]
 pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
-/// The text of what a list says, shared with the other frameworks' crates.
-#[cfg(feature = "reorder")]
+/// The text in what the other frameworks' crates share.
+#[cfg(any(feature = "composer", feature = "quantity", feature = "reorder"))]
 pub(crate) use yew::AttrValue as Str;
 
 #[cfg(test)]

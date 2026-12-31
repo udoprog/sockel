@@ -5,10 +5,12 @@ use sockel_yew023::{
     key_step, parse_decimal, step_by,
 };
 
+use super::leptos::numbers as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIZES: &[(&str, InputSize)] = &[
     ("Regular", InputSize::Regular),
@@ -21,12 +23,40 @@ const STEPS: &[(&str, i64)] = &[("1", 1), ("5", 5), ("25", 25)];
 const SNAPS: &[(&str, i64)] = &[("step", 0), ("1", 1), ("10", 10)];
 const DECIMALS: &[(&str, u8)] = &[("0", 0), ("1", 1), ("2", 2)];
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub value: i64,
+    pub max: i64,
+    pub step: i64,
+    pub snap: Option<i64>,
+    pub decimals: u8,
+    pub size: InputSize,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+    pub live: bool,
+    pub strict: bool,
+    pub unit: bool,
+    pub fill: bool,
+    pub faint: bool,
+    pub text: Option<String>,
+    pub chars: Option<u8>,
+}
+
+/// What the stepper told.
+pub enum Told {
+    Changed(i64),
+    Settled,
+}
+
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
 #[function_component]
 pub fn StepperPage() -> Html {
+    let framework = use_framework();
     let size = use_state(|| InputSize::Regular);
     let max = use_state(|| 100i64);
     let step = use_state(|| 1i64);
@@ -74,12 +104,19 @@ pub fn StepperPage() -> Html {
     });
     // Room for "{max} of {max}".
     let chars = (2 * format_number(*max, *decimals, 0).len() + 4) as u8;
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Stepper")
             .expr("value", "value")
             .expr("on_change", "on_change.clone()")
-            .expr("on_commit", "Some(on_commit.clone())")
+            .expr(
+                "on_commit",
+                match framework {
+                    Framework::Yew023 => "Some(on_commit.clone())",
+                    Framework::Leptos08 => "on_commit",
+                },
+            )
             .expr("min", "0")
             .expr("max", max.to_string())
             .expr_if(*step != 1, "step", step.to_string())
@@ -95,9 +132,66 @@ pub fn StepperPage() -> Html {
             .text_if(*unit, "unit", "cm")
             .flag("fill", *fill)
             .flag("faint", *faint)
-            .expr_if(*text, "text", "Some(format!(\"{n} of {max}\").into())")
+            .expr_if(
+                *text,
+                "text",
+                match framework {
+                    Framework::Yew023 => "Some(format!(\"{n} of {max}\").into())",
+                    Framework::Leptos08 => "text",
+                },
+            )
             .expr_if(*text, "chars", format!("Some({chars})")),
     );
+
+    let (sample, quiet) = match framework {
+        Framework::Yew023 => (
+            html! {
+                <Stepper value={clamped} on_change={bind(&value)} on_commit={Some(on_commit)} min={0} max={*max} step={*step}
+                    snap={snap_to} decimals={*decimals} label="Copies" size={*size} invalid={*invalid}
+                    disabled={*disabled} busy={*busy} live={*live} strict={*strict}
+                    unit={unit.then_some(AttrValue::from("cm"))} fill={*fill} faint={*faint} text={shown_text}
+                    chars={text.then_some(chars)} />
+            },
+            html! { <QuietSteppers /> },
+        ),
+        Framework::Leptos08 => {
+            let state = Shown {
+                value: clamped,
+                max: *max,
+                step: *step,
+                snap: snap_to,
+                decimals: *decimals,
+                size: *size,
+                invalid: *invalid,
+                disabled: *disabled,
+                busy: *busy,
+                live: *live,
+                strict: *strict,
+                unit: *unit,
+                fill: *fill,
+                faint: *faint,
+                text: shown_text.map(|text| text.to_string()),
+                chars: text.then_some(chars),
+            };
+            let on_event = {
+                let value = value.clone();
+                Callback::from(move |told: Told| match told {
+                    Told::Changed(n) => value.set(n),
+                    Told::Settled => on_commit.emit(0),
+                })
+            };
+            (
+                html! {
+                    <Island<Shown, Told> {state} {on_event}
+                        view={leptos::stepper as fn(_, _) -> _} />
+                },
+                html! {
+                    <Island<(), ()> state={()} on_event={Callback::noop()}
+                        view={leptos::quiet_steppers as fn(_, _) -> _} />
+                },
+            )
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -116,11 +210,7 @@ pub fn StepperPage() -> Html {
                    below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Stepper value={clamped} on_change={bind(&value)} on_commit={Some(on_commit)} min={0} max={*max} step={*step}
-                    snap={snap_to} decimals={*decimals} label="Copies" size={*size} invalid={*invalid}
-                    disabled={*disabled} busy={*busy} live={*live} strict={*strict}
-                    unit={unit.then_some(AttrValue::from("cm"))} fill={*fill} faint={*faint} text={shown_text}
-                    chars={text.then_some(chars)} />
+                { sample }
                 { shown("StepperField::default().size(size).invalid(invalid).disabled(disabled).busy(busy).fill(fill).faint(faint).classes()", &StepperField::default().size(*size).invalid(*invalid).disabled(*disabled).busy(*busy).fill(*fill).faint(*faint).classes()) }
                 <code class={class::CLASS_CALL}>
                     { format!("format_number(1250, 2, 3) → \"{}\"; parse_decimal(\"12,5\", 2) → {:?}",
@@ -138,7 +228,7 @@ pub fn StepperPage() -> Html {
                    there, with both buttons before the number, so nothing moves. `size` and \
                    `fill` do nothing there.") }
             </p>
-            <QuietSteppers />
+            { quiet }
         </Stack>
     }
 }

@@ -3,9 +3,11 @@
 
 pub mod color_select;
 pub mod confirms;
+pub mod files;
 pub mod lanes;
 pub mod library;
 pub mod menus;
+pub mod numbers;
 pub mod overlays;
 pub mod pagers;
 pub mod picker;
@@ -21,6 +23,7 @@ pub mod switch;
 pub mod tables;
 pub mod tabs;
 pub mod time;
+pub mod toasts;
 
 use leptos::prelude::*;
 use sockel_leptos08 as l;

@@ -4,10 +4,12 @@ use sockel_yew023::{
     Gap, InputSize, QuantityField, Stack, Unit, byte_sizes, durations, quantity, readable_unit,
 };
 
+use super::leptos::numbers as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIZES: &[(&str, InputSize)] = &[
     ("Regular", InputSize::Regular),
@@ -16,7 +18,7 @@ const SIZES: &[(&str, InputSize)] = &[
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Units {
+pub enum Units {
     Durations,
     Bytes,
 }
@@ -26,8 +28,27 @@ const UNITS: &[(&str, Units)] = &[
     ("Byte sizes", Units::Bytes),
 ];
 
+/// What the page's controls set.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Amount {
+    pub value: Option<i64>,
+    pub units: Units,
+    pub max: i64,
+    pub size: InputSize,
+    pub off: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+}
+
+/// What the field told.
+pub enum Told {
+    Changed(Option<i64>),
+    Settled,
+}
+
 #[function_component]
 pub fn QuantityPage() -> Html {
+    let framework = use_framework();
     let size = use_state(|| InputSize::Regular);
     let units = use_state(|| Units::Durations);
     let off = use_state(|| true);
@@ -59,12 +80,19 @@ pub fn QuantityPage() -> Html {
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("QuantityField")
             .expr("value", "value")
             .expr("on_change", "on_change.clone()")
-            .expr("on_commit", "Some(on_commit.clone())")
+            .expr(
+                "on_commit",
+                match framework {
+                    Framework::Yew023 => "Some(on_commit.clone())",
+                    Framework::Leptos08 => "on_commit",
+                },
+            )
             .expr("units", builder)
             .expr("min", "0")
             .expr("max", max.to_string())
@@ -74,6 +102,36 @@ pub fn QuantityPage() -> Html {
             .flag("invalid", *invalid)
             .flag("disabled", *disabled),
     );
+
+    let field = match framework {
+        Framework::Yew023 => html! {
+                <QuantityField value={current} on_change={bind(&value)} on_commit={Some(on_commit)} units={set.clone()} min={0} {max}
+                    label="Keep for" off_label={off.then(|| AttrValue::from("Off"))} size={*size}
+                    invalid={*invalid} disabled={*disabled} testid="quantity" />
+        },
+        Framework::Leptos08 => {
+            let state = Amount {
+                value: current,
+                units: *units,
+                max,
+                size: *size,
+                off: *off,
+                invalid: *invalid,
+                disabled: *disabled,
+            };
+            let on_event = {
+                let value = value.clone();
+                Callback::from(move |told: Told| match told {
+                    Told::Changed(next) => value.set(next),
+                    Told::Settled => on_commit.emit(None),
+                })
+            };
+            html! {
+                <Island<Amount, Told> {state} {on_event}
+                    view={leptos::quantity as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -90,9 +148,7 @@ pub fn QuantityPage() -> Html {
                    and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <QuantityField value={current} on_change={bind(&value)} on_commit={Some(on_commit)} units={set.clone()} min={0} {max}
-                    label="Keep for" off_label={off.then(|| AttrValue::from("Off"))} size={*size}
-                    invalid={*invalid} disabled={*disabled} testid="quantity" />
+                { field }
                 <code class={class::CLASS_CALL}>
                     { format!("quantity() → \"{}\"; readable_unit({}, units) → {:?}",
                         quantity().to_string(), current.unwrap_or(0),
