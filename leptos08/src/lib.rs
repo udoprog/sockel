@@ -163,7 +163,7 @@ mod lightbox;
 mod listbox;
 #[cfg(feature = "select")]
 mod listbox_keys;
-#[cfg(feature = "overlay")]
+#[cfg(any(feature = "log-view", feature = "overlay"))]
 mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;

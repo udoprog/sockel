@@ -580,10 +580,12 @@ mod lightbox;
 mod listbox;
 #[cfg(feature = "select")]
 mod listbox_keys;
-#[cfg(feature = "overlay")]
+#[cfg(any(feature = "log-view", feature = "overlay"))]
 mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;
+#[cfg(feature = "log-view")]
+mod log_scroll;
 #[cfg(feature = "log-view")]
 mod log_view;
 #[cfg(feature = "manual")]
@@ -842,9 +844,10 @@ pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "log-view")]
+pub use log_scroll::LOG_ROW_KEY;
+#[cfg(feature = "log-view")]
 pub use log_view::{
-    LOG_ROW_KEY, LogGroup, LogGroupProps, LogRow, LogRowProps, LogView, LogViewProps, log_group,
-    log_view,
+    LogGroup, LogGroupProps, LogRow, LogRowProps, LogView, LogViewProps, log_group, log_view,
 };
 #[cfg(feature = "manual")]
 pub use manual::{Manual, ManualProps, manual, manual_title};
