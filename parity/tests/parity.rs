@@ -1536,6 +1536,34 @@ same! { manuals_that_load:
         => { <l::Manual route="guide" state=l::LoadState::Error error_cause="offline" on_retry=|_| () /> },
 }
 
+/// Says each message by its id and arguments.
+#[derive(PartialEq)]
+struct Ids;
+
+impl y::l10n::Translate for Ids {
+    fn translate(&self, message: &y::l10n::Message<'_>) -> Option<y::l10n::Text> {
+        Some(format!("{} {:?}", message.id(), message.args()).into())
+    }
+}
+
+#[test]
+fn a_translator_words_a_manual() {
+    use yew::prelude::ContextProvider;
+
+    let translator = y::l10n::Translator::new(Ids);
+    let theirs = yew(html! {
+        <ContextProvider<y::l10n::Translator> context={translator.clone()}>
+            <y::Manual manual={sample()} route="guide" />
+        </ContextProvider<y::l10n::Translator>>
+    });
+    let ours = leptos(|| {
+        l::l10n::provide_translator(move || translator.clone());
+        view! { <l::Manual manual=sample() route="guide" /> }.into_any()
+    });
+    assert!(ours.contains("sockel-manual-contents"), "{ours}");
+    assert_eq!(ours, theirs);
+}
+
 #[test]
 fn manual_titles() {
     for (manual, route) in [

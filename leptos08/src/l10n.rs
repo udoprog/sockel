@@ -110,19 +110,15 @@ where
 
 #[derive(Clone, Copy)]
 struct Provided {
-    translator: Signal<Translator, LocalStorage>,
+    translator: Signal<Translator>,
 }
 
 /// Has the components under this one say their words through `translator`,
 /// which they follow as the signals it reads change:
 /// `provide_translator(move || translator_for(language.get()))`.
-///
-/// A [`Translator`] belongs to the thread that provides it: a component
-/// rendered on another panics as it reads its words. On a server, keep each
-/// render to one thread.
-pub fn provide_translator(translator: impl Fn() -> Translator + 'static) {
+pub fn provide_translator(translator: impl Fn() -> Translator + Send + Sync + 'static) {
     provide_context(Provided {
-        translator: Signal::derive_local(translator),
+        translator: Signal::derive(translator),
     });
 }
 

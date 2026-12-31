@@ -131,7 +131,7 @@ const CORE_1_0: &[Change] = &[
     ),
     (
         "`Translate::message(&self, id, args) -> Option<String>` and `Translate::text(&self, id) -> Option<Rc<str>>`",
-        "`Translate::translate(&self, message: &Message) -> Option<Text>`, with `message.id()` and `message.args()`; a `Text` is made from a `&'static str`, `String` or `Rc<str>`",
+        "`Translate::translate(&self, message: &Message) -> Option<Text>`, with `message.id()` and `message.args()`; a `Text` is made from a `&'static str`, `String` or `Arc<str>`",
     ),
     (
         "`translator.message(id, &args)`, `translator.text(id)`",
@@ -140,6 +140,14 @@ const CORE_1_0: &[Change] = &[
     (
         "matching a `Value`",
         "matching its `value.kind()`, a `ValueKind`",
+    ),
+    (
+        "a `Translate` or `ManualSource` of any type",
+        "one that is `Send + Sync`: `Arc` and `Mutex` in place of `Rc` and `RefCell`. What cannot be, in an app that stays on one thread, goes in a `send_wrapper::SendWrapper`",
+    ),
+    (
+        "a manual as an `Rc`: `ManualRef::new(Rc::new(manual))`, `manual={Rc::new(manual)}`",
+        "as an `Arc`: `ManualRef::new(Arc::new(manual))`, `manual={Arc::new(manual)}`",
     ),
     (
         "`ManualSource::navigation(&self) -> Vec<ManualGroup>`",

@@ -48,7 +48,7 @@ pub fn manual_title(
 /// What a [`Manual`] shows, and where.
 #[derive(Clone, Copy)]
 struct Shown {
-    manual: Signal<ManualRef, LocalStorage>,
+    manual: Signal<ManualRef>,
     /// Whether the manual shows once it is there.
     ready: Memo<bool>,
     route: Memo<String>,
@@ -85,21 +85,16 @@ macro_rules! manual_component {
         ///
         /// It renders an `<aside>` and an `<article>`, no landmark of its own: put it
         /// in the site's `<main>`, such as an `AppShell`'s.
-        ///
-        /// A [`ManualRef`] belongs to the thread that makes it: a manual
-        /// rendered on another panics as it is read. On a server, keep each
-        /// render to one thread.
         #[component]
         pub fn Manual(
             #[prop(into, optional)] class: MaybeProp<String>,
             /// The manual, once the app has it: a [`ManualRef`] of any
             /// [`ManualSource`], `&'static` (such as what
-            /// `trug_manual::include!()` returns) or an `Rc` of one, or a
-            /// signal of one, made with `Signal::derive_local`. Without one
-            /// the navigation and page are empty, a skeleton with
-            /// `manual-loading`.
+            /// `trug_manual::include!()` returns) or an `Arc` of one, or a
+            /// signal of one. Without one the navigation and page are empty, a
+            /// skeleton with `manual-loading`.
             #[prop(into, optional)]
-            manual: Signal<ManualRef, LocalStorage>,
+            manual: Signal<ManualRef>,
             /// The current page's route, without the manual's prefix: `""` is
             /// the contents.
             #[prop(into)]
@@ -174,7 +169,7 @@ manual_component! {
 }
 
 #[cfg(feature = "manual-loading")]
-fn load_state(manual: Signal<ManualRef, LocalStorage>, state: MaybeProp<LoadState>) -> LoadState {
+fn load_state(manual: Signal<ManualRef>, state: MaybeProp<LoadState>) -> LoadState {
     let there = manual.try_with(|manual| manual.get().is_some());
     own(state).unwrap_or(match there {
         Some(true) => LoadState::Ready,
@@ -280,4 +275,80 @@ fn nav_tree(
     }
 
     view! { <Stack gap=Gap::Snug>{parts}</Stack> }.into_any()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::thread;
+
+    use super::*;
+    use crate::l10n::{Message, Text, Translate, provide_translator};
+    use crate::{ManualGroup, ManualNavigation, ManualPage};
+
+    struct Sample {
+        title: String,
+    }
+
+    impl ManualSource for Sample {
+        fn href(&self, route: &str) -> String {
+            format!("#/{route}")
+        }
+
+        fn page(&self, route: &str) -> Option<ManualPage<'_>> {
+            (route == "guide").then(|| ManualPage::new(&self.title, "<p>Hi</p>"))
+        }
+
+        fn navigation(&self) -> ManualNavigation<'_> {
+            let guide = ManualItem::new("guide", &self.title);
+            [ManualGroup::new("Learning").with_items([guide])]
+                .into_iter()
+                .collect()
+        }
+    }
+
+    #[derive(PartialEq)]
+    struct Swedish;
+
+    impl Translate for Swedish {
+        fn translate(&self, message: &Message<'_>) -> Option<Text> {
+            (message.id() == "sockel-manual-contents").then(|| Arc::<str>::from("Innehåll").into())
+        }
+    }
+
+    /// As on a server, which may render an app on another thread than the one
+    /// that set it up.
+    #[test]
+    fn a_translator_and_a_manual_render_on_another_thread() {
+        crate::idle::init();
+        let owner = Owner::new();
+        let translator = Translator::new(Swedish);
+        let shared = ManualRef::from(Arc::new(Sample {
+            title: "Guide".to_owned(),
+        }));
+        let derived = owner.with(|| {
+            provide_translator(move || translator.clone());
+            let shared = shared.clone();
+            Signal::derive(move || shared.clone())
+        });
+
+        let rendered = thread::spawn(move || {
+            owner.with(|| {
+                let plain = view! { <Manual manual=shared route="guide" /> }.to_html();
+                let followed = view! { <Manual manual=derived route="guide" /> }.to_html();
+                [plain, followed]
+            })
+        });
+
+        let contents = if cfg!(feature = "l10n") {
+            "Innehåll"
+        } else {
+            "Contents"
+        };
+        for html in rendered.join().unwrap() {
+            assert!(html.contains("<p>Hi</p>"), "{html}");
+            assert!(html.contains("Learning"), "{html}");
+            assert!(html.contains(contents), "{html}");
+        }
+    }
 }

@@ -19,7 +19,7 @@ pub struct ManualProps {
     #[prop_or_default]
     pub class: Classes,
     /// The manual, once the app has it: any [`ManualSource`], `&'static`
-    /// (such as what `trug_manual::include!()` returns), an `Rc` of one or an
+    /// (such as what `trug_manual::include!()` returns), an `Arc` of one or an
     /// `Option` of either. Without one the navigation and page are empty, a
     /// skeleton with `manual-loading`.
     #[prop_or_default]
@@ -236,7 +236,7 @@ fn nav_tree(
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
+    use std::sync::Arc;
 
     use super::*;
     use crate::{ManualGroup, ManualNavigation, ManualPage};
@@ -290,8 +290,8 @@ mod tests {
 
     static SAMPLE: Sample = Sample;
 
-    fn sample() -> Rc<Sample> {
-        Rc::new(Sample)
+    fn sample() -> Arc<Sample> {
+        Arc::new(Sample)
     }
 
     fn render(props: ManualProps) -> String {
@@ -310,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn a_static_manual_renders_as_an_rc_one_does() {
+    fn a_static_manual_renders_as_a_shared_one_does() {
         let html = render(yew::props!(ManualProps {
             manual: Some(&SAMPLE),
             route: "guide"

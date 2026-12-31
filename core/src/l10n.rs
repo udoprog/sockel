@@ -11,13 +11,15 @@ use std::any::Any;
 use std::borrow::Cow;
 use std::fmt;
 use std::ops::Deref;
-use std::rc::Rc;
+use std::sync::Arc;
 
 #[cfg(feature = "yew023")]
 use yew023::html::ImplicitClone;
 
 /// Says sockel's messages: what a translation engine implements.
-pub trait Translate {
+///
+/// It is `Send + Sync`, as a server may render on any thread.
+pub trait Translate: Send + Sync {
     /// What `message` asks for in the engine's language, or `None` to leave it
     /// to sockel's own English. One without arguments may be a cached string.
     fn translate(&self, message: &Message<'_>) -> Option<Text>;
@@ -67,7 +69,7 @@ pub struct Text {
 enum Repr {
     Static(&'static str),
     Owned(String),
-    Shared(Rc<str>),
+    Shared(Arc<str>),
 }
 
 impl Text {
@@ -131,8 +133,8 @@ impl From<String> for Text {
     }
 }
 
-impl From<Rc<str>> for Text {
-    fn from(text: Rc<str>) -> Self {
+impl From<Arc<str>> for Text {
+    fn from(text: Arc<str>) -> Self {
         Self {
             repr: Repr::Shared(text),
         }
@@ -148,11 +150,11 @@ impl From<Text> for String {
     }
 }
 
-impl From<Text> for Rc<str> {
+impl From<Text> for Arc<str> {
     fn from(text: Text) -> Self {
         match text.repr {
             Repr::Shared(text) => text,
-            _ => Rc::from(text.as_str()),
+            _ => Arc::from(text.as_str()),
         }
     }
 }
@@ -163,7 +165,9 @@ impl From<Text> for Rc<str> {
 /// Two translators are equal when they wrap equal values of the same type, so
 /// components re-render when the app switches language.
 #[derive(Clone)]
-pub struct Translator(Rc<dyn DynTranslate>);
+pub struct Translator {
+    inner: Arc<dyn DynTranslate>,
+}
 
 impl Translator {
     /// Wrap `translate`.
@@ -171,18 +175,20 @@ impl Translator {
     where
         T: Translate + PartialEq + 'static,
     {
-        Self(Rc::new(translate))
+        Self {
+            inner: Arc::new(translate),
+        }
     }
 
     /// What `message` asks for, if the translator has it.
     pub fn translate(&self, message: &Message<'_>) -> Option<Text> {
-        self.0.translate(message)
+        self.inner.translate(message)
     }
 }
 
 impl PartialEq for Translator {
     fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0) || self.0.dyn_eq(other.0.as_any())
+        Arc::ptr_eq(&self.inner, &other.inner) || self.inner.dyn_eq(other.inner.as_any())
     }
 }
 
@@ -191,11 +197,11 @@ impl ImplicitClone for Translator {}
 
 impl fmt::Debug for Translator {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("Translator").finish_non_exhaustive()
+        f.debug_struct("Translator").finish_non_exhaustive()
     }
 }
 
-trait DynTranslate {
+trait DynTranslate: Send + Sync {
     fn translate(&self, message: &Message<'_>) -> Option<Text>;
 
     fn as_any(&self) -> &dyn Any;
@@ -447,6 +453,15 @@ mod tests {
     }
 
     #[test]
+    fn what_a_component_holds_crosses_threads() {
+        fn crosses<T: Send + Sync>() {}
+
+        crosses::<Translator>();
+        crosses::<Text>();
+        crosses::<Args<'static>>();
+    }
+
+    #[test]
     fn a_translator_says_what_it_has() {
         let t = Translator::new(Fixed("A"));
         assert_eq!(
@@ -489,9 +504,9 @@ mod tests {
 
     #[test]
     fn a_shared_text_is_not_copied() {
-        let shared: Rc<str> = Rc::from("a");
-        let back: Rc<str> = Text::from(shared.clone()).into();
-        assert!(Rc::ptr_eq(&shared, &back));
+        let shared: Arc<str> = Arc::from("a");
+        let back: Arc<str> = Text::from(shared.clone()).into();
+        assert!(Arc::ptr_eq(&shared, &back));
         assert_eq!(Text::from("a"), Text::from(String::from("a")));
         assert_eq!(String::from(Text::from("a")), "a");
     }

@@ -1,5 +1,5 @@
 use std::fmt;
-use std::rc::Rc;
+use std::sync::Arc;
 
 #[cfg(feature = "yew023")]
 use yew023::html::{ImplicitClone, IntoPropValue};
@@ -9,7 +9,9 @@ use yew023::html::{ImplicitClone, IntoPropValue};
 ///
 /// A route is a page's path without the manual's prefix; `""` is the
 /// contents.
-pub trait ManualSource {
+///
+/// It is `Send + Sync`, as a server may render on any thread.
+pub trait ManualSource: Send + Sync {
     /// The link to `route`, the manual's prefix included.
     fn href(&self, route: &str) -> String;
 
@@ -174,10 +176,10 @@ impl<'a> ManualItem<'a> {
 }
 
 /// The `Manual` component's manual, or none while it loads: a `&'static` one,
-/// or an `Rc` of one, of any [`ManualSource`]. Equal when they are the same
+/// or an `Arc` of one, of any [`ManualSource`]. Equal when they are the same
 /// manual.
 ///
-/// An `Rc` of a manual, or an `Option` of an `Rc` or a `&'static` one, goes
+/// An `Arc` of a manual, or an `Option` of an `Arc` or a `&'static` one, goes
 /// into the `manual` prop as it is. A bare `&'static` one needs its format to
 /// add the conversion, which the orphan rule leaves to the crate defining the
 /// manual type:
@@ -199,33 +201,39 @@ impl<'a> ManualItem<'a> {
 /// }
 /// ```
 #[derive(Clone, Default)]
-pub struct ManualRef(Option<Shared>);
+pub struct ManualRef {
+    manual: Option<Shared>,
+}
 
 #[derive(Clone)]
 enum Shared {
     Static(&'static dyn ManualSource),
-    Rc(Rc<dyn ManualSource>),
+    Arc(Arc<dyn ManualSource>),
 }
 
 impl ManualRef {
     /// No manual: the component shows it loading.
-    pub const NONE: Self = Self(None);
+    pub const NONE: Self = Self { manual: None };
 
     /// A `&'static` manual.
     pub const fn new_static(manual: &'static dyn ManualSource) -> Self {
-        Self(Some(Shared::Static(manual)))
+        Self {
+            manual: Some(Shared::Static(manual)),
+        }
     }
 
     /// A shared manual.
-    pub fn new(manual: Rc<dyn ManualSource>) -> Self {
-        Self(Some(Shared::Rc(manual)))
+    pub fn new(manual: Arc<dyn ManualSource>) -> Self {
+        Self {
+            manual: Some(Shared::Arc(manual)),
+        }
     }
 
     /// The manual, if there is one.
     pub fn get(&self) -> Option<&dyn ManualSource> {
-        match &self.0 {
+        match &self.manual {
             Some(Shared::Static(manual)) => Some(*manual),
-            Some(Shared::Rc(manual)) => Some(&**manual),
+            Some(Shared::Arc(manual)) => Some(&**manual),
             None => None,
         }
     }
@@ -265,11 +273,11 @@ where
     }
 }
 
-impl<T> From<Rc<T>> for ManualRef
+impl<T> From<Arc<T>> for ManualRef
 where
     T: ManualSource + 'static,
 {
-    fn from(manual: Rc<T>) -> Self {
+    fn from(manual: Arc<T>) -> Self {
         Self::new(manual)
     }
 }
@@ -284,7 +292,7 @@ where
 }
 
 #[cfg(feature = "yew023")]
-impl<T> IntoPropValue<ManualRef> for Rc<T>
+impl<T> IntoPropValue<ManualRef> for Arc<T>
 where
     T: ManualSource + 'static,
 {
@@ -304,7 +312,7 @@ where
 }
 
 #[cfg(feature = "yew023")]
-impl<T> IntoPropValue<ManualRef> for Option<Rc<T>>
+impl<T> IntoPropValue<ManualRef> for Option<Arc<T>>
 where
     T: ManualSource + 'static,
 {
@@ -337,13 +345,20 @@ mod tests {
     static OTHER: One = One(2);
 
     #[test]
+    fn a_manual_crosses_threads() {
+        fn crosses<T: Send + Sync>() {}
+
+        crosses::<ManualRef>();
+    }
+
+    #[test]
     fn manuals_are_equal_when_they_are_the_same_one() {
-        let shared = Rc::new(One(3));
+        let shared = Arc::new(One(3));
         assert_eq!(ManualRef::from(&ONE), ManualRef::from(&ONE));
         assert_ne!(ManualRef::from(&ONE), ManualRef::from(&OTHER));
         assert_eq!(ManualRef::from(shared.clone()), ManualRef::from(shared));
         assert_ne!(ManualRef::from(&ONE), ManualRef::NONE);
-        assert_eq!(ManualRef::from(None::<Rc<One>>), ManualRef::NONE);
+        assert_eq!(ManualRef::from(None::<Arc<One>>), ManualRef::NONE);
         assert_eq!(
             ManualRef::from(&ONE).get().and_then(|m| m.page("")),
             Some(ManualPage::new("Contents", "<p>Hi</p>"))

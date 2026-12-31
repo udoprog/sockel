@@ -22,6 +22,8 @@ working across sockel's releases.
   sockel's `Manual` component reads them, and [`ManualRef`] the prop that
   holds one.
 
+Both traits are `Send + Sync`: a server may render an app on any thread.
+
 Apps don't need this crate: sockel re-exports all of it.
 
 <br>
@@ -56,7 +58,7 @@ assert_eq!(save.as_deref(), Some("SAVE"));
 ```
 
 A manual format implements [`ManualSource`] for its manual type. Then a
-`&'static` manual, or an `Rc` of one, goes straight into a `Manual`'s
+`&'static` manual, or an `Arc` of one, goes straight into a `Manual`'s
 `manual` prop.
 
 [`l10n::Translate`]: https://docs.rs/sockel-core/latest/sockel_core/l10n/trait.Translate.html

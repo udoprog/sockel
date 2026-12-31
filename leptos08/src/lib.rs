@@ -214,6 +214,8 @@ mod held;
 mod icon_button;
 #[cfg(feature = "icons")]
 mod icons;
+#[cfg(all(test, any(feature = "cast-player", feature = "manual")))]
+mod idle;
 #[cfg(feature = "media")]
 mod image;
 #[cfg(feature = "input")]

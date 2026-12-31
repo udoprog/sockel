@@ -8,20 +8,34 @@ use sockel_yew023::{Card, Cluster, Gap, Inset, Pager, Stack, Stepper};
 
 /// The app's setup: any engine behind sockel's `Translator`, here a
 /// phrasebook loading sockel's catalogs after its own.
-const SETUP: &str = r#"use sockel_yew023::l10n::{Args, Translate, Translator};
+const SETUP: &str = r#"use phrasebook::Phrases;
+use send_wrapper::SendWrapper;
+use sockel_yew023::l10n::{Message, Text, Translate, Translator};
 
-#[derive(PartialEq)]
-struct Words(phrasebook::Phrases);
+// A translator is `Send + Sync`, which phrasebook 0.4's `Phrases` is not: the
+// wrapper keeps it to the page's one thread.
+struct Words {
+    phrases: SendWrapper<Phrases>,
+}
 
-impl Translate for Words {
-    fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
-        let args = args.iter().map(|(name, value)| (name, value.to_string()));
-        self.0.try_msg(id, &args.collect())
+impl PartialEq for Words {
+    fn eq(&self, other: &Self) -> bool {
+        *self.phrases == *other.phrases
     }
 }
 
+impl Translate for Words {
+    fn translate(&self, message: &Message<'_>) -> Option<Text> {
+        let args = message.args().iter();
+        let args = args.map(|(name, value)| (name, value.to_string()));
+        let text = self.phrases.try_msg(message.id(), &args.collect())?;
+        Some(text.into())
+    }
+}
+
+let phrases = SendWrapper::new(phrases);
 html! {
-    <ContextProvider<Translator> context={Translator::new(Words(phrases))}>
+    <ContextProvider<Translator> context={Translator::new(Words { phrases })}>
         <App />
     </ContextProvider<Translator>>
 }"#;
@@ -49,8 +63,8 @@ pub fn TranslationsPage() -> Html {
                    `sockel_yew023::l10n::SOURCES`: Fluent catalogs in `en-US` and `sv-SE`, with every \
                    message ID prefixed by `sockel-`. With the `l10n` feature, components ask the \
                    `Translator` supplied via `ContextProvider<Translator>`, which wraps any \
-                   engine implementing `Translate`; without one, or for an ID it lacks, they \
-                   say sockel's English.") }
+                   engine implementing `Translate`, a `Send + Sync` trait; without one, or for \
+                   an ID it lacks, they say sockel's English.") }
             </p>
             <p class={class::PROSE}>
                 { prose("An engine loads `SOURCES` after the app's own catalogs, so any `sockel-` \
