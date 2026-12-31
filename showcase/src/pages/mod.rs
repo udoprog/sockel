@@ -1206,6 +1206,7 @@ pub const PAGES: &[Page] = &[
             "LightboxProps",
             "LightboxItem",
             "LightboxKey",
+            "backdrop_close",
             "lightbox",
             "lightbox_key",
         ],
