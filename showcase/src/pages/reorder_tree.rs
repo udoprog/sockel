@@ -51,6 +51,7 @@ pub fn ReorderTreePage() -> Html {
     });
     let disabled = use_state(|| false);
     let titles = use_state(|| false);
+    let body_drag = use_state(|| false);
     let moved = use_state(String::new);
     let aimed = use_state(|| None::<ReorderTreeMove>);
     let on_aim = {
@@ -79,6 +80,7 @@ pub fn ReorderTreePage() -> Html {
         <>
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
             <Toggle label="titles" value={*titles} on_change={bind(&titles)} />
+            <Toggle label="body_drag" value={*body_drag} on_change={bind(&body_drag)} />
         </>
     };
     let code = snippet(
@@ -88,7 +90,8 @@ pub fn ReorderTreePage() -> Html {
             .expr("on_aim", "on_aim.clone()")
             .expr("accepts", "Some(accepts)")
             .flag("disabled", *disabled)
-            .flag("titles", *titles),
+            .flag("titles", *titles)
+            .flag("body_drag", *body_drag),
     );
     let spot = ReorderSpot::new("groups", 0);
 
@@ -110,7 +113,7 @@ pub fn ReorderTreePage() -> Html {
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <ReorderTree {on_move} {on_aim} accepts={Some(accepts)} disabled={*disabled} titles={*titles}>
+                <ReorderTree {on_move} {on_aim} accepts={Some(accepts)} disabled={*disabled} titles={*titles} body_drag={*body_drag}>
                     <ReorderList id="groups" class={class::REORDER_ITEMS}>
                         { for groups.iter().map(|(name, entries)| html_nested! {
                             <ReorderItem id={name.clone()} name={name.clone()} class={class::REORDER_GROUP}>

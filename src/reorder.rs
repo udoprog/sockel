@@ -16,6 +16,7 @@ use yew::prelude::*;
 use crate::slide::{self, Cell, Flow, Point};
 use crate::timer::{Ticker, Timer};
 use crate::tooltip::next_id;
+use crate::window_listener::WindowListener;
 use crate::{Glyph, Icon, RowListBox, RowListItem, class};
 
 /// How far a pointer travels before a press on a handle becomes a drag.
@@ -520,6 +521,43 @@ pub(crate) fn stale_press(active: bool, buttons: u16) -> bool {
     !active && buttons & 1 == 0
 }
 
+/// A press on a row's body that is not a drag yet.
+pub(crate) struct Press<G> {
+    /// What takes the pointer once the press moves past [`SLOP`], so one that
+    /// never does keeps its click.
+    takes: HtmlElement,
+    /// The row's as last rendered.
+    pub(crate) grip: G,
+    _listeners: Vec<WindowListener>,
+}
+
+impl<G> Press<G> {
+    /// `hear` gets the pointer's moves and its end from the window: the first
+    /// move may be off the row already.
+    pub(crate) fn new(takes: HtmlElement, grip: G, hear: impl Fn(&PointerEvent) + 'static) -> Self {
+        let hear = Rc::new(hear);
+        let listeners = ["pointermove", "pointerup", "pointercancel"]
+            .into_iter()
+            .filter_map(|kind| {
+                let hear = hear.clone();
+                WindowListener::new(kind, move |e| {
+                    if let Some(e) = e.dyn_ref::<PointerEvent>() {
+                        hear(e);
+                    }
+                })
+            });
+        Self {
+            takes,
+            grip,
+            _listeners: listeners.collect(),
+        }
+    }
+
+    pub(crate) fn capture(self, pointer: i32) {
+        let _ = self.takes.set_pointer_capture(pointer);
+    }
+}
+
 /// Adds the `data` attributes to `html`'s element.
 pub(crate) fn with_data(mut html: Html, data: &[(&'static str, AttrValue)]) -> Html {
     if let Html::VTag(tag) = &mut html {
@@ -925,10 +963,9 @@ fn seen_at(list: &Element, count: usize) -> Vec<Option<Point>> {
 
 struct Drag {
     id: i32,
-    /// What takes the pointer once a press on the row's body moves past
-    /// `SLOP`, so one that never does keeps its click; `None` once taken
-    /// (a press on the handle takes it at once).
-    deferred: Option<HtmlElement>,
+    /// A press on the row's body until it moves and takes the pointer; one on
+    /// the handle takes it at once.
+    deferred: Option<Press<Ctx>>,
     from: usize,
     /// Held by the row itself, which has no handle (`body_drag`): the row
     /// hears the pointer.
@@ -1717,8 +1754,8 @@ pub fn Reorder(props: &ReorderProps) -> Html {
     }
     let lift = live.borrow().lift;
     let down = live.borrow().down.clone();
-    let grip = |index: usize, name: AttrValue, fixed: bool, disabled: bool| Grip {
-        ctx: Ctx {
+    let grip = |index: usize, name: AttrValue, fixed: bool, disabled: bool| {
+        let ctx = Ctx {
             live: live.clone(),
             redraw: redraw.clone(),
             list: list.clone(),
@@ -1742,12 +1779,16 @@ pub fn Reorder(props: &ReorderProps) -> Html {
             grid: props.grid,
             disabled: props.disabled || disabled,
             fixed,
-        },
-        lifted: lift.is_some_and(|l| l.from == index),
-        disabled: props.disabled || disabled,
-        hint: (*hint_id).clone(),
-        titles: props.titles,
-        tips: props.tips,
+        };
+        ctx.renew_press();
+        Grip {
+            ctx,
+            lifted: lift.is_some_and(|l| l.from == index),
+            disabled: props.disabled || disabled,
+            hint: (*hint_id).clone(),
+            titles: props.titles,
+            tips: props.tips,
+        }
     };
     let marks = |index: usize, still: bool| {
         let picked = |i: usize| carried.get(i) == Some(&true);
@@ -2268,17 +2309,53 @@ impl Ctx {
     /// by itself, not by its handle.
     fn row_only(self, then: Callback<PointerEvent>) -> Callback<PointerEvent> {
         Callback::from(move |e: PointerEvent| {
-            // The row hears a body press until it takes the pointer.
+            // The window hears a body press until it takes the pointer.
             let hears = {
                 let live = self.live.borrow();
                 live.escaped.is_some()
                     || live
                         .drag
                         .as_ref()
-                        .is_some_and(|d| d.by_row || d.deferred.is_some())
+                        .is_some_and(|d| d.by_row && d.deferred.is_none())
             };
             if hears {
                 then.emit(e);
+            }
+        })
+    }
+
+    /// Has a press on this row go on with what was just rendered.
+    fn renew_press(&self) {
+        let mut live = self.live.borrow_mut();
+        if let Some(drag) = live.drag.as_mut().filter(|d| d.from == self.index)
+            && let Some(press) = &mut drag.deferred
+        {
+            press.grip = self.clone();
+        }
+    }
+
+    /// The press `handle` takes the pointer of, once it moves.
+    fn press(&self, handle: &HtmlElement) -> Press<Self> {
+        let live = Rc::downgrade(&self.live);
+        Press::new(handle.clone(), self.clone(), move |e| {
+            let Some(live) = live.upgrade() else {
+                return;
+            };
+            let ctx = {
+                let mut live = live.borrow_mut();
+                // The row is gone, and its press with it.
+                live.drag
+                    .take_if(|d| d.deferred.is_some() && !d.row.is_connected());
+                let press = live.drag.as_ref().and_then(|d| d.deferred.as_ref());
+                press.map(|p| p.grip.clone())
+            };
+            let Some(ctx) = ctx else {
+                return;
+            };
+            match e.type_().as_str() {
+                "pointermove" => ctx.pointer_move().emit(e.clone()),
+                "pointerup" => ctx.pointer_up().emit(e.clone()),
+                _ => ctx.pointer_cancel().emit(e.clone()),
             }
         })
     }
@@ -2310,7 +2387,7 @@ impl Ctx {
         });
         let drag = Drag {
             id: e.pointer_id(),
-            deferred: defer.then(|| handle.clone()),
+            deferred: defer.then(|| self.press(handle)),
             from: self.index,
             by_row,
             over: None,
@@ -2369,8 +2446,8 @@ impl Ctx {
                     (true, stale_press(d.active, e.buttons()))
                 });
             if stale {
-                // A body press let go where the row never heard it (outside
-                // the window) before it became a drag.
+                // A body press let go unheard (outside the window) before it
+                // became a drag.
                 self.live.borrow_mut().drag = None;
             } else if ours {
                 self.drag_to((f64::from(e.client_x()), f64::from(e.client_y())));
@@ -2405,8 +2482,8 @@ impl Ctx {
         mark_over(drag, over);
         let from = drag.from;
         let started = !drag.active;
-        if let Some(handle) = drag.deferred.take() {
-            let _ = handle.set_pointer_capture(drag.id);
+        if let Some(press) = drag.deferred.take() {
+            press.capture(drag.id);
         }
         drag.active = true;
         if !started && live.lift.is_some_and(|l| (l.to, l.away) == (to, away)) {
@@ -2478,6 +2555,8 @@ impl Ctx {
             let ours = {
                 let mut live = self.live.borrow_mut();
                 live.escaped.take_if(|id| *id == e.pointer_id());
+                // A press that was no drag yet has nothing to give up.
+                live.drag.take_if(|d| d.id == e.pointer_id() && !d.active);
                 live.drag.as_ref().is_some_and(|d| d.id == e.pointer_id())
             };
             if ours {

@@ -7,12 +7,12 @@ use std::rc::Rc;
 use crate::l10n::id;
 use crate::l10n::use_translator;
 use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
 use web_sys::File;
 use yew::prelude::*;
 
 use crate::l10n::label;
 use crate::timer::Latest;
+use crate::window_listener::WindowListener;
 use crate::{Button, ButtonSize, class};
 
 /// Why a file was not taken.
@@ -219,34 +219,6 @@ fn inside(zone: &NodeRef, event: &web_sys::Event) -> bool {
         .target()
         .and_then(|t| t.dyn_into::<web_sys::Node>().ok())
         .is_some_and(|target| zone.contains(Some(&target)))
-}
-
-/// A listener on the window, removed when dropped. Not passive, since these
-/// listeners cancel the drop's and paste's defaults.
-struct WindowListener {
-    kind: &'static str,
-    closure: Closure<dyn Fn(web_sys::Event)>,
-}
-
-impl WindowListener {
-    fn new(kind: &'static str, f: impl Fn(web_sys::Event) + 'static) -> Option<Self> {
-        let closure = Closure::<dyn Fn(web_sys::Event)>::new(f);
-        web_sys::window()?
-            .add_event_listener_with_callback(kind, closure.as_ref().unchecked_ref())
-            .ok()?;
-        Some(Self { kind, closure })
-    }
-}
-
-impl Drop for WindowListener {
-    fn drop(&mut self) {
-        if let Some(window) = web_sys::window() {
-            _ = window.remove_event_listener_with_callback(
-                self.kind,
-                self.closure.as_ref().unchecked_ref(),
-            );
-        }
-    }
 }
 
 #[derive(Properties, Default, PartialEq)]

@@ -11,7 +11,7 @@ use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::reorder::{
-    AWAY, CONTROLS, HOLD, ReorderItem, ReorderText, SLOP, SURFACE, beside, is_page, phrase,
+    AWAY, CONTROLS, HOLD, Press, ReorderItem, ReorderText, SLOP, SURFACE, beside, is_page, phrase,
     phrase_in, place, scroller_of, shown, stale_press, swallow_click, with_data,
 };
 use crate::slide::{self, Cell, Point};
@@ -187,9 +187,9 @@ struct Drag {
     id: i32,
     /// The row's key: a row's events reach the rows around it too.
     key: AttrValue,
-    /// What takes the pointer once a press on the row's body moves past
-    /// `SLOP`, so one that never does keeps its click; `None` once taken.
-    deferred: Option<HtmlElement>,
+    /// A press on the row's body until it moves and takes the pointer; one on
+    /// the handle takes it at once.
+    deferred: Option<Press<TreeGrip>>,
     /// Where the pointer holds the row, from its corner.
     grip: Point,
     /// The pointer's client position at its last move.
@@ -694,6 +694,7 @@ pub fn ReorderList(props: &ReorderListProps) -> Html {
                 fixed: item.fixed,
                 disabled: item.disabled,
             };
+            grip.renew_press();
             let body = tree.body_drag.then(|| {
                 let (down, moved, up, cancel) = (grip.clone(), grip.clone(), grip.clone(), grip.clone());
                 (
@@ -895,6 +896,7 @@ fn settled(tree: &Tree) -> bool {
         .lift
         .as_ref()
         .map(|l| &l.key)
+        .or(live.drag.as_ref().map(|d| &d.key))
         .or(live.landing.as_ref().map(|l| &l.key))
         .or(live.down.as_ref())
         .cloned();
@@ -986,7 +988,8 @@ fn settled(tree: &Tree) -> bool {
             // An element that changed its place has lost the pointer.
             let _ = drag.held.set_pointer_capture(drag.id);
         }
-    } else if live.drag.is_some() && changed {
+    } else if live.drag.is_some() {
+        // A press goes on through a render before it moves.
         scan.find_places();
     }
 
@@ -1160,15 +1163,51 @@ fn reveal(scan: &Scan, row: usize, by: &[Point], lift: Option<&Lift>, root: &Ele
 }
 
 impl TreeGrip {
-    /// Whether the row itself hears the pointer that holds it, not its
-    /// handle: one without a handle, or a body press yet to move.
+    /// Whether the row itself hears the pointer that holds it: not its handle,
+    /// nor the window, which hears a body press until it moves.
     fn by_row(&self) -> bool {
         let live = self.tree.live.borrow();
         live.escaped.is_some()
             || live
                 .drag
                 .as_ref()
-                .is_some_and(|d| d.key == self.key && (d.by_row || d.deferred.is_some()))
+                .is_some_and(|d| d.key == self.key && d.by_row && d.deferred.is_none())
+    }
+
+    /// Has a press on this row go on with what was just rendered.
+    fn renew_press(&self) {
+        let mut live = self.tree.live.borrow_mut();
+        if let Some(drag) = live.drag.as_mut().filter(|d| d.key == self.key)
+            && let Some(press) = &mut drag.deferred
+        {
+            press.grip = self.clone();
+        }
+    }
+
+    /// The press `handle` takes the pointer of, once it moves.
+    fn press(&self, handle: &HtmlElement) -> Press<Self> {
+        let live = Rc::downgrade(&self.tree.live);
+        Press::new(handle.clone(), self.clone(), move |e| {
+            let Some(live) = live.upgrade() else {
+                return;
+            };
+            let grip = {
+                let mut live = live.borrow_mut();
+                // The row is gone, and its press with it.
+                live.drag
+                    .take_if(|d| d.deferred.is_some() && !d.row.is_connected());
+                let press = live.drag.as_ref().and_then(|d| d.deferred.as_ref());
+                press.map(|p| p.grip.clone())
+            };
+            let Some(grip) = grip else {
+                return;
+            };
+            match e.type_().as_str() {
+                "pointermove" => grip.pointer_move(e),
+                "pointerup" => grip.pointer_up(e),
+                _ => grip.pointer_cancel(e),
+            }
+        })
     }
 
     /// Says `text` of the row placed in `list`, naming the list when it
@@ -1468,7 +1507,7 @@ impl TreeGrip {
         live.drag = Some(Drag {
             id: e.pointer_id(),
             key: self.key.clone(),
-            deferred: defer.then(|| handle.clone()),
+            deferred: defer.then(|| self.press(handle)),
             grip: (at.0 - home.0, at.1 - home.1),
             at,
             by: (0.0, 0.0),
@@ -1483,7 +1522,7 @@ impl TreeGrip {
         let (aim, away) = {
             let mut live = self.tree.live.borrow_mut();
             let live = &mut *live;
-            // A body press let go where the row never heard it.
+            // A body press let go unheard, outside the window.
             live.drag.take_if(|d| {
                 d.id == e.pointer_id() && d.deferred.is_some() && stale_press(d.active, e.buttons())
             });
@@ -1498,8 +1537,8 @@ impl TreeGrip {
             if !drag.active && (corner.0 - home.0).hypot(corner.1 - home.1) < SLOP {
                 return;
             }
-            if let Some(handle) = drag.deferred.take() {
-                let _ = handle.set_pointer_capture(drag.id);
+            if let Some(press) = drag.deferred.take() {
+                press.capture(drag.id);
             }
             drag.active = true;
             drag.follow(home);
