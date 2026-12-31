@@ -16,7 +16,8 @@ use crate::cast_playback::{Jump, Pace, Playback, Shared, clock, due};
 use crate::cast_screen::Screens;
 use crate::class;
 use crate::l10n::{Say, args, id, label, use_translator};
-use crate::terminal_window::{Rows, Screen, Window, replace};
+use crate::terminal_rows::{Rows, replace};
+use crate::terminal_window::{Screen, Window};
 use crate::timer::{Frame, Timer};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon};
 

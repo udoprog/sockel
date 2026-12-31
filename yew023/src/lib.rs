@@ -455,6 +455,14 @@ pub mod class;
 #[macro_use]
 mod options;
 
+/// This crate's name, in the examples of what the frameworks' crates share.
+#[allow(unused_macros)]
+macro_rules! this_crate {
+    () => {
+        "sockel_yew023"
+    };
+}
+
 pub mod l10n;
 
 mod breakpoint;
@@ -558,6 +566,8 @@ mod filter_picker;
 mod follow;
 #[cfg(feature = "head")]
 mod head;
+#[cfg(feature = "terminal")]
+mod held;
 #[cfg(feature = "button")]
 mod icon_button;
 #[cfg(feature = "icons")]
@@ -586,7 +596,7 @@ mod line_diff;
 mod listbox;
 #[cfg(feature = "select")]
 mod listbox_keys;
-#[cfg(any(feature = "log-view", feature = "overlay"))]
+#[cfg(any(feature = "log-view", feature = "overlay", feature = "terminal"))]
 mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;
@@ -691,7 +701,13 @@ mod tabs;
 #[cfg(feature = "terminal")]
 mod terminal;
 #[cfg(feature = "terminal")]
+mod terminal_handle;
+#[cfg(feature = "terminal")]
+mod terminal_keys;
+#[cfg(feature = "terminal")]
 mod terminal_line;
+#[cfg(feature = "terminal")]
+mod terminal_rows;
 #[cfg(feature = "terminal")]
 mod terminal_screen;
 #[cfg(feature = "terminal")]
@@ -984,7 +1000,9 @@ pub use table::{
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
 #[cfg(feature = "terminal")]
-pub use terminal::{PromptLine, Terminal, TerminalHandle, TerminalProps, terminal};
+pub use terminal::{Terminal, TerminalProps, terminal};
+#[cfg(feature = "terminal")]
+pub use terminal_handle::{PromptLine, TerminalHandle};
 #[cfg(feature = "diff")]
 pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 #[cfg(feature = "time")]
@@ -1010,7 +1028,8 @@ pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
     feature = "composer",
     feature = "diff",
     feature = "quantity",
-    feature = "reorder"
+    feature = "reorder",
+    feature = "terminal"
 ))]
 pub(crate) use yew::AttrValue as Str;
 
