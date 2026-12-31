@@ -13,15 +13,17 @@ use sockel_yew023::{
     code_editor_compact, code_editor_insert,
 };
 
+use super::leptos::code as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SAMPLE: &str = "// The price with tax, rounded.\nlet price = 120\nlet tax = rate(\"SE\")\nif price > 100 {\n\tround(price * tax)\n} else {\n\tprice + shiping\n}\n";
 
 const KEYWORDS: &[&str] = &["let", "if", "else", "fn", "return", "true", "false"];
-const FUNCTIONS: &[(&str, &str)] = &[
+pub const FUNCTIONS: &[(&str, &str)] = &[
     ("rate", "the tax rate of a country"),
     ("round", "to the nearest whole number"),
     ("min", "the least of two"),
@@ -102,7 +104,7 @@ pub fn highlight(text: &str) -> (Vec<CodeSpan>, Vec<String>) {
 
 /// A warning for each unknown name, an error for each unclosed string and
 /// an unbalanced bracket.
-fn check(text: &str, spans: &[CodeSpan], bound: &[String]) -> Vec<Diagnostic> {
+pub fn check(text: &str, spans: &[CodeSpan], bound: &[String]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     let mut depth = 0u32;
 
@@ -151,7 +153,7 @@ fn check(text: &str, spans: &[CodeSpan], bound: &[String]) -> Vec<Diagnostic> {
 }
 
 /// The words starting with the one before the cursor.
-fn complete(query: CompletionQuery, bound: &[String]) -> Option<Rc<Completions>> {
+pub fn complete(query: CompletionQuery, bound: &[String]) -> Option<Rc<Completions>> {
     let before = query.text.get(..query.cursor)?;
     let start = before
         .char_indices()
@@ -199,8 +201,29 @@ fn complete(query: CompletionQuery, bound: &[String]) -> Option<Rc<Completions>>
     Some(Rc::new(Completions::new(start, items)))
 }
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub text: String,
+    pub diagnostics: bool,
+    pub completions: bool,
+    pub readonly: bool,
+    pub rows: u32,
+    pub size: Option<InputSize>,
+    pub name: String,
+    pub kind: String,
+}
+
+/// What the editor and the inputs beside it told.
+pub enum Told {
+    Text(String),
+    Name(String),
+    Kind(String),
+}
+
 #[function_component]
 pub fn CodeEditorPage() -> Html {
+    let framework = use_framework();
     let text = use_state(|| AttrValue::from(SAMPLE));
     let diagnostics = use_state(|| true);
     let completions = use_state(|| true);
@@ -223,28 +246,51 @@ pub fn CodeEditorPage() -> Html {
     };
     let compact = *size;
     let size_expr = compact.map(|s| format!("InputSize::{s:?}"));
-    let code = snippet(
-        &[
-            "// set_text does text.set(value.into()): passing it on is an Rc clone.".into(),
-            "let text = use_state(AttrValue::default);".into(),
-            "// Highlighted and checked once per edit, not once per render.".into(),
-            "let spans = use_memo((*text).clone(), |text| Rc::<[CodeSpan]>::from(highlight(text)));"
-                .into(),
-            "let diagnostics = use_memo((*text).clone(), |text| Rc::<[Diagnostic]>::from(check(text)));"
-                .into(),
-        ],
-        El::new("CodeEditor")
+    let el = El::new("CodeEditor");
+    let el = match framework {
+        Framework::Yew023 => el
             .expr("value", "(*text).clone()")
-            .expr("on_input", "set_text")
-            .text("label", "Expression")
-            .expr("spans", "(*spans).clone()")
-            .expr_if(*diagnostics, "diagnostics", "(*diagnostics).clone()")
-            .expr_if(*completions, "complete", "Some(complete)")
-            .expr_if(*rows != 4 && compact.is_none(), "rows", rows.to_string())
-            .expr_if(compact.is_some(), "size", size_expr.clone().unwrap_or_default())
-            .flag("readonly", *readonly)
-            .expr("node_ref", "editor.clone()"),
-    );
+            .expr("on_input", "set_text"),
+        Framework::Leptos08 => el
+            .expr("value", "text")
+            .expr("on_input", "move |value| text.set(value)"),
+    };
+    let el = el.text("label", "Expression");
+    let (spans, found, asked, node_ref) = match framework {
+        Framework::Yew023 => (
+            "(*spans).clone()",
+            "(*diagnostics).clone()",
+            "Some(complete)",
+            "editor.clone()",
+        ),
+        Framework::Leptos08 => ("spans", "diagnostics", "complete", "editor"),
+    };
+    let el = el
+        .expr("spans", spans)
+        .expr_if(*diagnostics, "diagnostics", found)
+        .expr_if(*completions, "complete", asked)
+        .expr_if(*rows != 4 && compact.is_none(), "rows", rows.to_string())
+        .expr_if(compact.is_some(), "size", size_expr.unwrap_or_default())
+        .flag("readonly", *readonly)
+        .expr("node_ref", node_ref);
+    let lets: &[&str] = match framework {
+        Framework::Yew023 => &[
+            "// set_text does text.set(value.into()): passing it on is an Rc clone.",
+            "let text = use_state(AttrValue::default);",
+            "// Highlighted and checked once per edit, not once per render.",
+            "let spans = use_memo((*text).clone(), |text| Rc::<[CodeSpan]>::from(highlight(text)));",
+            "let diagnostics = use_memo((*text).clone(), |text| Rc::<[Diagnostic]>::from(check(text)));",
+        ],
+        Framework::Leptos08 => &[
+            "let text = RwSignal::new(String::new());",
+            "// Highlighted and checked once per edit.",
+            "let spans = Memo::new(move |_| text.with(|text| highlight(text)));",
+            "let diagnostics = Memo::new(move |_| text.with(|text| check(text)));",
+            "let editor = NodeRef::new();",
+        ],
+    };
+    let lets: Vec<_> = lets.iter().map(|line| (*line).to_owned()).collect();
+    let code = snippet_in(framework, &lets, el);
 
     // Highlighted and checked once per edit: the toggles re-render the
     // page without touching the text.
@@ -286,6 +332,24 @@ pub fn CodeEditorPage() -> Html {
         Callback::from(move |value: String| match compact {
             Some(_) => line.set(value.into()),
             None => text.set(value.into()),
+        })
+    };
+    let state = Shown {
+        text: shown.to_string(),
+        diagnostics: *diagnostics,
+        completions: *completions,
+        readonly: *readonly,
+        rows: *rows,
+        size: compact,
+        name: name.to_string(),
+        kind: kind.to_string(),
+    };
+    let on_event = {
+        let (on_input, name, kind) = (on_input.clone(), name.clone(), kind.clone());
+        Callback::from(move |told: Told| match told {
+            Told::Text(text) => on_input.emit(text),
+            Told::Name(text) => name.set(text.into()),
+            Told::Kind(text) => kind.set(text.into()),
         })
     };
     let value = shown;
@@ -335,6 +399,26 @@ pub fn CodeEditorPage() -> Html {
         }
     };
 
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                if compact.is_some() {
+                    <Cluster nowrap=true>
+                        { input(&name, "Name", "code-editor-row-name") }
+                        { input(&kind, "Type", "code-editor-row-type") }
+                        { editor_html }
+                    </Cluster>
+                } else {
+                    { editor_html }
+                }
+                <Cluster>{ inserts }</Cluster>
+            </>
+        },
+        Framework::Leptos08 => html! {
+            <Island<Shown, Told> {state} {on_event} view={leptos::editor as fn(_, _) -> _} />
+        },
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -352,16 +436,7 @@ pub fn CodeEditorPage() -> Html {
                    and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                if compact.is_some() {
-                    <Cluster nowrap=true>
-                        { input(&name, "Name", "code-editor-row-name") }
-                        { input(&kind, "Type", "code-editor-row-type") }
-                        { editor_html }
-                    </Cluster>
-                } else {
-                    { editor_html }
-                }
-                <Cluster>{ inserts }</Cluster>
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ about }</span>
             </Demo>
         </Stack>

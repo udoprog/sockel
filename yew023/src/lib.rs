@@ -513,6 +513,8 @@ mod clock;
 #[cfg(feature = "code-snippet")]
 mod code;
 #[cfg(feature = "code-editor")]
+mod code_edit;
+#[cfg(feature = "code-editor")]
 mod code_editor;
 #[cfg(feature = "code-snippet")]
 mod code_snippet;
@@ -755,9 +757,10 @@ pub use clock::{TimeStyle, TimeText, now_seconds, time_next, time_text};
 #[cfg(feature = "code-snippet")]
 pub use code::{CodeSpan, CodeToken, Diagnostic, Severity, char_to_byte};
 #[cfg(feature = "code-editor")]
+pub use code_edit::{Completion, CompletionQuery, Completions};
+#[cfg(feature = "code-editor")]
 pub use code_editor::{
-    CodeEditor, CodeEditorProps, Completion, CompletionQuery, Completions, code_editor,
-    code_editor_compact, code_editor_insert,
+    CodeEditor, CodeEditorProps, code_editor, code_editor_compact, code_editor_insert,
 };
 #[cfg(feature = "code-snippet")]
 pub use code_snippet::{CodeSnippet, CodeSnippetProps, code_snippet};

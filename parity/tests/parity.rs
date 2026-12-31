@@ -1582,3 +1582,22 @@ same! { code_snippets:
     { <y::CodeSnippet code="let price = 1" spans={yew_spans()} inline=true /> }
         => { <l::CodeSnippet code="let price = 1" spans=spans() inline=true /> },
 }
+
+same! { code_editors:
+    { <y::CodeEditor value="" on_input={yew::Callback::noop()} /> }
+        => { <l::CodeEditor value="" on_input=|_| () /> },
+    { <y::CodeEditor value={"// a\nlet b = 1"} rows={8} label="Code" readonly=true
+        spans={std::rc::Rc::from([y::CodeSpan::new(5..14, y::CodeToken::Name)])}
+        diagnostics={std::rc::Rc::from([y::Diagnostic::new(5..8, y::Severity::Info, "i"), y::Diagnostic::new(9..10, y::Severity::Warning, "<w>")])}
+        id="i" describedby="d" class="mine" testid="t" on_input={yew::Callback::noop()} /> }
+        => { <l::CodeEditor value="// a\nlet b = 1" rows=8 label="Code" readonly=true
+            spans=vec![l::CodeSpan::new(5..14, l::CodeToken::Name)]
+            diagnostics=vec![l::Diagnostic::new(5..8, l::Severity::Info, "i"), l::Diagnostic::new(9..10, l::Severity::Warning, "<w>")]
+            id="i" describedby="d" class="mine" testid="t" on_input=|_| () /> },
+    { <y::CodeEditor value="let price = 1" spans={yew_spans()} diagnostics={yew_marks()} size={y::InputSize::Small}
+        complete={yew::Callback::from(|_| None)} on_input={yew::Callback::noop()} /> }
+        => { <l::CodeEditor value="let price = 1" spans=spans() diagnostics=marks() size=l::InputSize::Small
+            complete=|_| None on_input=|_| () /> },
+    { <y::Field id="f" label={html! { "L" }} error="E"><y::CodeEditor value="" on_input={yew::Callback::noop()} /></y::Field> }
+        => { <l::Field id="f" label=|| "L" error="E"><l::CodeEditor value="" on_input=|_| () /></l::Field> },
+}

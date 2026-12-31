@@ -51,6 +51,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "card-grid",
     "chip-select",
     "choice-popup",
+    "code-editor",
     "code-snippet",
     "color-select",
     "composer",
