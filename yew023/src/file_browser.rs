@@ -203,9 +203,10 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
             replacing.set(None);
 
             if open {
-                dispatcher.dispatch(Action::Reset);
                 navigate.emit((path, true));
             } else {
+                // Before it opens again, whose focus would be on what goes.
+                dispatcher.dispatch(Action::Reset);
                 let mut latest = latest.borrow_mut();
                 *latest = latest.wrapping_add(1);
             }
@@ -219,8 +220,18 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         let filter = filter.clone();
 
         use_effect_with(
-            (state.listing.clone(), state.error.clone(), *show_hidden),
-            move |(listing, error, _)| {
+            (
+                state.listing.clone(),
+                state.error.clone(),
+                state.loading,
+                *show_hidden,
+            ),
+            move |(listing, error, loading, _)| {
+                // Not onto the rows about to be replaced.
+                if *loading {
+                    return;
+                }
+
                 let Some(listing) = listing else {
                     return;
                 };
@@ -532,7 +543,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 let onclick = navigate.reform(move |_: MouseEvent| (path.clone(), false));
 
                 html! {
-                    <li class={class::FILE_BROWSER_SEGMENT}>
+                    <li key={i} class={class::FILE_BROWSER_SEGMENT}>
                         if i > 0 {
                             <Icon glyph={Glyph::ChevronRight} />
                         }
@@ -725,7 +736,8 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 { places }
                 <Stack class={class::GROW}>
                     <Cluster>{ location }{ find }</Cluster>
-                    { error }
+                    // One child either way, or what is above would be rebuilt.
+                    { error.unwrap_or_default() }
                     if let Some(note) = note {
                         <p class={file_browser_note()}>{ note }</p>
                     }
