@@ -289,11 +289,12 @@ fn live(
         let heard = heard.try_get().unwrap_or_default();
         Some(heard).filter(|heard| heard.count > 0)
     };
-    // A new element each time, so the same text is told again.
+    // A new element each time, so the same text is told again, and for another
+    // handle, whose count may be the same.
     let told = move || {
         view! {
             <div class=class::VISUALLY_HIDDEN aria-live="polite">
-                <For each=told key=|heard| heard.count let:heard>
+                <For each=told key=|heard| (heard.count, heard.text.clone()) let:heard>
                     <p>{heard.text}</p>
                 </For>
             </div>
@@ -368,5 +369,26 @@ mod tests {
             .unwrap();
         handle.advance();
         assert_eq!(handle.rows()[0][0].text, "hello");
+    }
+
+    #[test]
+    fn a_write_from_another_thread_leaves_the_view_to_the_next() {
+        let handle = TerminalHandle::new(10, 1);
+        let told = Rc::new(std::cell::Cell::new(0));
+        let view = handle.view({
+            let told = told.clone();
+            Tell::new(move || told.set(told.get() + 1))
+        });
+        view.set_asked(handle.advance());
+
+        let written = handle.clone();
+        std::thread::spawn(move || written.write("one"))
+            .join()
+            .unwrap();
+        assert_eq!(told.get(), 0);
+        handle.write(" two");
+        assert_eq!(told.get(), 1);
+        handle.advance();
+        assert_eq!(handle.rows()[0][0].text, "one two");
     }
 }

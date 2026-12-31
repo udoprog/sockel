@@ -1,7 +1,7 @@
 //! A terminal an app writes to, apart from what draws it: its output, the
 //! prompt after it and the line typed there.
 
-use std::{fmt, mem};
+use std::fmt;
 
 use avt::{Anchor, Position};
 
@@ -501,8 +501,12 @@ impl TerminalHandle {
             .views
             .iter_mut()
             .filter_map(|seat| {
-                let asked = mem::replace(&mut seat.asked, true);
-                (!asked).then(|| seat.tell.clone())
+                // One this cannot tell is told by the next write that can.
+                if seat.asked || !seat.tell.reaches() {
+                    return None;
+                }
+                seat.asked = true;
+                Some(seat.tell.clone())
             })
             .collect();
         for tell in tells {

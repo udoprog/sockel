@@ -59,8 +59,13 @@ impl Tell {
         }
     }
 
+    /// Whether it can tell from here: only on the component's thread.
+    pub(crate) fn reaches(&self) -> bool {
+        self.f.valid()
+    }
+
     pub(crate) fn now(&self) {
-        if self.f.valid() {
+        if self.reaches() {
             (self.f)();
         }
     }

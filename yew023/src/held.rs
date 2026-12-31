@@ -55,6 +55,11 @@ impl Tell {
         Self { f: Rc::new(f) }
     }
 
+    /// Whether it can tell from here: always, on the one thread.
+    pub(crate) fn reaches(&self) -> bool {
+        true
+    }
+
     pub(crate) fn now(&self) {
         (self.f)();
     }
