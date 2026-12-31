@@ -2,9 +2,16 @@
 //! `data-testid` unless the app builds with `SOCKEL_TEST_ID_ATTR` set.
 
 /// The attribute name test ids are written to.
-pub(crate) const ATTR: &str = match option_env!("SOCKEL_TEST_ID_ATTR") {
-    Some(name) => name,
-    None => "data-testid",
+pub(crate) const ATTR: &str = {
+    let name = match option_env!("SOCKEL_TEST_ID_ATTR") {
+        Some(name) => name,
+        None => "data-testid",
+    };
+    assert!(
+        valid(name),
+        "SOCKEL_TEST_ID_ATTR is not a valid attribute name (letters, digits, `_`, `:`, `.`, `-`; not starting with a digit, `.` or `-`)"
+    );
+    name
 };
 
 /// Whether `name` is usable as an HTML attribute name written to the DOM:
@@ -28,11 +35,6 @@ const fn valid(name: &str) -> bool {
     }
     true
 }
-
-const _: () = assert!(
-    valid(ATTR),
-    "SOCKEL_TEST_ID_ATTR is not a valid attribute name (letters, digits, `_`, `:`, `.`, `-`; not starting with a digit, `.` or `-`)"
-);
 
 #[cfg(test)]
 mod tests {
