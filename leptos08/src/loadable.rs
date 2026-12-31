@@ -88,8 +88,9 @@ pub fn Loadable(
     let root = NodeRef::<Div>::new();
 
     let waited = RwSignal::new(false);
+    let is_empty = Memo::new(move |_| get(state) == LoadState::Empty);
     Effect::new(move |_| {
-        let empty = get(state) == LoadState::Empty;
+        let empty = is_empty.get();
         waited.try_set(false);
         let started = (empty && empty_delay > 0)
             .then(|| {
@@ -123,8 +124,8 @@ pub fn Loadable(
     let phase = Memo::new(move |_| shown.get().0);
     let busy = move || phase.get() == Phase::Placeholder;
     let style = move || {
-        let kept = shown.get().1;
         let rows = get(rows);
+        let kept = shown.get().1;
         busy().then(|| format!("--loadable-rows: {rows}; --loadable-kept: {kept}px"))
     };
     let loading = phrases.label(label, id!("sockel-loadable-loading"));
