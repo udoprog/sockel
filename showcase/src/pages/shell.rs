@@ -4,12 +4,40 @@ use sockel_yew023::{
     AppShell, BottomNav, BottomNavItem, Button, Gap, Glyph, Icon, PickRow, SplitView, Stack,
 };
 
+use super::leptos::shell as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
-const SECTIONS: [(&str, &str, Glyph); 4] = [
+#[derive(Clone, Copy, PartialEq)]
+pub struct Shown {
+    pub current: &'static str,
+    pub waiting: u32,
+    pub icons: bool,
+    pub text: Text,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct MoreShown {
+    pub current: &'static str,
+    pub waiting: u32,
+    pub pinned: bool,
+    pub status: &'static str,
+    pub buttons: bool,
+    pub heading: bool,
+}
+
+/// The label of the section `current` is.
+pub fn title(sections: &[(&'static str, &'static str, Glyph)], current: &str) -> &'static str {
+    sections
+        .iter()
+        .find(|(value, ..)| *value == current)
+        .map_or("", |(_, label, _)| *label)
+}
+
+pub const SECTIONS: [(&str, &str, Glyph); 4] = [
     ("boards", "Boards", Glyph::Check),
     ("sessions", "Sessions", Glyph::Ellipsis),
     ("inbox", "Inbox", Glyph::Search),
@@ -43,6 +71,7 @@ fn items(text: Text, icons: bool, waiting: u32) -> Vec<BottomNavItem> {
 
 #[function_component]
 pub fn AppShellPage() -> Html {
+    let framework = use_framework();
     let current = use_state(|| "boards");
     let waiting = use_state(|| 3u32);
     let icons = use_state(|| true);
@@ -66,7 +95,8 @@ pub fn AppShellPage() -> Html {
         })
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[
             "let items = vec![".to_owned(),
             "    BottomNavItem::new(\"boards\", \"Boards\").icon(html! { <Icon glyph={Glyph::Check} /> }),".to_owned(),
@@ -86,11 +116,35 @@ pub fn AppShellPage() -> Html {
             .line("{ page }"),
     );
 
-    let title = SECTIONS
-        .iter()
-        .find(|(v, ..)| *v == *current)
-        .map_or("", |(_, label, _)| *label);
+    let title = title(&SECTIONS, *current);
 
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                <AppShell class={class::SHELL_BOX}
+                    start={html! { <strong class={sockel_yew023::class::TRUNCATE}>{ text.of(title) }</strong> }}
+                    end={html! { <button type="button" class={class::BUTTON}>{ "⋯" }</button> }}
+                    nav={html! {
+                        <BottomNav label="Sections" items={items(*text, *icons, *waiting)}
+                            value={AttrValue::from(*current)} {on_select} />
+                    }}>
+                    <div class={class::SAMPLE}>{ text.of(&format!("{title} page")) }</div>
+                    <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("Content scrolls beneath the top bar") }</div>
+                    <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("and above the bottom navigation bar.") }</div>
+                </AppShell>
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                current: *current,
+                waiting: *waiting,
+                icons: *icons,
+                text: *text,
+            };
+            html! {
+                <Island<Shown, String> {state} on_event={on_select.reform(AttrValue::from)}
+                    view={leptos::shell as fn(_, _) -> _} />
+            }
+        }
+    };
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -106,23 +160,13 @@ pub fn AppShellPage() -> Html {
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <AppShell class={class::SHELL_BOX}
-                    start={html! { <strong class={sockel_yew023::class::TRUNCATE}>{ text.of(title) }</strong> }}
-                    end={html! { <button type="button" class={class::BUTTON}>{ "⋯" }</button> }}
-                    nav={html! {
-                        <BottomNav label="Sections" items={items(*text, *icons, *waiting)}
-                            value={AttrValue::from(*current)} {on_select} />
-                    }}>
-                    <div class={class::SAMPLE}>{ text.of(&format!("{title} page")) }</div>
-                    <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("Content scrolls beneath the top bar") }</div>
-                    <div class={classes!(class::SAMPLE, class::TALL)}>{ text.of("and above the bottom navigation bar.") }</div>
-                </AppShell>
+                { sample }
             </Demo>
         </Stack>
     }
 }
 
-const MANY: [(&str, &str, Glyph); 11] = [
+pub const MANY: [(&str, &str, Glyph); 11] = [
     ("home", "Home", Glyph::Home),
     ("inbox", "Inbox", Glyph::Document),
     ("boards", "Boards", Glyph::Grip),
@@ -136,7 +180,7 @@ const MANY: [(&str, &str, Glyph); 11] = [
     ("system", "System resources", Glyph::Replay),
 ];
 
-const PINNED: [&str; 4] = ["home", "boards", "sessions", "releases"];
+pub const PINNED: [&str; 4] = ["home", "boards", "sessions", "releases"];
 
 const MANY_CURRENT: &[(&str, &str)] = &[
     ("Boards", "boards"),
@@ -153,6 +197,7 @@ const STATUS: &[(&str, &str)] = &[
 
 #[function_component]
 pub fn BottomNavMorePage() -> Html {
+    let framework = use_framework();
     let current = use_state(|| "boards");
     let waiting = use_state(|| 3u32);
     let pinned = use_state(|| true);
@@ -192,13 +237,11 @@ pub fn BottomNavMorePage() -> Html {
             }
         })
         .collect();
-    let title = MANY
-        .iter()
-        .find(|(v, ..)| *v == *current)
-        .map_or("", |(_, label, _)| *label);
+    let title = title(&MANY, *current);
 
     let pin = if *pinned { ".pinned(true)" } else { "" };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[
             "let items = vec![".to_owned(),
             format!("    BottomNavItem::new(\"home\", \"Home\"){pin},"),
@@ -221,22 +264,8 @@ pub fn BottomNavMorePage() -> Html {
             .line("{ page }"),
     );
 
-    html! {
-        <Stack gap={Gap::Loose}>
-            <p class={class::PROSE}>
-                { prose("`BottomNav` puts the sections its bar has no room for behind More, which \
-                   opens them as a menu with their icons, whole names and counts. More adds up \
-                   the counts behind it, and is marked current when the current section is one of \
-                   them. In the top bar the sections show whole names, as many as fit beside what \
-                   `start` and `end` hold, and the last ones go behind More first: drag the narrow \
-                   frame wider, or give the bar a status. Mark the sections that never go there \
-                   with `BottomNavItem::pinned`: where they do not fit in the middle of the bar, \
-                   they move off it towards the narrower side, and where not even that is enough, \
-                   their names are cut short. The bottom bar of a phone shows the pinned ones and More, or every \
-                   section where none is pinned. Name More and give it an icon with `more_label` \
-                   and `more_icon`.") }
-            </p>
-            <Demo {controls} {code}>
+    let sample = match framework {
+        Framework::Yew023 => html! {
                 <AppShell class={class::SHELL_BOX}
                     start={html! { if *heading { <strong class={sockel_yew023::class::TRUNCATE}>{ title }</strong> } }}
                     end={html! {
@@ -253,6 +282,39 @@ pub fn BottomNavMorePage() -> Html {
                     }}>
                     <div class={class::SAMPLE}>{ format!("{title} page") }</div>
                 </AppShell>
+        },
+        Framework::Leptos08 => {
+            let state = MoreShown {
+                current: *current,
+                waiting: *waiting,
+                pinned: *pinned,
+                status: *status,
+                buttons: *buttons,
+                heading: *heading,
+            };
+            html! {
+                <Island<MoreShown, String> {state} on_event={on_select.reform(AttrValue::from)}
+                    view={leptos::more as fn(_, _) -> _} />
+            }
+        }
+    };
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("`BottomNav` puts the sections its bar has no room for behind More, which \
+                   opens them as a menu with their icons, whole names and counts. More adds up \
+                   the counts behind it, and is marked current when the current section is one of \
+                   them. In the top bar the sections show whole names, as many as fit beside what \
+                   `start` and `end` hold, and the last ones go behind More first: drag the narrow \
+                   frame wider, or give the bar a status. Mark the sections that never go there \
+                   with `BottomNavItem::pinned`: where they do not fit in the middle of the bar, \
+                   they move off it towards the narrower side, and where not even that is enough, \
+                   their names are cut short. The bottom bar of a phone shows the pinned ones and More, or every \
+                   section where none is pinned. Name More and give it an icon with `more_label` \
+                   and `more_icon`.") }
+            </p>
+            <Demo {controls} {code}>
+                { sample }
             </Demo>
         </Stack>
     }

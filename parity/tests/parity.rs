@@ -851,3 +851,177 @@ same! { library_toolbars:
     { <y::LibraryToolbar value="" label="Search" testid="t" on_input={yew::Callback::noop()} active=1 open={Some(false)} filters_label="Narrow">{ "All" }</y::LibraryToolbar> }
         => { <l::LibraryToolbar value="" label="Search" testid="t" on_input=|_| {} active=1 open=false filters_label="Narrow">"All"</l::LibraryToolbar> },
 }
+
+fn yew_tabs() -> Vec<y::TabItem> {
+    vec![
+        y::TabItem::new("a", "A")
+            .testid("tab-a")
+            .tip("Tip A")
+            .class("mine")
+            .href("/a"),
+        y::TabItem::new("b", "B")
+            .icon(html! { <i /> })
+            .content(html! { <b>{ "Rich" }</b> })
+            .after(html! { <u /> })
+            .href("/b"),
+        y::TabItem::new("c", "C").disabled(true).href("/c"),
+        y::TabItem::new("d", "D")
+            .invalid(true)
+            .after(html! { <u /> })
+            .after_selected_only(true),
+    ]
+}
+
+fn yew_entries() -> Vec<y::NavItem> {
+    vec![
+        y::NavItem::new("a", "Profile")
+            .href("#a")
+            .testid("go-a")
+            .icon(html! { <i /> }),
+        y::NavItem::new("b", "Account").testid("go-b"),
+        y::NavItem::new("c", "Billing").href("#c").disabled(true),
+    ]
+}
+
+fn yew_sections(pinned: &[&str]) -> Vec<y::BottomNavItem> {
+    let item = |value: &'static str| {
+        y::BottomNavItem::new(value, value.to_uppercase()).pinned(pinned.contains(&value))
+    };
+    vec![
+        item("a").href("/a").icon(html! { <i /> }),
+        item("b").count(3),
+        item("c").count(0),
+        item("d").count(120).href("/d"),
+    ]
+}
+
+fn leptos_tabs() -> Vec<l::TabItem> {
+    vec![
+        l::TabItem::new("a", "A")
+            .testid("tab-a")
+            .tip("Tip A")
+            .class("mine")
+            .href("/a"),
+        l::TabItem::new("b", "B")
+            .icon(|| leptos::prelude::view! { <i /> })
+            .content(|| leptos::prelude::view! { <b>"Rich"</b> })
+            .after(|| leptos::prelude::view! { <u /> })
+            .href("/b"),
+        l::TabItem::new("c", "C").disabled(true).href("/c"),
+        l::TabItem::new("d", "D")
+            .invalid(true)
+            .after(|| leptos::prelude::view! { <u /> })
+            .after_selected_only(true),
+    ]
+}
+
+fn leptos_entries() -> Vec<l::NavItem> {
+    vec![
+        l::NavItem::new("a", "Profile")
+            .href("#a")
+            .testid("go-a")
+            .icon(|| leptos::prelude::view! { <i /> }),
+        l::NavItem::new("b", "Account").testid("go-b"),
+        l::NavItem::new("c", "Billing").href("#c").disabled(true),
+    ]
+}
+
+fn leptos_sections(pinned: &[&str]) -> Vec<l::BottomNavItem> {
+    let item = |value: &'static str| {
+        l::BottomNavItem::new(value, value.to_uppercase()).pinned(pinned.contains(&value))
+    };
+    vec![
+        item("a")
+            .href("/a")
+            .icon(|| leptos::prelude::view! { <i /> }),
+        item("b").count(3),
+        item("c").count(0),
+        item("d").count(120).href("/d"),
+    ]
+}
+
+same! { tab_lists:
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()}  /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {}  /> },
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="b" testid="t" class="mine" /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="b" testid="t" class="mine" /> },
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="d" segmented=true fill=true /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="d" segmented=true fill=true /> },
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="a" stacked=true /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="a" stacked=true /> },
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="b" overflow=true testid="t" /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="b" overflow=true testid="t" /> },
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="b" overflow=true fill=true /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="b" overflow=true fill=true /> },
+    { <y::Tabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="none" /> }
+        => { <l::Tabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="none" /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()}  /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {}  /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="b" testid="t" class="mine" /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="b" testid="t" class="mine" /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="d" segmented=true fill=true /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="d" segmented=true fill=true /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="a" stacked=true /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="a" stacked=true /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="b" overflow=true testid="t" /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="b" overflow=true testid="t" /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="b" overflow=true fill=true /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="b" overflow=true fill=true /> },
+    { <y::SubTabs tabs={yew_tabs()} label="Sections" on_change={yew::Callback::noop()} value="none" /> }
+        => { <l::SubTabs tabs=leptos_tabs() label="Sections" on_change=|_| {} value="none" /> },
+    { <y::LinkTabs tabs={yew_tabs()} label="Pages"  /> }
+        => { <l::LinkTabs tabs=leptos_tabs() label="Pages"  /> },
+    { <y::LinkTabs tabs={yew_tabs()} label="Pages" value="b" testid="t" class="mine" small=true /> }
+        => { <l::LinkTabs tabs=leptos_tabs() label="Pages" value="b" testid="t" class="mine" small=true /> },
+    { <y::LinkTabs tabs={yew_tabs()} label="Pages" value="d" segmented=true fill=true /> }
+        => { <l::LinkTabs tabs=leptos_tabs() label="Pages" value="d" segmented=true fill=true /> },
+    { <y::LinkTabs tabs={yew_tabs()} label="Pages" value="a" stacked=true /> }
+        => { <l::LinkTabs tabs=leptos_tabs() label="Pages" value="a" stacked=true /> },
+}
+
+same! { nav_lists:
+    { <y::NavList items={yew_entries()} label="Settings"  /> }
+        => { <l::NavList items=leptos_entries() label="Settings"  /> },
+    { <y::NavList items={yew_entries()} label="Settings" value="a" fold=true class="mine" testid="t" /> }
+        => { <l::NavList items=leptos_entries() label="Settings" value="a" fold=true class="mine" testid="t" /> },
+    { <y::NavList items={yew_entries()} label="Settings" value="b" /> }
+        => { <l::NavList items=leptos_entries() label="Settings" value="b" /> },
+    { <y::NavList items={yew_entries()} label="Settings" value="c" /> }
+        => { <l::NavList items=leptos_entries() label="Settings" value="c" /> },
+}
+
+same! { bottom_navs:
+    { <y::BottomNav items={yew_sections(&[])} label="Sections"  /> }
+        => { <l::BottomNav items=leptos_sections(&[]) label="Sections"  /> },
+    { <y::BottomNav items={yew_sections(&[])} label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> }
+        => { <l::BottomNav items=leptos_sections(&[]) label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> },
+    { <y::BottomNav items={yew_sections(&[])} label="Sections" value="b" /> }
+        => { <l::BottomNav items=leptos_sections(&[]) label="Sections" value="b" /> },
+    { <y::BottomNav items={yew_sections(&["a", "c"])} label="Sections"  /> }
+        => { <l::BottomNav items=leptos_sections(&["a", "c"]) label="Sections"  /> },
+    { <y::BottomNav items={yew_sections(&["a", "c"])} label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> }
+        => { <l::BottomNav items=leptos_sections(&["a", "c"]) label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> },
+    { <y::BottomNav items={yew_sections(&["a", "c"])} label="Sections" value="b" /> }
+        => { <l::BottomNav items=leptos_sections(&["a", "c"]) label="Sections" value="b" /> },
+    { <y::BottomNav items={yew_sections(&["a", "b", "c", "d"])} label="Sections"  /> }
+        => { <l::BottomNav items=leptos_sections(&["a", "b", "c", "d"]) label="Sections"  /> },
+    { <y::BottomNav items={yew_sections(&["a", "b", "c", "d"])} label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> }
+        => { <l::BottomNav items=leptos_sections(&["a", "b", "c", "d"]) label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> },
+    { <y::BottomNav items={yew_sections(&["a", "b", "c", "d"])} label="Sections" value="b" /> }
+        => { <l::BottomNav items=leptos_sections(&["a", "b", "c", "d"]) label="Sections" value="b" /> },
+    { <y::BottomNav items={yew_sections(&["b"])} label="Sections"  /> }
+        => { <l::BottomNav items=leptos_sections(&["b"]) label="Sections"  /> },
+    { <y::BottomNav items={yew_sections(&["b"])} label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> }
+        => { <l::BottomNav items=leptos_sections(&["b"]) label="Sections" value="d" max=9 more_label="The rest" class="mine" testid="t" /> },
+    { <y::BottomNav items={yew_sections(&["b"])} label="Sections" value="b" /> }
+        => { <l::BottomNav items=leptos_sections(&["b"]) label="Sections" value="b" /> },
+    { <y::BottomNav items={yew_sections(&["a"])} label="Sections" more_icon={html! { <i /> }} /> }
+        => { <l::BottomNav items=leptos_sections(&["a"]) label="Sections" more_icon=|| view! { <i /> } /> },
+}
+
+same! { app_shells:
+    { <y::AppShell /> }
+        => { <l::AppShell /> },
+    { <y::AppShell start={html! { <b /> }} end={html! { <u /> }} nav={html! { <i /> }} class="mine" testid="t">{ "Page" }</y::AppShell> }
+        => { <l::AppShell start=|| view! { <b /> } end=|| view! { <u /> } nav=|| view! { <i /> } class="mine" testid="t">"Page"</l::AppShell> },
+}

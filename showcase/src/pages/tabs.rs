@@ -5,25 +5,53 @@ use sockel_yew023::{
     tabs,
 };
 
+use super::leptos::tabs as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SELECTED: &[(&str, usize)] = &[("1st", 0), ("2nd", 1), ("3rd", 2)];
 
 const GLYPHS: [Glyph; 3] = [Glyph::Plus, Glyph::Search, Glyph::Close];
 
-fn label(text: Text, prefix: &str, n: usize) -> String {
+#[derive(Clone, Copy, PartialEq)]
+pub struct TabsShown {
+    pub count: usize,
+    pub text: Text,
+    pub selected: usize,
+    pub icons: bool,
+    pub disabled: bool,
+    pub small: bool,
+    pub segmented: bool,
+    pub fill: bool,
+    pub stacked: bool,
+    pub links: bool,
+    pub overflow: bool,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct NavShown {
+    pub count: usize,
+    pub text: Text,
+    pub selected: usize,
+    pub icons: bool,
+    pub disabled: bool,
+    pub links: bool,
+}
+
+pub fn label(text: Text, prefix: &str, n: usize) -> String {
     text.of(&format!("{prefix} {}", n + 1))
 }
 
-fn glyph(n: usize) -> Glyph {
+pub fn glyph(n: usize) -> Glyph {
     GLYPHS[n % GLYPHS.len()]
 }
 
 #[function_component]
 pub fn TabsPage() -> Html {
+    let framework = use_framework();
     let count = use_state(|| 3usize);
     let text = use_state(|| Text::Short);
     let selected = use_state(|| 0usize);
@@ -129,7 +157,8 @@ pub fn TabsPage() -> Html {
             .expr("on_change", "on_change")
             .flag("overflow", *overflow)
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &lets,
         el.flag("segmented", *segmented)
             .flag("fill", *fill)
@@ -137,6 +166,39 @@ pub fn TabsPage() -> Html {
     );
 
     let value = (*count > 0).then(|| AttrValue::from(format!("tab-{current}")));
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                if *links {
+                    <LinkTabs tabs={items} {value} label="Sections" small={*small}
+                        segmented={*segmented} fill={*fill} stacked={*stacked} />
+                } else if *small {
+                    <SubTabs tabs={items} {value} label="Sections" {on_change}
+                        segmented={*segmented} fill={*fill} stacked={*stacked} overflow={*overflow} />
+                } else {
+                    <Tabs tabs={items} {value} label="Sections" {on_change}
+                        segmented={*segmented} fill={*fill} stacked={*stacked} overflow={*overflow} />
+                }
+        },
+        Framework::Leptos08 => {
+            let state = TabsShown {
+                count: *count,
+                text: *text,
+                selected: current,
+                icons: *icons,
+                disabled: *disabled,
+                small: *small,
+                segmented: *segmented,
+                fill: *fill,
+                stacked: *stacked,
+                links: *links,
+                overflow: *overflow,
+            };
+            html! {
+                <Island<TabsShown, usize> {state} on_event={bind(&selected)}
+                    view={leptos::tabs as fn(_, _) -> _} />
+            }
+        }
+    };
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -153,16 +215,7 @@ pub fn TabsPage() -> Html {
                 <code class={class::CLASS_CALL}>
                     { format!("tabs(small) → \"{}\"", tabs(*small).to_string()) }
                 </code>
-                if *links {
-                    <LinkTabs tabs={items} {value} label="Sections" small={*small}
-                        segmented={*segmented} fill={*fill} stacked={*stacked} />
-                } else if *small {
-                    <SubTabs tabs={items} {value} label="Sections" {on_change}
-                        segmented={*segmented} fill={*fill} stacked={*stacked} overflow={*overflow} />
-                } else {
-                    <Tabs tabs={items} {value} label="Sections" {on_change}
-                        segmented={*segmented} fill={*fill} stacked={*stacked} overflow={*overflow} />
-                }
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ "Focus the tab bar with Tab, then move between tabs using the arrow keys, Home, and End." }</span>
             </Demo>
             <p class={class::PROSE}>
@@ -215,12 +268,21 @@ fn OverflowFrame(props: &OverflowFrameProps) -> Html {
         let value = value.clone();
         Callback::from(move |next: AttrValue| value.set(next))
     };
+    let sample = match use_framework() {
+        Framework::Yew023 => html! {
+                <Tabs tabs={items} value={Some((*value).clone())} label={format!("Card, {theme}")}
+                    {on_change} overflow={true} />
+        },
+        Framework::Leptos08 => html! {
+            <Island<&'static str, ()> state={theme} on_event={Callback::noop()}
+                view={leptos::overflow as fn(_, _) -> _} />
+        },
+    };
     html! {
         <div class={classes!(class::SCOPE, scope)}>
             <section class={classes!(class::FRAME, class::NARROW)} aria-label={format!("Overflow, {theme}")}>
                 <span class={class::FRAME_LABEL}>{ format!("Overflow, {theme} (drag the corner)") }</span>
-                <Tabs tabs={items} value={Some((*value).clone())} label={format!("Card, {theme}")}
-                    {on_change} overflow={true} />
+                { sample }
             </section>
         </div>
     }
@@ -228,6 +290,7 @@ fn OverflowFrame(props: &OverflowFrameProps) -> Html {
 
 #[function_component]
 pub fn NavListPage() -> Html {
+    let framework = use_framework();
     let count = use_state(|| 3usize);
     let text = use_state(|| Text::Short);
     let selected = use_state(|| 0usize);
@@ -295,7 +358,8 @@ pub fn NavListPage() -> Html {
         lets.push(format!("    // … {} more", *count - 3));
     }
     lets.push("];".to_owned());
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &lets,
         El::new("NavList")
             .expr("items", "items")
@@ -312,6 +376,25 @@ pub fn NavListPage() -> Html {
 
     let value =
         (*count > 0).then(|| AttrValue::from(format!("entry-{}", (*selected).min(*count - 1))));
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                <NavList {items} {value} label="Settings" {on_select} />
+        },
+        Framework::Leptos08 => {
+            let state = NavShown {
+                count: *count,
+                text: *text,
+                selected: *selected,
+                icons: *icons,
+                disabled: *disabled,
+                links: *links,
+            };
+            html! {
+                <Island<NavShown, usize> {state} on_event={bind(&selected)}
+                    view={leptos::nav_list as fn(_, _) -> _} />
+            }
+        }
+    };
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -327,7 +410,7 @@ pub fn NavListPage() -> Html {
                 <code class={class::CLASS_CALL}>
                     { format!("nav_list() → \"{}\"", nav_list().to_string()) }
                 </code>
-                <NavList {items} {value} label="Settings" {on_select} />
+                { sample }
             </Demo>
         </Stack>
     }

@@ -480,6 +480,8 @@ mod action_group;
 mod answer;
 #[cfg(feature = "badge")]
 mod badge;
+#[cfg(feature = "shell")]
+mod bar_room;
 #[cfg(feature = "shortcuts")]
 mod bindings;
 #[cfg(feature = "brand-logo")]
@@ -654,6 +656,8 @@ mod status;
 mod stepper;
 #[cfg(feature = "switch")]
 mod switch;
+#[cfg(feature = "tabs")]
+mod tab_row;
 #[cfg(feature = "table")]
 mod table;
 #[cfg(feature = "tabs")]

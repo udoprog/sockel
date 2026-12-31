@@ -72,6 +72,8 @@ mod action_group;
 mod answer;
 #[cfg(feature = "badge")]
 mod badge;
+#[cfg(feature = "shell")]
+mod bar_room;
 #[cfg(feature = "shortcuts")]
 mod bindings;
 #[cfg(feature = "brand-logo")]
@@ -147,10 +149,14 @@ mod menu_keys;
 #[cfg(feature = "overlay")]
 #[allow(unexpected_cfgs)]
 mod modal;
+#[cfg(feature = "tabs")]
+mod nav_list;
 #[cfg(feature = "notice")]
 mod notice;
 #[cfg(feature = "checkbox")]
 mod option_card;
+#[cfg(any(feature = "shell", feature = "tabs"))]
+mod overflow;
 #[cfg(feature = "overlay")]
 mod overlay;
 #[cfg(feature = "pager")]
@@ -177,6 +183,8 @@ mod search_select;
 mod secret_input;
 #[cfg(feature = "select")]
 mod select;
+#[cfg(feature = "shell")]
+mod shell;
 #[cfg(feature = "shortcuts")]
 mod shortcuts;
 #[cfg(feature = "skeleton")]
@@ -187,6 +195,10 @@ mod spinner;
 mod status;
 #[cfg(feature = "switch")]
 mod switch;
+#[cfg(feature = "tabs")]
+mod tab_row;
+#[cfg(feature = "tabs")]
+mod tabs;
 #[cfg(feature = "tooltip")]
 mod tips;
 #[cfg(feature = "tooltip")]
@@ -291,6 +303,8 @@ pub use menu::{
     MenuRadio, MenuRadioProps, MenuSeparator, MenuSeparatorProps, MenuSurface, MenuWidth,
     RowAction, RowActions, RowActionsProps, SplitButton, SplitButtonProps, menu_item,
 };
+#[cfg(feature = "tabs")]
+pub use nav_list::{NavItem, NavList, NavListProps, nav_list};
 #[cfg(feature = "notice")]
 pub use notice::{Notice, NoticeProps, notice};
 #[cfg(feature = "checkbox")]
@@ -326,6 +340,10 @@ pub use secret_input::{Reveal, SecretInput, SecretInputProps};
 pub use select::{
     Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
 };
+#[cfg(feature = "shell")]
+pub use shell::{
+    AppShell, AppShellProps, BottomNav, BottomNavItem, BottomNavProps, app_shell, bottom_nav,
+};
 #[cfg(feature = "shortcuts")]
 pub use shortcuts::{
     Kbd, KbdProps, ShortcutHelp, ShortcutHelpProps, kbd, use_shortcut, use_shortcut_layer,
@@ -339,6 +357,8 @@ pub use spinner::{Spinner, SpinnerProps};
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "switch")]
 pub use switch::{Switch, SwitchProps};
+#[cfg(feature = "tabs")]
+pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
 #[cfg(feature = "tooltip")]
 pub use tips::{HOVER_CARD_DELAY, reason_text};
 #[cfg(feature = "tooltip")]

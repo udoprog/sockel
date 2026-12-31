@@ -10,8 +10,10 @@ pub mod pagers;
 pub mod picker;
 pub mod pickers;
 pub mod select;
+pub mod shell;
 pub mod shortcuts;
 pub mod switch;
+pub mod tabs;
 
 use leptos::prelude::*;
 use sockel_leptos08 as l;
@@ -46,6 +48,10 @@ twins! {
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
     Fit { Scroll, Slide }
+    Glyph {
+        Check, Close, Desktop, Document, Download, Drive, Ellipsis, Film, Grip, Home, Pencil,
+        Picture, Plus, Replay, Search,
+    }
     InputSize { Regular, Small, Touch }
     MenuWidth { Regular, Wide, Wider, Panel }
     PickerVariant { Field, Small }

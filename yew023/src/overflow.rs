@@ -2,8 +2,6 @@
 //! behind a "More" at its end: shared by [`Tabs`](crate::Tabs) and
 //! [`BottomNav`](crate::BottomNav).
 
-use yew::prelude::*;
-
 /// How far apart two widths may be and still count as the same, so a
 /// rounding never flips an item in and out of the row.
 pub(crate) const SLACK: f64 = 0.5;
@@ -105,25 +103,6 @@ impl Room {
         let items: f64 = shown.map(|(width, _)| self.gap + width).sum();
         self.more + items
     }
-}
-
-/// What `measure` gives after every render, kept while it stays the same. It is
-/// given what it gave last, for when there is nothing to measure again.
-#[hook]
-pub(crate) fn use_room(measure: impl Fn(Option<&Room>) -> Option<Room> + 'static) -> Option<Room> {
-    let room = use_state(|| None::<Room>);
-
-    {
-        let room = room.clone();
-        use_effect(move || {
-            let measured = measure(room.as_ref());
-            if !Room::same(room.as_ref(), measured.as_ref()) {
-                room.set(measured);
-            }
-        });
-    }
-
-    (*room).clone()
 }
 
 /// A length in pixels as computed style gives it, `0.0` for anything else.
