@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{Cluster, Gap, HeadLevel, SectionHead, Stack, Table, TableCell, TableRow};
+use sockel_yew023::{Cluster, Gap, HeadLevel, SectionHead, Stack, Table, TableCell, TableRow};
 
 use super::reference::{PROP_PARTS, head, prose};
 use crate::class;
@@ -8,6 +8,23 @@ use crate::code::CodeCard;
 use crate::controls::{heading_link, section_head};
 
 const ID: &str = "migrating";
+
+const FRAMEWORK_CRATES: &[Change] = &[
+    ("`sockel = \"0.26\"`", "`sockel-yew023 = \"0.26\"`"),
+    ("`sockel::Button`", "`sockel_yew023::Button`"),
+    (
+        "`@forward \"pkg:sockel\"`",
+        "`@forward \"pkg:sockel-yew023\"`",
+    ),
+    (
+        "the icon sets `sockel` and `sockel:github`",
+        "`sockel-style` and `sockel-style:github`",
+    ),
+    (
+        "`read = [\"pkg:sockel/icons/*.svg\"]`",
+        "`read = [\"pkg:sockel-style/icons/*.svg\"]`",
+    ),
+];
 
 const BRAND_FILES_0_25: &[Change] = &[
     (
@@ -543,6 +560,16 @@ pub fn MigratingPage() -> Html {
                    follow each section from the oldest up. Releases before 0.10 have no \
                    list here: move to 0.10 first.") }
             </p>
+            <Stack gap={Gap::Snug}>
+                { section_head(ID, "sockel to sockel-yew023") }
+                <p class={class::PROSE}>
+                    { prose("sockel has a crate per framework now. The `sockel` crate is \
+                       deprecated and re-exports `sockel-yew023`, with the same features and \
+                       styles, so an app on it keeps building; new apps depend on \
+                       `sockel-yew023`.") }
+                </p>
+                { table("From sockel to sockel-yew023", &["sockel", "sockel-yew023"], FRAMEWORK_CRATES) }
+            </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "0.25 to 0.26") }
                 <p class={class::PROSE}>

@@ -5,15 +5,15 @@
 use std::rc::Rc;
 
 use phrasebook::{Catalog, Phrases, Source, lang};
-use sockel::l10n::{Args, Translate, Translator, Value};
-use sockel::{ManualGroup, ManualItem, ManualPage, ManualSource};
+use sockel_yew023::l10n::{Args, Translate, Translator, Value};
+use sockel_yew023::{ManualGroup, ManualItem, ManualPage, ManualSource};
 use yew::prelude::*;
 
 macro_rules! source {
     ($n:literal) => {
         Source::new(
-            lang!(sockel::l10n::SOURCES[$n].lang()),
-            sockel::l10n::SOURCES[$n].ftl(),
+            lang!(sockel_yew023::l10n::SOURCES[$n].lang()),
+            sockel_yew023::l10n::SOURCES[$n].ftl(),
         )
     };
 }
@@ -21,7 +21,8 @@ macro_rules! source {
 const SOURCES: &[Source] = &[source!(0), source!(1)];
 
 /// sockel's catalogs, for the phrasebook.
-pub static CATALOG: Catalog = Catalog::new("sockel", SOURCES).with_prefix(sockel::l10n::PREFIX);
+pub static CATALOG: Catalog =
+    Catalog::new("sockel", SOURCES).with_prefix(sockel_yew023::l10n::PREFIX);
 
 /// The app's phrases, as sockel's translator.
 #[derive(PartialEq)]

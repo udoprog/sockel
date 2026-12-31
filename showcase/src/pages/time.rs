@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Gap, Stack, Time, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,
 };
 

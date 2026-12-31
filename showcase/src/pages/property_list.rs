@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     EditKey, Gap, InlineEdit, InlineEditField, Picker, PickerOption, PropertyList, PropertyRow,
     SelectOption, SelectWidth, Stack, Time, TimeStyle, edit_key, now_seconds, property_list,
     property_row,
@@ -157,7 +157,7 @@ pub fn PropertyListPage() -> Html {
                             label="Status" fill=true disabled={*disabled} />
                     </PropertyRow>
                     <PropertyRow label={label("Priority")}>
-                        <sockel::Select<usize> options={priorities} value={Some(*priority)}
+                        <sockel_yew023::Select<usize> options={priorities} value={Some(*priority)}
                             on_change={pick(&priority)} label="Priority" width={SelectWidth::Fill}
                             disabled={*disabled} />
                     </PropertyRow>

@@ -2,6 +2,7 @@
 
 mod code;
 mod controls;
+mod framework;
 mod glue;
 mod pages;
 mod probe;
@@ -15,9 +16,10 @@ use phrasebook::{Lang, Phrasebook, Phrases, browser, lang};
 use wasm_bindgen::{JsCast, closure::Closure};
 use yew::prelude::*;
 
-use sockel::{Cluster, Gap, OverlayHost, PageHead, SearchField, SectionHead, Stack};
+use sockel_yew023::{Cluster, Gap, Notice, OverlayHost, PageHead, SearchField, SectionHead, Stack};
 
 use controls::{Select, heading_link};
+use framework::{Framework, LEPTOS_PAGES};
 use pages::{Group, PAGES, in_group};
 use route::Route;
 
@@ -117,6 +119,7 @@ fn App() -> Html {
     }
     use_effect_with((*route).clone(), show);
     let filter = use_state(String::new);
+    let framework = use_state(Framework::default);
     let theme = use_state(|| Theme::System);
     let on_theme = {
         let theme = theme.clone();
@@ -168,14 +171,21 @@ fn App() -> Html {
         return Html::default();
     };
 
+    let unported = *framework == Framework::Leptos08
+        && !page.holds.is_empty()
+        && !LEPTOS_PAGES.contains(&page.id);
+
     html! {
         <ContextProvider<Phrases> context={(*phrases).clone()}>
         <glue::Provide>
+        <ContextProvider<Framework> context={*framework}>
         <OverlayHost>
         <div class={class::SHELL}>
             <nav class={class::NAV} aria-label="Components">
                 <Stack gap={Gap::Loose}>
                     <strong class={class::NAME}>{ "Sockel documentation" }</strong>
+                    <Select<Framework> label="Framework" options={Framework::OPTIONS} value={*framework}
+                        on_change={controls::bind(&framework)} />
                     <SearchField value={(*filter).clone()} on_input={on_filter} label="Filter components"
                         placeholder="Filter" />
                     // One child however many groups match: the Stack's children diff
@@ -183,8 +193,8 @@ fn App() -> Html {
                     // field onto another node and drop its focus.
                     { groups.into_iter().map(|(group, found)| html! {
                         <Stack key={group.title()} gap={Gap::Snug}>
-                            <SectionHead title={group.title()} class={sockel::class::LABEL} />
-                            <ul class={classes!(sockel::class::PLAIN_LIST, class::NAV_LIST)}>
+                            <SectionHead title={group.title()} class={sockel_yew023::class::LABEL} />
+                            <ul class={classes!(sockel_yew023::class::PLAIN_LIST, class::NAV_LIST)}>
                                 { for found.into_iter().filter_map(link) }
                             </ul>
                         </Stack>
@@ -197,7 +207,7 @@ fn App() -> Html {
                 </Stack>
             </nav>
             <main class={class::MAIN}>
-                <Stack gap={Gap::Loose} class={sockel::class::WORKSPACE_PAGE}>
+                <Stack gap={Gap::Loose} class={sockel_yew023::class::WORKSPACE_PAGE}>
                     <PageHead title={heading_link(route::slug(page), page.title)} />
                     <p class={classes!(class::PROSE, class::MUTED)}>{ page.about }</p>
                     if !page.covers.is_empty() {
@@ -209,7 +219,10 @@ fn App() -> Html {
                             }) }
                         </Cluster>
                     }
-                    <div key={page.id} class={sockel::class::CONTENTS}>{ (page.render)() }</div>
+                    if unported {
+                        <Notice>{ format!("Not ported to {} yet: shown in Yew.", *framework) }</Notice>
+                    }
+                    <div key={page.id} class={sockel_yew023::class::CONTENTS}>{ (page.render)() }</div>
                 </Stack>
             </main>
             if !page.holds.is_empty() {
@@ -217,6 +230,7 @@ fn App() -> Html {
             }
         </div>
         </OverlayHost>
+        </ContextProvider<Framework>>
         </glue::Provide>
         </ContextProvider<Phrases>>
     }

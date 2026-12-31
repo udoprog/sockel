@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{FilterField, Gap, LibraryToolbar, Stack, Switch};
+use sockel_yew023::{FilterField, Gap, LibraryToolbar, Stack, Switch};
 
 use crate::code::{El, each, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
@@ -155,7 +155,7 @@ pub fn LibraryToolbarPage() -> Html {
                     { for (0..*filters).map(filter) }
                     if *switch {
                         <FilterField label="Lapsed">
-                            <Switch class={sockel::class::SELF_START} on={*switched}
+                            <Switch class={sockel_yew023::class::SELF_START} on={*switched}
                                 on_change={bind(&switched)}>
                                 { "Only those that have lapsed, or will before long" }
                             </Switch>

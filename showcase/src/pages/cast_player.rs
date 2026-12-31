@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Cast, CastPlayback, CastPlayer, CastPlayerHandle, Cluster, Gap, Notice, Stack, Tone,
     cast_player,
 };
@@ -189,7 +189,7 @@ fn Together() -> Html {
             };
             Some(html! {
                 <CastPlayer key={n} {cast} handle={&*handle} controls={first || *both} {on_playback}
-                    ignore_theme={true} class={classes!(sockel::class::GROW, sockel::class::BASIS_LG)}
+                    ignore_theme={true} class={classes!(sockel_yew023::class::GROW, sockel_yew023::class::BASIS_LG)}
                     testid={if first { "cast-live" } else { "cast-plain" }} />
             })
         });
@@ -208,7 +208,7 @@ fn Together() -> Html {
                 <Toggle label="controls on both" value={*both} on_change={bind(&both)} />
                 <Toggle label="the plain one" value={*plain} on_change={bind(&plain)} />
             </Cluster>
-            <Cluster align={sockel::Align::Top}>{ for players.flatten() }</Cluster>
+            <Cluster align={sockel_yew023::Align::Top}>{ for players.flatten() }</Cluster>
             <span class={class::CONTROL_LABEL}>
                 { format!("on_playback → {:?}, {:?}", *told[0], *told[1]) }
             </span>

@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, Dismiss, Fit, Gap, Popover,
     PopoverAlign, Side, Stack,
 };
@@ -81,7 +81,7 @@ fn PopoverDemo(props: &PopoverDemoProps) -> Html {
                 <button type="button" ref={anchor.clone()} class={classes}
                     style={props.match_anchor.then_some("min-width: 20rem")}
                     aria-expanded={open.to_string()} onclick={toggle}>
-                    <span class={sockel::class::BUTTON_LABEL}>{ "Open the popover" }</span>
+                    <span class={sockel_yew023::class::BUTTON_LABEL}>{ "Open the popover" }</span>
                 </button>
             </Cluster>
             <p class={class::SAMPLE}>{ "Content beneath the popover stays in place as it opens, flips, or closes." }</p>

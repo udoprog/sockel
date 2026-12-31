@@ -1,0 +1,4 @@
+@use "../../scss/index" with (
+    $chip-height: auto,
+    $chip-padding-block: var(--space-1)
+);

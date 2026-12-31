@@ -6,7 +6,9 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use sockel::{CodeSnippet, CodeSpan, Diagnostic, ErrorBox, Gap, Severity, Stack, code_snippet};
+use sockel_yew023::{
+    CodeSnippet, CodeSpan, Diagnostic, ErrorBox, Gap, Severity, Stack, code_snippet,
+};
 
 use super::code_editor::highlight;
 use super::reference::prose;

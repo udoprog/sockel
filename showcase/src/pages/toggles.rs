@@ -3,14 +3,16 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Avatar, Checkbox, Chip, ChipFace, ChipList, ChipToggle, Choice, ChoiceBox, ChoiceFit,
     ChoiceOption, Cluster, DataTips, Gap, Glyph, Icon, OptionCard, OptionCardBox, OptionCardKind,
     Stack, Switch, SwitchFace, Table, TableCell, TableRow, checkbox, chip_count,
 };
 
-use crate::code::{El, snippet, text_node};
+use super::switch_leptos;
+use crate::code::{El, snippet, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mark {
@@ -109,6 +111,7 @@ pub fn CheckboxPage() -> Html {
 
 #[function_component]
 pub fn SwitchPage() -> Html {
+    let framework = use_framework();
     let on = use_state(|| false);
     let text = use_state(|| Text::Short);
     let busy = use_state(|| false);
@@ -128,8 +131,13 @@ pub fn SwitchPage() -> Html {
     };
 
     let words = text.of("Notifications");
-    let code = snippet(
-        &[],
+    let uses: &[String] = match framework {
+        Framework::Yew023 => &[],
+        Framework::Leptos08 => &["use sockel_leptos08::Switch;".to_owned()],
+    };
+    let code = snippet_in(
+        framework,
+        uses,
         El::new("Switch")
             .flag("on", *on)
             .expr_if(!*on, "on", "false")
@@ -142,6 +150,30 @@ pub fn SwitchPage() -> Html {
             .line_if(!words.is_empty(), text_node(&words)),
     );
 
+    let switch = match framework {
+        Framework::Yew023 => html! {
+            <Switch on={*on} busy={*busy} disabled={*disabled} invalid={*invalid}
+                on_change={bind(&on)} tip={tip.then_some(AttrValue::from(SWITCH_TIP))}
+                label={text.of("").is_empty().then(|| AttrValue::from("Notifications"))}>
+                { text.of("Notifications") }
+            </Switch>
+        },
+        Framework::Leptos08 => {
+            let state = switch_leptos::State {
+                on: *on,
+                busy: *busy,
+                disabled: *disabled,
+                invalid: *invalid,
+                tip: tip.then_some(SWITCH_TIP),
+                text: words,
+            };
+            html! {
+                <Island<switch_leptos::State, bool> {state} on_event={bind(&on)}
+                    view={switch_leptos::view as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -151,7 +183,7 @@ pub fn SwitchPage() -> Html {
                    including `busy` (which displays a spinner inside the thumb and ignores clicks \
                    while a save is in flight). Pass `on`, `on_change`, and label text as children \
                    (or `label` when unlabelled), along with optional `disabled`, `invalid`, `tip`, \
-                   or `title`. Experiment with the controls below and copy the generated Yew \
+                   or `title`. Experiment with the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -159,11 +191,7 @@ pub fn SwitchPage() -> Html {
                     { format!("SwitchFace::default().on(on).invalid(invalid).classes() → \"{}\"",
                         SwitchFace::default().on(*on).invalid(*invalid).classes().to_string()) }
                 </code>
-                <Switch on={*on} busy={*busy} disabled={*disabled} invalid={*invalid}
-                    on_change={bind(&on)} tip={tip.then_some(AttrValue::from(SWITCH_TIP))}
-                    label={text.of("").is_empty().then(|| AttrValue::from("Notifications"))}>
-                    { text.of("Notifications") }
-                </Switch>
+                { switch }
                 if *tip { <DataTips /> }
             </Demo>
         </Stack>

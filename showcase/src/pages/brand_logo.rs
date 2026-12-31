@@ -4,17 +4,17 @@ use super::mask_icon::data_url;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{BrandLogo, Button, Cluster, Gap, Stack, Theme};
+use sockel_yew023::{BrandLogo, Button, Cluster, Gap, Stack, Theme};
 
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
 
 pub(super) const INVERTOCAT_BLACK: &str =
-    include_str!("../../../brands/github/github-invertocat-black.svg");
+    include_str!("../../../style/brands/github/github-invertocat-black.svg");
 pub(super) const INVERTOCAT_WHITE: &str =
-    include_str!("../../../brands/github/github-invertocat-white.svg");
-const LOCKUP_BLACK: &str = include_str!("../../../brands/github/github-lockup-black.svg");
-const LOCKUP_WHITE: &str = include_str!("../../../brands/github/github-lockup-white.svg");
+    include_str!("../../../style/brands/github/github-invertocat-white.svg");
+const LOCKUP_BLACK: &str = include_str!("../../../style/brands/github/github-lockup-black.svg");
+const LOCKUP_WHITE: &str = include_str!("../../../style/brands/github/github-lockup-white.svg");
 
 #[derive(Clone, Copy, PartialEq)]
 enum Logo {

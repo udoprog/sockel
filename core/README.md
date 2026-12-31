@@ -10,7 +10,7 @@ The integration points of [sockel], the [Yew] component crate.
 sockel depends on no translation engine and no documentation format.
 Instead it defines what it needs from one, here, and the engine implements
 that. This crate holds only those definitions, with yew as its one
-dependency, so an integration builds against it alone and keeps working
+dependency (the `yew023` feature, on by default), so an integration builds against it alone and keeps working
 across sockel's releases for as long as these few types stay the same.
 
 - **Translation.** [`l10n::Translate`] says sockel's messages by id. An app
@@ -33,7 +33,6 @@ app provides it to sockel's components with
 
 ```rust
 use sockel_core::l10n::{Args, Translate, Translator};
-use yew::prelude::*;
 
 #[derive(PartialEq)]
 struct Shouting;
@@ -45,9 +44,8 @@ impl Translate for Shouting {
 }
 
 let translator = Translator::new(Shouting);
-let _ = html! {
-    <ContextProvider<Translator> context={translator}>{ "…" }</ContextProvider<Translator>>
-};
+assert_eq!(translator.text("sockel-save-bar-save").as_deref(), Some("SAVE"));
+// <ContextProvider<Translator> context={translator}>{ "…" }</ContextProvider<Translator>>
 ```
 
 A manual format implements [`ManualSource`] for its manual type. Then a

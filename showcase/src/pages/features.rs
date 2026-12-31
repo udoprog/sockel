@@ -1,13 +1,13 @@
 use yew::prelude::*;
 
-use sockel::{Gap, Stack, Table, TableCell, TableRow};
+use sockel_yew023::{Gap, Stack, Table, TableCell, TableRow};
 
 use super::reference::{head, prose};
 use crate::class;
 use crate::code::CodeCard;
 
 const MANIFEST: &str = r#"[dependencies]
-sockel = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }"#;
+sockel-yew023 = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }"#;
 
 pub struct Feature {
     pub name: &'static str,

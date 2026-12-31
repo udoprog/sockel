@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, Chip, Cluster, Gap, LinkTabs, NavItem, NavList, Navigate, NavigateRequest, Stack,
     TabItem, plain_click, use_navigate,
 };

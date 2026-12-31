@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonSize, ButtonVariant, Cluster, ContextMenu, DataTips, Dialog, Dot, Gap, Glyph,
     Icon, Menu, MenuCheck, MenuHeading, MenuItem, MenuNote, MenuPopup, MenuRadio, MenuSeparator,
     MenuWidth, RowAction, RowActions, SplitButton, Stack, TextInput,
@@ -81,7 +81,7 @@ fn SampleItems(props: &ItemsProps) -> Html {
                 <MenuItem aria_label="Copy the file's full path" onclick={pick("copy-path")}>
                     { "Copy path" }
                 </MenuItem>
-                <MenuItem lead={html! { <Dot tone={sockel::Tone::Danger} /> }} onclick={pick("red")}>
+                <MenuItem lead={html! { <Dot tone={sockel_yew023::Tone::Danger} /> }} onclick={pick("red")}>
                     { "Mark red" }
                 </MenuItem>
                 <MenuItem hint="G" end={html! { <Icon glyph={Glyph::Check} /> }} onclick={pick("grid")}>
@@ -187,7 +187,7 @@ fn DialogMenu() -> Html {
     };
     let on_dismiss = {
         let open = open.clone();
-        Callback::from(move |_: sockel::Dismiss| open.set(false))
+        Callback::from(move |_: sockel_yew023::Dismiss| open.set(false))
     };
     html! {
         <>
@@ -384,7 +384,7 @@ pub fn RowActionsPage() -> Html {
                    controls below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Cluster justify={sockel::Justify::Between}>
+                <Cluster justify={sockel_yew023::Justify::Between}>
                     <span class={class::SAMPLE}>{ text.of("A row") }</span>
                     <DataTips />
                     <RowActions {actions} disabled={*disabled} more_disabled={*more_disabled} tips={*tips}

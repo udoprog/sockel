@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, ColorOption, ColorSelect, ColorSelectWidth, Field, Gap, InputGroup, InputSize, Stack,
     field_describedby, group_classes,
 };

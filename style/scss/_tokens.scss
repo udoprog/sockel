@@ -1,0 +1,2041 @@
+// Sockel's tokens and mixins: the size, space and type scales every
+// primitive reads, the breakpoints, and the recipes for a page's column and
+// for rounded things nested in rounded things.
+//
+// - Every configurable variable, documented by the `///` line above it and
+//   grouped by `////` headings, which the showcase's reference page lists.
+//   The page also says which are emitted as custom properties on `:root`.
+// - `--toast-tray`: not a token; an app with a tray at the window's bottom
+//   sets it to the tray's height, and a raised toast sits above it.
+// - `below($name)` / `above($name)`: media queries at the breakpoints.
+// - `page($width)`, `nests($radius, $border)`.
+// - Motion: `enters($name)` (an entrance and its exit), `pops` (a popup's),
+//   `hover-motion`.
+// - Against jitter: `focus-ring`, `reserved-border`, `numeric`,
+//   `scroll-area`, `contain-overscroll`, `truncate`, `clamp($lines)`,
+//   `visually-hidden`, `phone-only`, `desktop-only`, `current($by)`,
+//   `scroll-fade`.
+// - `button-folded`: a `.sockel-button` as its icon alone, at a breakpoint of
+//   the app's.
+// - Tables, for markup sockel does not render: `table-base`,
+//   `table-head-cell`, `table-cell`, `table-row-hover`.
+// - `tones`: the `--tone` modifiers (accent, busy, success, warning, danger).
+
+@use "sass:list";
+@use "sass:map";
+@use "pkg:sockel-style/features" as f;
+
+// The widths a layout changes at: `below` styles up to one, `above` from
+// it. A project's `$breakpoints` is merged over these, so it can move or add
+// one without restating the rest.
+$-default-breakpoints: (
+    "narrow": 30rem,
+    "small": 36rem,
+    "phone": 40rem,
+    "medium": 48rem,
+    "large": 60rem,
+    "tablet": 64rem,
+    "compact": 52rem,
+    "regular": 56rem,
+    "wide": 84rem,
+    "broad": 90rem,
+    "desktop": 100rem,
+);
+//// Breakpoints
+/// Breakpoints to move or add, merged over sockel's: `("phone": 42rem)`.
+$breakpoints: () !default;
+$breakpoints: map.merge($-default-breakpoints, $breakpoints);
+
+@function breakpoint($name) {
+    @if not map.has-key($breakpoints, $name) {
+        @error "Unknown breakpoint #{$name}";
+    }
+
+    @return map.get($breakpoints, $name);
+}
+
+//// Popover
+/// A popup as a sheet from the bottom: full width, `--popover-sheet-height`
+/// tall at most, radius-lg top corners, and (`$popover-sheet-edge: top`, with
+/// `$edge`) only its top edge bordered. `$min-width` clears the popup's own
+/// least width; the content lands between the size and the corners.
+@mixin sheet($min-width: false, $edge: true) {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    @if $min-width {
+        min-width: 0;
+    }
+    max-width: none;
+    max-height: var(--popover-sheet-height);
+    @content;
+    border-bottom-color: transparent;
+    @if $edge and $popover-sheet-edge == top {
+        border-width: var(--space-px) 0 0;
+    }
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: $popover-sheet-shadow;
+    @if emits("tokens.motion") {
+        --pop: sockel-sheet;
+    }
+}
+
+/// The scrim behind a sheet: the whole window, over the page, under the sheet.
+@mixin sheet-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-overlay);
+    display: block;
+    background: var(--scrim);
+    @include scrim-blur;
+    @if emits("tokens.motion") {
+        animation: sockel-fade var(--motion) var(--ease-out);
+    }
+}
+
+//// Motion
+/// An entrance, the keyframes `$name` (`--pop` overrides it: a sheet's
+/// `sockel-sheet`) over `$time`, and its exit: sockel's overlays leave as a
+/// copy (`.sockel-leaving`, inert and hidden from assistive technology),
+/// which plays it back over `--motion-fast` while the overlay itself is
+/// already gone.
+@mixin enters($name, $time: var(--motion)) {
+    @if emits("tokens.motion") {
+        animation: var(--pop, #{$name}) var(--leave-time, #{$time}) var(--ease-out) var(--leave-way,);
+    }
+}
+
+/// A popup's entrance once placed (`.sockel-placed`): a fade and a scale
+/// from 0.98 out of its anchor's side (popover.rs sets `transform-origin`).
+@mixin pops {
+    &.sockel-placed {
+        @include enters(sockel-pop);
+    }
+}
+
+/// A hover's and a press's change of fill, edge and shadow, `--motion-fast` long.
+@mixin hover-motion {
+    @if emits("tokens.motion") {
+        transition: var(--motion-hover);
+    }
+}
+
+/// What lies behind a scrim, blurred by `$scrim-blur` (nothing when `null`).
+@mixin scrim-blur {
+    @if $scrim-blur {
+        backdrop-filter: blur($scrim-blur);
+    }
+}
+
+//// Breakpoints
+/// Below a breakpoint's width; `above` is the other side, so never both
+/// apply at the breakpoint's own width.
+@mixin below($name) {
+    @media (width < #{breakpoint($name)}) {
+        @content;
+    }
+}
+
+/// From a breakpoint's width up; the other side of `below`.
+@mixin above($name) {
+    @media (width >= #{breakpoint($name)}) {
+        @content;
+    }
+}
+
+//// Type
+/// The type scale's smallest size.
+$text-3xs: 0.625rem !default;
+/// A type size, between `$text-3xs` and `$text-xs`.
+$text-2xs: 0.6875rem !default;
+/// A type size for captions and causes.
+$text-xs: 0.75rem !default;
+/// A type size for secondary text and small controls.
+$text-sm: 0.8125rem !default;
+/// A type size for dense text.
+$text-md: 0.875rem !default;
+/// The body text's size, which the scale is set around.
+$text-base: 0.9375rem !default;
+/// A type size for small headings.
+$text-heading: 1.125rem !default;
+/// A type size for section titles.
+$text-lg: 1.25rem !default;
+/// A type size for page titles.
+$text-title: 1.4rem !default;
+/// A type size for large icons and display text.
+$text-xl: 1.5rem !default;
+/// The type scale's largest size.
+$text-2xl: 1.75rem !default;
+
+//// Space
+/// The smallest gap (2px).
+$space-0: 0.125rem !default;
+/// A hairline: edges and rules.
+$space-px: 1px !default;
+/// A space step.
+$space-1: 0.25rem !default;
+/// A space step.
+$space-2: 0.5rem !default;
+/// A space step.
+$space-3: 0.75rem !default;
+/// A space step.
+$space-4: 1rem !default;
+/// A space step.
+$space-5: 1.25rem !default;
+/// A space step.
+$space-6: 1.5rem !default;
+/// A space step.
+$space-7: 2rem !default;
+/// A space step.
+$space-8: 2.5rem !default;
+/// The largest space step.
+$space-9: 3rem !default;
+
+//// Radii
+/// The corners of check boxes and other small marks.
+$radius-xs: 4px !default;
+/// The corners of controls.
+$radius-sm: 8px !default;
+/// The corners of bars and panels between controls and cards.
+$radius-md: 10px !default;
+/// The corners of cards, panels and dialogs.
+$radius-lg: 16px !default;
+/// Fully round ends.
+$radius-pill: 999px !default;
+/// The gap between a rounded container and the rounded items in it.
+$nest-inset: var(--space-1) !default;
+
+//// Sizes
+/// The height of every field, button and picker button.
+$control-height: 2.25rem !default;
+/// A small control's height, for dense places.
+$control-height-small: 1.75rem !default;
+/// The height of a mark beside text: an icon or a badge.
+$mark-height: 1.5rem !default;
+/// A touch target's height.
+$touch-height: 2.75rem !default;
+/// A status dot's size.
+$dot-size: 0.5rem !default;
+/// A corner badge's height.
+$corner-size: 1.125rem !default;
+/// The box of one of sockel's icons, whatever icon fills it.
+$glyph-size: 1em !default;
+/// The icon box below the phone breakpoint (`null`: as above it).
+$glyph-phone-size: null !default;
+/// A checkbox's box.
+$check-size: 1.25rem !default;
+
+//// Page
+/// The width of a workspace page's column.
+$page-workspace: 64rem !default;
+/// The width of a reading page's column.
+$page-reading: 40rem !default;
+/// The widest page column.
+$page-wide: 90rem !default;
+/// The space at a page's sides.
+$page-gutter: var(--space-8) !default;
+
+//// Layout
+/// A toolbar's gap.
+$toolbar-gap: var(--space-1) !default;
+
+//// Focus ring
+/// The focus ring's colour.
+$focus-ring-color: var(--accent) !default;
+/// The focus ring's width.
+$focus-ring-width: 2px !default;
+/// The focus ring's distance from its control.
+$focus-ring-offset: 2px !default;
+/// How keyboard focus is drawn: `outline` (the ring at its offset) or `halo` (a soft band at the control's edge, and a text field's edge in the ring's colour while focused).
+$focus-ring-style: outline !default;
+/// The halo's width.
+$focus-halo-width: 3px !default;
+/// How much of the ring's colour the halo carries: it is most controls' only focus mark, so enough for 3:1 on the app's grounds.
+$focus-halo-strength: 75% !default;
+/// The same on a text field, softer as its edge turns the ring's colour too. An invalid field, whose edge stays `--danger`, takes `$focus-halo-strength`.
+$input-halo-strength: 30% !default;
+
+//// Layers
+/// The z-index of sticky heads and bars.
+$layer-sticky: 10 !default;
+/// The overlay host's own z-index (`auto`: no stacking context); raise it above an app's own overlays.
+$layer-host: auto !default;
+/// The z-index of popovers, menus, lists and dialogs; the one opened later is on top.
+$layer-overlay: 100 !default;
+/// Unused: dialogs sit at `$layer-overlay`. Kept so a configuration that sets it still compiles.
+$layer-dialog: 200 !default;
+/// The z-index of toasts.
+$layer-toast: 300 !default;
+/// The z-index of tooltips.
+$layer-tooltip: 400 !default;
+
+//// Motion
+/// A quick change: a hover, a press, an exit. Every motion token is `0s` under `prefers-reduced-motion: reduce`; `$omit: ("tokens.motion")` leaves out every transition and animation they time.
+$motion-fast: 120ms !default;
+/// An entrance: a popover's, a menu's; the Switch's thumb.
+$motion: 160ms !default;
+/// A larger entrance: a dialog's, a sheet's.
+$motion-slow: 220ms !default;
+/// The easing of what arrives and settles (reversed, of what leaves).
+$ease-out: cubic-bezier(0.2, 0, 0, 1) !default;
+/// The easing of what moves from one place to another.
+$ease-in-out: cubic-bezier(0.4, 0, 0.2, 1) !default;
+
+//// Breakpoints
+/// Where `phone-only` and `desktop-only` switch.
+$visibility-breakpoint: "phone" !default;
+/// Below it, a popover is a sheet from the bottom.
+$sheet-breakpoint: "phone" !default;
+/// Below it (the shell's own width), an AppShell's navigation is a bar at the bottom.
+$app-shell-breakpoint: "phone" !default;
+/// Below it (the view's own width), a SplitView shows one pane.
+$split-view-breakpoint: "tablet" !default;
+/// Below it (their own width), Lanes snap one at a time.
+$lanes-breakpoint: "phone" !default;
+
+//// Colours
+/// The danger tone, mixed toward `--text` so it keeps its contrast in light and dark schemes.
+$danger: color-mix(in srgb, #d92d20 70%, var(--text)) !default;
+/// The success tone, mixed toward `--text`.
+$success: color-mix(in srgb, #12a150 65%, var(--text)) !default;
+/// The warning tone, mixed toward `--text`.
+$warning: color-mix(in srgb, #dc8a00 70%, var(--text)) !default;
+/// Text and icons on an `--accent` fill.
+$on-accent: var(--bg) !default;
+/// The ground of what floats: menus, lists, popovers.
+$surface-raised: var(--surface) !default;
+/// The shade behind a dialog or a sheet.
+$scrim: rgb(0 0 0 / 0.45) !default;
+/// The blur of what lies behind a scrim, as `backdrop-filter: blur()` takes it (`null`: none).
+$scrim-blur: null !default;
+/// The shadow of what is raised above the page (menus, popovers, lists, tooltips, toasts, a sticky bar): the app's `--shadow-2`, else `--shadow-1`.
+$shadow-raised: var(--shadow-2, var(--shadow-1)) !default;
+/// The shadow of what overlays the page (dialogs, sheets): the app's `--shadow-3`, else `--shadow-2`, else `--shadow-1`.
+$shadow-overlay: var(--shadow-3, var(--shadow-2, var(--shadow-1))) !default;
+/// A field's edge.
+$field-border: var(--border) !default;
+/// A field's ground.
+$field-bg: var(--surface) !default;
+/// A card's edge.
+$card-border: var(--border) !default;
+/// A card's edge's width (`0`: no frame).
+$card-border-width: var(--space-px) !default;
+/// A menu row's icon colour.
+$menu-item-icon-ink: currentColor !default;
+
+//// Actions
+/// The corners of an action row laid over a row's end; a rounded row gives it its end corners.
+$action-overlay-radius: var(--radius-sm) !default;
+/// That overlay row's start and end padding.
+$action-overlay-padding: var(--space-3) var(--space-2) !default;
+
+//// Badges and pills
+/// A badge's height.
+$badge-height: var(--mark-height) !default;
+/// The ink of a neutral badge.
+$badge-neutral-tone: var(--muted) !default;
+/// How much of its tone a toned, unfilled badge is filled with and its edge tinted by (`null`: no fill, a neutral edge).
+$badge-tint: null !default;
+/// With `$badge-tint`, how much of its tone a neutral badge is filled with, its edge `$badge-edge` and its text `$badge-ink` (`null`: no fill, a neutral edge).
+$badge-neutral-tint: null !default;
+/// A tinted badge's edge (`null`: its tone at 45%; `none`: no outline, its room kept).
+$badge-edge: null !default;
+/// A tinted badge's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the tint (the accent tone reads `--accent-ink`, else `--accent`).
+$badge-ink: color-mix(in srgb, var(--tone) 70%, var(--text)) !default;
+/// A pill's text: its tone mixed toward `--text`, so it reads at 4.5:1 on the pill's tint.
+$pill-ink: color-mix(in srgb, var(--tone) 70%, var(--text)) !default;
+/// A pill button's text on hover, mixed further toward `--text` for the deeper tint.
+$pill-button-hover-ink: color-mix(in srgb, var(--tone) 45%, var(--text)) !default;
+/// How a corner badge sits on its parent's corner (`none`: inside it).
+$corner-transform: translate(50%, -50%) !default;
+/// A count's height.
+$count-height: var(--mark-height) !default;
+/// A count's inline padding, which its least width includes.
+$count-padding: var(--space-2) !default;
+/// A count's text: `--muted` mixed toward `--text`, so it reads at 4.5:1 on the count's fill over the usual surfaces.
+$count-ink: color-mix(in srgb, var(--muted) 70%, var(--text)) !default;
+/// A count's fill.
+$count-fill: color-mix(in srgb, var(--text) 9%, transparent) !default;
+/// A zero count's fill, lighter than `$count-fill` to dim it while its text keeps `$count-ink`.
+$count-zero-fill: color-mix(in srgb, var(--text) 4%, transparent) !default;
+
+//// Bands
+/// A chrome band's ground.
+$band-chrome-ground: var(--surface) !default;
+/// A chrome band's gap.
+$band-chrome-gap: $toolbar-gap !default;
+/// A search band's type size.
+$band-search-text: var(--text-sm) !default;
+
+//// Buttons
+/// A button's side padding.
+$button-padding: var(--space-3) !default;
+/// A small button's side padding.
+$button-padding-small: var(--space-2) !default;
+/// A primary button's font weight (`null`: inherited).
+$button-primary-weight: null !default;
+/// A button's corners.
+$button-radius: var(--radius-inner, var(--radius-sm)) !default;
+/// The gap between what an app's markup puts straight in a button (`null`: none).
+$button-gap: null !default;
+/// The colour laid over a button while it is pressed (`null`: none).
+$button-press-shade: null !default;
+/// A button's transition (`null`: none; the default, a hover's, none with `tokens.motion` omitted).
+$button-transition: var(--motion-hover) !default;
+/// Per variant (`secondary`, `primary`, `ghost`, `quiet`, `danger`, `ghost-danger`, `success`), a map of any of `fill`, `ink`, `edge`, `hover-edge`, `hover-fill`, `hover-ink`, `pressed-fill`, `pressed-ink`, `pressed-edge`, `shadow`, `hover-shadow`; a variant falls back on the plain button's.
+$button-colours: () !default;
+/// A button's type size (`null`: its parent's).
+$button-text: null !default;
+/// A button's line height (`inherit` suits labels with descenders in a clipped part).
+$button-line-height: 1 !default;
+/// A small button's type size.
+$button-text-small: var(--text-sm) !default;
+/// The gap between a button's icon and label.
+$button-content-gap: var(--space-2) !default;
+/// A leading icon's inline-start margin beside a label; a negative one sets it into the padding (`null`: none).
+$button-icon-offset: null !default;
+/// Every size's height but touch below the phone breakpoint, a small button there taking the regular type (`null`: its size's).
+$button-phone-height: null !default;
+/// A disabled button's cursor (`pointer` or another, for an app that wants a signal).
+$button-disabled-cursor: default !default;
+/// A button's least width, under `--button-min-width` (`auto`: its content's).
+$button-min-width: auto !default;
+/// A small button's least width (`var(--button-height)`: at least a square; `auto`: its content's).
+$button-small-min-width: var(--button-height) !default;
+/// The justify-content a switch, cross, clear, picker face, menu item or step takes from an app's blanket button rule (`null`: none set).
+$button-part-justify: null !default;
+/// Their least width, likewise (`null`: none set).
+$button-part-min-width: null !default;
+/// A switch's and a cross's corners, likewise (`null`: none set).
+$button-part-radius: null !default;
+
+//// Cards
+/// A card's padding.
+$card-padding: var(--space-4) !default;
+/// A card's padding below the phone breakpoint (`null`: `$card-padding`).
+$card-padding-phone: null !default;
+/// The fill of a secondary button on a card.
+$card-button-fill: var(--surface) !default;
+/// A CardGrid's least column width.
+$card-grid-min: 15rem !default;
+/// A `wide` CardGrid's least column width.
+$card-grid-wide: 18rem !default;
+/// A `narrow` CardGrid's least column width.
+$card-grid-narrow: 10.5rem !default;
+/// A `narrow` CardGrid's least column width on a phone.
+$card-grid-narrow-phone: 9rem !default;
+
+//// Checkbox and switch
+/// A switch's track width.
+$switch-width: 2.5rem !default;
+/// A switch's track height.
+$switch-height: 1.5rem !default;
+/// A switch's track fill while off.
+$switch-fill: var(--surface) !default;
+/// A switch's thumb colour while on.
+$switch-on-thumb: var(--on-accent) !default;
+/// The thumb's distance from the track's outer edge (`null`: two `--space-px`).
+$switch-thumb-inset: null !default;
+
+//// Chips
+/// A chip's height (`auto`: its content's, with `$chip-padding-block`).
+$chip-height: var(--control-height-small) !default;
+/// A chip's block padding.
+$chip-padding-block: 0 !default;
+/// A chip's inline padding.
+$chip-padding: var(--space-3) !default;
+/// The gap between a chip's parts.
+$chip-gap: var(--space-2) !default;
+/// A chip's type size (`inherit`: its parent's).
+$chip-font-size: var(--text-sm) !default;
+/// A chip's line height.
+$chip-line-height: 1 !default;
+/// The ring between a chip's avatar and its outer edge, border included, on
+/// the top, bottom and start, so the avatar shares the round start's centre.
+$chip-media-inset: var(--space-1) !default;
+/// A chip's avatar size, read by its media as `--media-size` (`null`: the
+/// chip's height less twice `$chip-media-inset`; with `$chip-height: auto`,
+/// the media's own size, and the chip grows around it by the inset).
+$chip-media-size: null !default;
+/// How far a chip's icon sits from its start edge (`null`: at the padding).
+$chip-icon-inset: null !default;
+/// An on toggle chip's edge.
+$chip-on-edge: var(--accent) !default;
+/// An on toggle chip's fill.
+$chip-on-fill: var(--accent) !default;
+/// An on toggle chip's ink.
+$chip-on-ink: var(--on-accent) !default;
+/// The size of an item chip's remove cross (`null`: the glyph's own).
+$chip-remove-glyph-size: null !default;
+
+//// Segmented
+/// The track of a segmented control, Tabs `segmented` and Choice: the app's `--surface-2`, else a `--text` mix.
+$segmented-track: var(--surface-2, color-mix(in srgb, var(--text) 6%, var(--surface))) !default;
+/// The picked option: `surface`, a thumb of `--surface` raised by `$shadow-raised` in `--text`, or `accent`, a solid pill of `--accent` in `--on-accent`.
+$segmented-thumb: surface !default;
+/// That thumb's fill (`null`: `--surface` or `--accent`), as for a dark theme whose `--surface-2` track is lighter than its `--surface`: `var(--thumb)`, set per theme.
+$segmented-thumb-fill: null !default;
+/// The picked option's weight (`null`: the others', so no option grows when picked).
+$segmented-weight: null !default;
+/// An option's fill on hover.
+$segmented-hover-fill: color-mix(in srgb, var(--text) 6%, transparent) !default;
+
+@if $segmented-thumb != surface and $segmented-thumb != accent {
+    @error "$segmented-thumb: surface or accent, not #{$segmented-thumb}";
+}
+
+//// Choice
+/// A choice option's least width.
+$choice-width: 6rem !default;
+/// A choice's height, and a stacked option's least.
+$choice-height: var(--control-height) !default;
+/// The options' columns: `1fr` all as wide as the widest, `auto` each its own.
+$choice-columns: 1fr !default;
+/// The group's `align-self`, at no specificity so a class wins (`null`: unset).
+$choice-align-self: null !default;
+/// The gap between an option's icon and label.
+$choice-gap: var(--space-2) !default;
+/// An icon-only option's least width, unpadded (`null`: its icon and padding).
+$choice-icon-width: null !default;
+/// A choice's ground.
+$choice-fill: $segmented-track !default;
+/// A choice's edge (`transparent`: none, its width kept for `invalid`).
+$choice-edge: transparent !default;
+/// A choice's corners.
+$choice-radius: var(--radius-sm) !default;
+/// The inset between a choice's edge and its options.
+$choice-inset: var(--nest-inset) !default;
+/// An option's inline padding.
+$choice-padding: var(--space-3) !default;
+/// An option's ink.
+$choice-ink: var(--muted) !default;
+/// An option's type size (`null`: inherited).
+$choice-font-size: null !default;
+/// The rule between options (`null`: none).
+$choice-divider: null !default;
+/// An option's fill on hover.
+$choice-hover-fill: $segmented-hover-fill !default;
+/// An option's ink on hover (`null`: as at rest).
+$choice-hover-ink: var(--text) !default;
+/// The group's edge while it holds the focus (`null`: as at rest).
+$choice-focus-edge: null !default;
+/// The selected option's fill (`null`: `$segmented-thumb`'s).
+$choice-selected-fill: null !default;
+/// The selected option's ink (`null`: `$segmented-thumb`'s).
+$choice-selected-ink: null !default;
+/// Where a `Narrow` choice stacks its options.
+$choice-stack-breakpoint: "phone" !default;
+
+//// Code
+/// A code editor's and snippet's font.
+$code-font: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace !default;
+/// Their type size.
+$code-text: var(--text-sm) !default;
+/// Their line height.
+$code-line-height: 1.6 !default;
+/// Their tab width.
+$code-tab-size: 4 !default;
+/// Highlighting: keywords (the hues are mixed toward `--text` to keep contrast).
+$code-keyword: color-mix(in srgb, #b4237a 65%, var(--text)) !default;
+/// Highlighting: names.
+$code-name: var(--text) !default;
+/// Highlighting: members.
+$code-member: color-mix(in srgb, #6b45b8 65%, var(--text)) !default;
+/// Highlighting: types.
+$code-type: color-mix(in srgb, #a05a00 65%, var(--text)) !default;
+/// Highlighting: functions.
+$code-function: color-mix(in srgb, #0b5cad 65%, var(--text)) !default;
+/// Highlighting: numbers.
+$code-number: color-mix(in srgb, #00838f 70%, var(--text)) !default;
+/// Highlighting: strings.
+$code-string: color-mix(in srgb, #2f8a4f 70%, var(--text)) !default;
+/// Highlighting: comments.
+$code-comment: var(--muted) !default;
+/// Highlighting: operators.
+$code-operator: color-mix(in srgb, var(--accent) 45%, var(--muted)) !default;
+/// Highlighting: punctuation.
+$code-punctuation: var(--muted) !default;
+
+//// Colour select
+/// A colour swatch's box.
+$swatch-size: 1.25rem !default;
+/// A ColorSelect face's width.
+$color-select-width: 10rem !default;
+
+//// Confirm
+/// The room between what a confirm says and its buttons.
+$confirm-gap: var(--space-3) !default;
+/// A confirm's body `scrollbar-gutter` (`auto`: only where it scrolls; `stable`: the popover's).
+$confirm-scroll-gutter: auto !default;
+
+//// Dialog
+/// A dialog's width.
+$dialog-width: 32rem !default;
+/// A wide dialog's width.
+$dialog-width-wide: 48rem !default;
+/// A dialog's least height.
+$dialog-min-height: 10rem !default;
+/// A tall dialog's height.
+$dialog-height-tall: 40rem !default;
+/// A dialog's distance from the window's top.
+$dialog-top: 8dvh !default;
+/// A dialog sheet's tallest.
+$dialog-sheet-height: 85dvh !default;
+/// A dialog's padding (head start, body sides and bottom, foot sides), as `--dialog-pad`.
+$dialog-padding: var(--space-5) !default;
+/// That padding on a sheet (`null`: `$dialog-padding`).
+$dialog-padding-phone: null !default;
+/// The gap between the body's children (`null`: a plain block; set, paragraphs lose their margins).
+$dialog-body-gap: null !default;
+/// A dialog's shadow.
+$dialog-shadow: $shadow-overlay !default;
+/// The head's padding.
+$dialog-head-padding: var(--space-3) var(--space-3) 0 var(--dialog-pad) !default;
+/// The rule under the head, as its `border-bottom` (`null`: none).
+$dialog-head-rule: null !default;
+/// The body's padding.
+$dialog-body-padding: var(--space-3) var(--dialog-pad) var(--dialog-pad) !default;
+/// The title's size (`null`: a section head's).
+$dialog-title-size: null !default;
+/// The title's weight (`null`: a section head's).
+$dialog-title-weight: null !default;
+/// The foot's fill, down to the dialog's bottom edge (`null`: none).
+$dialog-foot-fill: null !default;
+/// Whether a dialog is centred in the window instead of hung from `--dialog-top`.
+$dialog-centred: false !default;
+/// A dialog's tallest above `$sheet-breakpoint` (`null`: the window's room).
+$dialog-max-height: null !default;
+/// The body's `scrollbar-gutter` (`stable`: text does not rewrap once it scrolls).
+$dialog-scroll-gutter: stable !default;
+/// The edges a sheet keeps (`all`: its sides too; `top`: only its top).
+$dialog-sheet-edge: all !default;
+/// Whether a sheet shows a grab handle at its top, a short bar for looks alone.
+$dialog-sheet-handle: false !default;
+
+//// Disclosure
+/// A Disclosure's row height (`var(--touch-height)` gives a finger room).
+$disclosure-row-height: var(--control-height) !default;
+/// Its title's ink (`null`: the text's).
+$disclosure-title-ink: null !default;
+
+//// Drop zone
+/// A drop zone's least height.
+$drop-min-height: var(--touch-height) !default;
+/// The strength of its overlay.
+$drop-tint: 12% !default;
+/// The strength of its overlay while something is dragged over it.
+$drop-tint-over: 28% !default;
+/// How far the overlay reaches past the zone's edge (negative: outside it).
+$drop-overlay-inset: 0 !default;
+/// When set, the overlay draws the zone's edge at this width in place of its border (`null`: the zone's border).
+$drop-edge-width: null !default;
+/// How far a `tall` zone's label stays inside the viewport's top and bottom.
+$drop-tall-label-offset: 40vh !default;
+/// The duration the busy label pulses at (`null`: it holds still).
+$drop-busy-pulse: null !default;
+
+//// Fields
+/// The width of every Input, SearchField, SearchSelect, Select, native select and Picker without `fill` (`null`: each its own). As `--field-width` on a column, its fields line up.
+$field-width: null !default;
+/// The label column of wide-label FormRows.
+$field-label-width: 12rem !default;
+/// The line a field's hint and error are set on.
+$field-message-line: 1rem !default;
+/// How many lines a field's reserved error line holds.
+$field-error-lines: 1 !default;
+
+//// Heads
+/// A section head's title size.
+$section-title-size: var(--text-lg) !default;
+/// A section head's title weight (`null`: the heading's).
+$section-title-weight: null !default;
+/// A section head's title `letter-spacing` (`null`: none).
+$section-title-tracking: null !default;
+/// A page head's title size (`null`: the browser's heading size).
+$page-title-size: null !default;
+/// A page head's title weight (`null`: the heading's).
+$page-title-weight: null !default;
+/// A page head's title `letter-spacing` (`null`: none).
+$page-title-tracking: null !default;
+/// The cross-axis alignment of a crumb head's back link, `/` and title.
+$page-head-crumbs-align: baseline !default;
+/// The mark after each crumb in a head's trail.
+$head-trail-separator: "\203A" !default;
+/// A mask image drawn in the muted ink in place of the separator (`null`: the separator).
+$head-trail-mark: null !default;
+/// That mark's size.
+$head-trail-mark-size: 1em !default;
+
+//// Inputs
+/// A text field's edge on hover.
+$input-hover-edge: var(--accent) !default;
+/// Its edge while focused (`null`: as at rest, or `--focus-ring-color` with the `halo` focus style).
+$input-focus-edge: null !default;
+/// Its focus ring's offset (`null`: `--focus-ring-offset`; negative draws over the edge; a halo keeps to the edge).
+$input-ring-offset: null !default;
+/// Its inline padding.
+$input-padding-inline: var(--space-2) !default;
+/// Its type size (`null`: inherited).
+$input-text: null !default;
+/// Its height below the phone breakpoint (`null`: as above it).
+$input-phone-height: null !default;
+/// A field's clear and action button's least height (`null`: none).
+$input-clear-min-height: null !default;
+/// Their opacity when disabled (`null`: none).
+$input-clear-disabled-opacity: null !default;
+/// Their cursor when disabled (`null`: the enabled one).
+$input-clear-disabled-cursor: default !default;
+
+//// Listbox and select
+/// A listbox's widest, a Select's list included.
+$listbox-max-width: var(--popover-max-width) !default;
+/// A listbox's active row's fill.
+$listbox-active-fill: color-mix(in srgb, var(--text) 7%, transparent) !default;
+/// A listbox's tallest, within the room beside its opener (`null`: that room).
+$listbox-max-height: null !default;
+/// A listbox's shadow (`null`: `$shadow-raised`).
+$listbox-shadow: null !default;
+/// Its group headings' `text-transform` (`null`: as written).
+$listbox-group-name-transform: null !default;
+/// Its group headings' `letter-spacing` (`null`: none).
+$listbox-group-name-letter-spacing: null !default;
+/// A Select's rows in its phone sheet (`null`: `--control-height`).
+$select-sheet-row-height: null !default;
+
+//// Media
+/// A small avatar's size.
+$avatar-sm: 1.75rem !default;
+/// A medium avatar's size.
+$avatar-md: 2.5rem !default;
+/// A large avatar's size.
+$avatar-lg: 3.5rem !default;
+/// An extra large avatar's size.
+$avatar-xl: 7rem !default;
+
+//// Menus
+/// A menu's least width.
+$menu-width: 12rem !default;
+/// A wide menu's least width.
+$menu-width-wide: 16rem !default;
+/// A wider menu's least width.
+$menu-width-wider: 20rem !default;
+/// A panel menu's width.
+$menu-width-panel: 34rem !default;
+/// A menu's edge colour (`null`: `--border`).
+$menu-edge: null !default;
+/// A menu's ground (`null`: `--surface-raised`).
+$menu-ground: null !default;
+/// A menu's shadow (`null`: `$shadow-raised`).
+$menu-shadow: null !default;
+/// A menu's padding (`null`: `--nest-inset`).
+$menu-padding: null !default;
+/// A menu's type size (`null`: inherited).
+$menu-text: null !default;
+/// A menu's `scrollbar-gutter` (`null`: `stable`).
+$menu-scroll-gutter: null !default;
+/// A menu's corners (`null`: `--radius-md`).
+$menu-radius: null !default;
+/// A row's least height (`null`: `--control-height`).
+$menu-item-height: null !default;
+/// A row's padding (`null`: `var(--space-1) var(--space-3)`).
+$menu-item-padding: null !default;
+/// A row's gap (`null`: `var(--space-2)`).
+$menu-item-gap: null !default;
+/// A row's corners (`null`: the nested radius).
+$menu-item-radius: null !default;
+/// A row's hover and focus fill (`null`: 7% of `--text`).
+$menu-item-hover-fill: null !default;
+/// `outline`: a row reserves no border and draws its focus edge as an inset outline (`null`: a reserved border).
+$menu-item-edge: null !default;
+/// A row's least height below the phone breakpoint (`null`: as above it).
+$menu-item-phone-height: null !default;
+/// A check's or radio's mark (`null`: `--accent`).
+$menu-item-mark-ink: null !default;
+/// A separator's block margin (`null`: `var(--space-1)`).
+$menu-separator-margin: null !default;
+/// A separator's colour (`null`: `--border`).
+$menu-separator-edge: null !default;
+/// A heading's padding (`null`: its own).
+$menu-heading-padding: null !default;
+/// A heading's type size (`null`: `--text-xs`).
+$menu-heading-text: null !default;
+/// A heading's ink (`null`: `--muted`).
+$menu-heading-ink: null !default;
+/// A heading's weight (`null`: 600).
+$menu-heading-weight: null !default;
+/// A note's padding (`null`: its own).
+$menu-note-padding: null !default;
+/// A note's type size (`null`: `--text-sm`).
+$menu-note-text: null !default;
+/// A note's ink (`null`: `--muted`).
+$menu-note-ink: null !default;
+
+//// Notices
+/// A Notice's padding.
+$notice-padding: var(--space-2) var(--space-3) !default;
+/// The gap between its parts.
+$notice-gap: var(--space-2) !default;
+/// Its corners.
+$notice-radius: var(--radius-md) !default;
+/// Its fill.
+$notice-fill: color-mix(in srgb, var(--tone) 10%, var(--surface)) !default;
+/// Its edge colour.
+$notice-edge: color-mix(in srgb, var(--tone) 45%, var(--border)) !default;
+/// How its parts line up on the cross axis.
+$notice-align: flex-start !default;
+/// Its least height: one small control plus padding and edge (`0` lets the text set it).
+$notice-min-height: calc(var(--control-height-small) + 2 * var(--space-2) + 2 * var(--space-px)) !default;
+/// Its text's padding above and below, centring one line in a small control (`0` lets the text set it).
+$notice-body-padding: calc((var(--control-height-small) - 1lh) / 2) !default;
+/// Its text's line height.
+$notice-line-height: 1.4 !default;
+/// Its icon's height.
+$notice-icon-height: var(--control-height-small) !default;
+/// Its icon's ink.
+$notice-icon-ink: var(--tone) !default;
+/// A danger notice's text ink (`null`: the text's).
+$notice-danger-ink: null !default;
+/// An EmptyState's padding.
+$empty-state-padding: var(--space-7) var(--space-4) !default;
+/// Its border, such as `1px dashed var(--border)` (`null`: none).
+$empty-state-edge: null !default;
+/// Its corners (`null`: none).
+$empty-state-radius: null !default;
+/// A compact one's corners (`null`: none).
+$empty-state-compact-radius: null !default;
+/// Its icon's size.
+$empty-state-icon-size: var(--text-2xl) !default;
+/// Its icon's fill (`null`: none).
+$empty-state-icon-fill: null !default;
+/// Its icon's ink (`null`: the text's).
+$empty-state-icon-ink: null !default;
+/// Its icon's box, width and height (`null`: the icon's size).
+$empty-state-icon-box: null !default;
+/// Its icon box's corners (`null`: none).
+$empty-state-icon-radius: null !default;
+/// The gap under its icon (`null`: none).
+$empty-state-icon-gap: null !default;
+/// Its title's size.
+$empty-state-title-size: var(--text-md) !default;
+/// Its title's ink.
+$empty-state-title-ink: var(--text) !default;
+/// Its title's weight.
+$empty-state-title-weight: 600 !default;
+/// Its hint's widest (`null`: none).
+$empty-state-hint-max-width: null !default;
+/// A compact one's title size (`null`: as the regular one).
+$empty-state-compact-title-size: null !default;
+/// A compact one's title weight (`null`: as the regular one).
+$empty-state-compact-title-weight: null !default;
+/// A compact one's title ink (`null`: as the regular one).
+$empty-state-compact-title-ink: null !default;
+/// A compact one's icon box (`null`: as the regular one).
+$empty-state-compact-icon-box: null !default;
+/// A compact one's icon fill (`null`: as the regular one).
+$empty-state-compact-icon-fill: null !default;
+/// A compact one's icon ink (`null`: as the regular one).
+$empty-state-compact-icon-ink: null !default;
+/// A compact one's justify-content (`null`: as the regular one).
+$empty-state-compact-justify: null !default;
+/// Whether a compact one's actions may wrap (`wrap`, clipped by its one-row height) or stay on the row (`nowrap`).
+$empty-state-compact-actions-wrap: wrap !default;
+/// An ErrorBox's padding.
+$error-box-padding: var(--space-4) !default;
+/// The gap between its parts.
+$error-box-gap: var(--space-2) !default;
+/// Its fill.
+$error-box-fill: color-mix(in srgb, var(--tone) 8%, var(--surface)) !default;
+/// Its edge colour.
+$error-box-edge: color-mix(in srgb, var(--tone) 45%, var(--border)) !default;
+/// Its shadow (`null`: none).
+$error-box-shadow: null !default;
+/// Its message's weight (`null`: inherited).
+$error-box-message-weight: null !default;
+/// Its cause's font.
+$error-box-cause-font: ui-monospace, monospace !default;
+/// Its cause's size.
+$error-box-cause-text: var(--text-xs) !default;
+/// The space under a flanked box's text (`null`: as above it, centring one line).
+$error-box-text-end: null !default;
+
+//// Pager
+/// A pager's gap, between its buttons.
+$pager-gap: var(--space-1) !default;
+/// A button's and a gap's height.
+$pager-button-height: var(--control-height) !default;
+/// The room either side of a button's number.
+$pager-button-padding: var(--space-2) !default;
+/// A button's corners.
+$pager-button-radius: var(--radius-sm) !default;
+/// A button's ink.
+$pager-button-ink: var(--text) !default;
+/// A button's type size (`null`: inherited).
+$pager-button-text: null !default;
+/// A button's fill on hover.
+$pager-button-hover-fill: color-mix(in srgb, var(--accent) 12%, transparent) !default;
+/// A button's ink on hover (`null`: as at rest).
+$pager-button-hover-ink: null !default;
+/// The current page's fill.
+$pager-current-fill: var(--accent) !default;
+/// The current page's ink.
+$pager-current-ink: var(--on-accent) !default;
+/// The current page's edge colour (`null`: the ordinary edge).
+$pager-current-edge: null !default;
+/// The chevrons' ink (`null`: the button's).
+$pager-step-ink: null !default;
+/// The controls' height below the phone breakpoint (`null`: as above it).
+$pager-phone-height: null !default;
+/// The room above the row (`null`: none).
+$pager-padding-top: null !default;
+/// The range text's size (`null`: inherited).
+$pager-range-text: null !default;
+/// A summary pager's padding, to line up with a list's rows (`null`: none).
+$pager-summary-padding: null !default;
+
+//// Panel
+/// A Panel's ground.
+$panel-ground: color-mix(in srgb, var(--text) 4%, var(--bg)) !default;
+/// A tint panel's ground.
+$panel-tint: color-mix(in srgb, var(--accent) 14%, transparent) !default;
+/// A panel's edge.
+$panel-border: var(--border) !default;
+/// A tint panel's text colour.
+$panel-tint-text: var(--text) !default;
+/// A panel's type size (`1em`: its parent's).
+$panel-text: 1em !default;
+/// The room a panel leaves under it.
+$panel-space-after: 0 !default;
+/// The room a tint panel leaves under it.
+$panel-tint-space-after: var(--panel-space-after) !default;
+/// A tint panel's corners.
+$panel-tint-radius: var(--radius-pill) !default;
+
+//// Pickers
+/// A list's filter button's width, whatever it says.
+$filter-width: 10.5rem !default;
+/// A LibraryToolbar's filters' least column width, above two columns.
+$filter-column-width: 15rem !default;
+/// The rows a searching list's height holds, loading or loaded.
+$picker-rows: 6 !default;
+/// A Picker's or PickerMenu's list's least width; never measured from its text.
+$picker-popup-width: var(--menu-width-wide) !default;
+/// A fitting Picker's or PickerMenu's list's widest, its labels cut past it.
+$picker-popup-fit-max-width: 32rem !default;
+
+//// Popover
+/// A popover's widest.
+$popover-max-width: 22rem !default;
+/// A sheet's tallest.
+$popover-sheet-height: 75dvh !default;
+/// A popover's body padding, a hover card's too.
+$popover-padding: var(--space-3) !default;
+/// A popover's shadow, a hover card's too.
+$popover-shadow: $shadow-raised !default;
+/// The shadow of a popover, menu, select or picker shown as a sheet from the bottom (`null`: its own).
+$popover-sheet-shadow: $shadow-overlay !default;
+/// A popover's corners.
+$popover-radius: var(--radius-md) !default;
+/// The edges its sheet keeps, as `$dialog-sheet-edge`.
+$popover-sheet-edge: all !default;
+/// Its body's `scrollbar-gutter` (`stable`: as wide scrolling or not).
+$popover-scroll-gutter: stable !default;
+
+//// Reorder
+/// A drag handle's square side.
+$drag-handle-size: var(--control-height-small) !default;
+/// Its side below the phone breakpoint (`null`: as above it).
+$drag-handle-phone-size: null !default;
+/// Its corners.
+$drag-handle-radius: var(--radius-xs) !default;
+/// Its hover fill.
+$drag-handle-hover-fill: color-mix(in srgb, var(--text) 6%, transparent) !default;
+/// A compact handle's side.
+$drag-handle-compact-size: 1rem !default;
+/// The opacity of a picked row where it lies while its lifted copy is carried.
+$reorder-carried-opacity: 0.5 !default;
+
+//// Table
+/// Where a table with a sticky head starts to scroll.
+$table-max-height: 24rem !default;
+/// A framed table's head band, laid over the surface (`transparent`: none).
+$table-head-fill: color-mix(in srgb, var(--text) 3%, transparent) !default;
+/// A heading cell's type size.
+$table-head-text: var(--text-sm) !default;
+/// A heading cell's weight.
+$table-head-weight: 600 !default;
+/// A heading cell's ink.
+$table-head-ink: var(--muted) !default;
+/// A heading cell's `text-transform` (`null`: as written; `uppercase`).
+$table-head-transform: null !default;
+/// The head row's height.
+$table-head-height: var(--control-height) !default;
+/// A row's least height (`3rem` comfortable, `2.25rem` compact).
+$table-row-height: var(--control-height) !default;
+/// A hovered row's fill: the app's `--surface-2`, else a faint `--text` tint.
+$table-row-hover-fill: var(--surface-2, color-mix(in srgb, var(--text) 4%, transparent)) !default;
+
+//// Rows
+/// A row's least height (`null`: none; default a table row's).
+$row-list-item-height: $table-row-height !default;
+/// A row's padding.
+$row-list-item-padding: 0 var(--space-3) !default;
+/// The line a row reserves above itself for `--row-line` (`0`: none, and no lines in a divided list).
+$row-list-item-edge: var(--space-px) !default;
+/// A row's hover fill (default a table row's).
+$row-list-hover-fill: $table-row-hover-fill !default;
+/// Whether a name wraps anywhere instead of being cut to one line.
+$row-list-name-wrap: false !default;
+/// A row's main part's vertical padding.
+$row-list-main-padding: var(--space-1) !default;
+/// The gap between its lines (`null`: none).
+$row-list-main-gap: null !default;
+/// A name's least height (`null`: none).
+$row-list-name-height: null !default;
+/// A pick row's least height.
+$pick-row-height: var(--control-height) !default;
+/// Its padding.
+$pick-row-padding: 0 var(--space-3) !default;
+/// Its gap.
+$pick-row-gap: var(--space-3) !default;
+/// Its corners.
+$pick-row-radius: var(--radius-sm) !default;
+/// Its type size (`null`: inherited).
+$pick-row-text: null !default;
+/// Its hover fill.
+$pick-row-hover-fill: color-mix(in srgb, var(--text) 4%, transparent) !default;
+/// Its detail's ink.
+$pick-row-detail-ink: color-mix(in srgb, currentcolor 70%, transparent) !default;
+/// Its detail's size.
+$pick-row-detail-text: var(--text-sm) !default;
+/// A selection bar's ground (`null`: none).
+$selection-bar-ground: null !default;
+/// The rule above it.
+$selection-bar-rule: var(--space-px) solid var(--border) !default;
+/// Its padding.
+$selection-bar-padding: var(--space-2) 0 !default;
+/// Its least height: a control plus its padding and rule.
+$selection-bar-min-height: calc(var(--control-height) + 2 * var(--space-2) + var(--space-px)) !default;
+/// Its corners (`null`: none).
+$selection-bar-radius: null !default;
+/// Its outer margin (`null`: none).
+$selection-bar-margin: null !default;
+/// Its type size (`null`: inherited).
+$selection-bar-text: null !default;
+/// An `inset` bar's side padding.
+$selection-bar-inset-padding: var(--space-3) !default;
+/// An `inset` bar's margin (`null`: none).
+$selection-bar-inset-margin: null !default;
+/// Its count's ink (`null`: inherited).
+$selection-bar-count-ink: null !default;
+/// Its count's weight (`null`: inherited).
+$selection-bar-count-weight: null !default;
+/// Its count's start padding (`null`: none).
+$selection-bar-count-padding: null !default;
+/// Whether a count that does not fit wraps, growing the bar, instead of being cut.
+$selection-bar-count-wrap: false !default;
+
+//// Seam
+/// A Seam's grip width.
+$seam-grip: var(--space-3) !default;
+/// Each side's least size.
+$seam-min: 8rem !default;
+
+//// Manual
+/// The room a heading keeps above it when scrolled to, and the navigation's offset while it sticks: an app with a fixed bar sets its height.
+$manual-anchor-room: 0px !default;
+/// The navigation column's width.
+$manual-nav-width: 17rem !default;
+/// The page column's greatest width.
+$manual-page-width: 48rem !default;
+/// A code block's fill.
+$markdown-pre-bg: color-mix(in srgb, var(--text) 6%, var(--surface)) !default;
+/// A code block's ink.
+$markdown-pre-text: var(--text) !default;
+
+//// Terminal
+/// A terminal's type size, which shrinks in a narrow container.
+$terminal-font-size: var(--text-sm) !default;
+/// Its rows' line height, at which box-drawing characters meet.
+$terminal-line-height: 1.2 !default;
+/// The widest a character of `$code-font` is, in `em`: what the type shrinks by.
+$terminal-advance: 0.61 !default;
+/// A terminal's text, dark pages and light alike.
+$terminal-text: #d7dae0 !default;
+/// Its background.
+$terminal-ground: #16181d !default;
+/// Its colour 0, black.
+$terminal-0: #2e323a !default;
+/// Its colour 1, red.
+$terminal-1: #f2777a !default;
+/// Its colour 2, green.
+$terminal-2: #8fcf7a !default;
+/// Its colour 3, yellow.
+$terminal-3: #e5c07b !default;
+/// Its colour 4, blue.
+$terminal-4: #6cb0f5 !default;
+/// Its colour 5, magenta.
+$terminal-5: #d38aea !default;
+/// Its colour 6, cyan.
+$terminal-6: #56c4cf !default;
+/// Its colour 7, white.
+$terminal-7: #c5c9d1 !default;
+/// Its colour 8, bright black.
+$terminal-8: #868d9b !default;
+/// Its colour 9, bright red.
+$terminal-9: #ff9a9c !default;
+/// Its colour 10, bright green.
+$terminal-10: #aee59b !default;
+/// Its colour 11, bright yellow.
+$terminal-11: #f5d99a !default;
+/// Its colour 12, bright blue.
+$terminal-12: #97cbff !default;
+/// Its colour 13, bright magenta.
+$terminal-13: #e6adf7 !default;
+/// Its colour 14, bright cyan.
+$terminal-14: #85dfe8 !default;
+/// Its colour 15, bright white.
+$terminal-15: #ffffff !default;
+
+//// Skeleton
+/// The time a skeleton's shimmer takes to cross.
+$skeleton-duration: 1.4s !default;
+/// A skeleton's fill.
+$skeleton-fill: color-mix(in srgb, var(--text) 8%, var(--surface)) !default;
+/// A 1px line inside its edge (`null`: none).
+$skeleton-edge: null !default;
+/// Its corners.
+$skeleton-radius: var(--radius-sm) !default;
+/// A line's height.
+$skeleton-line-height: 1lh !default;
+/// The transparent inset that thins a line (`null`: a fifth of a line).
+$skeleton-line-inset: null !default;
+/// A block's height below the phone breakpoint (`null`: as above it).
+$skeleton-phone-height: null !default;
+
+//// Stepper
+/// A Stepper's number's weight (`null`: the field's).
+$stepper-number-weight: null !default;
+/// The number's ink at zero (`null`: as any other).
+$stepper-zero-ink: null !default;
+/// The number's weight at zero (`null`: as any other).
+$stepper-zero-weight: null !default;
+/// The touch size's number size (`null`: as the other sizes').
+$stepper-touch-number-size: null !default;
+/// The touch size's number weight (`null`: as the other sizes').
+$stepper-touch-number-weight: null !default;
+/// The touch size's button glyphs (`null`: as the other sizes').
+$stepper-touch-glyph-size: null !default;
+/// The box's edge (`null`: a field's).
+$stepper-edge: null !default;
+/// The box's ground (`null`: a field's).
+$stepper-ground: null !default;
+/// The box's shadow (`null`: none).
+$stepper-shadow: null !default;
+/// The buttons' width (`null`: the box's height, a square).
+$stepper-button-width: null !default;
+/// The buttons' ink on hover.
+$stepper-button-hover-ink: var(--accent) !default;
+/// The buttons' fill on hover (`null`: none).
+$stepper-button-hover-fill: null !default;
+/// Whether the buttons fill the box's ends, so a hover fill meets the edge.
+$stepper-button-ends: false !default;
+/// A line each side of the number (`null`: none).
+$stepper-divider: null !default;
+/// The number's padding.
+$stepper-number-padding: var(--space-2) !default;
+/// The box's edge on hover (`null`: a field's).
+$stepper-hover-edge: null !default;
+/// The box's edge while focused (`null`: a field's).
+$stepper-focus-edge: null !default;
+/// Whether the focus ring is drawn (`false`: the focus edge alone).
+$stepper-focus-ring: true !default;
+/// The box's height and the buttons' width on a coarse pointer (`null`: as on a fine one).
+$stepper-coarse-size: null !default;
+/// The box's type size (`null`: a field's; `inherit`: its container's).
+$stepper-text-size: null !default;
+/// The font style of a faint number and of the placeholder (`null`: upright).
+$stepper-faint-style: null !default;
+
+//// Tabs
+/// A tab's icon-to-label gap.
+$tab-gap: var(--space-2) !default;
+/// Whether a tab's icon stays below the phone breakpoint.
+$tab-phone-icons: false !default;
+/// A stacked tab's icon size.
+$tab-bar-icon-size: var(--text-xl) !default;
+/// A stacked tab's icon-to-label gap.
+$tab-bar-gap: var(--space-1) !default;
+/// A current NavList entry's text: the accent drawn toward `--text`, so it
+/// keeps 4.5:1 on its default tint wherever the accent is 4.5:1 on `--bg`
+/// (and `--text` 7:1). `var(--accent)` is the plain accent.
+$nav-current-ink: color-mix(in oklab, var(--accent) 65%, var(--text)) !default;
+
+//// Toasts and tooltips
+/// A toast's widest.
+$toast-max-width: 28rem !default;
+/// A tooltip's widest.
+$tooltip-max-width: 24rem !default;
+
+//// Cascade layer
+/// The cascade layer sockel's rules go in (`null`: none); the app's own first rule orders the layers (`@layer reset, sockel, app;`).
+$layer: null !default;
+
+//// Leaving parts out
+/// The whole parts an app leaves out of its CSS, by name (empty: every part is emitted); a style a component's prop turns on is always emitted. Naming a part sockel does not have (a former or renamed one) or one its feature already leaves out only warns, so a part renamed or moved between features never fails the build.
+$omit: () !default;
+$-parts: (
+    "badges.count", "badges.dot", "badges.pill", "badges.status",
+    "confirm.inline",
+    "fields.check", "fields.field", "fields.fieldset",
+    "heads.label", "heads.list",
+    "inputs.group", "inputs.input", "inputs.native-select", "inputs.textarea",
+    "layout.grow", "layout.pages", "layout.toolbar",
+    "menu.context", "menu.heading", "menu.note", "menu.row-actions", "menu.separator",
+    "menu.split-button",
+    "notices.empty-state", "notices.notice",
+    "rows.action-row", "rows.pick-row", "rows.selection-bar",
+    "shell.bottom-nav",
+    "skeleton.group", "skeleton.loadable", "skeleton.spinner",
+    "table.sort-header",
+    "tabs.nav",
+    "tokens.actions", "tokens.card-grid", "tokens.code-editor",
+    "tokens.color-select",
+    "tokens.drop", "tokens.fields", "tokens.filter-picker", "tokens.manual", "tokens.media",
+    "tokens.panel", "tokens.picker", "tokens.seam", "tokens.table", "tokens.terminal",
+    "tokens.toast",
+    "tokens.motion", "tokens.toggles", "tokens.tooltip",
+    "utilities.clamp", "utilities.desktop-only", "utilities.focus-ring", "utilities.mono",
+    "utilities.numeric", "utilities.phone-only", "utilities.reserve-ch", "utilities.scroll-area",
+    "utilities.truncate",
+);
+
+// Former parts, now styles a component's prop turns on.
+$-prop-parts: (
+    "buttons.bare", "buttons.busy", "buttons.fold", "buttons.fold-wide", "buttons.ghost",
+    "buttons.touch",
+    "disclosure.detail", "disclosure.heading",
+    "drop.tall",
+    "fields.busy", "fields.disabled", "fields.error", "fields.help", "fields.inputs",
+    "fields.required",
+    "heads.crumbs", "heads.trail",
+    "inputs.busy", "inputs.disabled", "inputs.invalid", "inputs.mark", "inputs.small",
+    "inputs.touch",
+    "layout.card-compact", "layout.card-dense", "layout.card-link", "layout.flush",
+    "layout.gap-hair", "layout.gap-loose", "layout.gap-medium", "layout.gap-none",
+    "layout.gap-snug", "layout.gap-tight", "layout.gap-wide", "layout.lines",
+    "layout.plain-list",
+    "menu.current", "menu.danger", "menu.detail", "menu.disabled", "menu.marks", "menu.tight",
+    "menu.widths",
+    "notices.causes", "notices.flanked",
+    "pager.compact", "pager.drop", "pager.edges", "pager.ranged", "pager.states",
+    "pager.summary",
+    "popover.match-anchor",
+    "property-list.inline-edit",
+    "select.filter", "select.sheet",
+    "skeleton.row", "skeleton.short",
+    "tabs.fill", "tabs.segmented", "tabs.stacked",
+);
+
+@each $part in $omit {
+    @if list.index($-prop-parts, $part) {
+        @warn "$omit: #{$part} is no longer a part: it is always emitted, and its component's prop turns it on. Drop it from $omit.";
+    } @else if not list.index($-parts, $part) {
+        @warn "$omit: no part #{$part}: nothing is left out for it. Drop it from $omit, or name the part it became.";
+    }
+}
+
+/// The build's enabled features, from trug's `pkg:sockel-style/features`; a part a feature owns is left out while none of its features is on.
+$features: f.$features !default;
+// The parts a feature owns, with the features that read them.
+$-feature-parts: (
+    "skeleton.loadable": ("loadable",),
+    "tokens.actions": ("rows",),
+    "tokens.card-grid": ("card-grid",),
+    "tokens.code-editor": ("code-editor", "code-snippet", "diff"),
+    "tokens.color-select": ("color-select",),
+    "tokens.drop": ("drop-zone",),
+    "tokens.fields": ("field",),
+    "tokens.filter-picker": ("picker",),
+    "tokens.manual": ("manual",),
+    "tokens.media": ("media",),
+    "tokens.panel": ("panel",),
+    "tokens.picker": ("picker", "search-select"),
+    "tokens.seam": ("seam",),
+    "tokens.table": ("table",),
+    "tokens.terminal": ("terminal",),
+    "tokens.toast": ("toasts",),
+    "tokens.toggles": ("checkbox", "chip", "choice", "switch"),
+    "tokens.tooltip": ("tooltip",),
+);
+
+// An `$omit` naming a part its feature already leaves out has nothing to do.
+@each $part in $omit {
+    @if $features != null and map.has-key($-feature-parts, $part) {
+        $on: false;
+
+        @each $feature in map.get($-feature-parts, $part) {
+            @if map.has-key($features, $feature) {
+                $on: true;
+            }
+        }
+
+        @if not $on {
+            @warn "$omit: #{$part} is already left out, its feature is off. Drop it from $omit.";
+        }
+    }
+}
+
+// Whether `$part` is emitted: not named in `$omit`, and with `$features`
+// set, a part a feature owns only while one of its features is on.
+@function emits($part) {
+    @if not list.index($-parts, $part) {
+        @error "emits: no part #{$part}";
+    }
+
+    @if list.index($omit, $part) {
+        @return false;
+    }
+
+    @if $features != null and map.has-key($-feature-parts, $part) {
+        @each $feature in map.get($-feature-parts, $part) {
+            @if map.has-key($features, $feature) {
+                @return true;
+            }
+        }
+
+        @return false;
+    }
+
+    @return true;
+}
+
+//// Page
+/// A page's content column: the workspace unless it is given the reading
+/// column.
+@mixin page($width: var(--page-workspace)) {
+    // The full column whatever it holds: auto margins alone let a page
+    // shrink to its content, so two pages differed in width.
+    width: 100%;
+    max-width: $width;
+    margin-inline: auto;
+}
+
+//// Layout
+/// A container whose rounded items sit just inside it: the one inset on
+/// every side, and its items' corners concentric with its own (its radius
+/// less the inset and its border). Buttons, tabs and menu rows take it as
+/// `--radius-inner`, falling back to `--radius-sm` outside such a container.
+@mixin nests($radius, $border: 1px) {
+    padding: var(--nest-inset);
+    --radius-inner: calc(#{$radius} - var(--nest-inset) - #{$border});
+}
+
+//// Colours
+/// The tone modifiers every mark and message shares (`Tone` in src/badge.rs):
+/// each sets `--tone` and nothing else. Neutral has no class.
+@mixin tones {
+    &.sockel-accent,
+    &.sockel-busy {
+        --tone: var(--accent);
+    }
+
+    &.sockel-success {
+        --tone: var(--success);
+    }
+
+    &.sockel-warning {
+        --tone: var(--warning);
+    }
+
+    &.sockel-danger {
+        --tone: var(--danger);
+    }
+}
+
+//// Cursor
+/// The cursor of what will not act, disabled or busy and ignoring clicks:
+/// the plain arrow. Its look is the signal.
+@mixin inert-cursor($cursor: default) {
+    cursor: $cursor;
+}
+
+//// Against jitter
+/// The focus ring, on keyboard focus only: an outline, never a border, so
+/// it adds nothing to the box. `$style`: `outline` or `halo`, as
+/// `$focus-ring-style`. `$strength`: how much of its colour a halo carries.
+@mixin focus-ring($style: $focus-ring-style, $strength: $focus-halo-strength) {
+    &:focus-visible {
+        @include focus-ring-mark($style, $strength: $strength);
+    }
+}
+
+/// The focus ring's declarations alone, for a state `:focus-visible` does
+/// not cover (a box around a focused input's `:focus-within`). `$offset`:
+/// the ring's distance from the edge; a halo keeps to the edge. Both are
+/// outlines, so they follow the corners and leave a component's own shadow
+/// alone; the halo turns a solid ring under forced colours. `$strength`: how
+/// much of its colour a halo carries (`$input-halo` on a text field).
+@mixin focus-ring-mark($style: $focus-ring-style, $offset: var(--focus-ring-offset), $strength: $focus-halo-strength) {
+    @if $style == halo {
+        outline: $focus-halo-width solid color-mix(in srgb, var(--focus-ring-color) $strength, transparent);
+        outline-offset: 0;
+
+        @media (forced-colors: active) {
+            outline: var(--focus-ring-width) solid Highlight;
+            outline-offset: $offset;
+        }
+    } @else if $style == outline {
+        outline: var(--focus-ring-width) solid var(--focus-ring-color);
+        outline-offset: $offset;
+    } @else {
+        @error "focus-ring: outline or halo, not #{$style}";
+    }
+}
+
+/// A border that is always there, transparent unless given a colour: a state
+/// changes its `border-color` only, so the box never grows a pixel.
+@mixin reserved-border($color: transparent, $width: var(--space-px)) {
+    border: $width solid $color;
+}
+
+//// Code
+/// A diagnostic's wavy underline in its severity: `--danger`, or
+/// `.sockel-warning`'s or `.sockel-info`'s colour.
+@mixin code-mark {
+    text-decoration: underline wavy var(--danger);
+    text-decoration-skip-ink: none;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+
+    &.sockel-error {
+        text-decoration-color: var(--danger);
+    }
+
+    &.sockel-warning {
+        text-decoration-color: var(--warning);
+    }
+
+    &.sockel-info {
+        text-decoration-color: var(--accent);
+    }
+}
+
+/// The `::after` of an underline with no text: an unseen character taking
+/// no room (a space would not be underlined).
+@mixin code-empty-mark {
+    content: "x";
+    margin-inline-end: -1ch;
+    color: transparent;
+}
+
+//// Against jitter
+/// Figures of one width each, so a count or a clock does not move as it
+/// changes.
+@mixin numeric {
+    font-variant-numeric: tabular-nums;
+}
+
+/// Room for `$ch` characters kept whatever the content, so a value that
+/// changes does not move what follows it. The utility reads `--reserve-ch`.
+@mixin reserve-ch($ch: var(--reserve-ch, 0)) {
+    min-width: calc(#{$ch} * 1ch);
+}
+
+/// The code editor's face (`--code-font`): for types, literals and code in
+/// an input or a span.
+@mixin mono {
+    font-family: var(--code-font);
+}
+
+/// Keeps a scroll that reaches the box's end from carrying on behind it, on
+/// each axis only while the box overflows there, as Chrome otherwise holds
+/// the wheel over a box that fits. It takes the box's `animation`; without
+/// scroll timelines nothing is contained, the animations, with no duration
+/// or fill, never holding (keyframes are in `_root.scss`). Their range ends
+/// past the scroll's end, so one scrolled to its end never finishes: a
+/// finished animation keeps its last frame once the box stops overflowing.
+@mixin contain-overscroll {
+    animation:
+        sockel-contain-x linear,
+        sockel-contain-y linear;
+    animation-timeline: scroll(self x), scroll(self y);
+    animation-range-end: 101%;
+}
+
+/// A scrolling container whose scrollbar's room is kept whether it scrolls
+/// or not, so its content does not jump when it starts to, and whose scroll
+/// stays in it while it overflows (`contain-overscroll`).
+@mixin scroll-area {
+    min-height: 0;
+    overflow: auto;
+    @include contain-overscroll;
+    scrollbar-gutter: stable;
+}
+
+/// One line, cut with an ellipsis. `$tight`: for text at a line height of 1,
+/// cut along the line only, so its descenders are not.
+@mixin truncate($tight: false) {
+    min-width: 0;
+    @if $tight {
+        overflow: clip visible;
+    } @else {
+        overflow: hidden;
+    }
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/// At most `$lines` lines, the last cut with an ellipsis.
+@mixin clamp($lines) {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: $lines;
+    line-clamp: $lines;
+}
+
+/// Read by a screen reader, not shown.
+@mixin visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/// Shown only below `$visibility-breakpoint`.
+@mixin phone-only {
+    @include above($visibility-breakpoint) {
+        display: none;
+    }
+}
+
+/// Shown only from `$visibility-breakpoint` up.
+@mixin desktop-only {
+    @include below($visibility-breakpoint) {
+        display: none;
+    }
+}
+
+/// Scrolls sideways with the scrollbar hidden and the edge that has hidden
+/// content faded (a scroll-driven animation, none runs when nothing
+/// overflows; `@property` and keyframes are in `_root.scss`).
+@mixin scroll-fade {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--sockel-fade-start),
+        #000 calc(100% - var(--sockel-fade-end)),
+        transparent
+    );
+    animation: sockel-toolbar-fade linear;
+    animation-timeline: scroll(self inline);
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/// The current or selected item (`aria-current`, `aria-selected="true"`,
+/// a radio's `aria-checked="true"` or a toggle's `aria-pressed="true"`),
+/// marked by its colour, background or underline, never its weight, so it
+/// keeps its width. `$by` is `background`, `color` or `underline`.
+@mixin current($by: background) {
+    &[aria-current]:not([aria-current="false"]),
+    &[aria-selected="true"],
+    &[aria-checked="true"],
+    &[aria-pressed="true"] {
+        @if $by == background {
+            background: var(--accent);
+            color: var(--on-accent);
+        } @else if $by == color {
+            color: var(--accent);
+        } @else if $by == underline {
+            text-decoration: underline var(--focus-ring-width);
+            text-underline-offset: var(--space-1);
+        } @else {
+            @error "current($by): background, color or underline, not #{$by}";
+        }
+    }
+}
+
+//// Recipes
+/// A table: collapsed edges, full width, its columns sized by their content.
+/// `$fixed` sizes them by the first row alone, so data arriving or a sort
+/// never moves a column.
+@mixin table-base($fixed: false) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+
+    @if $fixed {
+        table-layout: fixed;
+    }
+}
+
+/// A heading cell: a row high, its line reserved, held to the top of a
+/// scrolling wrap on a surface so rows pass under it.
+@mixin table-head-cell {
+    position: sticky;
+    top: 0;
+    z-index: var(--layer-sticky);
+    box-sizing: border-box;
+    height: $table-head-height;
+    padding: 0 var(--space-3);
+    border-bottom: var(--space-px) solid var(--border);
+    background: var(--surface);
+    color: $table-head-ink;
+    font-size: $table-head-text;
+    font-weight: $table-head-weight;
+    text-align: start;
+    text-transform: $table-head-transform;
+    white-space: nowrap;
+}
+
+// The room a row's height leaves over (and under) a box `$of` high, less
+// the row's line.
+@function table-cell-room($of) {
+    @return max(0px, calc((#{$table-row-height} - var(--space-px) - #{$of}) / 2));
+}
+
+/// A body cell: at least a row high, its line reserved. A line of text or a
+/// small control keeps it a row high; what is taller keeps room around it.
+@mixin table-cell {
+    box-sizing: border-box;
+    height: $table-row-height;
+    padding: table-cell-room(var(--control-height-small)) var(--space-3);
+    border-bottom: var(--space-px) solid var(--border);
+    vertical-align: middle;
+}
+
+/// The tint of a hovered row; the box does not change.
+@mixin table-row-hover {
+    background: $table-row-hover-fill;
+}
+
+// The recipes of sockel's own classes, for markup sockel does not render (a
+// dependency's sign-in forms, say), so it looks the same. Each is the rule
+// of the class it names, which includes it.
+
+/// `.sockel-stack`: a column, its blocks `$gap` apart.
+@mixin stack($gap: var(--space-3)) {
+    display: flex;
+    flex-direction: column;
+    gap: $gap;
+    min-width: 0;
+}
+
+/// `.sockel-cluster`: a row, its items centred, `$gap` apart; `$wrap: false`
+/// keeps it to one line.
+@mixin cluster($gap: var(--space-2), $wrap: true) {
+    display: flex;
+    @if $wrap {
+        flex-wrap: wrap;
+    } @else {
+        flex-wrap: nowrap;
+    }
+    align-items: center;
+    gap: $gap;
+    min-width: 0;
+}
+
+/// `.sockel-card`: a surface lifted off the page.
+@mixin card {
+    padding: $card-padding;
+    @include reserved-border(var(--card-border), var(--card-border-width));
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    color: var(--text);
+    // The fill of a secondary button on a card (`$card-button-fill`).
+    --button-surface: #{$card-button-fill};
+}
+
+/// `.sockel-field`: a label, its control, a hint and an error, stacked.
+@mixin field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+/// `.sockel-field-label`.
+@mixin field-label {
+    min-width: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+// The colours of a `.sockel-button` variant: `secondary` (the plain
+// button), `primary`, `ghost`, `quiet`, `danger`, `ghost-danger` or `success`, each with
+// its `$button-colours` in place of sockel's.
+$-button-variants: (
+    secondary: (fill: var(--button-surface, var(--surface)), ink: var(--text), edge: var(--border), hover-edge: var(--accent)),
+    primary: (fill: var(--accent), ink: var(--on-accent), edge: var(--accent), hover-edge: var(--text)),
+    ghost: (fill: transparent),
+    quiet: (fill: transparent, ink: var(--muted), edge: transparent, hover-edge: var(--border)),
+    danger: (ink: var(--danger), edge: var(--danger), hover-edge: var(--text)),
+    ghost-danger: (
+        ink: var(--danger),
+        edge: transparent,
+        hover-edge: transparent,
+        hover-fill: color-mix(in srgb, var(--danger) 12%, transparent),
+        hover-ink: var(--danger),
+    ),
+    success: (ink: var(--success), edge: var(--success), hover-edge: var(--text)),
+);
+
+$-button-parts: fill ink edge hover-edge hover-fill hover-ink pressed-fill pressed-ink pressed-edge shadow hover-shadow;
+
+// Whether any variant in `$button-colours` has a shadow: without one a
+// button declares no `box-shadow`, as before there were button shadows.
+@function -button-shadows() {
+    @each $variant, $colours in $button-colours {
+        @if map.has-key($colours, shadow) or map.has-key($colours, hover-shadow) {
+            @return true;
+        }
+    }
+    @return false;
+}
+
+/// A button variant's colours alone (`primary`, `secondary`, `ghost`,
+/// `quiet`, `danger`, `ghost-danger` or `success`), without the button's box.
+@mixin button-variant($variant) {
+    @if not map.has-key($-button-variants, $variant) {
+        @error "button-variant: secondary, primary, ghost, quiet, danger, ghost-danger or success, not #{$variant}";
+    }
+
+    $colours: map.get($-button-variants, $variant);
+    @if map.has-key($button-colours, $variant) {
+        @each $part, $colour in map.get($button-colours, $variant) {
+            @if not list.index($-button-parts, $part) {
+                @error "$button-colours: #{$part} is not a button colour";
+            }
+            $colours: map.set($colours, $part, $colour);
+        }
+    }
+
+    @each $part, $colour in $colours {
+        --button-#{$part}: #{$colour};
+    }
+    @if $variant == primary {
+        font-weight: $button-primary-weight;
+    }
+}
+
+/// A `.sockel-button` with an icon and a label as its icon alone, square, the
+/// label kept for a screen reader: what `fold` does below the phone
+/// breakpoint, for an app's own class on a button or a menu's opener, inside
+/// `below` or `above` of another one.
+@mixin button-folded {
+    &.sockel-button {
+        flex: none;
+        aspect-ratio: 1;
+        padding-inline: 0;
+
+        .sockel-button-label {
+            @include visually-hidden;
+        }
+
+        .sockel-button-chevron {
+            display: none;
+        }
+
+        @if $button-icon-offset {
+            .sockel-button-icon:first-child:not(:last-child) {
+                margin-inline-start: 0;
+            }
+        }
+    }
+}
+
+/// The base of a button that is not `.sockel-button` (a switch, a cross, a
+/// clear, a face, a menu item, a step): the `$button-part-*` settings, first in
+/// its rule so its own declarations win.
+@mixin button-part($radius: false) {
+    @if $button-part-justify {
+        justify-content: $button-part-justify;
+    }
+    @if $button-part-min-width {
+        min-width: $button-part-min-width;
+    }
+    @if $radius and $button-part-radius {
+        border-radius: $button-part-radius;
+    }
+}
+
+/// `.sockel-button`, the plain one; pass a variant for another. Its states
+/// (hover, focus, `aria-pressed`, `aria-busy`, disabled) come with it. A
+/// button's content is laid out by the app's markup, as a row with a gap.
+@mixin button($variant: secondary) {
+    @include button-variant(secondary);
+    @if $variant != secondary {
+        @include button-variant($variant);
+    }
+
+    position: relative;
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    max-width: 100%;
+    --button-height: var(--control-height);
+
+    height: var(--button-height);
+    // Its height is its size's, under an app's own button min-height.
+    min-height: 0;
+    min-width: var(--button-min-width, #{$button-min-width});
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--button-pad-x, #{$button-padding});
+    @include reserved-border(var(--button-edge));
+    border-radius: $button-radius;
+    background: var(--button-fill);
+    color: var(--button-ink);
+    font: inherit;
+    @if $button-text {
+        font-size: $button-text;
+    }
+    line-height: $button-line-height;
+    text-decoration: none;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: pointer;
+    gap: $button-gap;
+    // The default reads the motion tokens, which `$omit` may leave out.
+    @if $button-transition != var(--motion-hover) or emits("tokens.motion") {
+        transition: $button-transition;
+    }
+    @if -button-shadows() {
+        box-shadow: var(--button-shadow, none);
+    }
+
+    &:hover {
+        border-color: var(--button-hover-edge);
+    }
+
+    &:where(:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], .sockel-selected)) {
+        background: var(--button-hover-fill, var(--button-fill));
+        color: var(--button-hover-ink, var(--button-ink));
+        @if -button-shadows() {
+            box-shadow: var(--button-hover-shadow, var(--button-shadow, none));
+        }
+    }
+
+    @if $button-press-shade {
+        &:where(:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
+            background-image: linear-gradient($button-press-shade, $button-press-shade);
+        }
+    }
+
+    @include focus-ring;
+
+    &[aria-pressed="true"],
+    &.sockel-selected {
+        border-color: var(--button-pressed-edge, var(--accent));
+        background: var(--button-pressed-fill, color-mix(in srgb, var(--accent) 16%, var(--button-fill)));
+        color: var(--button-pressed-ink, var(--button-ink));
+    }
+
+    &[aria-busy="true"] {
+        @include inert-cursor;
+    }
+
+    &:disabled,
+    &[aria-disabled="true"] {
+        border-color: var(--button-edge);
+        opacity: 0.5;
+        @include inert-cursor($button-disabled-cursor);
+    }
+}
+
+// `focus-ring`'s `$strength` on a text field.
+$input-halo: var(--input-halo, $input-halo-strength);
+
+/// The box of a text field (`.sockel-input`, `.sockel-textarea`,
+/// `.sockel-input-box`): its border, fill and the size modifiers.
+@mixin input-box {
+    --input-height: var(--control-height);
+    --input-edge: var(--field-border);
+
+    box-sizing: border-box;
+    margin: 0;
+    @include reserved-border(var(--input-edge));
+    border-radius: var(--radius-inner, var(--radius-sm));
+    background: var(--field-bg);
+    color: var(--text);
+    font: inherit;
+
+    @if $input-text {
+        font-size: $input-text;
+    }
+
+    &:hover {
+        --input-edge: #{$input-hover-edge};
+    }
+
+    @if $input-focus-edge or $focus-ring-style == halo {
+        &:focus,
+        &:focus-within {
+            --input-edge: #{$input-focus-edge or var(--focus-ring-color)};
+        }
+    }
+
+    // Its edge stays `--danger`, leaving the halo as the focus mark.
+    @if $focus-ring-style == halo {
+        &[aria-invalid="true"],
+        &.sockel-invalid {
+            --input-halo: #{$focus-halo-strength};
+        }
+    }
+
+    @if $input-phone-height {
+        @include below("phone") {
+            --input-height: #{$input-phone-height};
+        }
+    }
+
+    &.sockel-small {
+        --input-height: var(--control-height-small);
+        font-size: var(--text-sm);
+    }
+
+    &.sockel-touch {
+        --input-height: var(--touch-height);
+    }
+}
+
+// A quiet field's inline padding, and how far its frame lies outside its text.
+$-quiet-pad: var(--quiet-pad, #{$input-padding-inline});
+$-quiet-out: var(--quiet-out, calc(#{$-quiet-pad} + var(--space-px)));
+
+// A field's width with a quiet one's frame outside `$of`.
+@function quiet-width($of: var(--field-width, 100%)) {
+    @return calc(#{$of} + 2 * #{$-quiet-out});
+}
+
+// A quiet field's inline padding (`--quiet-pad`).
+@function quiet-pad() {
+    @return $-quiet-pad;
+}
+
+// How far a quiet field's frame lies outside its text (`--quiet-out`).
+@function quiet-out() {
+    @return $-quiet-out;
+}
+
+/// `.sockel-quiet` on a field's box: text at rest, in the font size and
+/// where the text around it stands, its frame outside (`--quiet-out`,
+/// `--quiet-pad` and `--quiet-height`, see `_inputs.scss`). After the box's
+/// own rules and sizes.
+@mixin quiet-field {
+    // The edge is outside the height too, so that a line keeps its place.
+    --input-height: calc(max(24px, 1lh, var(--quiet-height, 0px)) + 2 * var(--space-px));
+
+    width: quiet-width();
+    max-width: quiet-width(100%);
+    margin: calc(-1 * var(--space-px)) calc(-1 * #{$-quiet-out});
+    padding-inline: $-quiet-pad;
+    font-size: inherit;
+
+    @include quiet-rest {
+        --input-edge: transparent;
+        background-color: transparent;
+
+        &.sockel-empty {
+            background-image: linear-gradient(var(--field-border), var(--field-border));
+            background-position: #{$-quiet-pad} calc(100% - 4px);
+            background-repeat: no-repeat;
+            background-size: min(3rem, calc(100% - 2 * #{$-quiet-pad})) 1px;
+        }
+    }
+}
+
+/// A quiet field at rest: no pointer, focus, open list or mistake.
+@mixin quiet-rest {
+    &:not(:hover, :focus-within, .sockel-open, .sockel-invalid, [aria-invalid="true"]) {
+        @content;
+    }
+}
+
+/// `.sockel-input`: a bare text input.
+@mixin input {
+    @include input-box;
+    flex: none;
+    width: var(--field-width, 100%);
+    max-width: 100%;
+    min-width: 0;
+    // A face that is a button keeps this height under an app's own
+    // `button { min-height }`.
+    min-height: 0;
+    height: var(--input-height);
+    padding-block: 0;
+    padding-inline: $input-padding-inline;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+        color: var(--muted);
+        opacity: 1;
+    }
+
+    &[aria-invalid="true"] {
+        --input-edge: var(--danger);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        @include inert-cursor;
+    }
+
+    @include focus-ring($strength: $input-halo);
+
+    @if $input-ring-offset and $focus-ring-style != halo {
+        &:focus-visible {
+            outline-offset: $input-ring-offset;
+        }
+    }
+}
+
+/// `.sockel-native-select`: a native `<select>`, worn with `.sockel-input`.
+@mixin native-select {
+    width: var(--field-width, max-content);
+    max-width: 100%;
+    // Beside other items in a row it gives way to them, as the bare
+    // input's `flex: none` would not.
+    flex-shrink: 1;
+    appearance: none;
+    cursor: pointer;
+    padding-inline-end: 1.75rem;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position:
+        calc(100% - 1rem) 55%,
+        calc(100% - 0.6875rem) 55%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+
+    &.sockel-fill {
+        width: 100%;
+    }
+
+    &:disabled {
+        @include inert-cursor;
+    }
+
+    > option {
+        background-color: var(--surface);
+        color: var(--text);
+    }
+}

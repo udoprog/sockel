@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, Field, Gap, Glyph, Icon, SaveBar, SaveBarBox, Stack, TextInput, Toast, ToastHost, Tone,
     field_describedby, toast, toast_host,
 };

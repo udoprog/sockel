@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, DataTips, Gap, HoverCard, PopoverAlign,
     ReasonButton, Side, Stack, Tooltip,
 };
@@ -47,7 +47,7 @@ fn TooltipDemo(props: &TooltipDemoProps) -> Html {
             <Cluster>
                 if props.attribute {
                     <button type="button" class={classes} data-tip={text.clone()}>
-                        <span class={sockel::class::BUTTON_LABEL}>{ "Remove" }</span>
+                        <span class={sockel_yew023::class::BUTTON_LABEL}>{ "Remove" }</span>
                     </button>
                 } else {
                     <Button node_ref={anchor.clone()}>{ "Remove" }</Button>

@@ -7,7 +7,7 @@ use std::str::CharIndices;
 
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonSize, Cluster, CodeEditor, CodeSpan, CodeToken, Completion, CompletionQuery,
     Completions, Diagnostic, Gap, InputSize, Severity, Stack, TextInput, code_editor,
     code_editor_compact, code_editor_insert,
@@ -311,7 +311,7 @@ pub fn CodeEditorPage() -> Html {
     let editor_html = html! {
         <CodeEditor {value} {on_input} label="Expression" {spans}
             diagnostics={found} {complete} size={compact}
-            class={classes!(compact.map(|_| [sockel::class::GROW, sockel::class::BASIS_LG]))}
+            class={classes!(compact.map(|_| [sockel_yew023::class::GROW, sockel_yew023::class::BASIS_LG]))}
             rows={*rows} readonly={*readonly} testid="code-editor" node_ref={editor.clone()} />
     };
     let about = match compact {
@@ -331,7 +331,7 @@ pub fn CodeEditorPage() -> Html {
         html! {
             <TextInput {value} {on_input} {label} {testid}
                 size={compact.unwrap_or_default()}
-                class={classes!(sockel::class::GROW, sockel::class::BASIS_SM)} />
+                class={classes!(sockel_yew023::class::GROW, sockel_yew023::class::BASIS_SM)} />
         }
     };
 

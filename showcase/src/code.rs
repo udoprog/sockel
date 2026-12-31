@@ -9,8 +9,9 @@ use wasm_bindgen_futures::JsFuture;
 use yew::prelude::*;
 
 use crate::class;
+use crate::framework::Framework;
 
-use sockel::{Card, Cluster, Gap, Inset, Justify, Stack};
+use sockel_yew023::{Card, Cluster, Gap, Inset, Justify, Stack};
 
 /// One element of a snippet: a component or tag, its props, its children.
 pub struct El {
@@ -121,6 +122,12 @@ impl El {
 
 /// A snippet: any `let`s, then `html! { root }`.
 pub fn snippet(lets: &[String], root: El) -> AttrValue {
+    snippet_in(Framework::Yew023, lets, root)
+}
+
+/// A [`snippet`] in a framework's markup. An element's props and text are
+/// written the same in each.
+pub fn snippet_in(framework: Framework, lets: &[String], root: El) -> AttrValue {
     let mut out = String::new();
     for line in lets {
         let _ = writeln!(out, "{line}");
@@ -128,7 +135,7 @@ pub fn snippet(lets: &[String], root: El) -> AttrValue {
     if !lets.is_empty() {
         out.push('\n');
     }
-    out.push_str("html! {\n");
+    let _ = writeln!(out, "{} {{", framework.markup());
     root.write(&mut out, 1);
     out.push('}');
     out.into()
@@ -181,7 +188,7 @@ const PUNCT: &[char] = &[
     '<', '>', '{', '}', '/', '=', '(', ')', '|', ',', '.', ';', '!', '&', '[', ']', ':',
 ];
 
-/// Rust and `html!` source cut into tokens: each piece of `src` in order,
+/// Rust, `html!` and `view!` source cut into tokens: each piece of `src` in order,
 /// with its kind (`None` for whitespace and plain names).
 pub fn tokens(src: &str) -> Vec<(Option<Kind>, &str)> {
     let mut out = Vec::new();
@@ -216,7 +223,7 @@ pub fn tokens(src: &str) -> Vec<(Option<Kind>, &str)> {
             let len = rest.find(|c: char| !word(c)).unwrap_or(rest.len());
             let name = &rest[..len];
             let after = &rest[len..];
-            if name == "html" && after.starts_with('!') {
+            if matches!(name, "html" | "view") && after.starts_with('!') {
                 Some((Kind::Keyword, len + 1))
             } else if KEYWORDS.contains(&name) {
                 Some((Kind::Keyword, len))
@@ -325,7 +332,7 @@ pub fn CodeCard(props: &CodeCardProps) -> Html {
                         </span>
                     </button>
                 </Cluster>
-                <pre class={classes!(class::CODE, sockel::class::SCROLL_AREA)}>
+                <pre class={classes!(class::CODE, sockel_yew023::class::SCROLL_AREA)}>
                     <code>{ highlight(&props.code) }</code>
                 </pre>
             </Stack>
@@ -337,7 +344,7 @@ pub fn CodeCard(props: &CodeCardProps) -> Html {
 mod tests {
     use super::{El, Kind, each, snippet, tokens};
 
-    use sockel::Gap;
+    use sockel_yew023::Gap;
 
     fn kinds(src: &str) -> Vec<(Option<Kind>, &str)> {
         tokens(src)

@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, Chord, Gap, Kbd, Menu, MenuItem, Shortcut, ShortcutHelp, Stack, TextInput, is_apple,
     kbd, shortcut_applies, use_shortcut, use_shortcut_layer, use_shortcut_list,
 };

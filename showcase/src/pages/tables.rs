@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Align, Button, ButtonSize, ButtonVariant, Checkbox, Cluster, Col, Columns, EmptyState,
     ErrorBox, Gap, Glyph, Icon, SortDirection, SortHeader, Stack, Table, TableBox, TableCell,
     TableCellBox, TableRow, Tone, next_sort, sort_header, sort_mark, table, table_bulk,
@@ -132,7 +132,7 @@ fn press(sort: &UseStateHandle<Sort>, column: Column) -> Callback<Option<SortDir
 
 /// A quieter list: a clear head, roomy rows, soft badges.
 const QUIET: &str = r#"// style/_sockel.scss
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $table-head-fill: transparent,
     $table-head-text: var(--text-xs),
     $table-head-height: 2.25rem,

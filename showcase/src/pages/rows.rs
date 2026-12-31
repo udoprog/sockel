@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     ActionRow, ActionRowBox, Button, ButtonSize, ButtonVariant, Card, CardGrid, Checkbox,
     EmptyState, ErrorBox, Gap, Glyph, GridSize, Icon, PickRow, RowList, RowListBox, RowListItem,
     SelectionBar, SelectionBarBox, Stack, card_grid, pick_row, row_list_item,
@@ -212,7 +212,7 @@ pub fn PickRowPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("pick_row()", &pick_row()) }
-                <Card inset={sockel::Inset::Flush}>{ rows }</Card>
+                <Card inset={sockel_yew023::Inset::Flush}>{ rows }</Card>
                 <span class={class::CONTROL_LABEL}>{ "Click a row to select it. The active row is highlighted by its background without shifting layout." }</span>
             </Demo>
         </Stack>
@@ -359,13 +359,13 @@ pub fn ActionRowPage() -> Html {
                     <RowListItem name={html! { { "Another row" } }} />
                 </RowList>
                 <span class={class::CONTROL_LABEL}>{ "When overlay is enabled, the action row stays hidden and non-interactive until you hover or focus its row. Try hovering or tabbing into the row above." }</span>
-                <div class={classes!(sockel::class::REVEAL_HOST)} data-testid="reveal-host">
+                <div class={classes!(sockel_yew023::class::REVEAL_HOST)} data-testid="reveal-host">
                     <span>{ "Hover this row to reveal the button without shifting the layout" }</span>
-                    <Button class={classes!(sockel::class::REVEAL)} size={ButtonSize::Small}>{ "Revealed" }</Button>
+                    <Button class={classes!(sockel_yew023::class::REVEAL)} size={ButtonSize::Small}>{ "Revealed" }</Button>
                 </div>
                 <div data-testid="menu-rows">
-                    <Button class={classes!(sockel::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Rename" }</Button>
-                    <Button class={classes!(sockel::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Delete" }</Button>
+                    <Button class={classes!(sockel_yew023::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Rename" }</Button>
+                    <Button class={classes!(sockel_yew023::class::MENU_ROW)} variant={ButtonVariant::Ghost}>{ "Delete" }</Button>
                 </div>
             </Demo>
         </Stack>
@@ -404,7 +404,7 @@ pub fn CardGridPage() -> Html {
             } else {
                 text.of(&format!("Card {n}"))
             };
-            html! { <Card tag="li" inset={sockel::Inset::Compact}>{ body }</Card> }
+            html! { <Card tag="li" inset={sockel_yew023::Inset::Compact}>{ body }</Card> }
         })
         .collect();
 

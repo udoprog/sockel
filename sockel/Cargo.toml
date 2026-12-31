@@ -1,0 +1,97 @@
+[package]
+name = "sockel"
+version = "0.26.3"
+authors = ["John-John Tedro <udoprog@tedro.se>"]
+edition = "2024"
+rust-version = "1.88"
+description = "Deprecated: use sockel-yew023, which this re-exports."
+documentation = "https://docs.rs/sockel"
+readme = "README.md"
+homepage = "https://udoprog.github.io/sockel/"
+repository = "https://github.com/udoprog/sockel"
+license = "MIT OR Apache-2.0"
+keywords = ["components", "css", "ui", "wasm", "yew"]
+categories = ["gui", "wasm", "web-programming"]
+include = ["/README.md", "/brands", "/icons", "/src", "/style"]
+
+[badges]
+maintenance = { status = "deprecated" }
+
+[package.metadata.docs.rs]
+features = ["cast-player", "diff", "manual-loading", "terminal"]
+
+[package.metadata.trug]
+icons = "icons"
+dir = "style"
+
+[package.metadata.trug.icon-sets]
+github = "brands/github"
+
+[features]
+default = ["full"]
+full = ["action-group", "badge", "brand-logo", "button", "card-grid", "checkbox", "chip", "chip-select", "choice", "code-editor", "code-snippet", "color-select", "composer", "confirm", "disclosure", "drop-zone", "field", "file-browser", "head", "icons", "input", "l10n", "lanes", "layout", "library-toolbar", "lightbox", "loadable", "log-view", "mask-icon", "media", "menu", "notice", "overlay", "pager", "panel", "picker", "property-list", "quantity", "reorder", "rows", "save-bar", "seam", "search-select", "select", "shell", "shortcuts", "skeleton", "split-view", "stepper", "switch", "table", "tabs", "time", "toast", "toasts", "toggles", "tooltip", "sockel-yew023/full"]
+action-group = ["sockel-yew023/action-group"]
+badge = ["icons", "sockel-yew023/badge"]
+brand-logo = ["sockel-yew023/brand-logo"]
+button = ["icons", "skeleton", "sockel-yew023/button"]
+card-grid = ["sockel-yew023/card-grid"]
+cast-player = ["button", "terminal", "sockel-yew023/cast-player"]
+checkbox = ["icons", "sockel-yew023/checkbox"]
+chip = ["icons", "sockel-yew023/chip"]
+chip-select = ["chip", "layout", "search-select", "sockel-yew023/chip-select"]
+choice = ["sockel-yew023/choice"]
+code-editor = ["code-snippet", "overlay", "select", "sockel-yew023/code-editor"]
+code-snippet = ["sockel-yew023/code-snippet"]
+color-select = ["select", "sockel-yew023/color-select"]
+composer = ["drop-zone", "input", "sockel-yew023/composer"]
+confirm = ["action-group", "badge", "button", "notice", "overlay", "sockel-yew023/confirm"]
+diff = ["badge", "layout", "sockel-yew023/diff"]
+disclosure = ["head", "icons", "sockel-yew023/disclosure"]
+drop-zone = ["button", "sockel-yew023/drop-zone"]
+field = ["sockel-yew023/field"]
+file-browser = ["badge", "button", "confirm", "field", "icons", "input", "layout", "notice", "overlay", "rows", "tabs", "sockel-yew023/file-browser"]
+head = ["layout", "sockel-yew023/head"]
+icons = ["sockel-yew023/icons"]
+input = ["icons", "sockel-yew023/input"]
+l10n = ["sockel-yew023/l10n"]
+lanes = ["badge", "menu", "reorder", "sockel-yew023/lanes"]
+layout = ["sockel-yew023/layout"]
+library-toolbar = ["badge", "button", "input", "layout", "sockel-yew023/library-toolbar"]
+lightbox = ["overlay", "sockel-yew023/lightbox"]
+loadable = ["notice", "skeleton", "sockel-yew023/loadable"]
+log-view = ["button", "sockel-yew023/log-view"]
+manual = ["head", "layout", "tabs", "sockel-yew023/manual"]
+manual-loading = ["loadable", "manual", "sockel-yew023/manual-loading"]
+mask-icon = ["sockel-yew023/mask-icon"]
+media = ["icons", "sockel-yew023/media"]
+menu = ["button", "icons", "overlay", "sockel-yew023/menu"]
+notice = ["badge", "button", "sockel-yew023/notice"]
+overlay = ["action-group", "button", "head", "icons", "sockel-yew023/overlay"]
+pager = ["icons", "sockel-yew023/pager"]
+panel = ["sockel-yew023/panel"]
+picker = ["overlay", "pager", "select", "sockel-yew023/picker"]
+property-list = ["button", "input", "sockel-yew023/property-list"]
+quantity = ["select", "stepper", "sockel-yew023/quantity"]
+reorder = ["icons", "rows", "tooltip", "sockel-yew023/reorder"]
+rows = ["button", "sockel-yew023/rows"]
+save-bar = ["button", "sockel-yew023/save-bar"]
+search-select = ["select", "sockel-yew023/search-select"]
+seam = ["sockel-yew023/seam"]
+select = ["input", "menu", "tooltip", "sockel-yew023/select"]
+shell = ["badge", "icons", "menu", "sockel-yew023/shell"]
+shortcuts = ["overlay", "sockel-yew023/shortcuts"]
+skeleton = ["icons", "media", "sockel-yew023/skeleton"]
+split-view = ["seam", "sockel-yew023/split-view"]
+stepper = ["input", "sockel-yew023/stepper"]
+switch = ["icons", "sockel-yew023/switch"]
+table = ["icons", "sockel-yew023/table"]
+tabs = ["sockel-yew023/tabs"]
+terminal = ["sockel-yew023/terminal"]
+time = ["sockel-yew023/time"]
+toast = ["save-bar", "toasts", "sockel-yew023/toast"]
+toasts = ["badge", "button", "overlay", "sockel-yew023/toasts"]
+toggles = ["checkbox", "chip", "choice", "switch", "sockel-yew023/toggles"]
+tooltip = ["overlay", "sockel-yew023/tooltip"]
+
+[dependencies]
+sockel-yew023 = { version = "0.26.3", path = "../yew023", default-features = false }

@@ -4,14 +4,14 @@ use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{Gap, Stack};
+use sockel_yew023::{Gap, Stack};
 
 /// How an app links sockel's stylesheet with its own, configured.
 const SETUP: &str = r#"<!-- index.html: trug compiles it before cargo and links the CSS -->
 <link data-trug rel="scss" href="style/_index.scss" />
 
 // style/_sockel.scss: sockel's configuration, loaded first
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $text-md: 0.9375rem,
     $omit: ("menu.context",),
 );
@@ -35,7 +35,7 @@ const LAYER: &str = r#"// style/_layers.scss
 
 // style/_sockel.scss
 @use "layers";
-@forward "pkg:sockel" with ($layer: sockel);"#;
+@forward "pkg:sockel-yew023" with ($layer: sockel);"#;
 
 /// How sockel's stylesheet reaches the page.
 #[function_component]
@@ -44,7 +44,7 @@ pub fn StylesPage() -> Html {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("trug compiles an app's Sass, with sockel's, into one stylesheet it links \
-                   in `<head>`. The app's `style/_sockel.scss` forwards `pkg:sockel` with its \
+                   in `<head>`. The app's `style/_sockel.scss` forwards `pkg:sockel-yew023` with its \
                    settings, and its other files `@use \"sockel\" as p;` for the tokens and \
                    mixins. The stylesheet holds only the partials of the features Cargo \
                    enables. That is how this showcase loads its `showcase-` styles.") }

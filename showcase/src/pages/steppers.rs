@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Cluster, Gap, InputSize, Justify, SecretInput, Stack, Stepper, StepperField, format_number,
     key_step, parse_decimal, step_by,
 };
@@ -171,7 +171,7 @@ fn QuietSteppers() -> Html {
     html! {
         <div data-testid="quiet-steppers" class={class::WIDTH_MEDIUM}>
             <Stack gap={Gap::Snug}>
-                { row("Plain", html! { <span class={sockel::class::NUMERIC} data-testid="quiet-plain">{ *value }</span> }) }
+                { row("Plain", html! { <span class={sockel_yew023::class::NUMERIC} data-testid="quiet-plain">{ *value }</span> }) }
                 { row("Strength", html! {
                     <Stepper quiet=true label="Strength" min={0} max={100} value={*value} on_change={bind(&value)} testid="quiet-number" />
                 }) }

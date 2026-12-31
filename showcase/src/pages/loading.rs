@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, Gap, LoadState, Loadable, Ratio, RowList, RowListItem, Skeleton, SkeletonShape,
     Spinner, Stack, skeleton,
 };

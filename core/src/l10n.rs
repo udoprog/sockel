@@ -12,7 +12,8 @@ use std::borrow::Cow;
 use std::fmt;
 use std::rc::Rc;
 
-use yew::html::ImplicitClone;
+#[cfg(feature = "yew023")]
+use yew023::html::ImplicitClone;
 
 /// Says sockel's messages: what a translation engine implements.
 pub trait Translate {
@@ -61,6 +62,7 @@ impl PartialEq for Translator {
     }
 }
 
+#[cfg(feature = "yew023")]
 impl ImplicitClone for Translator {}
 
 impl fmt::Debug for Translator {

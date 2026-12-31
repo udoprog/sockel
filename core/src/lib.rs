@@ -7,7 +7,7 @@
 //! sockel depends on no translation engine and no documentation format.
 //! Instead it defines what it needs from one, here, and the engine implements
 //! that. This crate holds only those definitions, with yew as its one
-//! dependency, so an integration builds against it alone and keeps working
+//! dependency (the `yew023` feature, on by default), so an integration builds against it alone and keeps working
 //! across sockel's releases for as long as these few types stay the same.
 //!
 //! - **Translation.** [`l10n::Translate`] says sockel's messages by id. An app
@@ -30,7 +30,6 @@
 //!
 //! ```
 //! use sockel_core::l10n::{Args, Translate, Translator};
-//! use yew::prelude::*;
 //!
 //! #[derive(PartialEq)]
 //! struct Shouting;
@@ -42,9 +41,8 @@
 //! }
 //!
 //! let translator = Translator::new(Shouting);
-//! let _ = html! {
-//!     <ContextProvider<Translator> context={translator}>{ "…" }</ContextProvider<Translator>>
-//! };
+//! assert_eq!(translator.text("sockel-save-bar-save").as_deref(), Some("SAVE"));
+//! // <ContextProvider<Translator> context={translator}>{ "…" }</ContextProvider<Translator>>
 //! ```
 //!
 //! A manual format implements [`ManualSource`] for its manual type. Then a
@@ -55,6 +53,9 @@
 //! [Yew]: https://yew.rs
 
 pub mod l10n;
+#[allow(dead_code)]
+#[doc(hidden)]
+pub mod testid;
 
 mod manual;
 pub use self::manual::{ManualGroup, ManualItem, ManualPage, ManualRef, ManualSource};

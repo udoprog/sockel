@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Count, Gap, Glyph, Icon, LinkTabs, NavItem, NavList, Stack, SubTabs, TabItem, Tabs, nav_list,
     tabs,
 };

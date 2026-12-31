@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{ActionGroup, ActionGroupBox, Cluster, Gap, IconButton, Stack, icon_button};
+use sockel_yew023::{ActionGroup, ActionGroupBox, Cluster, Gap, IconButton, Stack, icon_button};
 
 use crate::code::{El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
@@ -45,7 +45,7 @@ pub fn ActionGroupPage() -> Html {
     let buttons: Html = (1..=*count)
         .map(|n| {
             let class = if *quiet {
-                classes!(class::BUTTON, class::GHOST, sockel::class::ICON)
+                classes!(class::BUTTON, class::GHOST, sockel_yew023::class::ICON)
             } else {
                 classes!(class::BUTTON, (n == 1).then_some(class::PRIMARY))
             };
@@ -116,7 +116,7 @@ const VARIANTS: &[(&str, &str)] = &[
     ("primary", class::PRIMARY),
     ("ghost", class::GHOST),
     ("danger", class::DANGER),
-    ("icon (icon alone)", sockel::class::ICON),
+    ("icon (icon alone)", sockel_yew023::class::ICON),
 ];
 
 const DIALOGS: &[(&str, bool)] = &[("No", false), ("Yes (click to open)", true)];
@@ -157,7 +157,7 @@ pub fn IconButtonPage() -> Html {
         })
     };
 
-    let alone = *variant == sockel::class::ICON;
+    let alone = *variant == sockel_yew023::class::ICON;
     let class = classes!(
         class::BUTTON,
         (!variant.is_empty()).then_some(*variant),
@@ -176,7 +176,7 @@ pub fn IconButtonPage() -> Html {
         let small = if *small { ", \"small\"" } else { "" };
         button.expr(
             "class",
-            format!("classes!(\"button\", sockel::class::ICON{small})"),
+            format!("classes!(\"button\", sockel_yew023::class::ICON{small})"),
         )
     } else {
         let mut parts = vec!["button"];

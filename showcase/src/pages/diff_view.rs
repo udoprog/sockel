@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use sockel::{Change, ChangeKind, DiffView, Gap, Stack, diff_view};
+use sockel_yew023::{Change, ChangeKind, DiffView, Gap, Stack, diff_view};
 
 use super::reference::prose;
 use crate::class;

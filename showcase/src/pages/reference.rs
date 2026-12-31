@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{Gap, Stack, Table, TableCell, TableRow};
+use sockel_yew023::{Gap, Stack, Table, TableCell, TableRow};
 
 use crate::class;
 use crate::code::CodeCard;
@@ -9,7 +9,7 @@ use crate::controls::section_head;
 const ID: &str = "reference";
 
 const SETUP: &str = r#"// style/_sockel.scss
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $text-md: 1.0625rem,
     $radius-lg: 12px,
 );"#;
@@ -106,10 +106,10 @@ fn section(section: &Section) -> Html {
 /// Every variable sockel's Sass can be configured with, from `style/_tokens.scss`.
 #[function_component]
 pub fn ReferencePage() -> Html {
-    let phone = sockel::use_breakpoint("phone");
-    let tablet = sockel::use_breakpoint("tablet");
-    let wide = sockel::use_breakpoint("wide");
-    let breakpoints: Html = sockel::BREAKPOINTS
+    let phone = sockel_yew023::use_breakpoint("phone");
+    let tablet = sockel_yew023::use_breakpoint("tablet");
+    let wide = sockel_yew023::use_breakpoint("wide");
+    let breakpoints: Html = sockel_yew023::BREAKPOINTS
         .iter()
         .map(|(name, width)| {
             html! {
@@ -146,7 +146,7 @@ pub fn ReferencePage() -> Html {
             <p class={class::PROSE}>
                 { prose("Every token in Sockel's stylesheet is defined as a Sass `!default` \
                    variable in `style/_tokens.scss`. Override any of them in the app's \
-                   `style/_sockel.scss`, which forwards `pkg:sockel` with them; the value can be \
+                   `style/_sockel.scss`, which forwards `pkg:sockel-yew023` with them; the value can be \
                    any Sass expression, including the app's own variables. Variables that also \
                    emit a CSS custom property can be overridden at runtime, while a `null` \
                    default keeps the fallback noted in its description. Copy the starter \
@@ -159,7 +159,7 @@ pub fn ReferencePage() -> Html {
                 <p class={class::PROSE}>
                     { prose("Your `$breakpoints` map is merged on top of these defaults, so you \
                        can adjust or add a single breakpoint without repeating the rest, for \
-                       example `$breakpoints: (\"phone\": 42rem)`. In Rust, `sockel::BREAKPOINTS` lists \
+                       example `$breakpoints: (\"phone\": 42rem)`. In Rust, `sockel_yew023::BREAKPOINTS` lists \
                        these defaults; `breakpoint(name)` reads the width your stylesheet uses \
                        (its `--breakpoint-<name>` on `:root`), and `use_breakpoint(name)` is true \
                        from that width up, re-rendering when the window crosses it.") }
@@ -170,7 +170,7 @@ pub fn ReferencePage() -> Html {
                 <code class={class::CLASS_CALL} data-testid="breakpoints-now">
                     { format!(
                         "use_breakpoint(\"phone\") → {phone}, (\"tablet\") → {tablet}, (\"wide\") → {wide}; breakpoint(\"tablet\") → {:?}",
-                        sockel::breakpoint("tablet").unwrap_or_default(),
+                        sockel_yew023::breakpoint("tablet").unwrap_or_default(),
                     ) }
                 </code>
             </Stack>

@@ -1,0 +1,20 @@
+@use "../../scss/index" with (
+    $choice-height: var(--control-height-small),
+    $choice-hover-ink: var(--text),
+    $choice-stack-breakpoint: "medium",
+    $choice-columns: auto,
+    $choice-align-self: center,
+    $choice-gap: var(--space-1),
+    $choice-icon-width: var(--control-height-small),
+    $choice-focus-edge: var(--accent),
+    $choice-fill: var(--bg),
+    $choice-radius: var(--radius-sm),
+    $choice-inset: 0,
+    $choice-padding: var(--space-2),
+    $choice-ink: var(--muted),
+    $choice-font-size: var(--text-sm),
+    $choice-divider: var(--border),
+    $choice-hover-fill: color-mix(in srgb, var(--text) 7%, transparent),
+    $choice-selected-fill: color-mix(in srgb, var(--accent) 22%, transparent),
+    $choice-selected-ink: var(--accent)
+);

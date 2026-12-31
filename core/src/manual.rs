@@ -1,7 +1,8 @@
 use std::fmt;
 use std::rc::Rc;
 
-use yew::html::{ImplicitClone, IntoPropValue};
+#[cfg(feature = "yew023")]
+use yew023::html::{ImplicitClone, IntoPropValue};
 
 /// A manual: its pages by route and its navigation, as sockel's `Manual`
 /// component reads them. A manual format implements it for its manual type.
@@ -122,6 +123,7 @@ impl<'a> ManualItem<'a> {
 /// #     fn page(&self, _: &str) -> Option<ManualPage<'_>> { None }
 /// #     fn navigation(&self) -> Vec<ManualGroup<'_>> { Vec::new() }
 /// # }
+/// # use yew023 as yew;
 /// impl yew::html::IntoPropValue<ManualRef> for &'static Manual {
 ///     fn into_prop_value(self) -> ManualRef {
 ///         ManualRef::from(self)
@@ -171,6 +173,7 @@ impl PartialEq for ManualRef {
     }
 }
 
+#[cfg(feature = "yew023")]
 impl ImplicitClone for ManualRef {}
 
 impl fmt::Debug for ManualRef {
@@ -212,6 +215,7 @@ where
     }
 }
 
+#[cfg(feature = "yew023")]
 impl<T> IntoPropValue<ManualRef> for Rc<T>
 where
     T: ManualSource + 'static,
@@ -221,6 +225,7 @@ where
     }
 }
 
+#[cfg(feature = "yew023")]
 impl<T> IntoPropValue<ManualRef> for Option<&'static T>
 where
     T: ManualSource + 'static,
@@ -230,6 +235,7 @@ where
     }
 }
 
+#[cfg(feature = "yew023")]
 impl<T> IntoPropValue<ManualRef> for Option<Rc<T>>
 where
     T: ManualSource + 'static,

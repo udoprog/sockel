@@ -1,6 +1,8 @@
 use yew::prelude::*;
 
-use sockel::{Gap, Pager, PagerBox, PagerCounts, PagerSummary, Stack, page_count, pager_button};
+use sockel_yew023::{
+    Gap, Pager, PagerBox, PagerCounts, PagerSummary, Stack, page_count, pager_button,
+};
 
 use super::reference::prose;
 use crate::class;

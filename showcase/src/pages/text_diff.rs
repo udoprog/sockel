@@ -3,7 +3,7 @@
 
 use yew::prelude::*;
 
-use sockel::{Gap, Stack, TextDiff, text_diff};
+use sockel_yew023::{Gap, Stack, TextDiff, text_diff};
 
 use super::reference::prose;
 use crate::class;

@@ -3,24 +3,24 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{Card, Cluster, Gap, Inset, Stack};
+use sockel_yew023::{Card, Cluster, Gap, Inset, Stack};
 
 use crate::code::{El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind, samples};
 
 /// How many lines a text keeps: one (`truncate`), a clamp's, or all.
 const LINES: &[(&str, Option<&str>)] = &[
-    ("1 (truncate)", Some(sockel::class::TRUNCATE)),
-    ("2", Some(sockel::class::CLAMP_2)),
-    ("3", Some(sockel::class::CLAMP_3)),
-    ("4", Some(sockel::class::CLAMP_4)),
+    ("1 (truncate)", Some(sockel_yew023::class::TRUNCATE)),
+    ("2", Some(sockel_yew023::class::CLAMP_2)),
+    ("3", Some(sockel_yew023::class::CLAMP_3)),
+    ("4", Some(sockel_yew023::class::CLAMP_4)),
     ("All", None),
 ];
 
-/// The name of a class's constant in `sockel::class`.
+/// The name of a class's constant in `sockel_yew023::class`.
 fn constant(class: &str) -> String {
     format!(
-        "sockel::class::{}",
+        "sockel_yew023::class::{}",
         class
             .trim_start_matches("sockel-")
             .replace('-', "_")
@@ -56,7 +56,7 @@ const COLOURS: &[&str] = &[
 #[function_component]
 pub fn FoundationsPage() -> Html {
     let text = use_state(|| Text::Long);
-    let lines = use_state(|| Some(sockel::class::TRUNCATE));
+    let lines = use_state(|| Some(sockel_yew023::class::TRUNCATE));
     let figure = use_state(|| "1111");
     let numeric = use_state(|| true);
     let reserve = use_state(|| true);
@@ -113,13 +113,13 @@ pub fn FoundationsPage() -> Html {
             ))
             .line(format!(
                 "<span{}>{}</span>",
-                class_of(*numeric, sockel::class::NUMERIC),
+                class_of(*numeric, sockel_yew023::class::NUMERIC),
                 text_node(*figure)
             ))
             .line(if *reserve {
                 format!(
                     "<span class={{{}}} style=\"--reserve-ch: 6\">{}</span>",
-                    constant(sockel::class::RESERVE_CH),
+                    constant(sockel_yew023::class::RESERVE_CH),
                     text_node(*figure)
                 )
             } else {
@@ -127,12 +127,16 @@ pub fn FoundationsPage() -> Html {
             })
             .line(format!(
                 "<span{}>{}</span>",
-                class_of(*mono, sockel::class::MONO),
+                class_of(*mono, sockel_yew023::class::MONO),
                 text_node("List<Int>")
             ))
             .child(
                 El::new("div")
-                    .expr_if(*scroll_area, "class", constant(sockel::class::SCROLL_AREA))
+                    .expr_if(
+                        *scroll_area,
+                        "class",
+                        constant(sockel_yew023::class::SCROLL_AREA),
+                    )
                     .line_if(*count > 0, each("items", "item", *count, "item")),
             )
             .line(format!(
@@ -145,17 +149,17 @@ pub fn FoundationsPage() -> Html {
             ))
             .line(format!(
                 "<span class={{{}}}>{}</span>",
-                constant(sockel::class::PHONE_ONLY),
+                constant(sockel_yew023::class::PHONE_ONLY),
                 text_node("phone-only")
             ))
             .line(format!(
                 "<span class={{{}}}>{}</span>",
-                constant(sockel::class::DESKTOP_ONLY),
+                constant(sockel_yew023::class::DESKTOP_ONLY),
                 text_node("desktop-only")
             ))
             .line(format!(
                 "<a href=\"#foundations\" class={{{}}}>{}</a>",
-                constant(sockel::class::FOCUS_RING),
+                constant(sockel_yew023::class::FOCUS_RING),
                 text_node("Focus ring example: press Tab to focus this link.")
             )),
     );
@@ -163,7 +167,7 @@ pub fn FoundationsPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { prose("Sockel ships low-level CSS utilities under `sockel::class` and matching \
+                { prose("Sockel ships low-level CSS utilities under `sockel_yew023::class` and matching \
                    Sass mixins for text truncation, tabular numbers, reserved widths, stable \
                    scrollbars, responsive visibility, and focus rings. Apply them directly to \
                    your own HTML elements when you want the same jitter-free behaviour outside \
@@ -172,7 +176,7 @@ pub fn FoundationsPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <Stack gap={Gap::Medium}>
-                    <h2 class={sockel::class::VISUALLY_HIDDEN}>{ "Foundations" }</h2>
+                    <h2 class={sockel_yew023::class::VISUALLY_HIDDEN}>{ "Foundations" }</h2>
                     <Stack gap={Gap::Snug}>
                         <span class={class::FRAME_LABEL}>{ "Text truncation and line clamping" }</span>
                         <p class={classes!(class::SAMPLE, class::PROSE, *lines)}>
@@ -181,14 +185,14 @@ pub fn FoundationsPage() -> Html {
                     </Stack>
                     <Stack gap={Gap::Snug}>
                         <span class={class::FRAME_LABEL}>{ "Tabular numerals" }</span>
-                        <span class={classes!(class::READOUT, numeric.then_some(sockel::class::NUMERIC))}>
+                        <span class={classes!(class::READOUT, numeric.then_some(sockel_yew023::class::NUMERIC))}>
                             { *figure }
                         </span>
                     </Stack>
                     <Stack gap={Gap::Snug}>
                         <span class={class::FRAME_LABEL}>{ "Reserved width (6ch)" }</span>
                         <span>
-                            <span class={classes!(class::READOUT, reserve.then_some(sockel::class::RESERVE_CH))}
+                            <span class={classes!(class::READOUT, reserve.then_some(sockel_yew023::class::RESERVE_CH))}
                                 style="--reserve-ch: 6; display: inline-block; outline: 1px dashed currentColor;">
                                 { *figure }
                             </span>
@@ -197,11 +201,11 @@ pub fn FoundationsPage() -> Html {
                     </Stack>
                     <Stack gap={Gap::Snug}>
                         <span class={class::FRAME_LABEL}>{ "Monospace font" }</span>
-                        <span class={classes!(mono.then_some(sockel::class::MONO))}>{ "List<Int> = [4, 2, 6]" }</span>
+                        <span class={classes!(mono.then_some(sockel_yew023::class::MONO))}>{ "List<Int> = [4, 2, 6]" }</span>
                     </Stack>
                     <Stack gap={Gap::Snug}>
                         <span class={class::FRAME_LABEL}>{ "Scroll area (stable scrollbar gutter)" }</span>
-                        <div class={classes!(class::SCROLL_BOX, scroll_area.then_some(sockel::class::SCROLL_AREA))}>
+                        <div class={classes!(class::SCROLL_BOX, scroll_area.then_some(sockel_yew023::class::SCROLL_AREA))}>
                             <Stack gap={Gap::Snug}>{ samples("div", *count, Text::Short, false, false) }</Stack>
                         </div>
                     </Stack>
@@ -211,10 +215,10 @@ pub fn FoundationsPage() -> Html {
                     </Stack>
                     <Stack gap={Gap::Snug}>
                         <span class={class::FRAME_LABEL}>{ "Responsive visibility" }</span>
-                        <span class={classes!(class::SAMPLE, sockel::class::PHONE_ONLY)}>{ "phone-only" }</span>
-                        <span class={classes!(class::SAMPLE, sockel::class::DESKTOP_ONLY)}>{ "desktop-only" }</span>
+                        <span class={classes!(class::SAMPLE, sockel_yew023::class::PHONE_ONLY)}>{ "phone-only" }</span>
+                        <span class={classes!(class::SAMPLE, sockel_yew023::class::DESKTOP_ONLY)}>{ "desktop-only" }</span>
                     </Stack>
-                    <a href="#foundations" class={classes!(sockel::class::FOCUS_RING, class::PROSE)}>
+                    <a href="#foundations" class={classes!(sockel_yew023::class::FOCUS_RING, class::PROSE)}>
                         { "Focus ring example: press Tab to focus this link." }
                     </a>
                 </Stack>

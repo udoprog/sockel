@@ -4,11 +4,13 @@ use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{Button, ButtonVariant, Checkbox, ChipToggle, Cluster, Gap, Stack, TabItem, Tabs};
+use sockel_yew023::{
+    Button, ButtonVariant, Checkbox, ChipToggle, Cluster, Gap, Stack, TabItem, Tabs,
+};
 
 /// How an app opts into the halo.
 const SETUP: &str = r#"// style/_sockel.scss
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $focus-ring-style: halo,     // outline (the default) or halo
     $focus-halo-width: 3px,
     $focus-halo-strength: 75%,   // of --focus-ring-color
@@ -83,7 +85,7 @@ fn Frame(props: &FrameProps) -> Html {
         let label = if pinned { "Pinned" } else { "Live" };
         html! {
             <Cluster gap={Gap::Medium} class={classes!(pinned.then_some(class::FOCUS_PINNED))}>
-                <input class={sockel::class::INPUT} style="width: 10rem"
+                <input class={sockel_yew023::class::INPUT} style="width: 10rem"
                     aria-label={format!("{name} {theme} {label} name")} placeholder="Display name" />
                 <Button variant={ButtonVariant::Secondary}>{ "Save" }</Button>
                 <ChipToggle on={*on} {on_toggle}>{ "Filter" }</ChipToggle>

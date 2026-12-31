@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Badge, Button, ButtonSize, ButtonVariant, ChoiceList, ChoicePopup, Cluster, Dismiss, Field,
     Gap, Glyph, Icon, PickerDialog, PickerMenu, PickerOption, PickerVariant, Stack,
     field_describedby, toggled,
@@ -216,7 +216,7 @@ fn PickerSample(props: &SampleProps) -> Html {
         <Stack>
             <Field id={id.clone()} label={html! { "Language" }} error={error} reserve_error=true
                 disabled={s.disabled}>
-                <sockel::Picker<usize> id={id.clone()} {options} page_size={s.page_size()}
+                <sockel_yew023::Picker<usize> id={id.clone()} {options} page_size={s.page_size()}
                     busy={s.busy} {filter} sheet={s.sheet} fit={s.fit}
                     value={props.value} on_change={props.on_change.clone()}
                     label="Language" placeholder="Choose a language" variant={s.variant}
@@ -534,7 +534,7 @@ pub fn PickerDialogPage() -> Html {
                         chosen={(*chosen).clone()} on_pick={on_pick.clone()} label="Languages"
                         always_search={s.always_search} page_size={s.page_size()} testid="choice-list" />
                     <p class={class::SAMPLE}>{ "The same ChoiceList rendered inline: filtering keeps its height steady, and the dialog opens it with the search field already focused." }</p>
-                    <PickerDialog<usize> open={*open} on_dismiss={close.reform(|_: sockel::Dismiss| ())} title="Languages"
+                    <PickerDialog<usize> open={*open} on_dismiss={close.reform(|_: sockel_yew023::Dismiss| ())} title="Languages"
                         {options} value={*value} multi={*multi} chosen={(*chosen).clone()} {on_pick}
                         actions={actions.unwrap_or_default()} testid="picker-dialog" />
                 </Stack>

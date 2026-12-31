@@ -1,9 +1,9 @@
-# sockel
+# sockel-yew023
 
 [<img alt="github" src="https://img.shields.io/badge/github-udoprog/sockel-8da0cb?style=for-the-badge&logo=github" height="20">](https://github.com/udoprog/sockel)
-[<img alt="crates.io" src="https://img.shields.io/crates/v/sockel.svg?style=for-the-badge&color=fc8d62&logo=rust" height="20">](https://crates.io/crates/sockel)
-[<img alt="site" src="https://img.shields.io/badge/site-sockel-e78ac3?style=for-the-badge" height="20">](https://udoprog.github.io/sockel/)
-[<img alt="docs.rs" src="https://img.shields.io/badge/docs.rs-sockel-66c2a5?style=for-the-badge&logoColor=white&logo=data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPjxwYXRoIGZpbGw9IiNmNWY1ZjUiIGQ9Ik00ODguNiAyNTAuMkwzOTIgMjE0VjEwNS41YzAtMTUtOS4zLTI4LjQtMjMuNC0zMy43bC0xMDAtMzcuNWMtOC4xLTMuMS0xNy4xLTMuMS0yNS4zIDBsLTEwMCAzNy41Yy0xNC4xIDUuMy0yMy40IDE4LjctMjMuNCAzMy43VjIxNGwtOTYuNiAzNi4yQzkuMyAyNTUuNSAwIDI2OC45IDAgMjgzLjlWMzk0YzAgMTMuNiA3LjcgMjYuMSAxOS45IDMyLjJsMTAwIDUwYzEwLjEgNS4xIDIyLjEgNS4xIDMyLjIgMGwxMDMuOS01MiAxMDMuOSA1MmMxMC4xIDUuMSAyMi4xIDUuMSAzMi4yIDBsMTAwLTUwYzEyLjItNi4xIDE5LjktMTguNiAxOS45LTMyLjJWMjgzLjljMC0xNS05LjMtMjguNC0yMy40LTMzLjd6TTM1OCAyMTQuOGwtODUgMzEuOXYtNjguMmw4NS0zN3Y3My4zek0xNTQgMTA0LjFsMTAyLTM4LjIgMTAyIDM4LjJ2LjZsLTEwMiA0MS40LTEwMi00MS40di0uNnptODQgMjkxLjFsLTg1IDQyLjV2LTc5LjFsODUtMzguOHY3NS40em0wLTExMmwtMTAyIDQxLjQtMTAyLTQxLjR2LS42bDEwMi0zOC4yIDEwMiAzOC4ydi42em0yNDAgMTEybC04NSA0Mi41di03OS4xbDg1LTM4Ljh2NzUuNHptMC0xMTJsLTEwMiA0MS40LTEwMi00MS40di0uNmwxMDItMzguMiAxMDIgMzguMnYuNnoiPjwvcGF0aD48L3N2Zz4K" height="20">](https://docs.rs/sockel)
+[<img alt="crates.io" src="https://img.shields.io/crates/v/sockel-yew023.svg?style=for-the-badge&color=fc8d62&logo=rust" height="20">](https://crates.io/crates/sockel-yew023)
+[<img alt="site" src="https://img.shields.io/badge/site-sockel--yew023-e78ac3?style=for-the-badge" height="20">](https://udoprog.github.io/sockel/)
+[<img alt="docs.rs" src="https://img.shields.io/badge/docs.rs-sockel--yew023-66c2a5?style=for-the-badge&logoColor=white&logo=data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPjxwYXRoIGZpbGw9IiNmNWY1ZjUiIGQ9Ik00ODguNiAyNTAuMkwzOTIgMjE0VjEwNS41YzAtMTUtOS4zLTI4LjQtMjMuNC0zMy43bC0xMDAtMzcuNWMtOC4xLTMuMS0xNy4xLTMuMS0yNS4zIDBsLTEwMCAzNy41Yy0xNC4xIDUuMy0yMy40IDE4LjctMjMuNCAzMy43VjIxNGwtOTYuNiAzNi4yQzkuMyAyNTUuNSAwIDI2OC45IDAgMjgzLjlWMzk0YzAgMTMuNiA3LjcgMjYuMSAxOS45IDMyLjJsMTAwIDUwYzEwLjEgNS4xIDIyLjEgNS4xIDMyLjIgMGwxMDMuOS01MiAxMDMuOSA1MmMxMC4xIDUuMSAyMi4xIDUuMSAzMi4yIDBsMTAwLTUwYzEyLjItNi4xIDE5LjktMTguNiAxOS45LTMyLjJWMjgzLjljMC0xNS05LjMtMjguNC0yMy40LTMzLjd6TTM1OCAyMTQuOGwtODUgMzEuOXYtNjguMmw4NS0zN3Y3My4zek0xNTQgMTA0LjFsMTAyLTM4LjIgMTAyIDM4LjJ2LjZsLTEwMiA0MS40LTEwMi00MS40di0uNnptODQgMjkxLjFsLTg1IDQyLjV2LTc5LjFsODUtMzguOHY3NS40em0wLTExMmwtMTAyIDQxLjQtMTAyLTQxLjR2LS42bDEwMi0zOC4yIDEwMiAzOC4ydi42em0yNDAgMTEybC04NSA0Mi41di03OS4xbDg1LTM4Ljh2NzUuNHptMC0xMTJsLTEwMiA0MS40LTEwMi00MS40di0uNmwxMDItMzguMiAxMDIgMzguMnYuNnoiPjwvcGF0aD48L3N2Zz4K" height="20">](https://docs.rs/sockel-yew023)
 [<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/udoprog/sockel/ci.yml?branch=main&style=for-the-badge" height="20">](https://github.com/udoprog/sockel/actions?query=branch%3Amain)
 
 [Yew] components that hold still.
@@ -33,7 +33,12 @@ that checks nothing moves.
 
 ## Getting started
 
-An app depends on `sockel`, and [trug] builds it: trug compiles the app's
+sockel has a crate per framework, as each framework's macros name its own
+crate: this is `sockel-yew023`, for Yew 0.23, and [`sockel-leptos08`] is an
+experiment for Leptos 0.8 with its first component. The `sockel` crate is
+deprecated: it re-exports `sockel-yew023`.
+
+An app depends on `sockel-yew023`, and [trug] builds it: trug compiles the app's
 Sass with sockel's into one stylesheet, links it in the page, and writes a
 Rust constant per class of the app's own. The blocks below are the files of
 a complete app. sockel builds on Rust 1.88 or later, and needs trug 0.4.0 or
@@ -45,7 +50,7 @@ In `Cargo.toml`, pick the features the app renders (or leave out
 <!-- check: Cargo.toml -->
 ```toml
 [dependencies]
-sockel = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }
+sockel-yew023 = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }
 yew = { version = "0.23", features = ["csr"] }
 ```
 
@@ -64,13 +69,13 @@ cargo and links as a hashed asset:
 </html>
 ```
 
-`style/_sockel.scss` is sockel's configuration: it forwards `pkg:sockel`,
+`style/_sockel.scss` is sockel's configuration: it forwards `pkg:sockel-yew023`,
 with any settings the app changes (see [Colours and
 configuration](#colours-and-configuration)):
 
 <!-- check: style/_sockel.scss -->
 ```scss
-@forward "pkg:sockel" with ($radius-lg: 12px);
+@forward "pkg:sockel-yew023" with ($radius-lg: 12px);
 ```
 
 The app's `style/_index.scss` loads it first, so sockel's CSS comes before
@@ -126,11 +131,11 @@ mod class;
 #[function_component]
 fn App() -> Html {
     html! {
-        <sockel::OverlayHost>
-            <sockel::Stack class={classes!(sockel::class::CARD, class::SIDEBAR)}>
-                <sockel::Button>{ "Save" }</sockel::Button>
-            </sockel::Stack>
-        </sockel::OverlayHost>
+        <sockel_yew023::OverlayHost>
+            <sockel_yew023::Stack class={classes!(sockel_yew023::class::CARD, class::SIDEBAR)}>
+                <sockel_yew023::Button>{ "Save" }</sockel_yew023::Button>
+            </sockel_yew023::Stack>
+        </sockel_yew023::OverlayHost>
     }
 }
 
@@ -224,7 +229,7 @@ renders is to leave out its feature. Within the features that are on,
 a component it styles itself:
 
 ```scss
-@forward "pkg:sockel" with ($omit: ("utilities.mono", "shell.bottom-nav"));
+@forward "pkg:sockel-yew023" with ($omit: ("utilities.mono", "shell.bottom-nav"));
 ```
 
 A style a component's prop turns on is not a part: it is always emitted, so a
@@ -267,7 +272,7 @@ may name the app's own variables:
 ```scss
 @use "vars" as v;
 
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $text-md: v.$font-md,
     $radius-lg: 12px,
     $danger: false,
@@ -299,7 +304,7 @@ translation engine: [phrasebook] implements it behind a feature, and loads
 takes a few lines:
 
 ```rust
-use sockel::l10n::{Args, Translate, Translator};
+use sockel_yew023::l10n::{Args, Translate, Translator};
 use yew::prelude::*;
 
 #[derive(PartialEq)]
@@ -346,15 +351,15 @@ build and a provided translator changes nothing.
   None can be built as a struct literal, so a release can add a field without
   breaking anyone; the fields stay readable.
 - **Icons.** sockel ships an icon set in `icons/` for [trug-icons] to bundle:
-  the app lists the ones it wants under `sets = { sockel = ["x-mark"] }` and
+  the app lists the ones it wants under `sets = { sockel-style = ["x-mark"] }` and
   renders each with [`MaskIcon`], in the text's colour. Another brand's
   logo, which may not be recoloured, is a [`BrandLogo`] of its owner's files.
   sockel ships GitHub's as the named set `github`, kept apart in
   [`brands/`](https://github.com/udoprog/sockel/tree/main/brands) under
   GitHub's terms rather than sockel's license: grant
-  `read = ["icons/*.svg", "pkg:sockel/brands/github/*.svg"]` (trug-icons
+  `read = ["icons/*.svg", "pkg:sockel-style/brands/github/*.svg"]` (trug-icons
   lists the app's `icons` folder even when there is none), list the files
-  under `sets = { "sockel:github" = ["github-invertocat-black",
+  under `sets = { "sockel-style:github" = ["github-invertocat-black",
   "github-invertocat-white"] }` and pass
   `style::Icon::GithubInvertocatBlack.url()` as the `src`, never to a
   `MaskIcon`. An `<img>` resolves that relative URL against the page, so
@@ -381,9 +386,9 @@ and a minor one a patch.
 - **CSS and Sass:** class names in [`class`], the app's colour properties,
   the documented custom properties, the `data-theme` attribute on `:root`,
   Sass variable names, `$omit` part names
-  and the mixins and functions `pkg:sockel` forwards are stable. Their values
+  and the mixins and functions `pkg:sockel-yew023` forwards are stable. Their values
   are not, nor is the markup inside a component or which inner element
-  carries a part's class. Other Sass paths, such as `pkg:sockel/tokens`, are
+  carries a part's class. Other Sass paths, such as `pkg:sockel-style/tokens`, are
   not API.
 - **Translations:** message ids (`sockel-*`) are stable; their wording is
   not.
@@ -417,32 +422,34 @@ A new component lands with its page in `showcase/src/pages/mod.rs`, or
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-trug check
+(cd style && trug check)
+(cd showcase && trug check)
 bash scripts/check-features.sh
 bash scripts/check-packaged.sh
 ```
 
-`trug check` in the repository's root checks [`class`] against sockel's Sass,
+`trug check` in `style/` checks [`class`] against sockel's Sass,
 both ways.
 
-[`BrandLogo`]: https://docs.rs/sockel/latest/sockel/struct.BrandLogo.html
-[`ButtonFace`]: https://docs.rs/sockel/latest/sockel/struct.ButtonFace.html
-[`class`]: https://docs.rs/sockel/latest/sockel/class/index.html
-[`l10n::ids`]: https://docs.rs/sockel/latest/sockel/l10n/fn.ids.html
-[`l10n::SOURCES`]: https://docs.rs/sockel/latest/sockel/l10n/constant.SOURCES.html
-[`l10n::Translate`]: https://docs.rs/sockel/latest/sockel/l10n/trait.Translate.html
-[`l10n::Translator`]: https://docs.rs/sockel/latest/sockel/l10n/struct.Translator.html
-[`ManualSource`]: https://docs.rs/sockel/latest/sockel/trait.ManualSource.html
-[`MaskIcon`]: https://docs.rs/sockel/latest/sockel/struct.MaskIcon.html
-[`OverlayHost`]: https://docs.rs/sockel/latest/sockel/struct.OverlayHost.html
-[`PickerOption`]: https://docs.rs/sockel/latest/sockel/struct.PickerOption.html
-[`Pill`]: https://docs.rs/sockel/latest/sockel/struct.Pill.html
-[`place_fit`]: https://docs.rs/sockel/latest/sockel/fn.place_fit.html
-[`place`]: https://docs.rs/sockel/latest/sockel/fn.place.html
-[`TabItem`]: https://docs.rs/sockel/latest/sockel/struct.TabItem.html
-[`use_overlays`]: https://docs.rs/sockel/latest/sockel/fn.use_overlays.html
+[`BrandLogo`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.BrandLogo.html
+[`ButtonFace`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.ButtonFace.html
+[`class`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/class/index.html
+[`l10n::ids`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/l10n/fn.ids.html
+[`l10n::SOURCES`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/l10n/constant.SOURCES.html
+[`l10n::Translate`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/l10n/trait.Translate.html
+[`l10n::Translator`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/l10n/struct.Translator.html
+[`ManualSource`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/trait.ManualSource.html
+[`MaskIcon`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.MaskIcon.html
+[`OverlayHost`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.OverlayHost.html
+[`PickerOption`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.PickerOption.html
+[`Pill`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.Pill.html
+[`place_fit`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/fn.place_fit.html
+[`place`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/fn.place.html
+[`TabItem`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/struct.TabItem.html
+[`use_overlays`]: https://docs.rs/sockel-yew023/latest/sockel_yew023/fn.use_overlays.html
 [Yew]: https://yew.rs
 [phrasebook]: https://docs.rs/phrasebook
 [sockel-core]: https://docs.rs/sockel-core
 [trug]: https://crates.io/crates/trug
 [trug-icons]: https://docs.rs/trug-icons
+[`sockel-leptos08`]: https://docs.rs/sockel-leptos08

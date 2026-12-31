@@ -5,7 +5,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, Dialog, DialogDismiss, DialogSize,
     Dismiss, Gap, Glyph, Icon, Popover, Stack,
 };
@@ -123,7 +123,7 @@ fn Content(props: &ContentProps) -> Html {
                 <button type="button" ref={more.clone()} aria-expanded={popover.to_string()}
                     class={ButtonFace::default().size(ButtonSize::Small).classes()}
                     onclick={open_popover}>
-                    <span class={sockel::class::BUTTON_LABEL}>{ "A popover" }</span>
+                    <span class={sockel_yew023::class::BUTTON_LABEL}>{ "A popover" }</span>
                 </button>
                 <Button size={ButtonSize::Small} onclick={open_nested}>{ "Another dialog" }</Button>
             </Cluster>

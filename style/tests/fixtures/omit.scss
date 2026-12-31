@@ -1,0 +1,17 @@
+// A project that leaves out the parts it never renders, and whose theme
+// defines its own danger colour.
+@use "../../scss/tokens" with (
+    $omit: ("layout.toolbar", "menu.split-button", "menu.heading", "tokens.table", "fields.fieldset",
+        "inputs.textarea"),
+    $danger: false
+);
+@use "../../scss/root";
+@use "../../scss/layout";
+@use "../../scss/heads";
+@use "../../scss/buttons";
+@use "../../scss/menu";
+@use "../../scss/fields";
+@use "../../scss/inputs";
+@use "../../scss/pager";
+@use "../../scss/select";
+@use "../../scss/disclosure";

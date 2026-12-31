@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonSize, EmptyState, ErrorBox, Gap, Glyph, Icon, Notice, Stack, Tone, empty_state,
     notice,
 };
@@ -208,7 +208,7 @@ pub fn ErrorBoxPage() -> Html {
 
 /// An icon in a tinted circle over the title, hint and action.
 const EMPTY_CIRCLE: &str = r#"// style/_sockel.scss
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $empty-state-icon-box: 3rem,
     $empty-state-icon-radius: var(--radius-pill),
     $empty-state-icon-fill: color-mix(in srgb, var(--accent) 12%, transparent),

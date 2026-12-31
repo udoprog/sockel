@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{Button, ButtonSize, Disclosure, Gap, HeadLevel, Stack, disclosure};
+use sockel_yew023::{Button, ButtonSize, Disclosure, Gap, HeadLevel, Stack, disclosure};
 
 use super::reference::prose;
 use crate::class;
@@ -59,7 +59,7 @@ pub fn DisclosurePage() -> Html {
             .expr_if(*own, "default_open", format!("Some({})", *open))
             .flag("disabled", *disabled)
             .expr_if(*heading, "level", "Some(HeadLevel::H3)")
-            .expr_if(*wrap, "class", "classes!(sockel::class::WRAP)")
+            .expr_if(*wrap, "class", "classes!(sockel_yew023::class::WRAP)")
             .line("{ body }"),
     );
 
@@ -88,7 +88,7 @@ pub fn DisclosurePage() -> Html {
                     on_toggle={if *own { Callback::noop() } else { bind(&open) }}
                     id="disclosure-body" disabled={*disabled}
                     level={heading.then_some(HeadLevel::H3)}
-                    class={classes!(wrap.then_some(sockel::class::WRAP))}>
+                    class={classes!(wrap.then_some(sockel_yew023::class::WRAP))}>
                     { for (1..=*body).map(|n| html! { <p>{ format!("Line {n} of the section") }</p> }) }
                 </Disclosure>
                 { shown("disclosure(open)", &disclosure(*open)) }

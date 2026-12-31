@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-sizes=$(cargo test --quiet --offline -p sockel --test features feature_sizes \
+sizes=$(cargo test --quiet --offline -p sockel-style --test features feature_sizes \
     -- --ignored --nocapture --exact |
     awk 'NF == 2 && $2 ~ /^[0-9]+$/ { print }')
 if [[ -z $sizes ]]; then

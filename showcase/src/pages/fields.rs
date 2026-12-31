@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Field, FieldBox, FieldCheck, FieldInputs, Fieldset, FormRow, FormRows, Gap, Stack, TextInput,
     field_describedby, field_error, form_rows,
 };
@@ -65,9 +65,9 @@ fn Case(props: &CaseProps) -> Html {
     let control = if s.group {
         html! {
             <>
-                <input class={sockel::class::INPUT} value="Ada" aria-label="First name"
+                <input class={sockel_yew023::class::INPUT} value="Ada" aria-label="First name"
                     required={s.required} disabled={s.disabled} />
-                <input class={sockel::class::INPUT} value="Lovelace" aria-label="Last name"
+                <input class={sockel_yew023::class::INPUT} value="Lovelace" aria-label="Last name"
                     required={s.required} disabled={s.disabled} />
             </>
         }
@@ -82,7 +82,7 @@ fn Case(props: &CaseProps) -> Html {
         }
     } else {
         html! {
-            <input id={id.clone()} class={sockel::class::INPUT} value="Ada"
+            <input id={id.clone()} class={sockel_yew023::class::INPUT} value="Ada"
                 required={s.required} disabled={s.disabled}
                 aria-invalid={error.is_some().then_some("true")}
                 aria-describedby={describedby} />
@@ -187,19 +187,19 @@ fn field_code(name: &str, s: Settings) -> El {
     if s.group {
         el.child(
             El::new("input")
-                .expr("class", "sockel::class::INPUT")
+                .expr("class", "sockel_yew023::class::INPUT")
                 .text("aria-label", "First name"),
         )
         .child(
             El::new("input")
-                .expr("class", "sockel::class::INPUT")
+                .expr("class", "sockel_yew023::class::INPUT")
                 .text("aria-label", "Last name"),
         )
     } else {
         el.child(
             El::new("input")
                 .expr("id", "id")
-                .expr("class", "sockel::class::INPUT")
+                .expr("class", "sockel_yew023::class::INPUT")
                 .expr(
                     "aria-describedby",
                     format!(

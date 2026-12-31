@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{DropState, DropZone, Gap, Refusal, Stack, accepts, drop_zone, refusal};
+use sockel_yew023::{DropState, DropZone, Gap, Refusal, Stack, accepts, drop_zone, refusal};
 
 use super::reference::prose;
 use crate::class;

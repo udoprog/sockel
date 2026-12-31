@@ -4,7 +4,7 @@ use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{Align, Cluster, Gap, Stack};
+use sockel_yew023::{Align, Cluster, Gap, Stack};
 
 /// The app's shadows, and the settings that use them.
 const SETUP: &str = r#"// The app's colours: --shadow-2 and --shadow-3 are optional
@@ -16,7 +16,7 @@ const SETUP: &str = r#"// The app's colours: --shadow-2 and --shadow-3 are optio
 
 // style/_sockel.scss: a hairline secondary button, a primary with a top
 // highlight, and a blurred scrim
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $button-colours: (
         secondary: (shadow: (0 0 0 1px var(--border), var(--shadow-1))),
         primary: (shadow: inset 0 1px 0 rgb(255 255 255 / 0.2)),

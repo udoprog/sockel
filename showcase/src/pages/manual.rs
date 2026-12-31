@@ -7,8 +7,8 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
-use sockel::l10n::Translator;
-use sockel::{Gap, LoadState, Manual, Stack, manual, manual_title};
+use sockel_yew023::l10n::Translator;
+use sockel_yew023::{Gap, LoadState, Manual, Stack, manual, manual_title};
 
 use super::reference::prose;
 use crate::code::{El, snippet};
@@ -127,7 +127,7 @@ pub fn ManualPage() -> Html {
     let shown = ready.then(sample).flatten();
     let title = manual_title(
         translator.as_ref(),
-        shown.map(|m| m as &dyn sockel::ManualSource),
+        shown.map(|m| m as &dyn sockel_yew023::ManualSource),
         &route,
         "sockel",
     );

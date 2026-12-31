@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, Field, Gap, Glyph, Icon, InputGroup, InputSize, Select, SelectOption, SelectWidth,
     Stack, field_describedby, group_classes,
 };

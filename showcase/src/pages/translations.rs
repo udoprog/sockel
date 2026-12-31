@@ -4,11 +4,11 @@ use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{Card, Cluster, Gap, Inset, Pager, Stack, Stepper};
+use sockel_yew023::{Card, Cluster, Gap, Inset, Pager, Stack, Stepper};
 
 /// The app's setup: any engine behind sockel's `Translator`, here a
 /// phrasebook loading sockel's catalogs after its own.
-const SETUP: &str = r#"use sockel::l10n::{Args, Translate, Translator};
+const SETUP: &str = r#"use sockel_yew023::l10n::{Args, Translate, Translator};
 
 #[derive(PartialEq)]
 struct Words(phrasebook::Phrases);
@@ -46,7 +46,7 @@ pub fn TranslationsPage() -> Html {
             <p class={class::PROSE}>
                 { prose("Built-in component labels—such as Close, Cancel, pager buttons, \
                    stepper controls, and screen-reader announcements—are messages in \
-                   `sockel::l10n::SOURCES`: Fluent catalogs in `en-US` and `sv-SE`, with every \
+                   `sockel_yew023::l10n::SOURCES`: Fluent catalogs in `en-US` and `sv-SE`, with every \
                    message ID prefixed by `sockel-`. With the `l10n` feature, components ask the \
                    `Translator` supplied via `ContextProvider<Translator>`, which wraps any \
                    engine implementing `Translate`; without one, or for an ID it lacks, they \
@@ -56,7 +56,7 @@ pub fn TranslationsPage() -> Html {
                 { prose("An engine loads `SOURCES` after the app's own catalogs, so any `sockel-` \
                    message ID defined in the app's `.ftl` files takes precedence. This lets you \
                    translate Sockel into additional languages or customise individual strings; \
-                   `sockel::l10n::ids()` lists the ids your build's features say. Explicit \
+                   `sockel_yew023::l10n::ids()` lists the ids your build's features say. Explicit \
                    label props on a component (such as `close_label` or `less_label`) always \
                    override the translator.") }
             </p>

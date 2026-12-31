@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Gap, ReorderItem, ReorderList, ReorderSpot, ReorderTree, ReorderTreeHandle, ReorderTreeMove,
     Stack,
 };

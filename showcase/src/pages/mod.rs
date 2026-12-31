@@ -53,6 +53,7 @@ mod shortcuts;
 mod steppers;
 mod structures;
 mod styles;
+mod switch_leptos;
 mod tables;
 mod tabs;
 mod terminal;
@@ -65,7 +66,7 @@ mod translations;
 
 use yew::prelude::*;
 
-use sockel::Head;
+use sockel_yew023::Head;
 
 use crate::class;
 use crate::probe::{Across, Hold, Size};
@@ -199,8 +200,12 @@ pub const PAGES: &[Page] = &[
         covers: &["Stack", "StackProps", "StackBox", "Gap"],
         render: || html! { <layout::StackPage /> },
         holds: &[
-            hold(sockel::class::STACK, Size::Width, Across::All),
-            hold(sockel::class::STACK, Size::Box, Across::Only(&["tag"])),
+            hold(sockel_yew023::class::STACK, Size::Width, Across::All),
+            hold(
+                sockel_yew023::class::STACK,
+                Size::Box,
+                Across::Only(&["tag"]),
+            ),
             hold(class::SAMPLE, Size::Box, Across::Only(&["tag"])),
         ],
     },
@@ -213,11 +218,15 @@ pub const PAGES: &[Page] = &[
         render: || html! { <layout::ClusterPage /> },
         holds: &[
             hold(
-                sockel::class::CLUSTER,
+                sockel_yew023::class::CLUSTER,
                 Size::Width,
                 Across::Except(&["inline"]),
             ),
-            hold(sockel::class::CLUSTER, Size::Box, Across::Only(&["tag"])),
+            hold(
+                sockel_yew023::class::CLUSTER,
+                Size::Box,
+                Across::Only(&["tag"]),
+            ),
             hold(class::SAMPLE, Size::Box, Across::Only(&["tag"])),
         ],
     },
@@ -229,7 +238,7 @@ pub const PAGES: &[Page] = &[
         covers: &["ActionGroup", "ActionGroupProps", "ActionGroupBox"],
         render: || html! { <actions::ActionGroupPage /> },
         holds: &[hold(
-            sockel::class::ICONED,
+            sockel_yew023::class::ICONED,
             Size::Height,
             Across::Except(&["Buttons"]),
         )],
@@ -249,7 +258,7 @@ pub const PAGES: &[Page] = &[
         render: || html! { <buttons::ButtonPage /> },
         holds: &[
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Box,
                 Across::Only(&[
                     "pressed",
@@ -261,7 +270,7 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
@@ -274,7 +283,11 @@ pub const PAGES: &[Page] = &[
         about: "A native checkbox with optional indeterminate state for multi-select lists and settings. It keeps a fixed size across checked, mixed, hovered, and focused states so neighbouring controls never shift.",
         covers: &["Checkbox", "CheckboxProps", "checkbox"],
         render: || html! { <toggles::CheckboxPage /> },
-        holds: &[hold(sockel::class::CHECKBOX_MARK, Size::Both, Across::All)],
+        holds: &[hold(
+            sockel_yew023::class::CHECKBOX_MARK,
+            Size::Both,
+            Across::All,
+        )],
     },
     Page {
         id: "switch",
@@ -284,8 +297,8 @@ pub const PAGES: &[Page] = &[
         covers: &["Switch", "SwitchProps", "SwitchFace"],
         render: || html! { <toggles::SwitchPage /> },
         holds: &[
-            hold(sockel::class::SWITCH_TRACK, Size::Both, Across::All),
-            hold(sockel::class::SWITCH_THUMB, Size::Both, Across::All),
+            hold(sockel_yew023::class::SWITCH_TRACK, Size::Both, Across::All),
+            hold(sockel_yew023::class::SWITCH_THUMB, Size::Both, Across::All),
         ],
     },
     Page {
@@ -304,12 +317,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <toggles::ChoicePage /> },
         holds: &[
             hold(
-                sockel::class::CHOICE,
+                sockel_yew023::class::CHOICE,
                 Size::Height,
                 Across::Except(&["small"]),
             ),
             hold(
-                sockel::class::CHOICE_OPTION,
+                sockel_yew023::class::CHOICE_OPTION,
                 Size::Box,
                 Across::Only(&["Selected", "invalid", "disabled", "focus", "click"]),
             ),
@@ -328,9 +341,9 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <toggles::OptionCardPage /> },
         holds: &[
-            hold(sockel::class::CHECKBOX_MARK, Size::Both, Across::All),
+            hold(sockel_yew023::class::CHECKBOX_MARK, Size::Both, Across::All),
             hold(
-                sockel::class::OPTION_CARD,
+                sockel_yew023::class::OPTION_CARD,
                 Size::Both,
                 Across::Except(&["Description"]),
             ),
@@ -351,12 +364,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <toggles::ChipPage /> },
         holds: &[
             hold(
-                sockel::class::CHIP_LIST,
+                sockel_yew023::class::CHIP_LIST,
                 Size::Height,
                 Across::Only(&["Chips=1", "Chips=0 (empty)"]),
             ),
             hold(
-                sockel::class::CHIP,
+                sockel_yew023::class::CHIP,
                 Size::Both,
                 Across::Only(&[
                     "Count=7", "Count=0", "Count=42", "disabled", "focus", "click",
@@ -371,7 +384,7 @@ pub const PAGES: &[Page] = &[
         about: "A compact chip for displaying a tag, person, link, button, or removable item with an optional leading avatar or icon. Every variant shares the same height so rows stay aligned.",
         covers: &["Chip", "ChipProps", "ChipFace"],
         render: || html! { <toggles::ChipItemPage /> },
-        holds: &[hold(sockel::class::CHIP, Size::Height, Across::All)],
+        holds: &[hold(sockel_yew023::class::CHIP, Size::Height, Across::All)],
     },
     Page {
         id: "field",
@@ -391,9 +404,9 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <fields::FieldPage /> },
         holds: &[
-            hold(sockel::class::FIELD, Size::Width, Across::All),
+            hold(sockel_yew023::class::FIELD, Size::Width, Across::All),
             hold(
-                sockel::class::FIELD,
+                sockel_yew023::class::FIELD,
                 Size::Height,
                 Across::Only(&["error", "required", "disabled", "busy", "focus", "click"]),
             ),
@@ -416,14 +429,14 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <fields::FormRowsPage /> },
         holds: &[
-            hold(sockel::class::FORM_ROWS, Size::Width, Across::All),
+            hold(sockel_yew023::class::FORM_ROWS, Size::Width, Across::All),
             hold(
-                sockel::class::FORM_CONTROL,
+                sockel_yew023::class::FORM_CONTROL,
                 Size::Width,
                 Across::Except(&["wide_labels", "label"]),
             ),
             hold(
-                sockel::class::FORM_ROW,
+                sockel_yew023::class::FORM_ROW,
                 Size::Height,
                 Across::Only(&["error", "required", "disabled", "busy", "focus", "click"]),
             ),
@@ -437,9 +450,9 @@ pub const PAGES: &[Page] = &[
         covers: &["Pill", "PillProps", "PillFace", "Tone"],
         render: || html! { <badges::PillPage /> },
         holds: &[
-            hold(sockel::class::PILL, Size::Height, Across::All),
+            hold(sockel_yew023::class::PILL, Size::Height, Across::All),
             hold(
-                sockel::class::PILL,
+                sockel_yew023::class::PILL,
                 Size::Both,
                 Across::Only(&["Tone", "onclick (a button)", "disabled", "focus", "click"]),
             ),
@@ -465,22 +478,22 @@ pub const PAGES: &[Page] = &[
         render: || html! { <inputs::TextInputPage /> },
         holds: &[
             hold(
-                sockel::class::INPUT,
+                sockel_yew023::class::INPUT,
                 Size::Both,
                 Across::Except(&["Size", "Text"]),
             ),
             hold(
-                sockel::class::INPUT_BOX,
+                sockel_yew023::class::INPUT_BOX,
                 Size::Both,
                 Across::Except(&["Size"]),
             ),
             hold(
-                sockel::class::INPUT_CONTROL,
+                sockel_yew023::class::INPUT_CONTROL,
                 Size::Box,
                 Across::Except(&["Size", "Unit"]),
             ),
             hold(
-                sockel::class::TEXTAREA,
+                sockel_yew023::class::TEXTAREA,
                 Size::Both,
                 Across::Except(&["Size"]),
             ),
@@ -495,16 +508,16 @@ pub const PAGES: &[Page] = &[
         render: || html! { <badges::BadgePage /> },
         holds: &[
             hold(
-                sockel::class::BADGE,
+                sockel_yew023::class::BADGE,
                 Size::Height,
                 Across::Except(&["corner"]),
             ),
             hold(
-                sockel::class::BADGE,
+                sockel_yew023::class::BADGE,
                 Size::Both,
                 Across::Only(&["Tone", "solid", "focus", "click"]),
             ),
-            hold(sockel::class::DOT, Size::Both, Across::All),
+            hold(sockel_yew023::class::DOT, Size::Both, Across::All),
         ],
     },
     Page {
@@ -515,7 +528,7 @@ pub const PAGES: &[Page] = &[
         covers: &["Count", "CountProps", "count", "count_text"],
         render: || html! { <badges::CountPage /> },
         holds: &[hold(
-            sockel::class::COUNT,
+            sockel_yew023::class::COUNT,
             Size::Box,
             Across::Except(&["Max"]),
         )],
@@ -529,12 +542,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <badges::StatusLabelPage /> },
         holds: &[
             hold(
-                sockel::class::STATUS_LABEL,
+                sockel_yew023::class::STATUS_LABEL,
                 Size::Box,
                 Across::Only(&["State", "focus", "click"]),
             ),
             hold(
-                sockel::class::STATUS_SPINNER,
+                sockel_yew023::class::STATUS_SPINNER,
                 Size::Box,
                 Across::Only(&["State", "focus", "click"]),
             ),
@@ -549,17 +562,17 @@ pub const PAGES: &[Page] = &[
         render: || html! { <inputs::SearchFieldPage /> },
         holds: &[
             hold(
-                sockel::class::INPUT_BOX,
+                sockel_yew023::class::INPUT_BOX,
                 Size::Box,
                 Across::Except(&["Size"]),
             ),
             hold(
-                sockel::class::INPUT_CONTROL,
+                sockel_yew023::class::INPUT_CONTROL,
                 Size::Box,
                 Across::Except(&["Size"]),
             ),
             hold(
-                sockel::class::INPUT_CLEAR,
+                sockel_yew023::class::INPUT_CLEAR,
                 Size::Box,
                 Across::Except(&["Size"]),
             ),
@@ -584,17 +597,17 @@ pub const PAGES: &[Page] = &[
         render: || html! { <steppers::StepperPage /> },
         holds: &[
             hold(
-                sockel::class::STEPPER,
+                sockel_yew023::class::STEPPER,
                 Size::Both,
                 Across::Except(&["Size", "Max", "Decimals", "fill", "text"]),
             ),
             hold(
-                sockel::class::STEPPER_CONTROL,
+                sockel_yew023::class::STEPPER_CONTROL,
                 Size::Box,
                 Across::Except(&["Size", "Max", "Decimals", "fill", "text"]),
             ),
             hold(
-                sockel::class::STEPPER_BUTTON,
+                sockel_yew023::class::STEPPER_BUTTON,
                 Size::Box,
                 Across::Except(&["Size", "Max", "Decimals", "fill", "text"]),
             ),
@@ -619,12 +632,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <quantities::QuantityPage /> },
         holds: &[
             hold(
-                sockel::class::QUANTITY,
+                sockel_yew023::class::QUANTITY,
                 Size::Both,
                 Across::Except(&["Size", "Units"]),
             ),
             hold(
-                sockel::class::STEPPER,
+                sockel_yew023::class::STEPPER,
                 Size::Both,
                 Across::Except(&["Size", "Units"]),
             ),
@@ -639,17 +652,17 @@ pub const PAGES: &[Page] = &[
         render: || html! { <steppers::SecretInputPage /> },
         holds: &[
             hold(
-                sockel::class::INPUT_BOX,
+                sockel_yew023::class::INPUT_BOX,
                 Size::Both,
                 Across::Except(&["Size"]),
             ),
             hold(
-                sockel::class::INPUT_CONTROL,
+                sockel_yew023::class::INPUT_CONTROL,
                 Size::Box,
                 Across::Except(&["Size"]),
             ),
             hold(
-                sockel::class::INPUT_ACTION,
+                sockel_yew023::class::INPUT_ACTION,
                 Size::Box,
                 Across::Except(&["Size"]),
             ),
@@ -664,12 +677,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <inputs::InputGroupPage /> },
         holds: &[
             hold(
-                sockel::class::INPUT_GROUP,
+                sockel_yew023::class::INPUT_GROUP,
                 Size::Both,
                 Across::Except(&["Size"]),
             ),
             hold(
-                sockel::class::INPUT,
+                sockel_yew023::class::INPUT,
                 Size::Height,
                 Across::Except(&["Size"]),
             ),
@@ -697,7 +710,7 @@ pub const PAGES: &[Page] = &[
         render: || html! { <color_select::ColorSelectPage /> },
         holds: &[
             hold(
-                sockel::class::COLOR_SELECT,
+                sockel_yew023::class::COLOR_SELECT,
                 Size::Box,
                 Across::Only(&[
                     "value",
@@ -714,12 +727,12 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::COLOR_SELECT,
+                sockel_yew023::class::COLOR_SELECT,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
             hold(
-                sockel::class::COLOR_SWATCH,
+                sockel_yew023::class::COLOR_SWATCH,
                 Size::Box,
                 Across::Only(&[
                     "value",
@@ -756,7 +769,7 @@ pub const PAGES: &[Page] = &[
         render: || html! { <select::SelectPage /> },
         holds: &[
             hold(
-                sockel::class::SELECT,
+                sockel_yew023::class::SELECT,
                 Size::Box,
                 Across::Only(&[
                     "value",
@@ -773,12 +786,12 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::SELECT,
+                sockel_yew023::class::SELECT,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
             hold(
-                sockel::class::INPUT_GROUP,
+                sockel_yew023::class::INPUT_GROUP,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
@@ -803,7 +816,7 @@ pub const PAGES: &[Page] = &[
         render: || html! { <pickers::SearchSelectPage /> },
         holds: &[
             hold(
-                sockel::class::SEARCH_SELECT,
+                sockel_yew023::class::SEARCH_SELECT,
                 Size::Box,
                 Across::Only(&[
                     "options",
@@ -815,7 +828,7 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::SEARCH_SELECT,
+                sockel_yew023::class::SEARCH_SELECT,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
@@ -829,8 +842,8 @@ pub const PAGES: &[Page] = &[
         covers: &["ChipSelect", "ChipSelectProps", "chip_select"],
         render: || html! { <pickers::ChipSelectPage /> },
         holds: &[
-            hold(sockel::class::CHIP_LIST, Size::Height, Across::All),
-            hold(sockel::class::SEARCH_SELECT, Size::Box, Across::All),
+            hold(sockel_yew023::class::CHIP_LIST, Size::Height, Across::All),
+            hold(sockel_yew023::class::SEARCH_SELECT, Size::Box, Across::All),
         ],
     },
     Page {
@@ -848,8 +861,12 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <pickers::FilterPickerPage /> },
         holds: &[
-            hold(sockel::class::FILTER_PICKER, Size::Box, Across::All),
-            hold(sockel::class::FILTER_PICKER_COUNT, Size::Box, Across::All),
+            hold(sockel_yew023::class::FILTER_PICKER, Size::Box, Across::All),
+            hold(
+                sockel_yew023::class::FILTER_PICKER_COUNT,
+                Size::Box,
+                Across::All,
+            ),
         ],
     },
     Page {
@@ -869,7 +886,7 @@ pub const PAGES: &[Page] = &[
         render: || html! { <picker::PickerPage /> },
         holds: &[
             hold(
-                sockel::class::PICKER,
+                sockel_yew023::class::PICKER,
                 Size::Box,
                 Across::Only(&[
                     "options",
@@ -883,13 +900,13 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::PICKER,
+                sockel_yew023::class::PICKER,
                 Size::Height,
                 Across::Except(&["variant"]),
             ),
             hold(
-                sockel::class::CHOICE_LIST_OPTIONS,
-                Size::Flush(sockel::class::PICKER_POPUP),
+                sockel_yew023::class::CHOICE_LIST_OPTIONS,
+                Size::Flush(sockel_yew023::class::PICKER_POPUP),
                 Across::Only(&["click"]),
             ),
         ],
@@ -903,18 +920,18 @@ pub const PAGES: &[Page] = &[
         render: || html! { <picker::PickerMenuPage /> },
         holds: &[
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Box,
                 Across::Except(&["Option text", "chevron (PickerMenu, with an icon)", "field"]),
             ),
             hold(
-                sockel::class::CHOICE_LIST_SEARCH,
-                Size::Flush(sockel::class::PICKER_POPUP),
+                sockel_yew023::class::CHOICE_LIST_SEARCH,
+                Size::Flush(sockel_yew023::class::PICKER_POPUP),
                 Across::Only(&["click"]),
             ),
             hold(
-                sockel::class::CHOICE_LIST_OPTIONS,
-                Size::Flush(sockel::class::PICKER_POPUP),
+                sockel_yew023::class::CHOICE_LIST_OPTIONS,
+                Size::Flush(sockel_yew023::class::PICKER_POPUP),
                 Across::Only(&["click"]),
             ),
         ],
@@ -926,7 +943,11 @@ pub const PAGES: &[Page] = &[
         about: "A positioned popup container for hosting a ChoiceList and custom footer controls beneath your own trigger button.",
         covers: &["ChoicePopup", "ChoicePopupProps"],
         render: || html! { <picker::ChoicePopupPage /> },
-        holds: &[hold(sockel::class::BUTTON, Size::Height, Across::All)],
+        holds: &[hold(
+            sockel_yew023::class::BUTTON,
+            Size::Height,
+            Across::All,
+        )],
     },
     Page {
         id: "picker-dialog",
@@ -942,11 +963,11 @@ pub const PAGES: &[Page] = &[
         render: || html! { <picker::PickerDialogPage /> },
         holds: &[
             hold(
-                sockel::class::CHOICE_LIST_OPTIONS,
+                sockel_yew023::class::CHOICE_LIST_OPTIONS,
                 Size::Box,
                 Across::Except(&["always_search"]),
             ),
-            hold(sockel::class::CHOICE_LIST, Size::Width, Across::All),
+            hold(sockel_yew023::class::CHOICE_LIST, Size::Width, Across::All),
         ],
     },
     Page {
@@ -968,7 +989,7 @@ pub const PAGES: &[Page] = &[
             "file_browser_body",
         ],
         render: || html! { <file_browser::FileBrowserPage /> },
-        holds: &[hold(sockel::class::BUTTON, Size::Box, Across::All)],
+        holds: &[hold(sockel_yew023::class::BUTTON, Size::Box, Across::All)],
     },
     Page {
         id: "icon-button",
@@ -979,12 +1000,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <actions::IconButtonPage /> },
         holds: &[
             hold(
-                sockel::class::ICONED,
+                sockel_yew023::class::ICONED,
                 Size::Box,
                 Across::Only(&["disabled", "dialog", "label (aria-label)", "focus", "click"]),
             ),
             hold(
-                sockel::class::ICONED,
+                sockel_yew023::class::ICONED,
                 Size::Height,
                 Across::Except(&["Small"]),
             ),
@@ -1008,12 +1029,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <icons::IconPage /> },
         holds: &[
             hold(
-                sockel::class::GLYPH,
+                sockel_yew023::class::GLYPH,
                 Size::Both,
                 Across::Only(&["Icon set", "icon", "disabled", "focus", "click"]),
             ),
             hold(
-                sockel::class::ICONED,
+                sockel_yew023::class::ICONED,
                 Size::Height,
                 Across::Only(&["Icon set", "icon", "disabled", "focus", "click"]),
             ),
@@ -1027,7 +1048,7 @@ pub const PAGES: &[Page] = &[
         covers: &["MaskIcon", "MaskIconProps", "mask_icon_style"],
         render: || html! { <mask_icon::MaskIconPage /> },
         holds: &[hold(
-            sockel::class::MASK_ICON,
+            sockel_yew023::class::MASK_ICON,
             Size::Both,
             Across::Only(&["icon", "label", "focus", "click"]),
         )],
@@ -1040,7 +1061,7 @@ pub const PAGES: &[Page] = &[
         covers: &["BrandLogo", "BrandLogoProps", "Theme"],
         render: || html! { <brand_logo::BrandLogoPage /> },
         holds: &[hold(
-            sockel::class::BRAND_LOGO,
+            sockel_yew023::class::BRAND_LOGO,
             Size::Height,
             Across::Only(&["theme", "one file", "focus", "click"]),
         )],
@@ -1054,12 +1075,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <media::ImagePage /> },
         holds: &[
             hold(
-                sockel::class::IMAGE,
+                sockel_yew023::class::IMAGE,
                 Size::Width,
                 Across::Except(&["Width"]),
             ),
             hold(
-                sockel::class::IMAGE,
+                sockel_yew023::class::IMAGE,
                 Size::Box,
                 Across::Only(&["Source", "alt", "lazy", "focus", "click"]),
             ),
@@ -1073,9 +1094,13 @@ pub const PAGES: &[Page] = &[
         covers: &["Avatar", "AvatarProps", "AvatarSize", "avatar", "initials"],
         render: || html! { <media::AvatarPage /> },
         holds: &[
-            hold(sockel::class::AVATAR, Size::Both, Across::Except(&["Size"])),
             hold(
-                sockel::class::AVATAR,
+                sockel_yew023::class::AVATAR,
+                Size::Both,
+                Across::Except(&["Size"]),
+            ),
+            hold(
+                sockel_yew023::class::AVATAR,
                 Size::Box,
                 Across::Only(&["Source", "Name", "focus", "click"]),
             ),
@@ -1090,12 +1115,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <notices::NoticePage /> },
         holds: &[
             hold(
-                sockel::class::NOTICE,
+                sockel_yew023::class::NOTICE,
                 Size::Width,
                 Across::Except(&["Shown", "click"]),
             ),
             hold(
-                sockel::class::NOTICE,
+                sockel_yew023::class::NOTICE,
                 Size::Height,
                 Across::Only(&["tone", "focus"]),
             ),
@@ -1109,9 +1134,9 @@ pub const PAGES: &[Page] = &[
         covers: &["ErrorBox", "ErrorBoxProps", "error_box"],
         render: || html! { <notices::ErrorBoxPage /> },
         holds: &[
-            hold(sockel::class::ERROR_BOX, Size::Width, Across::All),
+            hold(sockel_yew023::class::ERROR_BOX, Size::Width, Across::All),
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Box,
                 Across::Only(&["retrying", "focus", "click"]),
             ),
@@ -1125,9 +1150,9 @@ pub const PAGES: &[Page] = &[
         covers: &["EmptyState", "EmptyStateProps", "empty_state"],
         render: || html! { <notices::EmptyStatePage /> },
         holds: &[
-            hold(sockel::class::EMPTY_STATE, Size::Width, Across::All),
+            hold(sockel_yew023::class::EMPTY_STATE, Size::Width, Across::All),
             hold(
-                sockel::class::EMPTY_STATE,
+                sockel_yew023::class::EMPTY_STATE,
                 Size::Height,
                 Across::Except(&["compact"]),
             ),
@@ -1140,7 +1165,7 @@ pub const PAGES: &[Page] = &[
         about: "An inline animated loading indicator that inherits the surrounding text colour and keeps a consistent icon box size. Use it in custom controls or alongside status text.",
         covers: &["Spinner", "SpinnerProps"],
         render: || html! { <loading::SpinnerPage /> },
-        holds: &[hold(sockel::class::SPINNER, Size::Both, Across::All)],
+        holds: &[hold(sockel_yew023::class::SPINNER, Size::Both, Across::All)],
     },
     Page {
         id: "skeleton",
@@ -1150,7 +1175,7 @@ pub const PAGES: &[Page] = &[
         covers: &["Skeleton", "SkeletonProps", "SkeletonShape", "skeleton"],
         render: || html! { <loading::SkeletonPage /> },
         holds: &[hold(
-            sockel::class::SKELETON,
+            sockel_yew023::class::SKELETON,
             Size::Box,
             Across::Only(&["RowList beside", "focus", "click"]),
         )],
@@ -1163,9 +1188,9 @@ pub const PAGES: &[Page] = &[
         covers: &["Loadable", "LoadableProps", "LoadState"],
         render: || html! { <loading::LoadablePage /> },
         holds: &[
-            hold(sockel::class::LOADABLE, Size::Width, Across::All),
+            hold(sockel_yew023::class::LOADABLE, Size::Width, Across::All),
             hold(
-                sockel::class::LOADABLE,
+                sockel_yew023::class::LOADABLE,
                 Size::Height,
                 Across::Only(&["state=Loading", "state=Ready", "placeholder", "retrying"]),
             ),
@@ -1185,7 +1210,7 @@ pub const PAGES: &[Page] = &[
             "lightbox_key",
         ],
         render: || html! { <conversation::LightboxPage /> },
-        holds: &[hold(sockel::class::IMAGE, Size::Box, Across::All)],
+        holds: &[hold(sockel_yew023::class::IMAGE, Size::Box, Across::All)],
     },
     Page {
         id: "manual",
@@ -1204,7 +1229,11 @@ pub const PAGES: &[Page] = &[
             "manual_title",
         ],
         render: || html! { <manual::ManualPage /> },
-        holds: &[hold(sockel::class::MANUAL_NAV, Size::Width, Across::All)],
+        holds: &[hold(
+            sockel_yew023::class::MANUAL_NAV,
+            Size::Width,
+            Across::All,
+        )],
     },
     Page {
         id: "cast-player",
@@ -1224,27 +1253,27 @@ pub const PAGES: &[Page] = &[
         render: || html! { <cast_player::CastPlayerPage /> },
         holds: &[
             hold(
-                sockel::class::TERMINAL_WINDOW,
+                sockel_yew023::class::TERMINAL_WINDOW,
                 Size::Box,
                 Across::Except(&["narrow container", "controls"]),
             ),
             hold(
-                sockel::class::TERMINAL_SCREEN,
+                sockel_yew023::class::TERMINAL_SCREEN,
                 Size::Box,
                 Across::Except(&["narrow container"]),
             ),
             hold(
-                sockel::class::CAST_PLAYER_CONTROLS,
+                sockel_yew023::class::CAST_PLAYER_CONTROLS,
                 Size::Box,
                 Across::Except(&["narrow container", "controls"]),
             ),
             hold(
-                sockel::class::CAST_PLAYER_SEEK,
+                sockel_yew023::class::CAST_PLAYER_SEEK,
                 Size::Box,
                 Across::Except(&["narrow container", "controls"]),
             ),
             hold(
-                sockel::class::CAST_PLAYER_ELAPSED,
+                sockel_yew023::class::CAST_PLAYER_ELAPSED,
                 Size::Width,
                 Across::Except(&["controls"]),
             ),
@@ -1265,12 +1294,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <terminal::TerminalPage /> },
         holds: &[
             hold(
-                sockel::class::TERMINAL_WINDOW,
+                sockel_yew023::class::TERMINAL_WINDOW,
                 Size::Box,
                 Across::Except(&["narrow container"]),
             ),
             hold(
-                sockel::class::TERMINAL_SCREEN,
+                sockel_yew023::class::TERMINAL_SCREEN,
                 Size::Box,
                 Across::Except(&["narrow container"]),
             ),
@@ -1290,7 +1319,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <diff_view::DiffViewPage /> },
         holds: &[hold(
-            sockel::class::DIFF_VIEW,
+            sockel_yew023::class::DIFF_VIEW,
             Size::Box,
             Across::Except(&["fixed height"]),
         )],
@@ -1303,7 +1332,7 @@ pub const PAGES: &[Page] = &[
         covers: &["TextDiff", "TextDiffProps", "text_diff"],
         render: || html! { <text_diff::TextDiffPage /> },
         holds: &[hold(
-            sockel::class::TEXT_DIFF,
+            sockel_yew023::class::TEXT_DIFF,
             Size::Box,
             Across::Except(&["fixed height"]),
         )],
@@ -1325,7 +1354,7 @@ pub const PAGES: &[Page] = &[
             "log_group",
         ],
         render: || html! { <conversation::LogViewPage /> },
-        holds: &[hold(sockel::class::LOG_VIEW, Size::Box, Across::All)],
+        holds: &[hold(sockel_yew023::class::LOG_VIEW, Size::Box, Across::All)],
     },
     Page {
         id: "code-editor",
@@ -1348,7 +1377,11 @@ pub const PAGES: &[Page] = &[
             "code_editor_insert",
         ],
         render: || html! { <code_editor::CodeEditorPage /> },
-        holds: &[hold(sockel::class::CODE_EDITOR, Size::Width, Across::All)],
+        holds: &[hold(
+            sockel_yew023::class::CODE_EDITOR,
+            Size::Width,
+            Across::All,
+        )],
     },
     Page {
         id: "code-snippet",
@@ -1358,7 +1391,7 @@ pub const PAGES: &[Page] = &[
         covers: &["CodeSnippet", "CodeSnippetProps", "code_snippet"],
         render: || html! { <code_snippet::CodeSnippetPage /> },
         holds: &[hold(
-            sockel::class::CODE_SNIPPET,
+            sockel_yew023::class::CODE_SNIPPET,
             Size::Width,
             Across::Except(&["inline", "in ErrorBox"]),
         )],
@@ -1379,7 +1412,11 @@ pub const PAGES: &[Page] = &[
             "send_chord",
         ],
         render: || html! { <conversation::ComposerPage /> },
-        holds: &[hold(sockel::class::COMPOSER, Size::Width, Across::All)],
+        holds: &[hold(
+            sockel_yew023::class::COMPOSER,
+            Size::Width,
+            Across::All,
+        )],
     },
     Page {
         id: "property-list",
@@ -1401,9 +1438,13 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <property_list::PropertyListPage /> },
         holds: &[
-            hold(sockel::class::PROPERTY_LIST, Size::Width, Across::All),
             hold(
-                sockel::class::PROPERTY_LABEL,
+                sockel_yew023::class::PROPERTY_LIST,
+                Size::Width,
+                Across::All,
+            ),
+            hold(
+                sockel_yew023::class::PROPERTY_LABEL,
                 Size::Width,
                 Across::Except(&["Labels"]),
             ),
@@ -1427,7 +1468,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <time::TimePage /> },
         holds: &[hold(
-            sockel::class::TIME,
+            sockel_yew023::class::TIME,
             Size::Width,
             Across::Except(&["style"]),
         )],
@@ -1453,7 +1494,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <shortcuts::ShortcutsPage /> },
         holds: &[hold(
-            sockel::class::KBD_KEY,
+            sockel_yew023::class::KBD_KEY,
             Size::Height,
             Across::Except(&["keys"]),
         )],
@@ -1475,12 +1516,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <toasts::ToastPage /> },
         holds: &[
             hold(
-                sockel::class::TOAST,
+                sockel_yew023::class::TOAST,
                 Size::Width,
                 Across::Only(&["Live toast", "raised", "focus", "click"]),
             ),
             hold(
-                sockel::class::TOAST,
+                sockel_yew023::class::TOAST,
                 Size::Height,
                 Across::Only(&[
                     "tone",
@@ -1522,11 +1563,11 @@ pub const PAGES: &[Page] = &[
         render: || html! { <toasts::SaveBarPage /> },
         holds: &[
             hold(
-                sockel::class::SAVE_BAR,
+                sockel_yew023::class::SAVE_BAR,
                 Size::Box,
                 Across::Except(&["status", "label"]),
             ),
-            hold(sockel::class::SAVE_BAR, Size::Width, Across::All),
+            hold(sockel_yew023::class::SAVE_BAR, Size::Width, Across::All),
             hold(
                 class::SAMPLE,
                 Size::Box,
@@ -1549,14 +1590,14 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <rows::RowListPage /> },
         holds: &[
-            hold(sockel::class::ROW_LIST, Size::Width, Across::All),
+            hold(sockel_yew023::class::ROW_LIST, Size::Width, Across::All),
             hold(
-                sockel::class::ROW_LIST_ITEM,
+                sockel_yew023::class::ROW_LIST_ITEM,
                 Size::Box,
                 Across::Only(&["divided", "boxed", "Actions", "overlay", "focus", "click"]),
             ),
             hold(
-                sockel::class::ROW_LIST_ITEM,
+                sockel_yew023::class::ROW_LIST_ITEM,
                 Size::Height,
                 Across::Except(&["Detail", "Name", "top", "Rows", "State"]),
             ),
@@ -1570,14 +1611,14 @@ pub const PAGES: &[Page] = &[
         covers: &["PickRow", "PickRowProps", "pick_row"],
         render: || html! { <rows::PickRowPage /> },
         holds: &[
-            hold(sockel::class::PICK_ROW, Size::Width, Across::All),
+            hold(sockel_yew023::class::PICK_ROW, Size::Width, Across::All),
             hold(
-                sockel::class::PICK_ROW,
+                sockel_yew023::class::PICK_ROW,
                 Size::Height,
                 Across::Except(&["Detail", "Name"]),
             ),
             hold(
-                sockel::class::PICK_ROW,
+                sockel_yew023::class::PICK_ROW,
                 Size::Box,
                 Across::Only(&["disabled", "mark", "Trailing", "focus", "click"]),
             ),
@@ -1591,14 +1632,18 @@ pub const PAGES: &[Page] = &[
         covers: &["SelectionBar", "SelectionBarProps", "SelectionBarBox"],
         render: || html! { <rows::SelectionBarPage /> },
         holds: &[
-            hold(sockel::class::SELECTION_BAR, Size::Height, Across::All),
             hold(
-                sockel::class::SELECTION_BAR,
+                sockel_yew023::class::SELECTION_BAR,
+                Size::Height,
+                Across::All,
+            ),
+            hold(
+                sockel_yew023::class::SELECTION_BAR,
                 Size::Box,
                 Across::Only(&["picked", "Label", "busy", "disabled", "focus", "click"]),
             ),
             hold(
-                sockel::class::ROW_LIST,
+                sockel_yew023::class::ROW_LIST,
                 Size::Box,
                 Across::Only(&["picked", "busy", "sticky", "focus", "click"]),
             ),
@@ -1613,11 +1658,11 @@ pub const PAGES: &[Page] = &[
         render: || html! { <rows::ActionRowPage /> },
         holds: &[
             hold(
-                sockel::class::ROW_LIST_ITEM,
+                sockel_yew023::class::ROW_LIST_ITEM,
                 Size::Box,
                 Across::Only(&["Buttons", "Labels", "focus", "click"]),
             ),
-            hold(sockel::class::ROW_LIST, Size::Width, Across::All),
+            hold(sockel_yew023::class::ROW_LIST, Size::Width, Across::All),
         ],
     },
     Page {
@@ -1628,9 +1673,9 @@ pub const PAGES: &[Page] = &[
         covers: &["CardGrid", "CardGridProps", "GridSize", "card_grid"],
         render: || html! { <rows::CardGridPage /> },
         holds: &[
-            hold(sockel::class::CARD_GRID, Size::Width, Across::All),
+            hold(sockel_yew023::class::CARD_GRID, Size::Width, Across::All),
             hold(
-                sockel::class::CARD_GRID,
+                sockel_yew023::class::CARD_GRID,
                 Size::Box,
                 Across::Only(&["focus", "click"]),
             ),
@@ -1653,7 +1698,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <reorder_tree::ReorderTreePage /> },
         holds: &[hold(
-            sockel::class::REORDER,
+            sockel_yew023::class::REORDER,
             Size::Box,
             Across::Only(&["disabled", "titles", "focus", "click"]),
         )],
@@ -1679,9 +1724,9 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <lanes::LanesPage /> },
         holds: &[
-            hold(sockel::class::LANES, Size::Box, Across::All),
+            hold(sockel_yew023::class::LANES, Size::Box, Across::All),
             hold(
-                sockel::class::LANE_HEAD,
+                sockel_yew023::class::LANE_HEAD,
                 Size::Height,
                 Across::Except(&["Text"]),
             ),
@@ -1714,12 +1759,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <reorder::ReorderPage /> },
         holds: &[
             hold(
-                sockel::class::REORDER,
+                sockel_yew023::class::REORDER,
                 Size::Width,
                 Across::Except(&["Rows", "auto_scroll"]),
             ),
             hold(
-                sockel::class::REORDER,
+                sockel_yew023::class::REORDER,
                 Size::Box,
                 Across::Only(&[
                     "Keys",
@@ -1733,7 +1778,7 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::REORDER_ROW,
+                sockel_yew023::class::REORDER_ROW,
                 Size::Box,
                 Across::Only(&[
                     "Keys",
@@ -1747,7 +1792,7 @@ pub const PAGES: &[Page] = &[
                 ]),
             ),
             hold(
-                sockel::class::DRAG_HANDLE,
+                sockel_yew023::class::DRAG_HANDLE,
                 Size::Box,
                 Across::Only(&[
                     "Keys",
@@ -1786,19 +1831,19 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <tables::TablePage /> },
         holds: &[
-            hold(sockel::class::TABLE_FRAME, Size::Width, Across::All),
+            hold(sockel_yew023::class::TABLE_FRAME, Size::Width, Across::All),
             hold(
-                sockel::class::SORT_HEADER,
+                sockel_yew023::class::SORT_HEADER,
                 Size::Box,
                 Across::Only(&["Sort", "Picked", "disabled", "focus", "click"]),
             ),
             hold(
-                sockel::class::TABLE_BULK,
+                sockel_yew023::class::TABLE_BULK,
                 Size::Box,
                 Across::Only(&["Picked", "Sort", "focus", "click"]),
             ),
             hold(
-                sockel::class::TABLE_ROW,
+                sockel_yew023::class::TABLE_ROW,
                 Size::Height,
                 Across::Only(&["Sort", "Picked", "fixed", "focus", "click"]),
             ),
@@ -1820,11 +1865,11 @@ pub const PAGES: &[Page] = &[
         render: || html! { <tables::SortHeaderPage /> },
         holds: &[
             hold(
-                sockel::class::SORT_HEADER,
+                sockel_yew023::class::SORT_HEADER,
                 Size::Box,
                 Across::Only(&["Sort", "disabled", "Descending first", "focus", "click"]),
             ),
-            hold(sockel::class::TABLE_FRAME, Size::Width, Across::All),
+            hold(sockel_yew023::class::TABLE_FRAME, Size::Width, Across::All),
         ],
     },
     Page {
@@ -1844,11 +1889,11 @@ pub const PAGES: &[Page] = &[
         render: || html! { <pagers::PagerPage /> },
         holds: &[
             hold(
-                sockel::class::PAGER,
+                sockel_yew023::class::PAGER,
                 Size::Width,
                 Across::Only(&["disabled", "busy", "focus", "click"]),
             ),
-            hold(sockel::class::PAGER, Size::Height, Across::All),
+            hold(sockel_yew023::class::PAGER, Size::Height, Across::All),
         ],
     },
     Page {
@@ -1864,16 +1909,16 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <disclosures::DisclosurePage /> },
         holds: &[
-            hold(sockel::class::DISCLOSURE, Size::Width, Across::All),
+            hold(sockel_yew023::class::DISCLOSURE, Size::Width, Across::All),
             hold(
-                sockel::class::DISCLOSURE_HEAD,
+                sockel_yew023::class::DISCLOSURE_HEAD,
                 Size::Box,
                 Across::Only(&[
                     "Title", "Summary", "open", "actions", "disabled", "focus", "click",
                 ]),
             ),
             hold(
-                sockel::class::DISCLOSURE_MARK,
+                sockel_yew023::class::DISCLOSURE_MARK,
                 Size::Box,
                 Across::Only(&[
                     "Title", "Summary", "open", "actions", "disabled", "focus", "click",
@@ -1898,11 +1943,11 @@ pub const PAGES: &[Page] = &[
         render: || html! { <drops::DropZonePage /> },
         holds: &[
             hold(
-                sockel::class::DROP_ZONE,
+                sockel_yew023::class::DROP_ZONE,
                 Size::Box,
                 Across::Except(&["Text", "pick"]),
             ),
-            hold(sockel::class::DROP_ZONE, Size::Width, Across::All),
+            hold(sockel_yew023::class::DROP_ZONE, Size::Width, Across::All),
         ],
     },
     Page {
@@ -1919,9 +1964,9 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <layout::ToolbarPage /> },
         holds: &[
-            hold(sockel::class::TOOLBAR, Size::Width, Across::All),
+            hold(sockel_yew023::class::TOOLBAR, Size::Width, Across::All),
             hold(
-                sockel::class::TOOLBAR,
+                sockel_yew023::class::TOOLBAR,
                 Size::Height,
                 Across::Only(&["Labels", "ToolbarSpacer", "focus", "click"]),
             ),
@@ -1935,14 +1980,14 @@ pub const PAGES: &[Page] = &[
         covers: &["ToolbarPart", "ToolbarPartProps", "ToolbarPartBox"],
         render: || html! { <structures::ToolBandPage /> },
         holds: &[
-            hold(sockel::class::TOOLBAR, Size::Width, Across::All),
+            hold(sockel_yew023::class::TOOLBAR, Size::Width, Across::All),
             hold(
-                sockel::class::TOOLBAR,
+                sockel_yew023::class::TOOLBAR,
                 Size::Height,
                 Across::Only(&["disabled", "focus", "click"]),
             ),
             hold(
-                sockel::class::TOOLBAR_PART,
+                sockel_yew023::class::TOOLBAR_PART,
                 Size::Box,
                 Across::Only(&["disabled", "focus", "click"]),
             ),
@@ -1956,7 +2001,7 @@ pub const PAGES: &[Page] = &[
         covers: &["Panel", "PanelProps", "PanelBox", "PanelGround"],
         render: || html! { <structures::PanelPage /> },
         holds: &[hold(
-            sockel::class::PANEL_BOX,
+            sockel_yew023::class::PANEL_BOX,
             Size::Box,
             Across::Only(&["ground", "disabled", "focus", "click"]),
         )],
@@ -1969,14 +2014,18 @@ pub const PAGES: &[Page] = &[
         covers: &["Seam", "SeamProps", "SeamAxis", "seam"],
         render: || html! { <structures::SeamPage /> },
         holds: &[
-            hold(sockel::class::SEAM, Size::Box, Across::Except(&["axis"])),
             hold(
-                sockel::class::SEAM_GRIP,
+                sockel_yew023::class::SEAM,
+                Size::Box,
+                Across::Except(&["axis"]),
+            ),
+            hold(
+                sockel_yew023::class::SEAM_GRIP,
                 Size::Both,
                 Across::Except(&["axis"]),
             ),
             hold(
-                sockel::class::SEAM_PANE,
+                sockel_yew023::class::SEAM_PANE,
                 Size::Width,
                 Across::Only(&["Text", "focus", "click"]),
             ),
@@ -1990,9 +2039,9 @@ pub const PAGES: &[Page] = &[
         covers: &["SplitView", "SplitViewProps", "split_view"],
         render: || html! { <shell::SplitViewPage /> },
         holds: &[
-            hold(sockel::class::SPLIT_VIEW, Size::Box, Across::All),
+            hold(sockel_yew023::class::SPLIT_VIEW, Size::Box, Across::All),
             hold(
-                sockel::class::SEAM_GRIP,
+                sockel_yew023::class::SEAM_GRIP,
                 Size::Both,
                 Across::Except(&["at"]),
             ),
@@ -2014,10 +2063,14 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <shell::AppShellPage /> },
         holds: &[
-            hold(sockel::class::APP_SHELL, Size::Box, Across::All),
-            hold(sockel::class::APP_SHELL_NAV, Size::Height, Across::All),
+            hold(sockel_yew023::class::APP_SHELL, Size::Box, Across::All),
             hold(
-                sockel::class::BOTTOM_NAV_ITEM,
+                sockel_yew023::class::APP_SHELL_NAV,
+                Size::Height,
+                Across::All,
+            ),
+            hold(
+                sockel_yew023::class::BOTTOM_NAV_ITEM,
                 Size::Both,
                 Across::Only(&["current", "inbox count", "focus", "click"]),
             ),
@@ -2031,9 +2084,13 @@ pub const PAGES: &[Page] = &[
         covers: &[],
         render: || html! { <shell::BottomNavMorePage /> },
         holds: &[
-            hold(sockel::class::APP_SHELL_NAV, Size::Height, Across::All),
             hold(
-                sockel::class::BOTTOM_NAV_ITEM,
+                sockel_yew023::class::APP_SHELL_NAV,
+                Size::Height,
+                Across::All,
+            ),
+            hold(
+                sockel_yew023::class::BOTTOM_NAV_ITEM,
                 Size::Both,
                 Across::Only(&["current", "inbox count", "focus", "click"]),
             ),
@@ -2056,8 +2113,12 @@ pub const PAGES: &[Page] = &[
         covers: &["Card", "CardProps", "CardBox", "Inset"],
         render: || html! { <layout::CardPage /> },
         holds: &[
-            hold(sockel::class::CARD, Size::Width, Across::All),
-            hold(sockel::class::CARD, Size::Box, Across::Only(&["tag"])),
+            hold(sockel_yew023::class::CARD, Size::Width, Across::All),
+            hold(
+                sockel_yew023::class::CARD,
+                Size::Box,
+                Across::Only(&["tag"]),
+            ),
         ],
     },
     Page {
@@ -2068,9 +2129,9 @@ pub const PAGES: &[Page] = &[
         covers: &["PageHead", "HeadProps", "Head", "HeadLevel"],
         render: || html! { <heads::HeadPage kind={Head::Page} /> },
         holds: &[
-            hold(sockel::class::PAGE_HEAD, Size::Width, Across::All),
+            hold(sockel_yew023::class::PAGE_HEAD, Size::Width, Across::All),
             hold(
-                sockel::class::PAGE_HEAD,
+                sockel_yew023::class::PAGE_HEAD,
                 Size::Height,
                 Across::Only(&[
                     "Actions=0",
@@ -2091,9 +2152,9 @@ pub const PAGES: &[Page] = &[
         covers: &["SectionHead", "HeadProps", "Head", "HeadLevel"],
         render: || html! { <heads::HeadPage kind={Head::Section} /> },
         holds: &[
-            hold(sockel::class::SECTION_HEAD, Size::Width, Across::All),
+            hold(sockel_yew023::class::SECTION_HEAD, Size::Width, Across::All),
             hold(
-                sockel::class::SECTION_HEAD,
+                sockel_yew023::class::SECTION_HEAD,
                 Size::Height,
                 Across::Only(&[
                     "Actions=0",
@@ -2119,9 +2180,13 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <library::LibraryToolbarPage /> },
         holds: &[
-            hold(sockel::class::LIBRARY_TOOLBAR, Size::Width, Across::All),
             hold(
-                sockel::class::LIBRARY_SEARCH,
+                sockel_yew023::class::LIBRARY_TOOLBAR,
+                Size::Width,
+                Across::All,
+            ),
+            hold(
+                sockel_yew023::class::LIBRARY_SEARCH,
                 Size::Box,
                 Across::Only(&["icon", "autofocus", "focus", "click"]),
             ),
@@ -2159,7 +2224,7 @@ pub const PAGES: &[Page] = &[
         holds: &[
             // Widened by match_anchor, to show the popover matching it.
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Box,
                 Across::Except(&["match_anchor"]),
             ),
@@ -2180,7 +2245,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <dialog::DialogPage /> },
         holds: &[
-            hold(sockel::class::BUTTON, Size::Box, Across::All),
+            hold(sockel_yew023::class::BUTTON, Size::Box, Across::All),
             hold(class::SAMPLE, Size::Box, Across::All),
         ],
     },
@@ -2192,7 +2257,7 @@ pub const PAGES: &[Page] = &[
         covers: &["OverlayHost", "use_overlays", "use_overlay"],
         render: || html! { <overlays::OverlaysPage /> },
         holds: &[
-            hold(sockel::class::BUTTON, Size::Box, Across::All),
+            hold(sockel_yew023::class::BUTTON, Size::Box, Across::All),
             hold(class::SAMPLE, Size::Box, Across::All),
         ],
     },
@@ -2211,7 +2276,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <confirms::ConfirmPage /> },
         holds: &[
-            hold(sockel::class::BUTTON, Size::Box, Across::All),
+            hold(sockel_yew023::class::BUTTON, Size::Box, Across::All),
             hold(class::SAMPLE, Size::Box, Across::All),
         ],
     },
@@ -2229,7 +2294,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <confirms::ConfirmPopoverPage /> },
         holds: &[
-            hold(sockel::class::BUTTON, Size::Box, Across::All),
+            hold(sockel_yew023::class::BUTTON, Size::Box, Across::All),
             hold(class::SAMPLE, Size::Box, Across::All),
         ],
     },
@@ -2241,8 +2306,8 @@ pub const PAGES: &[Page] = &[
         covers: &["ConfirmInline", "ConfirmInlineProps", "confirm_inline"],
         render: || html! { <confirms::ConfirmInlinePage /> },
         holds: &[
-            hold(sockel::class::CONFIRM_INLINE, Size::Box, ASKING),
-            hold(sockel::class::CONFIRM_IDLE, Size::Box, ASKING),
+            hold(sockel_yew023::class::CONFIRM_INLINE, Size::Box, ASKING),
+            hold(sockel_yew023::class::CONFIRM_IDLE, Size::Box, ASKING),
             hold(class::SAMPLE, Size::Box, ASKING),
         ],
     },
@@ -2254,7 +2319,7 @@ pub const PAGES: &[Page] = &[
         covers: &["Tooltip", "TooltipProps", "DataTips", "tooltip"],
         render: || html! { <tooltips::TooltipPage /> },
         holds: &[
-            hold(sockel::class::BUTTON, Size::Box, Across::All),
+            hold(sockel_yew023::class::BUTTON, Size::Box, Across::All),
             hold(class::SAMPLE, Size::Box, Across::All),
         ],
     },
@@ -2271,7 +2336,7 @@ pub const PAGES: &[Page] = &[
         ],
         render: || html! { <tooltips::HoverCardPage /> },
         holds: &[
-            hold(sockel::class::BUTTON, Size::Box, Across::All),
+            hold(sockel_yew023::class::BUTTON, Size::Box, Across::All),
             hold(class::SAMPLE, Size::Box, Across::All),
         ],
     },
@@ -2284,12 +2349,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <tooltips::ReasonButtonPage /> },
         holds: &[
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Box,
                 Across::Only(&["state", "reason", "focus", "click"]),
             ),
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
@@ -2327,12 +2392,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <menus::MenuPage /> },
         holds: &[
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Box,
                 Across::Except(&["variant", "size", "icon only"]),
             ),
             hold(
-                sockel::class::BUTTON,
+                sockel_yew023::class::BUTTON,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
@@ -2347,9 +2412,9 @@ pub const PAGES: &[Page] = &[
         covers: &["RowActions", "RowActionsProps", "RowAction"],
         render: || html! { <menus::RowActionsPage /> },
         holds: &[
-            hold(sockel::class::ROW_ACTIONS, Size::Height, Across::All),
+            hold(sockel_yew023::class::ROW_ACTIONS, Size::Height, Across::All),
             hold(
-                sockel::class::ROW_ACTIONS,
+                sockel_yew023::class::ROW_ACTIONS,
                 Size::Width,
                 Across::Except(&["more (a menu)", "spread"]),
             ),
@@ -2364,12 +2429,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <menus::SplitButtonPage /> },
         holds: &[
             hold(
-                sockel::class::SPLIT_BUTTON,
+                sockel_yew023::class::SPLIT_BUTTON,
                 Size::Height,
                 Across::Except(&["size"]),
             ),
             hold(
-                sockel::class::SPLIT_BUTTON,
+                sockel_yew023::class::SPLIT_BUTTON,
                 Size::Box,
                 Across::Only(&["busy", "disabled", "variant", "focus", "click"]),
             ),
@@ -2391,7 +2456,7 @@ pub const PAGES: &[Page] = &[
         about: "A standalone menu panel for when your app renders its own trigger button or opens a menu at specific screen coordinates, using the same MenuItem children as Menu.",
         covers: &["MenuPopup", "MenuPopupProps"],
         render: || html! { <menus::MenuPopupPage /> },
-        holds: &[hold(sockel::class::BUTTON, Size::Box, Across::All)],
+        holds: &[hold(sockel_yew023::class::BUTTON, Size::Box, Across::All)],
     },
     Page {
         id: "classes",
@@ -2400,7 +2465,7 @@ pub const PAGES: &[Page] = &[
         about: "Helper functions that return Sockel's layout and card CSS classes when you want to style your own HTML elements directly instead of using wrapper components.",
         covers: &["stack"],
         render: || html! { <layout::ClassesPage /> },
-        holds: &[hold(sockel::class::STACK, Size::Width, Across::All)],
+        holds: &[hold(sockel_yew023::class::STACK, Size::Width, Across::All)],
     },
     Page {
         id: "foundations",
@@ -2444,12 +2509,12 @@ pub const PAGES: &[Page] = &[
         render: || html! { <tabs::TabsPage /> },
         holds: &[
             hold(
-                sockel::class::TABS,
+                sockel_yew023::class::TABS,
                 Size::Height,
                 Across::Except(&["small", "segmented"]),
             ),
             hold(
-                sockel::class::TAB,
+                sockel_yew023::class::TAB,
                 Size::Box,
                 Across::Only(&["Selected", "disabled", "focus", "click"]),
             ),
@@ -2463,7 +2528,7 @@ pub const PAGES: &[Page] = &[
         covers: &["NavList", "NavListProps", "NavItem", "nav_list"],
         render: || html! { <tabs::NavListPage /> },
         holds: &[hold(
-            sockel::class::NAV_ITEM,
+            sockel_yew023::class::NAV_ITEM,
             Size::Box,
             Across::Only(&["Current", "disabled", "links", "icons", "focus", "click"]),
         )],
@@ -2475,7 +2540,7 @@ pub const PAGES: &[Page] = &[
         about: "Router-aware links: an app with client-side routing provides Navigate once at its root, and a plain click on any sockel link (Button, Chip, MenuItem, LinkTabs, NavList, BottomNav) is handed to its router instead of loading the page. Without it, links stay plain links.",
         covers: &["Navigate", "NavigateRequest", "plain_click", "use_navigate"],
         render: || html! { <navigate::NavigatePage /> },
-        holds: &[hold(sockel::class::TAB, Size::Box, Across::All)],
+        holds: &[hold(sockel_yew023::class::TAB, Size::Box, Across::All)],
     },
     Page {
         id: "reference",
@@ -2586,9 +2651,9 @@ mod tests {
         assert!(PAGES.iter().any(|p| p.id == FALLBACK));
     }
 
-    /// The names in `src/lib.rs`'s `pub use` items.
+    /// The names in `yew023/src/lib.rs`'s `pub use` items.
     fn exported() -> BTreeSet<&'static str> {
-        let lib = include_str!("../../../src/lib.rs");
+        let lib = include_str!("../../../yew023/src/lib.rs");
         let mut names = BTreeSet::new();
 
         for item in lib.split("pub use ").skip(1) {
@@ -2598,7 +2663,12 @@ mod tests {
                 _ => item.rsplit("::").next().unwrap_or(item),
             };
 
-            for name in list.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+            // `class` is the module of class constants, not a component.
+            for name in list
+                .split(',')
+                .map(str::trim)
+                .filter(|n| !n.is_empty() && *n != "class")
+            {
                 // `Name as Alias` exports the alias.
                 names.insert(name.rsplit(' ').next().unwrap_or(name));
             }
@@ -2656,7 +2726,7 @@ mod tests {
         let card = format!(
             "class=\"{} {}\"",
             crate::class::CODE,
-            sockel::class::SCROLL_AREA
+            sockel_yew023::class::SCROLL_AREA
         );
         let bare: Vec<_> = (0..PAGES.len())
             .filter(|&index| {
@@ -2666,6 +2736,13 @@ mod tests {
             .map(|index| PAGES[index].id)
             .collect();
         assert!(bare.is_empty(), "pages without their code: {bare:?}");
+    }
+
+    #[test]
+    fn the_leptos_pages_are_pages() {
+        for id in crate::framework::LEPTOS_PAGES {
+            assert!(PAGES.iter().any(|p| p.id == *id), "{id}");
+        }
     }
 
     #[test]

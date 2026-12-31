@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     BrandLogo, Button, ButtonVariant, Card, CardGrid, Choice, ChoiceOption, Cluster, ColorOption,
     ColorSelect, Count, Field, Gap, Inset, Pill, Stack, Switch, TextInput, Tone,
 };
@@ -13,7 +13,7 @@ use crate::class;
 use crate::code::CodeCard;
 use crate::controls::{Toggle, section_head};
 
-const DOCS: &str = "https://docs.rs/sockel";
+const DOCS: &str = "https://docs.rs/sockel-yew023";
 const REPOSITORY: &str = "https://github.com/udoprog/sockel";
 
 /// Key reasons to use Sockel, shown as summary cards on the intro page.
@@ -41,7 +41,7 @@ const STRENGTHS: &[(&str, &str)] = &[
 /// Starter setup for a small Yew app using Sockel.
 const GETTING_STARTED: &str = r#"# Cargo.toml
 [dependencies]
-sockel = { version = "0.26", default-features = false, features = ["button", "layout"] }
+sockel-yew023 = { version = "0.26", default-features = false, features = ["button", "layout"] }
 yew = { version = "0.23", features = ["csr"] }
 
 <!-- index.html -->
@@ -49,7 +49,7 @@ yew = { version = "0.23", features = ["csr"] }
 <link data-trug rel="scss" href="style/_index.scss" />
 
 // style/_sockel.scss
-@forward "pkg:sockel";
+@forward "pkg:sockel-yew023";
 
 // style/_index.scss
 @use "sockel" as p;
@@ -63,9 +63,9 @@ fn App() -> Html {
     let onclick = { let busy = busy.clone(); Callback::from(move |_| busy.set(true)) };
 
     html! {
-        <sockel::Stack>
-            <sockel::Button busy={*busy} {onclick}>{ "Save" }</sockel::Button>
-        </sockel::Stack>
+        <sockel_yew023::Stack>
+            <sockel_yew023::Button busy={*busy} {onclick}>{ "Save" }</sockel_yew023::Button>
+        </sockel_yew023::Stack>
     }
 }"#;
 

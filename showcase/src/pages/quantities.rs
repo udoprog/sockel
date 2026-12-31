@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Gap, InputSize, QuantityField, Stack, Unit, byte_sizes, durations, quantity, readable_unit,
 };
 

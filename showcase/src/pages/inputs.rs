@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Align, Button, ButtonSize, Cluster, Field, Gap, InputGroup, InputKind, InputSize, Picker,
     PickerOption, PickerVariant, SearchField, SearchOption, SearchSelect, SelectOption, Stack,
     Stepper, TextInput, Textarea, field_describedby, group_classes,
@@ -83,7 +83,7 @@ fn TextCase(props: &TextCaseProps) -> Html {
             </Field>
             <Field id={select_id.clone()} label={html! { "Unit" }} error={error.clone()}
                 reserve_error=true disabled={s.disabled} busy={s.busy}>
-                <select id={select_id} class={sockel::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()}
+                <select id={select_id} class={sockel_yew023::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()}
                     disabled={s.disabled} aria-invalid={s.invalid.then_some("true")}
                     aria-describedby={describedby.clone()}>
                     <option>{ "Milliseconds" }</option>
@@ -218,10 +218,10 @@ pub fn TextInputPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-                { shown("TextInputField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel::TextInputField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
-                { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
-                { shown("TextareaField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel::TextareaField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
-                { shown("NativeSelect::default().size(size).invalid(invalid).fill(fill).classes()", &sockel::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()) }
+                { shown("TextInputField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel_yew023::TextInputField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
+                { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel_yew023::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
+                { shown("TextareaField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel_yew023::TextareaField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
+                { shown("NativeSelect::default().size(size).invalid(invalid).fill(fill).classes()", &sockel_yew023::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()) }
             </Demo>
             <p class={class::PROSE}>
                 { prose("With `quiet`, a `TextInput`, `Textarea` or `SearchSelect` reads as the \
@@ -314,7 +314,7 @@ fn FieldColumn(props: &ColumnProps) -> Html {
             <SearchSelect<usize> label="SearchSelect" chevron=true {size} value={*picked}
                 on_change={on_pick.clone()}
                 options={names.iter().enumerate().map(|(i, n)| SearchOption::new(i, *n)).collect::<Vec<_>>()} />
-            <sockel::Select<usize> label="Select" {size} value={*picked} on_change={on_pick.clone()}
+            <sockel_yew023::Select<usize> label="Select" {size} value={*picked} on_change={on_pick.clone()}
                 options={names.iter().enumerate().map(|(i, n)| SelectOption::new(i, *n)).collect::<Vec<_>>()} />
             if let Some(variant) = variant {
                 <Picker<usize> label="Picker" {variant} value={*picked} on_change={on_pick}
@@ -437,7 +437,7 @@ pub fn SearchFieldPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
-                { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
+                { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel_yew023::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
                 <p class={class::CONTROL_LABEL}>{ format!("Current query: {:?}", *value) }</p>
             </Demo>
         </Stack>

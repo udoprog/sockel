@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{Cluster, Gap, IconButton, MaskIcon, Stack, mask_icon_style};
+use sockel_yew023::{Cluster, Gap, IconButton, MaskIcon, Stack, mask_icon_style};
 
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Toggle, bind};
@@ -11,54 +11,60 @@ use crate::controls::{Demo, Select, Toggle, bind};
 /// sockel's `icons/` set, by stem. An app gets each from trug-icons as a file
 /// in its `dist`; the showcase inlines them as data URLs instead.
 pub(super) const SET: &[(&str, &str)] = &[
-    ("arrow-left", include_str!("../../../icons/arrow-left.svg")),
+    (
+        "arrow-left",
+        include_str!("../../../style/icons/arrow-left.svg"),
+    ),
     (
         "arrow-right",
-        include_str!("../../../icons/arrow-right.svg"),
+        include_str!("../../../style/icons/arrow-right.svg"),
     ),
-    ("bars-3", include_str!("../../../icons/bars-3.svg")),
-    ("check", include_str!("../../../icons/check.svg")),
+    ("bars-3", include_str!("../../../style/icons/bars-3.svg")),
+    ("check", include_str!("../../../style/icons/check.svg")),
     (
         "chevron-down",
-        include_str!("../../../icons/chevron-down.svg"),
+        include_str!("../../../style/icons/chevron-down.svg"),
     ),
     (
         "chevron-left",
-        include_str!("../../../icons/chevron-left.svg"),
+        include_str!("../../../style/icons/chevron-left.svg"),
     ),
     (
         "chevron-right",
-        include_str!("../../../icons/chevron-right.svg"),
+        include_str!("../../../style/icons/chevron-right.svg"),
     ),
-    ("chevron-up", include_str!("../../../icons/chevron-up.svg")),
+    (
+        "chevron-up",
+        include_str!("../../../style/icons/chevron-up.svg"),
+    ),
     (
         "cog-6-tooth",
-        include_str!("../../../icons/cog-6-tooth.svg"),
+        include_str!("../../../style/icons/cog-6-tooth.svg"),
     ),
     (
         "ellipsis-horizontal",
-        include_str!("../../../icons/ellipsis-horizontal.svg"),
+        include_str!("../../../style/icons/ellipsis-horizontal.svg"),
     ),
     (
         "exclamation-triangle",
-        include_str!("../../../icons/exclamation-triangle.svg"),
+        include_str!("../../../style/icons/exclamation-triangle.svg"),
     ),
     (
         "information-circle",
-        include_str!("../../../icons/information-circle.svg"),
+        include_str!("../../../style/icons/information-circle.svg"),
     ),
     (
         "magnifying-glass",
-        include_str!("../../../icons/magnifying-glass.svg"),
+        include_str!("../../../style/icons/magnifying-glass.svg"),
     ),
-    ("minus", include_str!("../../../icons/minus.svg")),
+    ("minus", include_str!("../../../style/icons/minus.svg")),
     (
         "pencil-square",
-        include_str!("../../../icons/pencil-square.svg"),
+        include_str!("../../../style/icons/pencil-square.svg"),
     ),
-    ("plus", include_str!("../../../icons/plus.svg")),
-    ("trash", include_str!("../../../icons/trash.svg")),
-    ("x-mark", include_str!("../../../icons/x-mark.svg")),
+    ("plus", include_str!("../../../style/icons/plus.svg")),
+    ("trash", include_str!("../../../style/icons/trash.svg")),
+    ("x-mark", include_str!("../../../style/icons/x-mark.svg")),
 ];
 
 const PICKS: &[(&str, &str)] = &[
@@ -136,7 +142,7 @@ fn Icons(props: &IconsProps) -> Html {
                     <MaskIcon url={url.clone()} />
                     <span class={class::LABEL_TEXT}>{ props.pick }</span>
                 </IconButton>
-                <IconButton class={classes!(class::BUTTON, class::GHOST, sockel::class::ICON)} title={props.pick}>
+                <IconButton class={classes!(class::BUTTON, class::GHOST, sockel_yew023::class::ICON)} title={props.pick}>
                     <MaskIcon {url} {label} />
                 </IconButton>
             </Cluster></div>
@@ -176,8 +182,8 @@ pub fn MaskIconPage() -> Html {
                 { prose("`MaskIcon` draws an SVG from a URL in the text's colour, in the same \
                    `--glyph-size` box (`1em` by default) as `Icon`: the SVG is a mask, so only its \
                    shape counts. sockel ships an icon set in `icons/` (Heroicons' outline set, \
-                   MIT) for trug-icons to bundle: grant `read = [\"pkg:sockel/icons/*.svg\"]` and \
-                   list the icons the app wants under `sets = { sockel = [\"x-mark\", \
+                   MIT) for trug-icons to bundle: grant `read = [\"pkg:sockel-style/icons/*.svg\"]` and \
+                   list the icons the app wants under `sets = { sockel-style = [\"x-mark\", \
                    \"chevron-*\"] }`, and only those are copied into `dist` and become \
                    `style::Icon` variants. Pass `Icon::url()` as `url`; `label` makes it an image \
                    for a screen reader, and decoration without it. `mask_icon_style(url)` is the \
@@ -197,7 +203,7 @@ mod tests {
     #[test]
     fn the_page_shows_every_icon_in_the_set() {
         let mut files: Vec<String> =
-            std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../icons"))
+            std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../style/icons"))
                 .unwrap()
                 .map(|e| e.unwrap().file_name().into_string().unwrap())
                 .filter_map(|n| n.strip_suffix(".svg").map(str::to_owned))

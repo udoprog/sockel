@@ -2,7 +2,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     ChipSelect, Field, FilterChoice, FilterField, FilterPicker, Gap, InputSize, LibraryToolbar,
     SearchOption, SearchSelect, Stack, field_describedby, search_matches,
 };

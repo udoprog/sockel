@@ -4,14 +4,14 @@ use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonVariant, Cluster, Dialog, Dismiss, Menu, MenuItem, Popover, Side, Stack, Switch,
     Tooltip,
 };
 
 /// The motion tokens, and leaving them out.
 const SETUP: &str = r#"// style/_sockel.scss: slower entrances, or no motion at all
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $motion: 200ms,
     $motion-slow: 260ms,
     // $omit: ("tokens.motion",),

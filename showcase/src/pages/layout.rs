@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Align, Card, CardBox, Cluster, ClusterBox, Gap, Inset, Justify, Stack, StackBox, TextInput,
     Toolbar, ToolbarBox, ToolbarSpacer,
 };
@@ -299,12 +299,12 @@ pub fn CardPage() -> Html {
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Card inset={*inset} tag={*tag} class={classes!(sockel::class::SHRINK)} gap={(*stacked).then_some(Gap::Normal)}>
+                <Card inset={*inset} tag={*tag} class={classes!(sockel_yew023::class::SHRINK)} gap={(*stacked).then_some(Gap::Normal)}>
                     { content }
                     if *stacked {
                         <Cluster>
                             <TextInput value="" on_input={Callback::noop()} label="Name"
-                                class={classes!(sockel::class::IN_ROW, sockel::class::LEAST)} />
+                                class={classes!(sockel_yew023::class::IN_ROW, sockel_yew023::class::LEAST)} />
                             { button("Save".to_owned(), false, false) }
                         </Cluster>
                     }
@@ -402,9 +402,9 @@ pub fn ClassesPage() -> Html {
             <Demo {controls} {code}>
                 <Stack gap={Gap::Loose}>
                     { shown("StackBox::default().gap(gap).flush(flush).classes()", &stack) }
-                    <ul class={classes!(stack, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, false, false) }</ul>
+                    <ul class={classes!(stack, sockel_yew023::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, false, false) }</ul>
                     { shown("ClusterBox::default().gap(gap).justify(justify).align(align).nowrap(nowrap).inline(inline).flush(flush).classes()", &cluster) }
-                    <ul class={classes!(cluster, sockel::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, true, false) }</ul>
+                    <ul class={classes!(cluster, sockel_yew023::class::PLAIN_LIST, class::OUTLINED)}>{ samples("ul", 3, Text::Short, true, false) }</ul>
                     { shown("ToolbarBox::default().boxed(boxed).classes()", &toolbar) }
                     <nav class={toolbar} aria-label="Toolbar classes">
                         { button("One".into(), false, false) }

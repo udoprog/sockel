@@ -1,0 +1,6 @@
+// A project whose confirms keep the popover's gutter.
+@use "../../scss/tokens" with (
+    $confirm-scroll-gutter: stable
+);
+@use "../../scss/popover";
+@use "../../scss/confirm";

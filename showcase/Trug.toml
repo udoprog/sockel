@@ -3,7 +3,7 @@ target = "index.html"
 dist = "dist"
 
 [watch]
-watch = [".", "../src", "../style"]
+watch = [".", "../core", "../leptos08", "../style", "../yew023"]
 
 [style]
 classes = "src/style.rs"

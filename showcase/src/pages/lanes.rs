@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonSize, ButtonVariant, Gap, GroupedLanes, Lane, LaneCell, LaneGroup, LaneHead,
     Lanes, MenuItem, ReorderItem, ReorderList, ReorderSpot, ReorderTreeHandle, ReorderTreeMove,
     Stack,

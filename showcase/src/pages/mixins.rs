@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{Gap, Stack, Table, TableCell, TableRow};
+use sockel_yew023::{Gap, Stack, Table, TableCell, TableRow};
 
 use super::reference::{MIXINS, MixinSection, head, prose};
 use crate::class;

@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     AppShell, BottomNav, BottomNavItem, Button, Gap, Glyph, Icon, PickRow, SplitView, Stack,
 };
 
@@ -107,7 +107,7 @@ pub fn AppShellPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <AppShell class={class::SHELL_BOX}
-                    start={html! { <strong class={sockel::class::TRUNCATE}>{ text.of(title) }</strong> }}
+                    start={html! { <strong class={sockel_yew023::class::TRUNCATE}>{ text.of(title) }</strong> }}
                     end={html! { <button type="button" class={class::BUTTON}>{ "⋯" }</button> }}
                     nav={html! {
                         <BottomNav label="Sections" items={items(*text, *icons, *waiting)}
@@ -238,10 +238,10 @@ pub fn BottomNavMorePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <AppShell class={class::SHELL_BOX}
-                    start={html! { if *heading { <strong class={sockel::class::TRUNCATE}>{ title }</strong> } }}
+                    start={html! { if *heading { <strong class={sockel_yew023::class::TRUNCATE}>{ title }</strong> } }}
                     end={html! {
                         <>
-                            if !status.is_empty() { <span class={sockel::class::NOWRAP}>{ *status }</span> }
+                            if !status.is_empty() { <span class={sockel_yew023::class::NOWRAP}>{ *status }</span> }
                             if *buttons {
                                 <Button>{ "Share" }</Button>
                                 <Button>{ "New" }</Button>
@@ -279,7 +279,7 @@ pub fn SplitViewPage() -> Html {
             <Toggle label="alone" value={*alone} on_change={bind(&alone)} />
             <Toggle label="back button" value={*back} on_change={bind(&back)} />
             <Select<Text> label="Text" options={Text::OPTIONS} value={*text} on_change={bind(&text)} />
-            <span class={classes!(class::CONTROL_LABEL, sockel::class::NUMERIC)}>
+            <span class={classes!(class::CONTROL_LABEL, sockel_yew023::class::NUMERIC)}>
                 { settled.map_or("Not moved".to_owned(), |s| format!("Settled at {s:.2}")) }
             </span>
         </>
@@ -306,7 +306,7 @@ pub fn SplitViewPage() -> Html {
         html! {
             <div class={class::SAMPLE}>
                 if *back {
-                    <button type="button" class={classes!(class::BUTTON, sockel::class::SPLIT_VIEW_BACK)}
+                    <button type="button" class={classes!(class::BUTTON, sockel_yew023::class::SPLIT_VIEW_BACK)}
                         onclick={close}>{ "Back" }</button>
                 }
                 <p>{ text.of(&format!("Item {} in detail", n + 1)) }</p>
@@ -341,7 +341,7 @@ pub fn SplitViewPage() -> Html {
                    below it, only the active pane is shown while both stay mounted so the list \
                    keeps its scroll offset. Set `alone` for a list that takes all the room, \
                    without the divider and `empty`, until a detail opens. Give a back button \
-                   `sockel::class::SPLIT_VIEW_BACK` so it appears only in single-pane mode, and \
+                   `sockel_yew023::class::SPLIT_VIEW_BACK` so it appears only in single-pane mode, and \
                    give `SplitView` an explicit height. Try the controls and narrow frame below, \
                    then copy the generated Yew markup from the Code panel.") }
             </p>

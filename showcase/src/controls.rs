@@ -7,7 +7,7 @@ use yew::prelude::*;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{Card, Cluster, Gap, SectionHead, Stack};
+use sockel_yew023::{Card, Cluster, Gap, SectionHead, Stack};
 
 #[derive(Properties, PartialEq)]
 pub struct SelectProps<T: PartialEq + 'static> {
@@ -26,14 +26,14 @@ where
     let options: Vec<_> = props
         .options
         .iter()
-        .map(|(name, value)| sockel::SelectOption::new(*value, *name))
+        .map(|(name, value)| sockel_yew023::SelectOption::new(*value, *name))
         .collect();
 
     html! {
         <Stack tag="label" gap={Gap::Snug}>
             <span class={class::CONTROL_LABEL}>{ props.label.clone() }</span>
-            <sockel::Select<T> {options} value={Some(props.value)} on_change={props.on_change.clone()}
-                label={props.label.clone()} size={sockel::InputSize::Small} />
+            <sockel_yew023::Select<T> {options} value={Some(props.value)} on_change={props.on_change.clone()}
+                label={props.label.clone()} size={sockel_yew023::InputSize::Small} />
         </Stack>
     }
 }
@@ -117,8 +117,8 @@ pub struct DemoProps {
 pub fn Demo(props: &DemoProps) -> Html {
     html! {
         <Stack gap={Gap::Loose}>
-            <Card inset={sockel::Inset::Compact}>
-                <Cluster gap={Gap::Loose} align={sockel::Align::Bottom}>
+            <Card inset={sockel_yew023::Inset::Compact}>
+                <Cluster gap={Gap::Loose} align={sockel_yew023::Align::Bottom}>
                     { props.controls.clone() }
                 </Cluster>
             </Card>

@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonVariant, Card, Cluster, Dialog, Dismiss, Gap, Glyph, Icon, Menu, MenuItem,
     OverlayHost, Overlays, Popover, Stack, Toast, ToastHost, Tooltip, use_overlay,
 };
@@ -110,7 +110,7 @@ fn Scene() -> Html {
                 <Stack>
                     <p class={class::PROSE}>{ "Hover or focus the button to see a tooltip layered above this popover." }</p>
                     <Cluster>
-                        <Button node_ref={tip_anchor.clone()} size={sockel::ButtonSize::Small}>{ "Hover me" }</Button>
+                        <Button node_ref={tip_anchor.clone()} size={sockel_yew023::ButtonSize::Small}>{ "Hover me" }</Button>
                         <Tooltip anchor={tip_anchor} text="Over the popover" />
                     </Cluster>
                 </Stack>

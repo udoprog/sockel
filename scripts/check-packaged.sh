@@ -3,10 +3,12 @@
 # an app depending on it from a registry gets it, with trug. The app's files
 # are the README's getting-started blocks, each marked `<!-- check: FILE -->`;
 # blocks marked with the same file are joined in order. The app's
-# `[patch.crates-io]` points at the unpacked packages of sockel and
-# sockel-core, so a path reaching outside them fails.
+# `[patch.crates-io]` points at the unpacked packages of
+# sockel-yew023 and the crates under it, so a path reaching outside them fails.
 # Usage: check-packaged.sh [README]; the blocks come from README.md unless
 # another file is given.
+# Set DEPRECATED=1 to build the same app on the deprecated `sockel`, as an app
+# written before the crates were split is.
 # Needs trug with `trug check` (on PATH, or $TRUG). Works offline from
 # cargo's cache, in target/package-check/. CARGO_BUILD_JOBS limits how much it
 # builds at a time.
@@ -25,12 +27,13 @@ fi
 rm -rf "$scratch/crates" "$scratch/app"
 mkdir -p "$scratch/crates/sockel" "$scratch/app"
 
-cargo package --offline --no-verify --allow-dirty --exclude-lockfile --quiet -p sockel-core -p sockel
-sockel_version=$(cargo pkgid --offline -p sockel | sed 's/.*[@#]//')
-core_version=$(cargo pkgid --offline -p sockel-core | sed 's/.*[@#]//')
+cargo package --offline --no-verify --allow-dirty --exclude-lockfile --quiet -p sockel-core -p sockel-style -p sockel-yew023 -p sockel
+sockel_version=$(cargo pkgid --offline -p sockel-yew023 | sed 's/.*[@#]//')
 # Fresh mtimes, so a changed package rebuilds in the kept target.
 tar -xzmf "target/package/sockel-$sockel_version.crate" -C "$scratch/crates/sockel"
-tar -xzmf "target/package/sockel-core-$core_version.crate" -C "$scratch/crates/sockel"
+for crate in core style yew023; do
+    tar -xzmf "target/package/sockel-$crate-$sockel_version.crate" -C "$scratch/crates/sockel"
+done
 
 awk -v app="$scratch/app" '
     /^<!-- check: [^ ]+ -->$/ { file = app "/" $3; next }
@@ -52,22 +55,30 @@ for file in Cargo.toml index.html Trug.toml style/_sockel.scss style/_index.scss
 done
 # What the README tells an app to depend on must admit this version: the same
 # minor release (below 1.0) or major one.
-wanted=$(sed -n -e 's/^sockel = "\([^"]*\)".*/\1/p' \
-    -e 's/^sockel = {[^}]*version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+wanted=$(sed -n -e 's/^sockel-yew023 = "\([^"]*\)".*/\1/p' \
+    -e 's/^sockel-yew023 = {[^}]*version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
 if [[ $sockel_version != "$wanted" && $sockel_version != "$wanted".* ]]; then
-    echo "the README asks for sockel \"$wanted\", but this is $sockel_version" >&2
+    echo "the README asks for sockel-yew023 \"$wanted\", but this is $sockel_version" >&2
     exit 1
 fi
 sed -i "1i [package]\nname = \"packaged-app\"\nedition = \"2024\"\npublish = false\n" Cargo.toml
 sed -i \
-    -e "s/^\(sockel = \)\"[^\"]*\"/\1\"$sockel_version\"/" \
-    -e "s/^\(sockel = {[^}]*version = \)\"[^\"]*\"/\1\"$sockel_version\"/" \
+    -e "s/^\(sockel-yew023 = \)\"[^\"]*\"/\1\"$sockel_version\"/" \
+    -e "s/^\(sockel-yew023 = {[^}]*version = \)\"[^\"]*\"/\1\"$sockel_version\"/" \
     Cargo.toml
+deprecated_patch=
+if [[ -n ${DEPRECATED:-} ]]; then
+    deprecated_patch="sockel = { path = \"$scratch/crates/sockel/sockel-$sockel_version\" }"
+    sed -i 's/sockel-yew023/sockel/g; s/sockel_yew023/sockel/g' \
+        Cargo.toml style/_sockel.scss src/main.rs
+fi
 cat >> Cargo.toml <<EOF
 
 [patch.crates-io]
-sockel = { path = "$scratch/crates/sockel/sockel-$sockel_version" }
-sockel-core = { path = "$scratch/crates/sockel/sockel-core-$core_version" }
+$deprecated_patch
+sockel-core = { path = "$scratch/crates/sockel/sockel-core-$sockel_version" }
+sockel-style = { path = "$scratch/crates/sockel/sockel-style-$sockel_version" }
+sockel-yew023 = { path = "$scratch/crates/sockel/sockel-yew023-$sockel_version" }
 
 [workspace]
 EOF
@@ -96,6 +107,18 @@ else
     failed+=("trug build")
 fi
 "$trug" check --offline </dev/null || failed+=("trug check")
+# Pruning drops the classes of components the app never names and keeps the
+# rest, though the components and the Sass are in different crates.
+sed -i 's/^\[style\]$/&\nprune = true/' Trug.toml
+if "$trug" build --offline </dev/null; then
+    css=$(cat dist/*.css)
+    for want in ".sockel-button {" ".sockel-stack {" ".app-sidebar {"; do
+        [[ $css == *"$want"* ]] || failed+=("pruned css lacks '$want'")
+    done
+    [[ $css != *".sockel-library-toolbar"* ]] || failed+=("pruned css holds .sockel-library-toolbar")
+else
+    failed+=("trug build with prune")
+fi
 if ((${#failed[@]})); then
     echo "failed: ${failed[*]}" >&2
     exit 1

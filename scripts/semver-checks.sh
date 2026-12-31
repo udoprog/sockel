@@ -15,7 +15,7 @@
 # yew, where `html!` builds props through their builder, never a struct
 # literal.
 #
-# Usage: semver-checks.sh [PACKAGE...]; sockel and sockel-core unless given.
+# Usage: semver-checks.sh [PACKAGE...]; every published crate unless given.
 # Needs cargo-semver-checks and network access to crates.io. CARGO_BUILD_JOBS
 # limits how much it builds at a time. On GitHub Actions the verdicts go to the
 # job summary and breaks to a warning annotation.
@@ -24,7 +24,7 @@ cd "$(dirname "$0")/.."
 
 packages=("$@")
 if [ ${#packages[@]} -eq 0 ]; then
-    packages=(sockel sockel-core)
+    packages=(sockel sockel-core sockel-leptos08 sockel-style sockel-yew023)
 fi
 
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}

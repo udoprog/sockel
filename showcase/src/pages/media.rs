@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{Avatar, AvatarSize, Cluster, Gap, Image, Ratio, Stack};
+use sockel_yew023::{Avatar, AvatarSize, Cluster, Gap, Image, Ratio, Stack};
 
 use crate::code::{El, snippet};
 use crate::controls::{Demo, Select, Text, Toggle, bind};

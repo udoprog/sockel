@@ -4,7 +4,7 @@ use std::{env, fs, path::Path};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let out_dir = env::var("OUT_DIR")?;
-    let style = Path::new(env!("CARGO_MANIFEST_DIR")).join("../style");
+    let style = Path::new(env!("CARGO_MANIFEST_DIR")).join("../style/scss");
     let tokens = Path::new(&style).join("_tokens.scss");
     println!("cargo::rerun-if-changed={}", tokens.display());
     let source = fs::read_to_string(&tokens)?;
@@ -23,7 +23,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let reference = reference(&source, &emitted, &hidden(&index)?)?;
     fs::write(Path::new(&out_dir).join("reference.rs"), reference)?;
 
-    let manifest = style.join("../Cargo.toml");
+    let manifest = style.join("../../yew023/Cargo.toml");
     println!("cargo::rerun-if-changed={}", manifest.display());
     let features = features(&fs::read_to_string(&manifest)?)?;
     fs::write(Path::new(&out_dir).join("features.rs"), features)?;
@@ -256,7 +256,7 @@ fn features(manifest: &str) -> Result<String, Box<dyn Error>> {
 
         let enables: Vec<_> = quoted(value)
             .into_iter()
-            .filter(|f| !f.starts_with("dep:"))
+            .filter(|f| !f.starts_with("dep:") && !f.contains('/'))
             .collect();
 
         let Some((_, doc)) = docs.iter().find(|(n, _)| *n == name) else {

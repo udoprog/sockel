@@ -30,7 +30,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - uses: dtolnay/rust-toolchain@1.88
-    - run: cargo check --lib --all-features
+    - run: cargo check --workspace --exclude showcase --lib --all-features
 
   clippy:
     runs-on: ubuntu-latest
@@ -69,6 +69,7 @@ jobs:
     - uses: udoprog/actions@trug
     - run: cargo fetch
     - run: bash scripts/check-packaged.sh
+    - run: DEPRECATED=1 bash scripts/check-packaged.sh
 
   # The API against each package's latest release on crates.io. Until 1.0 a
   # breaking change is reported (job summary and a warning), not failed: see
@@ -90,5 +91,6 @@ jobs:
         targets: wasm32-unknown-unknown
     - uses: udoprog/actions@trug
     - run: trug check
+      working-directory: style
     - run: trug check
       working-directory: showcase

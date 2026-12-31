@@ -1,0 +1,29 @@
+[package]
+name = "sockel-leptos08"
+version = "0.26.3"
+authors = ["John-John Tedro <udoprog@tedro.se>"]
+edition = "2024"
+rust-version = "1.88"
+description = "sockel's components for Leptos 0.8."
+documentation = "https://docs.rs/sockel-leptos08"
+readme = "README.md"
+repository = "https://github.com/udoprog/sockel"
+license = "MIT OR Apache-2.0"
+keywords = ["components", "css", "leptos", "ui", "wasm"]
+categories = ["gui", "wasm", "web-programming"]
+
+[package.metadata.trug]
+classes = "src/class.rs"
+
+[features]
+default = ["icons", "switch"]
+icons = ["sockel-style/icons"]
+switch = ["icons", "sockel-style/switch"]
+
+[dependencies]
+leptos = { version = "0.8.23", default-features = false }
+sockel-core = { version = "0.26.3", path = "../core", default-features = false }
+sockel-style = { version = "0.26.3", path = "../style", default-features = false }
+
+[dev-dependencies]
+leptos = { version = "0.8.23", default-features = false, features = ["ssr"] }

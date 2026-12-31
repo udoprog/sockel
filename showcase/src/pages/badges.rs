@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Badge, BadgeFace, Cluster, Count, Dot, Gap, Glyph, Icon, Pill, PillFace, Stack, StatusLabel,
     Tone, count, count_text, dot, status_label,
 };

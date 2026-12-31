@@ -1,0 +1,173 @@
+[package]
+name = "sockel-yew023"
+version = "0.26.3"
+authors = ["John-John Tedro <udoprog@tedro.se>"]
+edition = "2024"
+rust-version = "1.88"
+description = "Yew components that keep their size as their content and state change, each shipped with its Sass, so an app's pages never jitter."
+documentation = "https://docs.rs/sockel-yew023"
+readme = "README.md"
+homepage = "https://udoprog.github.io/sockel/"
+repository = "https://github.com/udoprog/sockel"
+license = "MIT OR Apache-2.0"
+keywords = ["components", "css", "ui", "wasm", "yew"]
+categories = ["gui", "wasm", "web-programming"]
+include = ["/README.md", "/build.rs", "/locales", "/src", "/style"]
+
+[package.metadata.cargo-semver-checks.lints]
+constructible_struct_adds_field = "warn"
+
+[package.metadata.docs.rs]
+features = ["cast-player", "diff", "manual-loading", "terminal"]
+
+[package.metadata.trug]
+classes = "src/class.rs"
+
+[package.metadata.sockel.features]
+full = "Every feature below but `cast-player`, `diff`, `manual`, `manual-loading` and `terminal`; the default."
+action-group = "`ActionGroup`: the buttons that end a form, a panel or a section, the primary first."
+brand-logo = "`BrandLogo`: another brand's logo as its owner supplied it, the owner's file for a light or a dark theme."
+badge = "Short marks of a fixed size: `Pill`, `Badge`, `Dot`, `Count` and `StatusLabel`."
+button = "`Button` and `IconButton`, with sizes, variants and a busy state that keeps the width."
+card-grid = "`CardGrid`: cards in columns of one width, as many as fit."
+cast-player = "`CastPlayer`: a recorded terminal session, an asciinema `Cast`, played in a terminal's window. Not in `full`: it adds a terminal emulator and a JSON parser to the build. Brings in `terminal`."
+checkbox = "`Checkbox` and `OptionCard`."
+chip = "`Chip`, `ChipToggle` and `ChipList`."
+chip-select = "`ChipSelect`: removable chips of what is picked, over a `SearchSelect`."
+choice = "`Choice`: a segmented choice among a few options."
+code-editor = "`CodeEditor`: a code editor that knows no language, with diagnostics and completions."
+code-snippet = "`CodeSnippet`: code shown as written, highlighted by the app's spans."
+color-select = "`ColorSelect`: a swatch opening a grid of the app's colours."
+composer = "`Composer`: a message's box at the foot of a conversation."
+confirm = "`Confirm`, `ConfirmPopover`, `ConfirmButton`, `ConfirmInline` and `ConfirmHost`."
+diff = "`TextDiff`: a file's unified diff, computed from its old and new text, and `DiffView`: a list of changed paths, each with its kind and its diff. Not in `full`: it adds a diff algorithm to the build."
+disclosure = "`Disclosure`: a summary that opens on its details."
+drop-zone = "`DropZone`: where files are dropped or picked."
+field = "`Field`, `FormRows` and `Fieldset`: a control's label, hint and error."
+file-browser = "`FileBrowser`: a dialog choosing a path the app lists."
+head = "`PageHead` and `SectionHead`."
+icons = "The icons of sockel's own chrome, and the `IconSet` an app replaces them with."
+input = "`TextInput`, `Textarea`, `SearchField`, `SecretInput` and `InputGroup`."
+l10n = "The components' words from the app's `l10n::Translator`, in its language, with sockel's catalogs as `l10n::SOURCES`. Without it they are English and the message ids are left out."
+lanes = "`Lanes` and `GroupedLanes`: lists side by side whose rows move within and between them."
+layout = "`Stack`, `Cluster`, `Toolbar` and `Card`: the layout primitives."
+library-toolbar = "`LibraryToolbar` and `FilterField`: a list's search, and its filters behind a Filters toggle."
+lightbox = "`Lightbox`: a full-screen viewer of a set of images."
+loadable = "`Loadable`: a skeleton while loading, an error or the content."
+log-view = "`LogView` and `LogGroup`: an append-only scroll that follows its end."
+manual = "`Manual`: a manual's navigation and pages, from any `ManualSource` such as trug-manual's. Not in `full`: it adds the manual's CSS."
+manual-loading = "`Manual`'s `state`, `error_cause` and `on_retry`: a skeleton while the manual loads, an error and its retry. For a manual fetched at run time; one from `trug_manual::include!()` never loads."
+mask-icon = "`MaskIcon`: an icon from a URL, drawn in the text's colour, such as one of sockel's `icons/` set an app bundles with trug-icons."
+media = "`Image` and `Avatar`, in a box sized before they load."
+menu = "`Menu`, its items, `RowActions`, `SplitButton` and `ContextMenu`."
+notice = "`Notice`, `EmptyState` and `ErrorBox`."
+overlay = "The overlay layer: `OverlayHost`, `Popover` and `Dialog`."
+pager = "`Pager`: pages of a list, its slots of one width."
+panel = "`Panel`: a bordered ground over a list or a view."
+picker = "`Picker`, `PickerMenu`, `PickerDialog`, `ChoiceList` and `FilterPicker`."
+property-list = "`PropertyList`, `PropertyRow` and `InlineEdit`: an entity's fields as label and value."
+quantity = "`QuantityField`: a number and its unit."
+reorder = "`Reorder`, `ReorderTree` and `DragHandle`: rows moved by pointer and keyboard."
+rows = "`RowList`, `PickRow`, `SelectionBar` and `ActionRow`."
+save-bar = "`SaveBar` and the unload guard."
+search-select = "`SearchSelect`: a text field filtering a list of options."
+seam = "`Seam`: two panes and the divider dragged between them."
+select = "`Select` and the `Listbox` it opens."
+shell = "`AppShell` and `BottomNav`: an app's frame."
+shortcuts = "`Shortcut`, `Kbd` and `ShortcutHelp`: keys an app binds, scoped by the active overlay."
+skeleton = "`Skeleton` and `Spinner`."
+split-view = "`SplitView`: a list and the detail opened from it."
+stepper = "`Stepper`: a number stepped up and down."
+switch = "`Switch`."
+table = "`Table`, `TableRow`, `TableCell` and `SortHeader`."
+tabs = "`Tabs`, `SubTabs`, `LinkTabs` and `NavList`."
+terminal = "`Terminal`: a terminal's screen the app writes to as it runs, through a `TerminalHandle`. Not in `full`: it adds a terminal emulator to the build."
+time = "`Time`: a moment said relative to now or as a date."
+toast = "`toasts` and `save-bar` together, as the `toast` partial has always loaded them."
+toasts = "`Toast` and `ToastHost`."
+toggles = "`checkbox`, `chip`, `choice` and `switch` together."
+tooltip = "`Tooltip`, `HoverCard` and `ReasonButton`."
+
+[features]
+default = ["full"]
+full = ["action-group", "badge", "brand-logo", "button", "card-grid", "checkbox", "chip", "chip-select", "choice", "code-editor", "code-snippet", "color-select", "composer", "confirm", "disclosure", "drop-zone", "field", "file-browser", "head", "icons", "input", "l10n", "lanes", "layout", "library-toolbar", "lightbox", "loadable", "log-view", "mask-icon", "media", "menu", "notice", "overlay", "pager", "panel", "picker", "property-list", "quantity", "reorder", "rows", "save-bar", "seam", "search-select", "select", "shell", "shortcuts", "skeleton", "split-view", "stepper", "switch", "table", "tabs", "time", "toast", "toasts", "toggles", "tooltip", "sockel-style/full"]
+action-group = ["sockel-style/action-group"]
+badge = ["icons", "sockel-style/badge"]
+brand-logo = ["sockel-style/brand-logo"]
+button = ["icons", "skeleton", "sockel-style/button"]
+card-grid = ["sockel-style/card-grid"]
+cast-player = ["button", "dep:serde_json", "terminal", "sockel-style/cast-player"]
+checkbox = ["icons", "sockel-style/checkbox"]
+chip = ["icons", "sockel-style/chip"]
+chip-select = ["chip", "layout", "search-select", "sockel-style/chip-select"]
+choice = ["sockel-style/choice"]
+code-editor = ["code-snippet", "overlay", "select", "sockel-style/code-editor"]
+code-snippet = ["sockel-style/code-snippet"]
+color-select = ["select", "sockel-style/color-select"]
+composer = ["drop-zone", "input", "sockel-style/composer"]
+confirm = ["action-group", "badge", "button", "notice", "overlay", "sockel-style/confirm"]
+diff = ["badge", "dep:similar", "layout", "sockel-style/diff"]
+disclosure = ["head", "icons", "sockel-style/disclosure"]
+drop-zone = ["button", "sockel-style/drop-zone"]
+field = ["sockel-style/field"]
+file-browser = ["badge", "button", "confirm", "field", "icons", "input", "layout", "notice", "overlay", "rows", "tabs", "sockel-style/file-browser"]
+head = ["layout", "sockel-style/head"]
+icons = ["sockel-style/icons"]
+input = ["icons", "sockel-style/input"]
+l10n = ["sockel-style/l10n"]
+lanes = ["badge", "menu", "reorder", "sockel-style/lanes"]
+layout = ["sockel-style/layout"]
+library-toolbar = ["badge", "button", "input", "layout", "sockel-style/library-toolbar"]
+lightbox = ["overlay", "sockel-style/lightbox"]
+loadable = ["notice", "skeleton", "sockel-style/loadable"]
+log-view = ["button", "sockel-style/log-view"]
+manual = ["head", "layout", "tabs", "sockel-style/manual"]
+manual-loading = ["loadable", "manual", "sockel-style/manual-loading"]
+mask-icon = ["sockel-style/mask-icon"]
+media = ["icons", "sockel-style/media"]
+menu = ["button", "icons", "overlay", "sockel-style/menu"]
+notice = ["badge", "button", "sockel-style/notice"]
+overlay = ["action-group", "button", "head", "icons", "sockel-style/overlay"]
+pager = ["icons", "sockel-style/pager"]
+panel = ["sockel-style/panel"]
+picker = ["overlay", "pager", "select", "sockel-style/picker"]
+property-list = ["button", "input", "sockel-style/property-list"]
+quantity = ["select", "stepper", "sockel-style/quantity"]
+reorder = ["icons", "rows", "tooltip", "sockel-style/reorder"]
+rows = ["button", "sockel-style/rows"]
+save-bar = ["button", "sockel-style/save-bar"]
+search-select = ["select", "sockel-style/search-select"]
+seam = ["sockel-style/seam"]
+select = ["input", "menu", "tooltip", "sockel-style/select"]
+shell = ["badge", "icons", "menu", "sockel-style/shell"]
+shortcuts = ["overlay", "sockel-style/shortcuts"]
+skeleton = ["icons", "media", "sockel-style/skeleton"]
+split-view = ["seam", "sockel-style/split-view"]
+stepper = ["input", "sockel-style/stepper"]
+switch = ["icons", "sockel-style/switch"]
+table = ["icons", "sockel-style/table"]
+tabs = ["sockel-style/tabs"]
+terminal = ["dep:avt", "dep:unicode-width", "sockel-style/terminal"]
+time = ["sockel-style/time"]
+toast = ["save-bar", "toasts", "sockel-style/toast"]
+toasts = ["badge", "button", "overlay", "sockel-style/toasts"]
+toggles = ["checkbox", "chip", "choice", "switch", "sockel-style/toggles"]
+tooltip = ["overlay", "sockel-style/tooltip"]
+
+[dependencies]
+avt = { version = "0.21.0", optional = true }
+js-sys = "0.3.77"
+serde_json = { version = "1.0.157", optional = true }
+similar = { version = "3.3.0", default-features = false, optional = true }
+sockel-core = { version = "0.26.3", path = "../core", default-features = false, features = ["yew023"] }
+sockel-style = { version = "0.26.3", path = "../style", default-features = false }
+unicode-width = { version = "0.2.3", optional = true }
+wasm-bindgen = "0.2.100"
+wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3.77", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "console", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomRectReadOnly", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "Performance", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "Selection", "WheelEvent", "Window"] }
+yew = "0.23.0"
+
+[dev-dependencies]
+futures = "0.3"
+phrasebook = "0.4.1"
+yew = { version = "0.23.0", features = ["ssr"] }

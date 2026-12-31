@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{Gap, Head, HeadLevel, HeadProps, PageHead, SectionHead, Stack};
+use sockel_yew023::{Gap, Head, HeadLevel, HeadProps, PageHead, SectionHead, Stack};
 
 use crate::code::{El, each, snippet, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind, button};
@@ -110,25 +110,25 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         head_testid: testids.then(|| AttrValue::from("head")),
         testid: None,
         class: classes!(
-            compact.then_some(sockel::class::COMPACT),
-            one_row.then_some(sockel::class::ONE_ROW),
-            label.then_some(sockel::class::LABEL),
-            list.then_some(sockel::class::LIST),
-            nested.then_some(sockel::class::NESTED),
+            compact.then_some(sockel_yew023::class::COMPACT),
+            one_row.then_some(sockel_yew023::class::ONE_ROW),
+            label.then_some(sockel_yew023::class::LABEL),
+            list.then_some(sockel_yew023::class::LIST),
+            nested.then_some(sockel_yew023::class::NESTED),
         ),
         back: back.then(|| {
             html! {
-                <a href="#" class={sockel::class::PAGE_HEAD_BACK}
+                <a href="#" class={sockel_yew023::class::PAGE_HEAD_BACK}
                     onclick={Callback::from(|e: MouseEvent| e.prevent_default())}>
                     <span aria-hidden="true">{ "←" }</span>
-                    <span class={classes!(class::LABEL_TEXT, sockel::class::PAGE_HEAD_BACK_LABEL)}>{ "Back" }</span>
+                    <span class={classes!(class::LABEL_TEXT, sockel_yew023::class::PAGE_HEAD_BACK_LABEL)}>{ "Back" }</span>
                 </a>
             }
         }),
         back_label: back.then(|| AttrValue::from("Breadcrumb")),
         meta: meta.then(|| {
             html! {
-                <div class={sockel::class::PAGE_HEAD_META}>
+                <div class={sockel_yew023::class::PAGE_HEAD_META}>
                     <span class={class::CHIP}>{ "keyword" }</span>
                     <span class={class::CHIP}>{ "another" }</span>
                 </div>
@@ -147,11 +147,11 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         }
     };
     let modifiers: Vec<&str> = [
-        (*compact, "sockel::class::COMPACT"),
-        (*one_row, "sockel::class::ONE_ROW"),
-        (*label, "sockel::class::LABEL"),
-        (*list, "sockel::class::LIST"),
-        (*nested, "sockel::class::NESTED"),
+        (*compact, "sockel_yew023::class::COMPACT"),
+        (*one_row, "sockel_yew023::class::ONE_ROW"),
+        (*label, "sockel_yew023::class::LABEL"),
+        (*list, "sockel_yew023::class::LIST"),
+        (*nested, "sockel_yew023::class::NESTED"),
     ]
     .into_iter()
     .filter_map(|(on, name)| on.then_some(name))
@@ -201,7 +201,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         .expr_if(
             *meta,
             "meta",
-            "html! { <div class={sockel::class::PAGE_HEAD_META}>{ keywords }</div> }",
+            "html! { <div class={sockel_yew023::class::PAGE_HEAD_META}>{ keywords }</div> }",
         )
         .flag("meta_below", *meta_below)
         .line_if(
@@ -223,7 +223,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
              out of the heading's accessible text), `suffix`, `meta` (under the title with \
              `meta_below`), and either a `crumbs` trail or a `back` link. Place action buttons \
              as children to align them at the end, and apply modifier classes such as \
-             `sockel::class::COMPACT` or `sockel::class::ONE_ROW` via `class`. Toggle the \
+             `sockel_yew023::class::COMPACT` or `sockel_yew023::class::ONE_ROW` via `class`. Toggle the \
              controls below to combine slots and copy the generated Yew markup from the Code panel.",
         ),
         _ => prose(
@@ -231,8 +231,8 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
              same `HeadProps` as `PageHead` and renders an `h2` by default (override with \
              `level`). Pass `title`, optional `icon`, `subtitle`, `help`, `suffix`, `crumbs`, \
              `back`, or `meta`, and place section actions as children. You can also pass section \
-             modifier classes such as `sockel::class::LABEL`, `sockel::class::LIST`, \
-             `sockel::class::NESTED`, `COMPACT`, or `ONE_ROW` via `class`. Toggle the controls \
+             modifier classes such as `sockel_yew023::class::LABEL`, `sockel_yew023::class::LIST`, \
+             `sockel_yew023::class::NESTED`, `COMPACT`, or `ONE_ROW` via `class`. Toggle the controls \
              below and copy the generated Yew markup from the Code panel.",
         ),
     };

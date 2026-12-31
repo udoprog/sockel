@@ -4,11 +4,11 @@ use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
 
-use sockel::{Choice, ChoiceOption, Cluster, Gap, Stack, TabItem, Tabs};
+use sockel_yew023::{Choice, ChoiceOption, Cluster, Gap, Stack, TabItem, Tabs};
 
 /// The segmented settings.
 const SETUP: &str = r#"// style/_sockel.scss
-@forward "pkg:sockel" with (
+@forward "pkg:sockel-yew023" with (
     $segmented-thumb: accent,     // surface (the default) or accent
     $segmented-track: var(--bg),  // the app's --surface-2 by default
 );"#;

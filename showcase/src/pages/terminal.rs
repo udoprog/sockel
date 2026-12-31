@@ -5,7 +5,9 @@
 use wasm_bindgen::{JsCast, closure::Closure};
 use yew::prelude::*;
 
-use sockel::{ActionGroup, Button, Gap, PromptLine, Stack, Terminal, TerminalHandle, terminal};
+use sockel_yew023::{
+    ActionGroup, Button, Gap, PromptLine, Stack, Terminal, TerminalHandle, terminal,
+};
 
 use super::reference::prose;
 use crate::class;

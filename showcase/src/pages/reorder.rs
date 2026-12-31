@@ -1,10 +1,10 @@
-use sockel::l10n::{Args, Translator};
+use sockel_yew023::l10n::{Args, Translator};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{Element, KeyboardEvent, KeyboardEventInit};
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, ButtonSize, ButtonVariant, DragHandle, EmptyState, Gap, Pager, Reorder, ReorderHandle,
     ReorderItem, ReorderRow, ReorderText, Stack, Textarea, drag_handle, drag_target, move_item,
     move_items, reorder_row, use_reorder_text,
@@ -134,10 +134,10 @@ fn press(keys: &[&str]) {
     let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
         return;
     };
-    let lists = doc.get_elements_by_class_name(sockel::class::REORDER);
+    let lists = doc.get_elements_by_class_name(sockel_yew023::class::REORDER);
     for l in 0..lists.length() {
         let Some(handle) = lists.item(l).and_then(|list| {
-            list.get_elements_by_class_name(sockel::class::DRAG_HANDLE)
+            list.get_elements_by_class_name(sockel_yew023::class::DRAG_HANDLE)
                 .item(1)
         }) else {
             continue;

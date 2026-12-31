@@ -3,7 +3,7 @@
 
 use yew::prelude::*;
 
-use sockel::{
+use sockel_yew023::{
     Button, Composer, ComposerMessage, Gap, Glyph, Icon, Image, Lightbox, LightboxItem,
     LightboxKey, LogGroup, LogRow, LogView, Ratio, Stack, composed, composer, composer_draft,
     lightbox, lightbox_key, log_group, log_view, send_chord, set_composer_draft,

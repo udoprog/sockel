@@ -4,7 +4,7 @@ use yew::prelude::*;
 use super::reference::prose;
 use crate::class;
 
-use sockel::{
+use sockel_yew023::{
     Align, Button, ButtonSize, ButtonVariant, Cluster, Confirm, ConfirmButton, ConfirmHost,
     ConfirmInline, ConfirmPopover, ConfirmRequest, Gap, Glyph, Icon, Justify, PopoverAlign, Side,
     Stack, ask,
