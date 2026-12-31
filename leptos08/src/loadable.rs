@@ -123,13 +123,8 @@ pub fn Loadable(
     let phase = Memo::new(move |_| shown.get().0);
     let busy = move || phase.get() == Phase::Placeholder;
     let style = move || {
-        busy().then(|| {
-            format!(
-                "--loadable-rows: {}; --loadable-kept: {}px",
-                get(rows),
-                shown.get().1
-            )
-        })
+        let kept = shown.get().1;
+        busy().then(|| format!("--loadable-rows: {}; --loadable-kept: {kept}px", get(rows)))
     };
     let loading = phrases.label(label, id!("sockel-loadable-loading"));
     let empty_title = phrases.label(empty_title, id!("sockel-loadable-empty"));

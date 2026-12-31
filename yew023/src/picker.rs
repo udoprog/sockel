@@ -15,6 +15,7 @@ use crate::listbox::scroll_to;
 use crate::listbox::{
     ListKey, Listbox, group_runs, heading_id, listbox_group, listbox_option, option_id,
 };
+use crate::picker_keys::{Searched, ranked};
 use crate::roving::{menu_step, printable};
 use crate::{
     Button, ButtonSize, ButtonVariant, Dialog, DialogSize, Dismiss, Glyph, Icon, InputBox,
@@ -166,48 +167,13 @@ impl<T> PickerOption<T> {
 /// whatever the query, among the rest if it does not match. Found options
 /// of one group stay together, the group with the best match first.
 pub fn picker_matches<T>(options: &[PickerOption<T>], query: &str) -> Vec<usize> {
-    let needle = query.trim().to_lowercase();
-    let words: Vec<&str> = needle.split_whitespace().collect();
-    let Some(first) = words.first() else {
-        return (0..options.len()).collect();
-    };
-    let mut found: Vec<(u8, usize)> = options
-        .iter()
-        .enumerate()
-        .filter_map(|(i, o)| {
-            let label = o.label.to_lowercase();
-            let detail = o.detail.as_deref().unwrap_or_default().to_lowercase();
-            let keywords = o.keywords.as_deref().unwrap_or_default().to_lowercase();
-            let has = |w: &&str| label.contains(w) || detail.contains(w) || keywords.contains(w);
-            if !words.iter().all(has) {
-                return o.found.then_some((2, i));
-            }
-            let rank = if label.starts_with(&needle) {
-                0
-            } else if label
-                .split(|c: char| !c.is_alphanumeric())
-                .any(|w| w.starts_with(first))
-            {
-                1
-            } else {
-                2
-            };
-            Some((rank, i))
-        })
-        .collect();
-    found.sort();
-    let mut groups: Vec<(Option<&AttrValue>, Vec<usize>)> = Vec::new();
-    for (_, i) in found {
-        let group = options.get(i).and_then(|o| o.group.as_ref());
-        match groups.iter_mut().find(|(g, _)| *g == group) {
-            Some((_, members)) => members.push(i),
-            None => groups.push((group, vec![i])),
-        }
-    }
-    groups
-        .into_iter()
-        .flat_map(|(_, members)| members)
-        .collect()
+    ranked(options, query, |o| Searched {
+        label: &o.label,
+        detail: o.detail.as_deref(),
+        keywords: o.keywords.as_deref(),
+        group: o.group.as_deref(),
+        found: o.found,
+    })
 }
 
 /// How a [`Picker`]'s field looks.

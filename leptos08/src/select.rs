@@ -345,12 +345,13 @@ where
         })
     });
     let settle = move || {
+        let filtering = filtering.get();
         let pickable = pickable.get();
         let settled = state.with(|state| match state.active() {
             Some(active) => pickable.contains(&active),
             None => pickable.is_empty(),
         });
-        if open.get() && filtering.get() && !settled {
+        if open.get() && filtering && !settled {
             state.update(|state| state.settle(&pickable));
         }
     };
@@ -725,7 +726,8 @@ where
         classes!(face.classes(), own(class))
     };
     let named = move || {
-        let value = many.get().or_else(|| current_label.get());
+        let current = current_label.get();
+        let value = many.get().or(current);
         face_label(own(label).as_deref(), value.as_deref())
     };
     let states = (

@@ -196,11 +196,9 @@ pub fn Pager(
     let waits = move || get(busy).then_some("true");
     let step = move |label: Signal<String>, forward: bool, edge: bool| {
         let off = move || {
-            if forward {
-                at.get() >= last()
-            } else {
-                at.get() == 0
-            }
+            let last = last();
+            let at = at.get();
+            if forward { at >= last } else { at == 0 }
         };
         let to = move || match (forward, edge) {
             (false, true) => 0,
@@ -255,7 +253,10 @@ pub fn Pager(
         }
         view! {
             <span class=class::PAGER_AT aria-label=text(compact)>
-                {move || format!("{} / {}", at.get().saturating_add(1), count.get())}
+                {move || {
+                    let count = count.get();
+                    format!("{} / {count}", at.get().saturating_add(1))
+                }}
             </span>
         }
         .into_any()

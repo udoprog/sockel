@@ -197,8 +197,8 @@ pub fn Lightbox(
     };
     let position = move || {
         let mut args = Args::new();
-        args.set("position", at().saturating_add(1))
-            .set("count", count.get());
+        args.set("count", count.get())
+            .set("position", at().saturating_add(1));
         phrases.say_with(id!("sockel-lightbox-place"), &args)
     };
     let width = move || {
@@ -242,7 +242,7 @@ pub fn Lightbox(
         let fits = Signal::derive(move || !zoomed.get());
         let widest = Signal::derive(move || zoom.get().saturating_add(1) >= LIGHTBOX_ZOOMS.len());
         let first = Signal::derive(move || at() == 0);
-        let last = Signal::derive(move || at().saturating_add(1) >= count.get());
+        let last = Signal::derive(move || count.get() <= at().saturating_add(1));
         // Another image is another element, not this one loading a new source.
         let shown = move || item.get().map(|item| item.src);
         let alt = move || item.get().map(|item| item.alt);

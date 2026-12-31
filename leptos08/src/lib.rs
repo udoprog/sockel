@@ -106,6 +106,8 @@ mod empty_state;
 mod error_box;
 #[cfg(feature = "field")]
 mod field;
+#[cfg(feature = "picker")]
+mod filter_picker;
 #[cfg(feature = "overlay")]
 mod follow;
 #[cfg(feature = "head")]
@@ -124,6 +126,8 @@ mod layer;
 mod layout;
 #[cfg(feature = "overlay")]
 mod leaving;
+#[cfg(feature = "library-toolbar")]
+mod library_toolbar;
 #[cfg(feature = "lightbox")]
 mod lightbox;
 #[cfg(feature = "select")]
@@ -155,6 +159,10 @@ mod pager;
 mod pager_slots;
 #[cfg(feature = "panel")]
 mod panel;
+#[cfg(feature = "picker")]
+mod picker;
+#[cfg(feature = "picker")]
+mod picker_keys;
 #[cfg(feature = "overlay")]
 mod placement;
 #[cfg(feature = "overlay")]
@@ -240,6 +248,10 @@ pub use field::{
     FormRow, FormRowProps, FormRows, FormRowsProps, field_describedby, field_error, field_inputs,
     form_rows,
 };
+#[cfg(feature = "picker")]
+pub use filter_picker::{
+    FilterChoice, FilterPicker, FilterPickerProps, filter_picker, filter_summary, toggled,
+};
 #[cfg(feature = "head")]
 pub use head::{Head, HeadLevel, PageHead, PageHeadProps, SectionHead, SectionHeadProps};
 #[cfg(feature = "button")]
@@ -262,6 +274,8 @@ pub use layout::{
     StackBox, StackProps, Toolbar, ToolbarBox, ToolbarPart, ToolbarPartBox, ToolbarPartProps,
     ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, stack,
 };
+#[cfg(feature = "library-toolbar")]
+pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, LibraryToolbarProps};
 #[cfg(feature = "lightbox")]
 pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 #[cfg(feature = "select")]
@@ -289,6 +303,12 @@ pub use overlay::{
 pub use pager::{Pager, PagerBox, PagerCounts, PagerProps, PagerSummary, page_count, pager_button};
 #[cfg(feature = "panel")]
 pub use panel::{Panel, PanelBox, PanelGround, PanelProps};
+#[cfg(feature = "picker")]
+pub use picker::{
+    ChoiceList, ChoiceListProps, ChoicePopup, ChoicePopupProps, Picker, PickerDialog,
+    PickerDialogProps, PickerField, PickerMenu, PickerMenuProps, PickerOption, PickerProps,
+    PickerVariant, SEARCH_FROM, picker_matches,
+};
 #[cfg(feature = "overlay")]
 pub use placement::{
     Dismiss, Fit, Placed, PopoverAlign, Rect, Side, place, place_fit, placement_bounds,

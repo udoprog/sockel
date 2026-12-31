@@ -1,14 +1,16 @@
 use yew::prelude::*;
 
+use super::leptos::library as leptos;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{FilterField, Gap, LibraryToolbar, Stack, Switch};
 
-use crate::code::{El, each, snippet};
+use crate::code::{El, each, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
-const PICKS: &[&str] = &["All", "Mine", "A much longer choice than the others"];
+pub const PICKS: &[&str] = &["All", "Mine", "A much longer choice than the others"];
 const FILTERS: &[(&str, usize)] = &[
     ("4", 4),
     ("0 (search only)", 0),
@@ -16,6 +18,26 @@ const FILTERS: &[(&str, usize)] = &[
     ("3", 3),
     ("8", 8),
 ];
+
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub value: String,
+    pub label: String,
+    pub autofocus: bool,
+    pub filters: usize,
+    pub labelled: bool,
+    pub switch: bool,
+    pub switched: bool,
+    pub picked: Vec<usize>,
+    pub active: usize,
+}
+
+pub enum Asked {
+    Search(String),
+    /// The next choice of a filter.
+    Turn(usize),
+    Switch(bool),
+}
 
 /// A sliders glyph, as an app would supply one.
 fn sliders() -> Html {
@@ -32,6 +54,7 @@ fn sliders() -> Html {
 
 #[function_component]
 pub fn LibraryToolbarPage() -> Html {
+    let framework = use_framework();
     let value = use_state(String::new);
     let label = use_state(|| Text::Short);
     let autofocus = use_state(|| false);
@@ -84,15 +107,16 @@ pub fn LibraryToolbarPage() -> Html {
         </>
     };
 
+    let turn = {
+        let picked = picked.clone();
+        Callback::from(move |n: usize| {
+            let mut next = (*picked).clone();
+            next[n] = (next[n] + 1) % PICKS.len();
+            picked.set(next);
+        })
+    };
     let filter = |n: usize| {
-        let onclick = {
-            let picked = picked.clone();
-            Callback::from(move |_: MouseEvent| {
-                let mut next = (*picked).clone();
-                next[n] = (next[n] + 1) % PICKS.len();
-                picked.set(next);
-            })
-        };
+        let onclick = turn.reform(move |_: MouseEvent| n);
         let name = format!("Filter {}", n + 1);
         let text = if *labelled {
             PICKS[picked[n]].to_owned()
@@ -119,7 +143,8 @@ pub fn LibraryToolbarPage() -> Html {
     } else {
         "filter button"
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("LibraryToolbar")
             .expr("value", "query.clone()")
@@ -131,6 +156,48 @@ pub fn LibraryToolbarPage() -> Html {
             .flag("autofocus", *autofocus)
             .line_if(*filters > 0, each("filters", "filter", *filters, item)),
     );
+
+    let toolbar = match framework {
+        Framework::Yew023 => html! {
+                <LibraryToolbar key={format!("{}-{}", *preset, *filtered)}
+                    value={(*value).clone()} label={label.of("Search the library")}
+                    testid="showcase-search" on_input={bind(&value)} autofocus={*autofocus}
+                    {active} filters_icon={sliders()}>
+                    { for (0..*filters).map(filter) }
+                    if *switch {
+                        <FilterField label="Lapsed">
+                            <Switch class={sockel_yew023::class::SELF_START} on={*switched}
+                                on_change={bind(&switched)}>
+                                { "Only those that have lapsed, or will before long" }
+                            </Switch>
+                        </FilterField>
+                    }
+                </LibraryToolbar>
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                value: (*value).clone(),
+                label: label.of("Search the library"),
+                autofocus: *autofocus,
+                filters: *filters,
+                labelled: *labelled,
+                switch: *switch,
+                switched: *switched,
+                picked: (*picked).clone(),
+                active,
+            };
+            let (on_search, on_switch) = (bind(&value), bind(&switched));
+            let on_event = Callback::from(move |asked| match asked {
+                Asked::Search(text) => on_search.emit(text),
+                Asked::Turn(n) => turn.emit(n),
+                Asked::Switch(on) => on_switch.emit(on),
+            });
+            html! {
+                <Island<Shown, Asked> key={format!("{}-{}", *preset, *filtered)} {state}
+                    {on_event} view={leptos::library as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -148,20 +215,7 @@ pub fn LibraryToolbarPage() -> Html {
                    panel.") }
             </p>
             <Demo {controls} {code}>
-                <LibraryToolbar key={format!("{}-{}", *preset, *filtered)}
-                    value={(*value).clone()} label={label.of("Search the library")}
-                    testid="showcase-search" on_input={bind(&value)} autofocus={*autofocus}
-                    {active} filters_icon={sliders()}>
-                    { for (0..*filters).map(filter) }
-                    if *switch {
-                        <FilterField label="Lapsed">
-                            <Switch class={sockel_yew023::class::SELF_START} on={*switched}
-                                on_change={bind(&switched)}>
-                                { "Only those that have lapsed, or will before long" }
-                            </Switch>
-                        </FilterField>
-                    }
-                </LibraryToolbar>
+                { toolbar }
                 <p class={class::CONTROL_LABEL}>{ format!("Current search: {:?} · {active} active filter(s)", *value) }</p>
             </Demo>
         </Stack>

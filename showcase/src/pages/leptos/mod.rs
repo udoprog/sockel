@@ -3,9 +3,11 @@
 
 pub mod color_select;
 pub mod confirms;
+pub mod library;
 pub mod menus;
 pub mod overlays;
 pub mod pagers;
+pub mod picker;
 pub mod pickers;
 pub mod select;
 pub mod shortcuts;
@@ -46,6 +48,7 @@ twins! {
     Fit { Scroll, Slide }
     InputSize { Regular, Small, Touch }
     MenuWidth { Regular, Wide, Wider, Panel }
+    PickerVariant { Field, Small }
     PopoverAlign { Start, Center, End }
     SelectWidth { Widest, Fill }
     Side { Below, Above, Start, End }

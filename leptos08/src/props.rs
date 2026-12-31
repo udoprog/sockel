@@ -1,6 +1,9 @@
 //! Reading props, and the class lists built from them. Props are read with the
 //! `try_` calls: the plain ones panic once the app has disposed of a signal it
 //! passed.
+//!
+//! What renders or runs on a change reads a signal before a memo made of it:
+//! the other way round, a change that leaves the memo as it was goes unseen.
 
 use leptos::attr::custom::custom_attribute;
 use leptos::html::custom;

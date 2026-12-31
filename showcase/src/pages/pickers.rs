@@ -11,7 +11,7 @@ use super::fields::use_control_id;
 use super::leptos::pickers as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet, snippet_in};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};
 
@@ -115,6 +115,19 @@ pub const SEARCH_PAGE: usize = 4;
 pub struct SearchShown {
     pub settings: SearchSettings,
     pub value: Option<usize>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct FilterShown {
+    pub choices: Vec<String>,
+    pub chosen: Vec<usize>,
+    pub query: String,
+    pub disabled: bool,
+}
+
+pub enum FilterAsked {
+    Query(String),
+    Choose(Vec<usize>),
 }
 
 #[derive(Clone, PartialEq)]
@@ -509,6 +522,7 @@ const CHOSEN: &[(&str, Option<&[usize]>)] = &[
 
 #[function_component]
 pub fn FilterPickerPage() -> Html {
+    let framework = use_framework();
     let chosen = use_state(|| vec![1usize]);
     let text = use_state(|| Text::Short);
     let disabled = use_state(|| false);
@@ -549,7 +563,8 @@ pub fn FilterPickerPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &["let choices: Vec<FilterChoice<Genre>> = genres.iter().map(..).collect();".to_owned()],
         El::new("FilterPicker<Genre>")
             .expr("choices", "choices")
@@ -559,6 +574,38 @@ pub fn FilterPickerPage() -> Html {
             .text("all", "All")
             .flag("disabled", *disabled),
     );
+
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                <Stack>
+                    <LibraryToolbar value={(*query).clone()} label="Search albums" testid="albums-search"
+                        on_input={bind(&query)} active={usize::from(!chosen.is_empty())}>
+                        <FilterField label="Genre">
+                            <FilterPicker<usize> choices={choices} chosen={(*chosen).clone()}
+                                {on_change} label="Genre" disabled={*disabled} testid="genre-filter" />
+                        </FilterField>
+                    </LibraryToolbar>
+                    <p class={class::SAMPLE}>{ "Select any number of genres: the filter button keeps its fixed width and reserves room for the count badge. Picking leaves the popup open, and choosing 40 choices enables search automatically." }</p>
+                </Stack>
+        },
+        Framework::Leptos08 => {
+            let state = FilterShown {
+                choices: choices.iter().map(|c| c.label.to_string()).collect(),
+                chosen: (*chosen).clone(),
+                query: (*query).clone(),
+                disabled: *disabled,
+            };
+            let on_query = bind(&query);
+            let on_event = Callback::from(move |asked| match asked {
+                FilterAsked::Query(text) => on_query.emit(text),
+                FilterAsked::Choose(chosen) => on_change.emit(chosen),
+            });
+            html! {
+                <Island<FilterShown, FilterAsked> {state} {on_event}
+                    view={leptos::filter as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -574,16 +621,7 @@ pub fn FilterPickerPage() -> Html {
                    Try the controls below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Stack>
-                    <LibraryToolbar value={(*query).clone()} label="Search albums" testid="albums-search"
-                        on_input={bind(&query)} active={usize::from(!chosen.is_empty())}>
-                        <FilterField label="Genre">
-                            <FilterPicker<usize> choices={choices} chosen={(*chosen).clone()}
-                                {on_change} label="Genre" disabled={*disabled} testid="genre-filter" />
-                        </FilterField>
-                    </LibraryToolbar>
-                    <p class={class::SAMPLE}>{ "Select any number of genres: the filter button keeps its fixed width and reserves room for the count badge. Picking leaves the popup open, and choosing 40 choices enables search automatically." }</p>
-                </Stack>
+                { sample }
             </Demo>
         </Stack>
     }

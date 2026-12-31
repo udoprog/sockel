@@ -418,13 +418,14 @@ where
         if !open.get() {
             return;
         }
-        let (pickable, more) = (pickable.get(), has_more.get());
+        let (rows, more) = (create_row(), has_more.get());
+        let pickable = pickable.get();
         let mut next = state.get();
         let asked = paging.try_get_value().flatten();
         let from = asked.filter(|from| next.active() == Some(from.saturating_add(1)));
         // The more-results row stays active until its page is in, and the
         // list where it is scrolled to.
-        let waiting = more && from == Some(create_row());
+        let waiting = more && from == Some(rows);
         paging.try_set_value(from.filter(|_| waiting));
         if let Some(found) = from
             .filter(|_| !waiting)
@@ -589,11 +590,11 @@ where
     });
     let held = RwSignal::new(0);
     Effect::new(move |_| {
-        sizer.track();
-        if !is_placed.get() || !get(filter) {
+        if !get(filter) || !is_placed.get() {
             held.set(0);
             return;
         }
+        sizer.track();
         after_render(move || {
             let width = untrack(|| list.cast::<HtmlElement>()).map_or(0, |l| l.offset_width());
             if held.try_get_untracked().is_some_and(|held| width > held) {
@@ -654,6 +655,7 @@ where
     };
     let was_loaded = StoredValue::new(false);
     let body = move || {
+        let options = get(options);
         let shown = shown.get();
         let held = was_loaded.try_get_value().unwrap_or_default();
         was_loaded.try_set_value(shown != Listed::Loading);
@@ -684,7 +686,6 @@ where
             })
             .into_any();
         }
-        let options = get(options);
         let grouped = rows
             .iter()
             .filter_map(|&i| Some((i, options.get(i)?.group.clone())));

@@ -37,7 +37,7 @@ fn leptos(view: impl FnOnce() -> AnyView) -> String {
 }
 
 /// `html` with a tag or a text to a line: attributes sorted, comments and
-/// self-closing slashes gone.
+/// self-closing slashes gone, and the ids sockel gave numbered from the first.
 fn normal(html: &str) -> String {
     let mut out = Vec::new();
     let mut rest = html;
@@ -59,7 +59,31 @@ fn normal(html: &str) -> String {
             rest = &rest[end..];
         }
     }
-    out.join("\n")
+    renumbered(&out.join("\n"))
+}
+
+/// `html` with the number of each id a crate gave (`sockel-menu-12`) replaced
+/// by how many ids came before it.
+fn renumbered(html: &str) -> String {
+    let mut seen = Vec::new();
+    let words = html.split_inclusive(|c: char| !c.is_ascii_alphanumeric() && c != '-');
+    let word = |word: &str| {
+        let mut numbered = !word.starts_with("sockel-");
+        let part = |part: &str| {
+            let digits = part.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
+            if numbered || digits.parse::<usize>().is_err() {
+                return part.to_owned();
+            }
+            numbered = true;
+            let at = seen.iter().position(|id| id == digits).unwrap_or_else(|| {
+                seen.push(digits.to_owned());
+                seen.len() - 1
+            });
+            part.replacen(digits, &format!("#{at}"), 1)
+        };
+        word.split('-').map(part).collect::<Vec<_>>().join("-")
+    };
+    words.map(word).collect()
 }
 
 fn split_tag(tag: &str) -> (&str, &str) {
@@ -746,4 +770,84 @@ same! { color_selects:
         => { <l::ColorSelect options=leptos_colours() value="#8e44ad" width=l::ColorSelectWidth::Swatch /> },
     { <y::ColorSelect options={yew_colours()} value="" placeholder="Pick" /> }
         => { <l::ColorSelect options=leptos_colours() value="" placeholder="Pick" /> },
+}
+
+fn yew_languages() -> Vec<y::PickerOption<u8>> {
+    vec![
+        y::PickerOption::new(0, "Swedish")
+            .detail("sv")
+            .icon(icon())
+            .badge(html! { "New" }),
+        y::PickerOption::new(1, "Finnish")
+            .group("Other")
+            .trailing(html! { "Nordic" })
+            .badge(html! { "Old" })
+            .marked(true),
+        y::PickerOption::new(2, "Danish")
+            .group("Other")
+            .disabled(true)
+            .data_value("da"),
+    ]
+}
+
+fn leptos_languages() -> Vec<l::PickerOption<u8>> {
+    vec![
+        l::PickerOption::new(0, "Swedish")
+            .detail("sv")
+            .icon(mark())
+            .badge(|| "New"),
+        l::PickerOption::new(1, "Finnish")
+            .group("Other")
+            .trailing(|| "Nordic")
+            .badge(|| "Old")
+            .marked(true),
+        l::PickerOption::new(2, "Danish")
+            .group("Other")
+            .disabled(true)
+            .data_value("da"),
+    ]
+}
+
+same! { choice_lists:
+    { <y::ChoiceList<u8> options={yew_languages()} label="Language" /> }
+        => { <l::ChoiceList options=leptos_languages() label="Language" /> },
+    { <y::ChoiceList<u8> options={yew_languages()} label="Language" value={Some(0)} always_search=true search_label="Find" busy=true filter={html! { "Kinds" }} detail_below=true autofocus=true rows={Some(5)} class="mine" testid="t" /> }
+        => { <l::ChoiceList options=leptos_languages() label="Language" value=0 always_search=true search_label="Find" busy=true filter=|| "Kinds" detail_below=true autofocus=true rows=5 class="mine" testid="t" /> },
+    { <y::ChoiceList<u8> options={yew_languages()} label="Language" multi=true chosen={vec![0]} page_size={Some(1)} tab_cycles=true always_search=true testid="t" /> }
+        => { <l::ChoiceList options=leptos_languages() label="Language" multi=true chosen=vec![0] page_size=1 tab_cycles=true always_search=true testid="t" /> },
+    { <y::ChoiceList<u8> options={Vec::new()} label="Language" empty_label="Nothing" autofocus=true /> }
+        => { <l::ChoiceList<u8> options=Vec::new() label="Language" empty_label="Nothing" autofocus=true /> },
+    { <y::ChoiceList<u8> options={Vec::new()} label="Language" busy=true /> }
+        => { <l::ChoiceList<u8> options=Vec::new() label="Language" busy=true /> },
+}
+
+same! { pickers:
+    { <y::Picker<u8> options={yew_languages()} label="Language" placeholder="Choose" /> }
+        => { <l::Picker options=leptos_languages() label="Language" placeholder="Choose" /> },
+    { <y::Picker<u8> options={yew_languages()} label="Language" value={Some(0)} variant={y::PickerVariant::Small} fill=true invalid=true disabled=true fold=true title="Tip" id="i" describedby="d" class="mine" testid="t" /> }
+        => { <l::Picker options=leptos_languages() label="Language" value=0 variant=l::PickerVariant::Small fill=true invalid=true disabled=true fold=true title="Tip" id="i" describedby="d" class="mine" testid="t" /> },
+    { <y::PickerMenu<u8> options={yew_languages()} label="Add" text={html! { "Add one" }} tip="Tip" testid="t" /> }
+        => { <l::PickerMenu options=leptos_languages() label="Add" text=|| "Add one" tip="Tip" testid="t" /> },
+    { <y::PickerMenu<u8> options={yew_languages()} label="Add" icon={icon()} variant={y::ButtonVariant::Primary} size={y::ButtonSize::Small} fold=true disabled=true class="mine" /> }
+        => { <l::PickerMenu options=leptos_languages() label="Add" icon=mark() variant=l::ButtonVariant::Primary size=l::ButtonSize::Small fold=true disabled=true class="mine" /> },
+    { <y::PickerMenu<u8> options={yew_languages()} label="Add" text={html! { "Add one" }} icon={icon()} chevron=true /> }
+        => { <l::PickerMenu options=leptos_languages() label="Add" text=|| "Add one" icon=mark() chevron=true /> },
+    { <y::PickerMenu<u8> options={yew_languages()} label="Add" text={html! { "Add one" }} icon={icon()} field=true fill=true tip="Tip" class="mine" testid="t" /> }
+        => { <l::PickerMenu options=leptos_languages() label="Add" text=|| "Add one" icon=mark() field=true fill=true tip="Tip" class="mine" testid="t" /> },
+}
+
+same! { filter_pickers:
+    { <y::FilterPicker<u8> choices={vec![y::FilterChoice::new(1, "Rock"), y::FilterChoice::new(2, "Jazz")]} label="Genre" /> }
+        => { <l::FilterPicker choices=vec![l::FilterChoice::new(1, "Rock"), l::FilterChoice::new(2, "Jazz")] label="Genre" /> },
+    { <y::FilterPicker<u8> choices={vec![y::FilterChoice::new(1, "Rock"), y::FilterChoice::new(2, "Jazz")]} chosen={vec![2, 1]} label="Genre" all="Any" disabled=true class="mine" testid="t" /> }
+        => { <l::FilterPicker choices=vec![l::FilterChoice::new(1, "Rock"), l::FilterChoice::new(2, "Jazz")] chosen=vec![2, 1] label="Genre" all="Any" disabled=true class="mine" testid="t" /> },
+}
+
+same! { library_toolbars:
+    { <y::LibraryToolbar value="so" label="Search" testid="t" on_input={yew::Callback::noop()} class="mine" /> }
+        => { <l::LibraryToolbar value="so" label="Search" testid="t" on_input=|_| {} class="mine" /> },
+    { <y::LibraryToolbar value="" label="Search" testid="t" on_input={yew::Callback::noop()} active=12 autofocus=true filters_icon={icon()}><y::FilterField label="Kind" class="mine">{ "All" }</y::FilterField></y::LibraryToolbar> }
+        => { <l::LibraryToolbar value="" label="Search" testid="t" on_input=|_| {} active=12 autofocus=true filters_icon=mark()><l::FilterField label="Kind" class="mine">"All"</l::FilterField></l::LibraryToolbar> },
+    { <y::LibraryToolbar value="" label="Search" testid="t" on_input={yew::Callback::noop()} active=1 open={Some(false)} filters_label="Narrow">{ "All" }</y::LibraryToolbar> }
+        => { <l::LibraryToolbar value="" label="Search" testid="t" on_input=|_| {} active=1 open=false filters_label="Narrow">"All"</l::LibraryToolbar> },
 }

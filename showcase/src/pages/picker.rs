@@ -7,10 +7,12 @@ use sockel_yew023::{
 };
 
 use super::fields::use_control_id;
+use super::leptos::picker as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const VARIANTS: &[(&str, PickerVariant)] = &[
     ("Field", PickerVariant::Field),
@@ -26,7 +28,7 @@ const TEXTS: &[(&str, Text)] = &[
 
 /// What an option carries before its label.
 #[derive(Clone, Copy, PartialEq)]
-enum Icons {
+pub enum Icons {
     None,
     Glyph,
     /// A boxed tile, as large as a row.
@@ -45,7 +47,7 @@ const ICONS: &[(&str, Icons)] = &[
 /// How many options a picker offers.
 const COUNTS: &[(&str, usize)] = &[("5 (no search)", 5), ("24 (searches)", 24), ("0", 0)];
 
-const LANGUAGES: [(&str, &str, &str); 24] = [
+pub const LANGUAGES: [(&str, &str, &str); 24] = [
     ("Swedish", "sv", "svenska"),
     ("Swedish (Finland)", "sv-FI", "svenska"),
     ("English (Sweden)", "en-SE", ""),
@@ -74,7 +76,7 @@ const LANGUAGES: [(&str, &str, &str); 24] = [
 
 /// The groups the options are in, the first two in none.
 #[derive(Clone, Copy, PartialEq)]
-enum Groups {
+pub enum Groups {
     None,
     Two,
     Many,
@@ -87,7 +89,7 @@ const GROUPS: &[(&str, Groups)] = &[
 ];
 
 impl Groups {
-    fn of(self, i: usize) -> Option<String> {
+    pub fn of(self, i: usize) -> Option<String> {
         match self {
             Groups::None => None,
             _ if i < 2 => None,
@@ -135,29 +137,29 @@ fn tile(glyph: Html) -> Html {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-struct Settings {
-    count: usize,
-    text: Text,
-    variant: PickerVariant,
-    icons: Icons,
-    fill: bool,
-    invalid: bool,
-    disabled: bool,
-    always_search: bool,
-    marked: bool,
-    paged: bool,
-    detail_below: bool,
-    chevron: bool,
-    trailing: bool,
-    busy: bool,
-    filter: bool,
-    sheet: bool,
-    fit: bool,
-    groups: Groups,
+pub struct Settings {
+    pub count: usize,
+    pub text: Text,
+    pub variant: PickerVariant,
+    pub icons: Icons,
+    pub fill: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub always_search: bool,
+    pub marked: bool,
+    pub paged: bool,
+    pub detail_below: bool,
+    pub chevron: bool,
+    pub trailing: bool,
+    pub busy: bool,
+    pub filter: bool,
+    pub sheet: bool,
+    pub fit: bool,
+    pub groups: Groups,
 }
 
 impl Settings {
-    fn page_size(&self) -> Option<usize> {
+    pub fn page_size(&self) -> Option<usize> {
         self.paged.then_some(10)
     }
 
@@ -180,6 +182,33 @@ impl Settings {
             })
             .collect()
     }
+}
+
+#[derive(Clone, PartialEq)]
+pub struct PickerShown {
+    pub settings: Settings,
+    pub value: Option<usize>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct MenuShown {
+    pub settings: Settings,
+    pub added: Vec<usize>,
+    pub multi: bool,
+    pub field: bool,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct DialogShown {
+    pub settings: Settings,
+    pub value: Option<usize>,
+    pub chosen: Vec<usize>,
+    pub multi: bool,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct PopupShown {
+    pub chosen: Vec<usize>,
 }
 
 #[derive(Properties, PartialEq)]
@@ -226,6 +255,150 @@ fn PickerSample(props: &SampleProps) -> Html {
             </Field>
             <p class={class::SAMPLE}>{ "The trigger holds its width regardless of what is selected. Once there are more than eight options, a ranked search field appears automatically and the popup keeps a fixed height." }</p>
         </Stack>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct MenuFrameProps {
+    state: MenuShown,
+    on_pick: Callback<usize>,
+}
+
+/// One frame's, open by itself.
+#[function_component]
+fn MenuFrame(props: &MenuFrameProps) -> Html {
+    let open = use_state(|| false);
+    let MenuShown {
+        settings: s,
+        added,
+        multi,
+        field,
+    } = &props.state;
+    let options = s.options();
+    let names: Vec<String> = added
+        .iter()
+        .filter_map(|&i| options.get(i).map(|o| o.label.to_string()))
+        .collect();
+    let on_toggle = {
+        let open = open.clone();
+        Callback::from(move |to: bool| open.set(to))
+    };
+    let done = {
+        let open = open.clone();
+        Callback::from(move |_: MouseEvent| open.set(false))
+    };
+    html! {
+                <Stack>
+                    <Cluster>
+                        <PickerMenu<usize> {options} on_pick={props.on_pick.clone()} text={html! { "Add a language" }}
+                            label="Add a language" always_search={s.always_search} page_size={s.page_size()}
+                            icon={s.chevron.then(|| html! { <Icon glyph={Glyph::Plus} /> })} chevron={s.chevron}
+                            detail_below={s.detail_below} multi={*multi} chosen={added.clone()}
+                            open={multi.then_some(*open)} {on_toggle} field={*field}
+                            fit={s.fit} disabled={s.disabled} testid="picker-menu">
+                            if *multi {
+                                <Button variant={ButtonVariant::Primary} size={ButtonSize::Small} onclick={done}>
+                                    { "Done" }
+                                </Button>
+                            }
+                        </PickerMenu<usize>>
+                    </Cluster>
+                    <p class={class::SAMPLE}>{ format!("Added: {}", if names.is_empty() { "none".to_owned() } else { names.join(", ") }) }</p>
+                </Stack>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct DialogFrameProps {
+    state: DialogShown,
+    on_pick: Callback<usize>,
+}
+
+/// One frame's, open by itself.
+#[function_component]
+fn DialogFrame(props: &DialogFrameProps) -> Html {
+    let open = use_state(|| false);
+    let DialogShown {
+        settings: s,
+        value,
+        chosen,
+        multi,
+    } = &props.state;
+    let options = s.options();
+    let on_pick = {
+        let (open, multi, on_pick) = (open.clone(), *multi, props.on_pick.clone());
+        Callback::from(move |v: usize| {
+            on_pick.emit(v);
+            if !multi {
+                open.set(false);
+            }
+        })
+    };
+    let close = {
+        let open = open.clone();
+        Callback::from(move |()| open.set(false))
+    };
+    let actions = multi.then(|| {
+        html! { <Button variant={ButtonVariant::Primary} onclick={close.reform(|_: MouseEvent| ())}>{ "Done" }</Button> }
+    });
+    html! {
+                <Stack>
+                    <Cluster>
+                        <Button onclick={{ let open = open.clone(); Callback::from(move |_| open.set(true)) }}
+                            disabled={s.disabled} testid="picker-dialog-open">{ "Choose languages" }</Button>
+                    </Cluster>
+                    <ChoiceList<usize> options={options.clone()} value={*value} multi={*multi}
+                        chosen={chosen.clone()} on_pick={on_pick.clone()} label="Languages"
+                        always_search={s.always_search} page_size={s.page_size()} testid="choice-list" />
+                    <p class={class::SAMPLE}>{ "The same ChoiceList rendered inline: filtering keeps its height steady, and the dialog opens it with the search field already focused." }</p>
+                    <PickerDialog<usize> open={*open} on_dismiss={close.reform(|_: sockel_yew023::Dismiss| ())} title="Languages"
+                        {options} value={*value} multi={*multi} chosen={chosen.clone()} {on_pick}
+                        actions={actions.unwrap_or_default()} testid="picker-dialog" />
+                </Stack>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct PopupFrameProps {
+    state: PopupShown,
+    on_pick: Callback<usize>,
+}
+
+/// One frame's, open by itself.
+#[function_component]
+fn PopupFrame(props: &PopupFrameProps) -> Html {
+    let opener = use_node_ref();
+    let open = use_state_eq(|| false);
+    let chosen = &props.state.chosen;
+    let options = languages(12, Text::Short, Icons::None, true, false);
+    let close = {
+        let open = open.clone();
+        Callback::from(move |_: Dismiss| open.set(false))
+    };
+    let onclick = {
+        let open = open.clone();
+        Callback::from(move |_: MouseEvent| open.set(!*open))
+    };
+    let done = close.reform(|_: MouseEvent| Dismiss::Outside);
+    html! {
+                <Cluster>
+                    <Button node_ref={opener.clone()} variant={ButtonVariant::Ghost}
+                        icon={html! { <Icon glyph={Glyph::Plus} /> }} chevron=true
+                        expanded={Some(*open)} haspopup={AttrValue::Static("listbox")} {onclick}
+                        testid="choice-popup-opener">
+                        { format!("Readers: {}", chosen.len()) }
+                    </Button>
+                    <ChoicePopup anchor={opener} open={*open} on_dismiss={close} testid="choice-popup">
+                        <Stack>
+                            <p class={class::SAMPLE}>{ "Choose who can read this item" }</p>
+                            <ChoiceList<usize> {options} multi=true chosen={chosen.clone()} on_pick={props.on_pick.clone()}
+                                label="Readers" autofocus=true />
+                            <Cluster>
+                                <Button variant={ButtonVariant::Primary} onclick={done}>{ "Done" }</Button>
+                            </Cluster>
+                        </Stack>
+                    </ChoicePopup>
+                </Cluster>
     }
 }
 
@@ -278,7 +451,7 @@ fn settings_controls(settings: &UseStateHandle<Settings>) -> Html {
     }
 }
 
-fn initial() -> Settings {
+pub fn initial() -> Settings {
     Settings {
         count: 24,
         text: Text::Short,
@@ -305,10 +478,12 @@ const OPTIONS_LET: &str = "let options = vec![PickerOption::new(Lang::Sv, \"Swed
 
 #[function_component]
 pub fn PickerPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(initial);
     let value = use_state(|| None::<usize>);
     let s = *settings;
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[OPTIONS_LET.to_owned()],
         El::new("Picker<Lang>")
             .expr("options", "options")
@@ -336,6 +511,18 @@ pub fn PickerPage() -> Html {
         let value = value.clone();
         Callback::from(move |v: usize| value.set(Some(v)))
     };
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                <PickerSample settings={s} value={*value} {on_change} />
+        },
+        Framework::Leptos08 => {
+            html! {
+                <Island<PickerShown, usize> state={PickerShown { settings: s, value: *value }}
+                    on_event={on_change} view={leptos::picker as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -354,7 +541,7 @@ pub fn PickerPage() -> Html {
                    from the Code panel.") }
             </p>
             <Demo controls={settings_controls(&settings)} {code}>
-                <PickerSample settings={s} value={*value} {on_change} />
+                { sample }
             </Demo>
         </Stack>
     }
@@ -362,13 +549,12 @@ pub fn PickerPage() -> Html {
 
 #[function_component]
 pub fn PickerMenuPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(initial);
     let added = use_state(Vec::<usize>::new);
     let multi = use_state(|| false);
     let field = use_state(|| false);
-    let open = use_state(|| false);
     let s = *settings;
-    let options = s.options();
     let on_pick = {
         let (added, multi) = (added.clone(), *multi);
         Callback::from(move |v: usize| {
@@ -379,19 +565,8 @@ pub fn PickerMenuPage() -> Html {
             }
         })
     };
-    let on_toggle = {
-        let open = open.clone();
-        Callback::from(move |to: bool| open.set(to))
-    };
-    let done = {
-        let open = open.clone();
-        Callback::from(move |_: MouseEvent| open.set(false))
-    };
-    let names: Vec<String> = added
-        .iter()
-        .filter_map(|&i| options.get(i).map(|o| o.label.to_string()))
-        .collect();
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[OPTIONS_LET.to_owned()],
         El::new("PickerMenu<Lang>")
             .expr("options", "options")
@@ -422,6 +597,20 @@ pub fn PickerMenuPage() -> Html {
             <Toggle label="field" value={*field} on_change={bind(&field)} />
         </>
     };
+    let state = MenuShown {
+        settings: s,
+        added: (*added).clone(),
+        multi: *multi,
+        field: *field,
+    };
+    let sample = match framework {
+        Framework::Yew023 => html! { <MenuFrame {state} {on_pick} /> },
+        Framework::Leptos08 => html! {
+            <Island<MenuShown, usize> {state} on_event={on_pick}
+                view={leptos::menu as fn(_, _) -> _} />
+        },
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -436,23 +625,7 @@ pub fn PickerMenuPage() -> Html {
                    Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Stack>
-                    <Cluster>
-                        <PickerMenu<usize> {options} {on_pick} text={html! { "Add a language" }}
-                            label="Add a language" always_search={s.always_search} page_size={s.page_size()}
-                            icon={s.chevron.then(|| html! { <Icon glyph={Glyph::Plus} /> })} chevron={s.chevron}
-                            detail_below={s.detail_below} multi={*multi} chosen={(*added).clone()}
-                            open={multi.then_some(*open)} {on_toggle} field={*field}
-                            fit={s.fit} disabled={s.disabled} testid="picker-menu">
-                            if *multi {
-                                <Button variant={ButtonVariant::Primary} size={ButtonSize::Small} onclick={done}>
-                                    { "Done" }
-                                </Button>
-                            }
-                        </PickerMenu<usize>>
-                    </Cluster>
-                    <p class={class::SAMPLE}>{ format!("Added: {}", if names.is_empty() { "none".to_owned() } else { names.join(", ") }) }</p>
-                </Stack>
+                { sample }
             </Demo>
         </Stack>
     }
@@ -460,30 +633,24 @@ pub fn PickerMenuPage() -> Html {
 
 #[function_component]
 pub fn PickerDialogPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(|| Settings {
         always_search: true,
         ..initial()
     });
-    let open = use_state(|| false);
     let multi = use_state(|| true);
     let chosen = use_state(|| vec![0usize, 4]);
     let value = use_state(|| Some(0usize));
     let s = *settings;
-    let options = s.options();
     let on_pick = {
-        let (chosen, value, open, multi) = (chosen.clone(), value.clone(), open.clone(), *multi);
+        let (chosen, value, multi) = (chosen.clone(), value.clone(), *multi);
         Callback::from(move |v: usize| {
             if multi {
                 chosen.set(toggled(&chosen, &v));
             } else {
                 value.set(Some(v));
-                open.set(false);
             }
         })
-    };
-    let close = {
-        let open = open.clone();
-        Callback::from(move |()| open.set(false))
     };
     let controls = html! {
         <>
@@ -491,7 +658,8 @@ pub fn PickerDialogPage() -> Html {
             <Toggle label="multi" value={*multi} on_change={bind(&multi)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[OPTIONS_LET.to_owned()],
         El::new("PickerDialog<Lang>")
             .expr("open", "open")
@@ -508,9 +676,20 @@ pub fn PickerDialogPage() -> Html {
                 "html! { <Button onclick={done}>{ \"Done\" }</Button> }",
             ),
     );
-    let actions = (*multi).then(|| {
-        html! { <Button variant={ButtonVariant::Primary} onclick={close.reform(|_: MouseEvent| ())}>{ "Done" }</Button> }
-    });
+    let state = DialogShown {
+        settings: s,
+        value: *value,
+        chosen: (*chosen).clone(),
+        multi: *multi,
+    };
+    let sample = match framework {
+        Framework::Yew023 => html! { <DialogFrame {state} {on_pick} /> },
+        Framework::Leptos08 => html! {
+            <Island<DialogShown, usize> {state} on_event={on_pick}
+                view={leptos::dialog as fn(_, _) -> _} />
+        },
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -525,19 +704,7 @@ pub fn PickerDialogPage() -> Html {
                    panel.") }
             </p>
             <Demo {controls} {code}>
-                <Stack>
-                    <Cluster>
-                        <Button onclick={{ let open = open.clone(); Callback::from(move |_| open.set(true)) }}
-                            disabled={s.disabled} testid="picker-dialog-open">{ "Choose languages" }</Button>
-                    </Cluster>
-                    <ChoiceList<usize> options={options.clone()} value={*value} multi={*multi}
-                        chosen={(*chosen).clone()} on_pick={on_pick.clone()} label="Languages"
-                        always_search={s.always_search} page_size={s.page_size()} testid="choice-list" />
-                    <p class={class::SAMPLE}>{ "The same ChoiceList rendered inline: filtering keeps its height steady, and the dialog opens it with the search field already focused." }</p>
-                    <PickerDialog<usize> open={*open} on_dismiss={close.reform(|_: sockel_yew023::Dismiss| ())} title="Languages"
-                        {options} value={*value} multi={*multi} chosen={(*chosen).clone()} {on_pick}
-                        actions={actions.unwrap_or_default()} testid="picker-dialog" />
-                </Stack>
+                { sample }
             </Demo>
         </Stack>
     }
@@ -545,24 +712,14 @@ pub fn PickerDialogPage() -> Html {
 
 #[function_component]
 pub fn ChoicePopupPage() -> Html {
-    let opener = use_node_ref();
-    let open = use_state_eq(|| false);
+    let framework = use_framework();
     let chosen = use_state(Vec::<usize>::new);
-    let options = languages(12, Text::Short, Icons::None, true, false);
-    let close = {
-        let open = open.clone();
-        Callback::from(move |_: Dismiss| open.set(false))
-    };
     let on_pick = {
         let chosen = chosen.clone();
         Callback::from(move |v: usize| chosen.set(toggled(&chosen, &v)))
     };
-    let onclick = {
-        let open = open.clone();
-        Callback::from(move |_: MouseEvent| open.set(!*open))
-    };
-    let done = close.reform(|_: MouseEvent| Dismiss::Outside);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &["let opener = use_node_ref();".to_owned()],
         El::new("ChoicePopup")
             .expr("anchor", "opener")
@@ -573,6 +730,17 @@ pub fn ChoicePopupPage() -> Html {
                 "html! { <ChoiceList<Lang> multi=true autofocus=true .. /> }",
             ),
     );
+    let state = PopupShown {
+        chosen: (*chosen).clone(),
+    };
+    let sample = match framework {
+        Framework::Yew023 => html! { <PopupFrame {state} {on_pick} /> },
+        Framework::Leptos08 => html! {
+            <Island<PopupShown, usize> {state} on_event={on_pick}
+                view={leptos::popup as fn(_, _) -> _} />
+        },
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -586,24 +754,7 @@ pub fn ChoicePopupPage() -> Html {
                    markup from the Code panel.") }
             </p>
             <Demo controls={Html::default()} {code}>
-                <Cluster>
-                    <Button node_ref={opener.clone()} variant={ButtonVariant::Ghost}
-                        icon={html! { <Icon glyph={Glyph::Plus} /> }} chevron=true
-                        expanded={Some(*open)} haspopup={AttrValue::Static("listbox")} {onclick}
-                        testid="choice-popup-opener">
-                        { format!("Readers: {}", chosen.len()) }
-                    </Button>
-                    <ChoicePopup anchor={opener} open={*open} on_dismiss={close} testid="choice-popup">
-                        <Stack>
-                            <p class={class::SAMPLE}>{ "Choose who can read this item" }</p>
-                            <ChoiceList<usize> {options} multi=true chosen={(*chosen).clone()} {on_pick}
-                                label="Readers" autofocus=true />
-                            <Cluster>
-                                <Button variant={ButtonVariant::Primary} onclick={done}>{ "Done" }</Button>
-                            </Cluster>
-                        </Stack>
-                    </ChoicePopup>
-                </Cluster>
+                { sample }
             </Demo>
         </Stack>
     }

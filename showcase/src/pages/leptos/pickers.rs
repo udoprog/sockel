@@ -1,13 +1,16 @@
 use leptos::prelude::*;
 use sockel_leptos08::{
-    ChipSelect, Field, Gap, SearchOption, SearchSelect, SearchSelectProps, Stack, search_matches,
+    ChipSelect, Field, FilterChoice, FilterField, FilterPicker, Gap, LibraryToolbar, SearchOption,
+    SearchSelect, SearchSelectProps, Stack, search_matches,
 };
 
 use super::Fields;
 use super::select::control_id;
 use crate::class;
 use crate::controls::Text;
-use crate::pages::pickers::{ChipShown, FRUIT, SEARCH_PAGE, SearchShown, Source, after};
+use crate::pages::pickers::{
+    ChipShown, FRUIT, FilterAsked, FilterShown, SEARCH_PAGE, SearchShown, Source, after,
+};
 
 fn fruit(text: Text) -> Vec<SearchOption<usize>> {
     let fruit = FRUIT.iter().enumerate();
@@ -187,6 +190,31 @@ pub fn chips(state: ArcRwSignal<ChipShown>, on_change: Callback<Vec<usize>>) -> 
         <ChipSelect options value=set.get(|s| s.value.clone()) on_change label="Fruit"
             ordered=set.get(|s| s.ordered) min=set.get(|s| s.min) empty_label="No other fruit"
             invalid=set.get(|s| s.invalid) disabled=set.get(|s| s.disabled) />
+    }
+    .into_any()
+}
+
+pub fn filter(state: ArcRwSignal<FilterShown>, on_ask: Callback<FilterAsked>) -> AnyView {
+    let set = Fields::new(state);
+    let choices = set.get(|s| {
+        let choices = s.choices.iter().enumerate();
+        choices
+            .map(|(i, label)| FilterChoice::new(i, label.clone()))
+            .collect::<Vec<_>>()
+    });
+    view! {
+        <Stack>
+            <LibraryToolbar value=set.get(|s| s.query.clone()) label="Search albums"
+                testid="albums-search" on_input=move |text| on_ask.run(FilterAsked::Query(text))
+                active=set.get(|s| usize::from(!s.chosen.is_empty()))>
+                <FilterField label="Genre">
+                    <FilterPicker choices chosen=set.get(|s| s.chosen.clone()) label="Genre"
+                        on_change=move |chosen| on_ask.run(FilterAsked::Choose(chosen))
+                        disabled=set.get(|s| s.disabled) testid="genre-filter" />
+                </FilterField>
+            </LibraryToolbar>
+            <p class=class::SAMPLE>"Select any number of genres: the filter button keeps its fixed width and reserves room for the count badge. Picking leaves the popup open, and choosing 40 choices enables search automatically."</p>
+        </Stack>
     }
     .into_any()
 }
