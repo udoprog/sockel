@@ -38,6 +38,14 @@ mod options;
 #[macro_use]
 mod props;
 
+/// This crate's name, in the examples of what the frameworks' crates share.
+#[allow(unused_macros)]
+macro_rules! this_crate {
+    () => {
+        "sockel_leptos08"
+    };
+}
+
 pub mod l10n;
 
 mod breakpoint;
@@ -148,6 +156,8 @@ mod filter_picker;
 mod follow;
 #[cfg(feature = "head")]
 mod head;
+#[cfg(feature = "terminal")]
+mod held;
 #[cfg(feature = "button")]
 mod icon_button;
 #[cfg(feature = "icons")]
@@ -281,6 +291,21 @@ mod tab_row;
 mod table;
 #[cfg(feature = "tabs")]
 mod tabs;
+#[cfg(feature = "terminal")]
+mod terminal;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "terminal")]
+mod terminal_handle;
+#[cfg(feature = "terminal")]
+mod terminal_keys;
+#[cfg(feature = "terminal")]
+mod terminal_line;
+#[cfg(feature = "terminal")]
+mod terminal_rows;
+#[cfg(feature = "terminal")]
+mod terminal_screen;
+#[cfg(feature = "terminal")]
+mod terminal_window;
 #[cfg(feature = "diff")]
 mod text_diff;
 #[cfg(feature = "time")]
@@ -548,6 +573,10 @@ pub use table::{
 };
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
+#[cfg(feature = "terminal")]
+pub use terminal::{Terminal, TerminalProps, terminal};
+#[cfg(feature = "terminal")]
+pub use terminal_handle::{PromptLine, TerminalHandle};
 #[cfg(feature = "diff")]
 pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 #[cfg(feature = "time")]
@@ -563,7 +592,8 @@ pub use tree_drag::{ReorderSpot, ReorderTreeMove};
     feature = "composer",
     feature = "diff",
     feature = "quantity",
-    feature = "reorder"
+    feature = "reorder",
+    feature = "terminal"
 ))]
 pub(crate) use std::string::String as Str;
 

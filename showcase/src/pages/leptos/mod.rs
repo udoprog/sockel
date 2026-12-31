@@ -27,6 +27,7 @@ pub mod structures;
 pub mod switch;
 pub mod tables;
 pub mod tabs;
+pub mod terminal;
 pub mod time;
 pub mod toasts;
 

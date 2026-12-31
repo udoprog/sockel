@@ -1654,3 +1654,20 @@ same! { diff_views:
     { <y::DiffView changes={std::rc::Rc::from([])} empty="Nothing" /> }
         => { <l::DiffView changes=Vec::new() empty="Nothing" /> },
 }
+
+/// A terminal with colours, a wide character and a prompt drawn.
+macro_rules! written {
+    ($krate:ident) => {{
+        let handle = $krate::TerminalHandle::new(12, 3);
+        handle.write("a\x1b[1;31mb\x1b[m日\r\n\x1b[2;7mfaint\x1b[m <c>");
+        handle
+    }};
+}
+
+same! { terminals:
+    { <y::Terminal handle={written!(y)} /> } => { <l::Terminal handle=written!(l) /> },
+    { <y::Terminal handle={written!(y)} title="Build" label="The build's output" class="mine" testid="t" /> }
+        => { <l::Terminal handle=written!(l) title="Build" label="The build's output" class="mine" testid="t" /> },
+    { <y::Terminal handle={written!(y)} title="Shell" prompt="$ " busy=true input_label="Line" /> }
+        => { <l::Terminal handle=written!(l) title="Shell" prompt="$ " busy=true input_label="Line" /> },
+}

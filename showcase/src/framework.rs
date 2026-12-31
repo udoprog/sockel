@@ -98,6 +98,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "switch",
     "table",
     "tabs",
+    "terminal",
     "text-diff",
     "time",
     "toast",
