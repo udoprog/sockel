@@ -89,6 +89,7 @@ impl<T: ClassPart> ClassPart for Option<T> {
 }
 
 /// A class list of those parts that are set.
+#[allow(unused_macros)]
 macro_rules! classes {
     ($($part:expr),* $(,)?) => {{
         let mut out = String::new();
