@@ -6,6 +6,7 @@ use crate::l10n::id;
 use crate::l10n::use_translator;
 use crate::testid::with_testid;
 use crate::use_field;
+use std::rc::Rc;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
@@ -15,6 +16,7 @@ use crate::listbox::scroll_to;
 use crate::listbox::{
     ListKey, Listbox, group_runs, heading_id, listbox_group, listbox_option, option_id,
 };
+use crate::picker_fit::{FIT_WIDTH, content_width, grown};
 use crate::picker_keys::{Searched, ranked};
 use crate::roving::{menu_step, printable};
 use crate::{
@@ -412,6 +414,24 @@ where
     }
     let active = state.borrow().active();
     {
+        // The options its popup was last fitted to with none left out.
+        let fitted = use_mut_ref(|| None::<Vec<PickerOption<T>>>);
+        let changed = use_context::<Refit>().and_then(|refit| refit.changed);
+        let fits = changed.map(|changed| (changed, options.clone(), query.is_empty()));
+        use_effect_with(fits, move |fits| {
+            let Some((changed, options, all)) = fits else {
+                return;
+            };
+            let mut fitted = fitted.borrow_mut();
+            if fitted.as_ref() != Some(options) {
+                changed.emit(());
+                if *all {
+                    *fitted = Some(options.clone());
+                }
+            }
+        });
+    }
+    {
         // The current option in view, though not active.
         let current = rests
             .then(|| shown.iter().copied().find(|&i| is_chosen(i)))
@@ -668,6 +688,38 @@ where
     )
 }
 
+/// Told by a list in a fitting popup that its options changed.
+#[derive(Clone, PartialEq)]
+struct Refit {
+    /// None in a popup that does not fit.
+    changed: Option<Callback<()>>,
+}
+
+/// The width a fitting popup is held at while it is open.
+#[derive(Default, PartialEq)]
+struct FitWidth {
+    width: Option<f64>,
+}
+
+enum FitAction {
+    Opened(Option<f64>),
+    Changed(f64),
+    Closed,
+}
+
+impl Reducible for FitWidth {
+    type Action = FitAction;
+
+    fn reduce(self: Rc<Self>, action: FitAction) -> Rc<Self> {
+        let width = match action {
+            FitAction::Opened(width) => width,
+            FitAction::Changed(content) => grown(self.width, content),
+            FitAction::Closed => None,
+        };
+        Rc::new(Self { width })
+    }
+}
+
 #[derive(Properties, Default, PartialEq)]
 pub struct ChoicePopupProps {
     /// The opener it sits below, which the app renders.
@@ -681,10 +733,10 @@ pub struct ChoicePopupProps {
     /// length such as `var(--menu-width-wide)`.
     #[prop_or_default]
     pub width: Option<AttrValue>,
-    /// As wide as its widest option (`FIT`), measured once on open so
-    /// searching never resizes it: at least `width` and the anchor's, at
-    /// most `$picker-popup-fit-max-width` or the window, past which labels
-    /// are cut. Off by default.
+    /// As wide as its widest option (`FIT`), measured on open and as the
+    /// options change; it only ever grows, so searching never narrows it. At
+    /// least `width` and the anchor's, at most `$picker-popup-fit-max-width`
+    /// or the window, past which labels are cut. Off by default.
     #[prop_or_default]
     pub fit: bool,
     /// Below the phone breakpoint, a sheet from the bottom over a scrim
@@ -750,25 +802,30 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
             }
         });
     }
-    // Its width once placed at its content's, kept while it is open.
-    let fit_width = use_state_eq(|| None::<f64>);
+    // Its width once placed at its content's.
+    let fit_width = use_reducer_eq(FitWidth::default);
     {
-        let (popup, fit_width) = (popup.clone(), fit_width.clone());
+        let popup = popup.clone();
+        let (held, fit_width) = (fit_width.width, fit_width.dispatcher());
         let fits = props.fit && props.open;
         use_effect_with((fits, placed.is_some()), move |&(fits, placed)| {
             if !fits {
-                fit_width.set(None);
-            } else if placed && fit_width.is_none() {
-                // The computed width, as its entrance scales its box.
-                let width = popup.cast::<Element>().and_then(|p| {
-                    let style = web_sys::window()?.get_computed_style(&p).ok()??;
-                    let width = style.get_property_value("width").ok()?;
-                    width.strip_suffix("px")?.parse::<f64>().ok()
-                });
-                fit_width.set(width.map(f64::ceil));
+                fit_width.dispatch(FitAction::Closed);
+            } else if placed && held.is_none() {
+                let content = popup.cast::<Element>().and_then(|p| content_width(&p));
+                fit_width.dispatch(FitAction::Opened(content));
             }
         });
     }
+    let changed = {
+        let (popup, fit_width) = (popup.clone(), fit_width.dispatcher());
+        use_callback((), move |(), ()| {
+            let popup = popup.cast::<Element>();
+            if let Some(content) = popup.and_then(|p| content_width(&p)) {
+                fit_width.dispatch(FitAction::Changed(content));
+            }
+        })
+    };
     if !props.open {
         return Html::default();
     }
@@ -794,11 +851,14 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
         if let Some(width) = &width {
             style.push_str(&format!(" --picker-popup-width: {width};"));
         }
-        if let Some(w) = *fit_width {
-            style.push_str(&format!(" --picker-popup-fit-width: {w}px;"));
+        if let Some(w) = fit_width.width {
+            style.push_str(&format!(" {FIT_WIDTH}: {w}px;"));
         }
         style
     });
+    let refit = Refit {
+        changed: props.fit.then_some(changed),
+    };
     let sheet_head = props.sheet.then(|| {
         let close = {
             let (on_dismiss, anchor) = (props.on_dismiss.clone(), props.anchor.clone());
@@ -834,7 +894,9 @@ pub fn ChoicePopup(props: &ChoicePopupProps) -> Html {
                 {style} onkeydown={escape.after(onkeydown)} tabindex={props.sheet.then_some("-1")}
                 aria-label={props.sheet.then(|| props.title.clone()).flatten()}>
                 { for sheet_head }
-                { props.children.clone() }
+                <ContextProvider<Refit> context={refit}>
+                    { props.children.clone() }
+                </ContextProvider<Refit>>
             </div> }, props.testid.as_ref().map(|t| AttrValue::from(format!("{t}-popup")))) }
         </>
     })

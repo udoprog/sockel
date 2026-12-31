@@ -637,6 +637,8 @@ mod panel;
 #[cfg(feature = "picker")]
 mod picker;
 #[cfg(feature = "picker")]
+mod picker_fit;
+#[cfg(feature = "picker")]
 mod picker_keys;
 #[cfg(feature = "overlay")]
 mod placement;

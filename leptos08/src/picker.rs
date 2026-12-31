@@ -4,6 +4,7 @@
 
 use leptos::attr::custom::custom_attribute;
 use leptos::attr::{aria_busy, aria_haspopup};
+use leptos::context::Provider;
 use leptos::ev::{KeyboardEvent, MouseEvent};
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
@@ -16,6 +17,7 @@ use crate::listbox::{
 };
 use crate::listbox_keys::scroll_to;
 use crate::local::after_render;
+use crate::picker_fit::{FIT_WIDTH, content_width, grown};
 use crate::picker_keys::{Searched, ranked};
 use crate::popover::use_popup;
 use crate::popup::Stance;
@@ -467,6 +469,25 @@ where
         });
     });
 
+    if let Some(refit) = use_context::<Refit>() {
+        // Whether options that came during a search may be left out by it.
+        let left_out = StoredValue::new(false);
+        Effect::new(move |before: Option<()>| {
+            options.try_with(|_| ());
+            if before.is_some() {
+                let searching = !query.with_untracked(String::is_empty);
+                left_out.set_value(searching);
+                refit.changed.run(());
+            }
+        });
+        Effect::new(move |_| {
+            if query.with(String::is_empty) && left_out.get_value() {
+                left_out.set_value(false);
+                refit.changed.run(());
+            }
+        });
+    }
+
     let pick = move |i: usize| {
         let value = options.try_with_untracked(|options| {
             let option = options.get(i).filter(|o| !o.disabled);
@@ -697,6 +718,12 @@ where
     }
 }
 
+/// Told by a list in a fitting popup that its options changed.
+#[derive(Clone, Copy)]
+struct Refit {
+    changed: Callback<()>,
+}
+
 /// A [`ChoiceList`]'s surface below `anchor` in the overlay layer, as a
 /// [`Picker`] opens it, for any opener: its `data-autofocus` element is
 /// focused once placed, and Tab closes it and moves on from `anchor`.
@@ -714,10 +741,10 @@ pub fn ChoicePopup(
     /// length such as `var(--menu-width-wide)`.
     #[prop(into, optional)]
     width: MaybeProp<String>,
-    /// As wide as its widest option (`FIT`), measured once on open so
-    /// searching never resizes it: at least `width` and the anchor's, at
-    /// most `$picker-popup-fit-max-width` or the window, past which labels
-    /// are cut. Off by default.
+    /// As wide as its widest option (`FIT`), measured on open and as the
+    /// options change; it only ever grows, so searching never narrows it. At
+    /// least `width` and the anchor's, at most `$picker-popup-fit-max-width`
+    /// or the window, past which labels are cut. Off by default.
     #[prop(into, optional)]
     fit: Signal<bool>,
     /// Below the phone breakpoint, a sheet from the bottom over a scrim
@@ -773,23 +800,34 @@ pub fn ChoicePopup(
             }
         });
     });
-    // Its width once placed at its content's, kept while it is open.
+    // Its width once placed at its content's.
     let fit_width = RwSignal::new(None::<f64>);
+    let measured = move || {
+        popup
+            .get_untracked()
+            .and_then(|popup| content_width(&popup))
+    };
     Effect::new(move |_| {
         if !get(fit) || !is_open.get() {
             fit_width.set(None);
         } else if is_placed.get() && fit_width.with_untracked(Option::is_none) {
             after_render(move || {
-                // The computed width, as its entrance scales its box.
-                let width = popup.get_untracked().and_then(|popup| {
-                    let style = window().get_computed_style(&popup).ok()??;
-                    let width = style.get_property_value("width").ok()?;
-                    width.strip_suffix("px")?.parse::<f64>().ok()
-                });
-                fit_width.try_set(width.map(f64::ceil));
+                fit_width.try_set(measured());
             });
         }
     });
+    let refit = Refit {
+        changed: Callback::new(move |()| {
+            after_render(move || {
+                if !fit.try_get_untracked().unwrap_or_default() {
+                    return;
+                }
+                if let Some(content) = measured() {
+                    fit_width.try_update(|width| *width = grown(*width, content));
+                }
+            });
+        }),
+    };
     let anchor_width = RwSignal::new(None::<i32>);
     Effect::new(move |_| {
         if is_open.get() {
@@ -808,7 +846,7 @@ pub fn ChoicePopup(
             style.push_str(&format!(" --picker-popup-width: {width};"));
         }
         if let Some(w) = fit_width.get() {
-            style.push_str(&format!(" --picker-popup-fit-width: {w}px;"));
+            style.push_str(&format!(" {FIT_WIDTH}: {w}px;"));
         }
         Some(style)
     };
@@ -858,7 +896,7 @@ pub fn ChoicePopup(
                 }
                 {..custom_attribute(ATTR, optional(popup_testid))}>
                 {sheet_head}
-                {children()}
+                <Provider value=refit>{children()}</Provider>
             </div>
         }
     };
