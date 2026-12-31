@@ -17,28 +17,38 @@ classes = "src/class.rs"
 
 [features]
 default = ["full"]
-full = ["action-group", "badge", "brand-logo", "button", "card-grid", "icons", "layout", "mask-icon", "panel", "skeleton", "switch"]
+full = ["action-group", "badge", "brand-logo", "button", "card-grid", "checkbox", "chip", "choice", "disclosure", "field", "head", "icons", "input", "l10n", "layout", "loadable", "mask-icon", "media", "notice", "panel", "skeleton", "switch", "toggles"]
 action-group = ["sockel-style/action-group"]
 badge = ["icons", "sockel-style/badge"]
 brand-logo = ["sockel-style/brand-logo"]
 button = ["icons", "skeleton", "sockel-style/button"]
 card-grid = ["sockel-style/card-grid"]
+checkbox = ["icons", "sockel-style/checkbox"]
+chip = ["icons", "sockel-style/chip"]
+choice = ["sockel-style/choice"]
+disclosure = ["head", "icons", "sockel-style/disclosure"]
+field = ["sockel-style/field"]
+head = ["layout", "sockel-style/head"]
 icons = ["sockel-style/icons"]
+input = ["icons", "sockel-style/input"]
+l10n = ["sockel-style/l10n"]
 layout = ["sockel-style/layout"]
+loadable = ["notice", "skeleton", "sockel-style/loadable"]
 mask-icon = ["sockel-style/mask-icon"]
+media = ["icons", "sockel-style/media"]
+notice = ["badge", "button", "sockel-style/notice"]
 panel = ["sockel-style/panel"]
-skeleton = ["icons", "sockel-style/skeleton"]
+skeleton = ["icons", "media", "sockel-style/skeleton"]
 switch = ["icons", "sockel-style/switch"]
+toggles = ["checkbox", "chip", "choice", "switch", "sockel-style/toggles"]
 
 [dependencies]
 leptos = { version = "0.8.23", default-features = false }
 sockel-core = { version = "0.26.3", path = "../core", default-features = false }
 sockel-style = { version = "0.26.3", path = "../style", default-features = false }
 wasm-bindgen = "0.2.132"
-web-sys = { version = "0.3.109", features = ["Element", "HtmlAnchorElement", "Location", "MouseEvent", "Window"] }
+wasm-bindgen-futures = "0.4.82"
+web-sys = { version = "0.3.109", features = ["Clipboard", "Element", "FocusEvent", "HtmlAnchorElement", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "KeyboardEvent", "Location", "MouseEvent", "Navigator", "NodeList", "Window"] }
 
 [dev-dependencies]
-futures = { version = "0.3.34", default-features = false, features = ["executor"] }
 leptos = { version = "0.8.23", default-features = false, features = ["ssr"] }
-sockel-yew023 = { path = "../yew023" }
-yew = { version = "0.23.0", features = ["ssr"] }

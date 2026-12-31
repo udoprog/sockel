@@ -638,6 +638,7 @@ mod terminal_window;
 mod text_diff;
 #[cfg(feature = "time")]
 mod time;
+mod timeout;
 mod timer;
 #[cfg(feature = "toasts")]
 mod toast;

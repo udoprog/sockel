@@ -7,7 +7,7 @@ use crate::input::{InputBox, InputSize};
 use crate::l10n::id;
 use crate::l10n::label;
 use crate::l10n::use_translator;
-use crate::timer::use_timeout;
+use crate::timeout::use_timeout;
 use crate::{Glyph, Icon, class, use_field};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;

@@ -1,0 +1,407 @@
+//! Each component renders the markup its Yew counterpart does, as both take
+//! their styles from the same Sass.
+
+use leptos::prelude::{
+    AddAnyAttr, AnyView, ElementChild, IntoAny, Owner, RenderHtml, ViewFn, view,
+};
+use sockel_leptos08 as l;
+use sockel_yew023 as y;
+use yew::prelude::{Html, Properties, function_component, html};
+
+#[derive(Properties, PartialEq)]
+struct ShowProps {
+    children: Html,
+}
+
+#[function_component]
+fn Show(props: &ShowProps) -> Html {
+    props.children.clone()
+}
+
+fn yew(children: Html) -> String {
+    let html = futures::executor::block_on(
+        yew::LocalServerRenderer::<Show>::with_props(ShowProps { children })
+            .hydratable(false)
+            .render(),
+    );
+    normal(&html)
+}
+
+fn leptos(view: impl FnOnce() -> AnyView) -> String {
+    normal(&Owner::new().with(|| view().to_html()))
+}
+
+/// `html` with a tag or a text to a line: attributes sorted, comments and
+/// self-closing slashes gone.
+fn normal(html: &str) -> String {
+    let mut out = Vec::new();
+    let mut rest = html;
+    while !rest.is_empty() {
+        if let Some(comment) = rest.strip_prefix("<!") {
+            rest = comment.split_once('>').unwrap().1;
+        } else if let Some(tag) = rest.strip_prefix('<') {
+            let (tag, after) = split_tag(tag);
+            rest = after;
+            let closed = tag.strip_suffix('/');
+            let (name, attributes) = attributes(closed.unwrap_or(tag));
+            out.push(format!("<{name}{attributes}>"));
+            if closed.is_some() && !matches!(name, "img" | "input") {
+                out.push(format!("</{name}>"));
+            }
+        } else {
+            let end = rest.find('<').unwrap_or(rest.len());
+            out.push(rest[..end].to_owned());
+            rest = &rest[end..];
+        }
+    }
+    out.join("\n")
+}
+
+fn split_tag(tag: &str) -> (&str, &str) {
+    let mut quoted = false;
+    let end = tag
+        .find(|c| {
+            quoted ^= c == '"';
+            c == '>' && !quoted
+        })
+        .unwrap();
+    (&tag[..end], &tag[end + 1..])
+}
+
+fn attributes(tag: &str) -> (&str, String) {
+    let (name, mut rest) = tag.split_once(' ').unwrap_or((tag, ""));
+    let mut all = Vec::new();
+    loop {
+        rest = rest.trim_start();
+        if rest.is_empty() {
+            break;
+        }
+        let end = rest.find(['=', ' ']).unwrap_or(rest.len());
+        let key = &rest[..end];
+        rest = &rest[end..];
+        let mut value = "";
+        if let Some(quoted) = rest.strip_prefix("=\"") {
+            (value, rest) = quoted.split_once('"').unwrap();
+        }
+        // Yew spells a boolean attribute out, and Leptos ends a style.
+        let value = if value == key { "" } else { value };
+        all.push(format!(" {key}=\"{}\"", value.trim_end_matches(';')));
+    }
+    all.sort();
+    (name, all.concat())
+}
+
+macro_rules! same {
+    ($name:ident: $($yew:tt => $leptos:tt),+ $(,)?) => {
+        #[test]
+        fn $name() {
+            $(assert_eq!(
+                leptos(|| view! $leptos.into_any()),
+                yew(html! $yew),
+                "{}", stringify!($leptos)
+            );)+
+        }
+    };
+}
+
+fn mark() -> ViewFn {
+    ViewFn::from(|| view! { <i>"m"</i> })
+}
+
+same! { stacks:
+    { <y::Stack /> } => { <l::Stack /> },
+    { <y::Stack gap={y::Gap::Loose} flush=true tag="ul" class="mine" testid="t"><li>{ "a" }</li></y::Stack> }
+        => { <l::Stack gap=l::Gap::Loose flush=true tag="ul" class="mine" testid="t"><li>"a"</li></l::Stack> },
+}
+
+same! { clusters:
+    { <y::Cluster gap={y::Gap::Hair} justify={y::Justify::Between} align={y::Align::Baseline} nowrap=true inline=true lines=true flush=true>{ "a" }</y::Cluster> }
+        => { <l::Cluster gap=l::Gap::Hair justify=l::Justify::Between align=l::Align::Baseline nowrap=true inline=true lines=true flush=true>"a"</l::Cluster> },
+}
+
+same! { toolbars:
+    { <y::Toolbar label="Tools" boxed=true band=true chrome=true search=true gap={y::Gap::Snug} testid="t">
+        <y::ToolbarPart ruled=true class="p">{ "a" }</y::ToolbarPart><y::ToolbarSpacer class="s" />
+    </y::Toolbar> }
+        => { <l::Toolbar label="Tools" boxed=true band=true chrome=true search=true gap=l::Gap::Snug testid="t">
+            <l::ToolbarPart ruled=true class="p">"a"</l::ToolbarPart><l::ToolbarSpacer class="s" />
+        </l::Toolbar> },
+}
+
+same! { cards:
+    { <y::Card>{ "a" }</y::Card> } => { <l::Card>"a"</l::Card> },
+    { <y::Card inset={y::Inset::Flush} link=true gap={y::Gap::Normal} tag="ol" class="mine" /> }
+        => { <l::Card inset=l::Inset::Flush link=true gap=l::Gap::Normal tag="ol" class="mine" /> },
+    { <y::CardGrid size={y::GridSize::Wide} testid="t"><li>{ "a" }</li></y::CardGrid> }
+        => { <l::CardGrid size=l::GridSize::Wide testid="t"><li>"a"</li></l::CardGrid> },
+}
+
+same! { panels:
+    { <y::Panel>{ "a" }</y::Panel> } => { <l::Panel>"a"</l::Panel> },
+    { <y::Panel ground={y::PanelGround::Tint} line=true centered=true small=true label="Filters" class="mine" /> }
+        => { <l::Panel ground=l::PanelGround::Tint line=true centered=true small=true label="Filters" class="mine" /> },
+}
+
+same! { action_groups:
+    { <y::ActionGroup end=true quiet=true nowrap=true class="mine" testid="t">{ "a" }</y::ActionGroup> }
+        => { <l::ActionGroup end=true quiet=true nowrap=true class="mine" testid="t">"a"</l::ActionGroup> },
+}
+
+same! { brand_logos:
+    { <y::BrandLogo src="a.svg" alt="" /> } => { <l::BrandLogo src="a.svg" alt="" /> },
+    { <y::BrandLogo src="a.svg" dark="b.svg" alt="B" class="mine" /> }
+        => { <l::BrandLogo src="a.svg" dark="b.svg" alt="B" class="mine" /> },
+    { <y::BrandLogo src="a.svg" dark="b.svg" alt="B" theme={y::Theme::Dark} /> }
+        => { <l::BrandLogo src="a.svg" dark="b.svg" alt="B" theme=l::Theme::Dark /> },
+}
+
+same! { mask_icons:
+    { <y::MaskIcon url="a.svg" /> } => { <l::MaskIcon url="a.svg" /> },
+    { <y::MaskIcon url="a.svg" label="Delete" class="mine" testid="t" /> }
+        => { <l::MaskIcon url="a.svg" label="Delete" class="mine" testid="t" /> },
+}
+
+#[test]
+fn glyphs() {
+    assert_eq!(l::Glyph::ALL.len(), y::Glyph::ALL.len());
+    for (ours, theirs) in l::Glyph::ALL.iter().zip(y::Glyph::ALL) {
+        assert_eq!(
+            leptos(|| view! { <l::Icon glyph=*ours class="mine" /> }.into_any()),
+            yew(html! { <y::Icon glyph={*theirs} class="mine" /> }),
+            "{ours:?}"
+        );
+    }
+}
+
+same! { spinners:
+    { <y::Spinner /> } => { <l::Spinner /> },
+    { <y::Spinner label="Saving" class="mine" testid="t" /> }
+        => { <l::Spinner label="Saving" class="mine" testid="t" /> },
+}
+
+same! { pills:
+    { <y::Pill>{ "a" }</y::Pill> } => { <l::Pill>"a"</l::Pill> },
+    { <y::Pill tone={y::Tone::Danger} plain=true title="T" tip="P" testid="t">{ "a" }</y::Pill> }
+        => { <l::Pill tone=l::Tone::Danger plain=true title="T" tip="P" testid="t">"a"</l::Pill> },
+    { <y::Pill icon={html! { <i>{ "m" }</i> }} disabled=true onclick={|_| ()}>{ "a" }</y::Pill> }
+        => { <l::Pill icon=mark() disabled=true on_click=|_| ()>"a"</l::Pill> },
+}
+
+same! { badges:
+    { <y::Badge solid=true corner=true tone={y::Tone::Success} title="T">{ "3" }</y::Badge> }
+        => { <l::Badge solid=true corner=true tone=l::Tone::Success title="T">"3"</l::Badge> },
+    { <y::Dot /> } => { <l::Dot /> },
+    { <y::Dot on=false tone={y::Tone::Busy} label="Working" /> }
+        => { <l::Dot on=false tone=l::Tone::Busy label="Working" /> },
+    { <y::Count value=0 hide_zero=true /> } => { <l::Count value=0 hide_zero=true /> },
+    { <y::Count value=1000 max=999 inherit=true class="mine" /> }
+        => { <l::Count value=1000 max=999 inherit=true class="mine" /> },
+}
+
+same! { status_labels:
+    { <y::StatusLabel states={vec!["Saved".into(), "Saving".into()]} current=1 tone={y::Tone::Accent} spinner=true busy=true pill=true /> }
+        => { <l::StatusLabel states=vec!["Saved".to_owned(), "Saving".to_owned()] current=1 tone=l::Tone::Accent spinner=true busy=true pill=true /> },
+    { <y::StatusLabel states={vec!["Saved".into()]} /> }
+        => { <l::StatusLabel states=vec!["Saved".to_owned()] /> },
+}
+
+same! { buttons:
+    { <y::Button>{ "Save" }</y::Button> } => { <l::Button>"Save"</l::Button> },
+    { <y::Button variant={y::ButtonVariant::Primary} size={y::ButtonSize::Small} submit=true busy=true disabled=true title="T" tip="P" testid="t" label_testid="l">{ "Save" }</y::Button> }
+        => { <l::Button variant=l::ButtonVariant::Primary size=l::ButtonSize::Small submit=true busy=true disabled=true title="T" tip="P" testid="t" label_testid="l">"Save"</l::Button> },
+    { <y::Button icon={html! { <i>{ "m" }</i> }} wide=true label="Close" pressed=false /> }
+        => { <l::Button icon=mark() wide=true label="Close" pressed=false /> },
+    { <y::Button icon={html! { <i>{ "m" }</i> }} trailing=true chevron=true fold=true fold_wide=true spread=true justify=true expanded=true after={html! { <b>{ "2" }</b> }}>{ "Save" }</y::Button> }
+        => { <l::Button icon=mark() trailing=true chevron=true fold=true fold_wide=true spread=true justify=true expanded=true after=|| view! { <b>"2"</b> }>"Save"</l::Button> },
+    { <y::Button href="/a" selected=true link=true unavailable=true busy_mark=true autofocus=true>{ "Go" }</y::Button> }
+        => { <l::Button href="/a" selected=true link=true unavailable=true busy_mark=true autofocus=true>"Go"</l::Button> },
+    { <y::Button href="/a" disabled=true controls="m" tabindex="-1">{ "Go" }</y::Button> }
+        => { <l::Button href="/a" disabled=true attr:aria-controls="m" attr:tabindex="-1">"Go"</l::Button> },
+}
+
+same! { switches:
+    { <y::Switch on=true busy=true invalid=true on_change={|_| ()}>{ "On" }</y::Switch> }
+        => { <l::Switch on=true busy=true invalid=true on_change=|_| ()>"On"</l::Switch> },
+}
+
+fn icon() -> Html {
+    html! { <i>{ "m" }</i> }
+}
+
+same! { icon_buttons:
+    { <y::IconButton trailing=true dialog=false label="More" class="mine">{ "a" }</y::IconButton> }
+        => { <l::IconButton trailing=true dialog=false label="More" class="mine">"a"</l::IconButton> },
+    { <y::IconButton submit=true disabled=true pressed=true expanded=true title="T" testid="t" /> }
+        => { <l::IconButton submit=true disabled=true pressed=true expanded=true title="T" testid="t" /> },
+}
+
+same! { images:
+    { <y::Image ratio={y::Ratio::Poster} /> } => { <l::Image ratio=l::Ratio::Poster /> },
+    { <y::Image ratio={y::Ratio::Explicit(4, 3)} src="a.png" alt="A" class="mine" testid="t" /> }
+        => { <l::Image ratio=l::Ratio::Explicit(4, 3) src="a.png" alt="A" class="mine" testid="t" /> },
+    { <y::Avatar name="Ada King Lovelace" size={y::AvatarSize::Large} src="a.png" lazy=false /> }
+        => { <l::Avatar name="Ada King Lovelace" size=l::AvatarSize::Large src="a.png" lazy=false /> },
+}
+
+same! { skeletons:
+    { <y::Skeleton /> } => { <l::Skeleton /> },
+    { <y::Skeleton shape={y::SkeletonShape::Line} count=3 width="10ch" class="mine" testid="t" /> }
+        => { <l::Skeleton shape=l::SkeletonShape::Line count=3 width="10ch" class="mine" testid="t" /> },
+    { <y::Skeleton shape={y::SkeletonShape::Image(y::Ratio::Explicit(4, 3))} width="1rem" /> }
+        => { <l::Skeleton shape=l::SkeletonShape::Image(l::Ratio::Explicit(4, 3)) width="1rem" /> },
+}
+
+same! { checkboxes:
+    { <y::Checkbox checked=false on_change={|_| ()} label="A" /> }
+        => { <l::Checkbox checked=false on_change=|_| () label="A" /> },
+    { <y::Checkbox checked=true invalid=true disabled=true tip="P" title="T" testid="t" on_change={|_| ()}>{ "a" }</y::Checkbox> }
+        => { <l::Checkbox checked=true invalid=true disabled=true tip="P" title="T" testid="t" on_change=|_| ()>"a"</l::Checkbox> },
+    { <y::Checkbox checked=true mark={icon()} on_change={|_| ()} /> }
+        => { <l::Checkbox checked=true mark=mark() on_change=|_| () /> },
+    { <y::Checkbox checked=true indeterminate=true mark={icon()} on_change={|_| ()} /> }
+        => { <l::Checkbox checked=true indeterminate=true mark=mark() on_change=|_| () /> },
+}
+
+same! { option_cards:
+    { <y::OptionCard checked=true label="A" name="n" value="v" on_change={|_| ()} /> }
+        => { <l::OptionCard checked=true label="A" name="n" value="v" on_change=|_| () /> },
+    { <y::OptionCard kind={y::OptionCardKind::Checkbox} checked=true disabled=true invalid=true label="A" description="D" testid="t" on_change={|_| ()} /> }
+        => { <l::OptionCard kind=l::OptionCardKind::Checkbox checked=true disabled=true invalid=true label="A" description="D" testid="t" on_change=|_| () /> },
+}
+
+same! { chips:
+    { <y::Chip on_remove={|_| ()} remove_testid="r">{ "a" }</y::Chip> }
+        => { <l::Chip on_remove=|_| () remove_testid="r">"a"</l::Chip> },
+    { <y::Chip href="/a" media={icon()} icon={icon()} after={icon()} trim=true tip="P">{ "a" }</y::Chip> }
+        => { <l::Chip href="/a" media=mark() icon=mark() after=mark() trim=true tip="P">"a"</l::Chip> },
+    { <y::Chip onclick={|_| ()} disabled=true testid="t" on_remove={|_| ()}>{ "a" }</y::Chip> }
+        => { <l::Chip on_click=|_| () disabled=true testid="t" on_remove=|_| ()>"a"</l::Chip> },
+    { <y::ChipList label="Filters"><y::ChipToggle on=true count=0 on_toggle={|_| ()}>{ "a" }</y::ChipToggle></y::ChipList> }
+        => { <l::ChipList label="Filters"><l::ChipToggle on=true count=0 on_toggle=|_| ()>"a"</l::ChipToggle></l::ChipList> },
+}
+
+fn yew_options() -> Vec<y::ChoiceOption> {
+    vec![
+        y::ChoiceOption::new("a", "A").icon(icon()).testid("t"),
+        y::ChoiceOption::new("b", "B").disabled(true).tip("P"),
+        y::ChoiceOption::new("c", "C")
+            .icon_only(icon())
+            .class("mine"),
+    ]
+}
+
+fn leptos_options() -> Vec<l::ChoiceOption> {
+    vec![
+        l::ChoiceOption::new("a", "A").icon(mark()).testid("t"),
+        l::ChoiceOption::new("b", "B").disabled(true).tip("P"),
+        l::ChoiceOption::new("c", "C")
+            .icon_only(mark())
+            .class("mine"),
+    ]
+}
+
+same! { choices:
+    { <y::Choice options={yew_options()} value="c" label="L" on_change={|_| ()} /> }
+        => { <l::Choice options=leptos_options() value="c" label="L" on_change=|_| () /> },
+    { <y::Choice options={yew_options()} label="L" labelled_by="x" invalid=true disabled=true small=true fit={y::ChoiceFit::Fixed} stack={y::ChoiceStack::Narrow} on_change={|_| ()} /> }
+        => { <l::Choice options=leptos_options() label="L" labelled_by="x" invalid=true disabled=true small=true fit=l::ChoiceFit::Fixed stack=l::ChoiceStack::Narrow on_change=|_| () /> },
+    { <y::Choice options={yew_options()} multiple=true values={vec!["a".into(), "c".into()]} label="L" on_change={|_| ()} /> }
+        => { <l::Choice options=leptos_options() multiple=true values=vec!["a".to_owned(), "c".to_owned()] label="L" on_change=|_| () /> },
+}
+
+same! { heads:
+    { <y::PageHead title="A" /> } => { <l::PageHead title=|| "A" /> },
+    { <y::PageHead title="A" icon={icon()} subtitle={icon()} crumbs={vec![icon(), icon()]} crumbs_label="C" help={icon()} suffix={icon()} meta={icon()} meta_below=true testid="t" head_testid="h" title_class="big">{ "x" }</y::PageHead> }
+        => { <l::PageHead title=|| "A" icon=mark() subtitle=mark() crumbs=vec![mark(), mark()] crumbs_label="C" help=mark() suffix=mark() meta=mark() meta_below=true testid="t" head_testid="h" title_class="big">"x"</l::PageHead> },
+    { <y::SectionHead title="A" level={y::HeadLevel::H3} back={icon()} back_label="B" meta={icon()} class="mine" /> }
+        => { <l::SectionHead title=|| "A" level=l::HeadLevel::H3 back=mark() back_label="B" meta=mark() class="mine" /> },
+}
+
+same! { notices:
+    { <y::Notice>{ "a" }</y::Notice> } => { <l::Notice>"a"</l::Notice> },
+    { <y::Notice tone={y::Tone::Danger} icon={icon()} action={icon()} on_dismiss={|_| ()} id="i" testid="t">{ "a" }</y::Notice> }
+        => { <l::Notice tone=l::Tone::Danger icon=mark() action=mark() on_dismiss=|_| () id="i" testid="t">"a"</l::Notice> },
+    { <y::Notice tone={y::Tone::Danger} status=true /> } => { <l::Notice tone=l::Tone::Danger status=true /> },
+    { <y::Notice alert=true on_dismiss={|_| ()} close_label="Hide" /> }
+        => { <l::Notice alert=true on_dismiss=|_| () close_label="Hide" /> },
+}
+
+same! { empty_states:
+    { <y::EmptyState title="None" /> } => { <l::EmptyState title="None" /> },
+    { <y::EmptyState title="" icon={icon()} bare_icon=true hint={icon()} compact=true testid="t">{ "a" }</y::EmptyState> }
+        => { <l::EmptyState title="" icon=mark() bare_icon=true hint=mark() compact=true testid="t">"a"</l::EmptyState> },
+}
+
+same! { error_boxes:
+    { <y::ErrorBox>{ "a" }</y::ErrorBox> } => { <l::ErrorBox>"a"</l::ErrorBox> },
+    { <y::ErrorBox title="T" cause="C" causes={vec!["1".into(), "2".into()]} on_retry={|_| ()} retrying=true icon={icon()} on_dismiss={|_| ()} id="i" testid="t">{ "a" }</y::ErrorBox> }
+        => { <l::ErrorBox title="T" cause="C" causes=vec!["1".to_owned(), "2".to_owned()] on_retry=Some(leptos::prelude::Callback::new(|_| ())) retrying=true icon=mark() on_dismiss=|_| () id="i" testid="t">"a"</l::ErrorBox> },
+}
+
+same! { disclosures:
+    { <y::Disclosure title="A" summary={icon()} id="i">{ "a" }</y::Disclosure> }
+        => { <l::Disclosure title=|| "A" summary=mark() id="i">"a"</l::Disclosure> },
+    { <y::Disclosure title="A" summary={icon()} open=true id="i" actions={icon()} level={y::HeadLevel::H3} disabled=true testid="t">{ "a" }</y::Disclosure> }
+        => { <l::Disclosure title=|| "A" summary=mark() open=true id="i" actions=mark() level=l::HeadLevel::H3 disabled=true testid="t">"a"</l::Disclosure> },
+    { <y::Disclosure title="A" default_open=true>{ "a" }</y::Disclosure> }
+        => { <l::Disclosure title=|| "A" default_open=true>"a"</l::Disclosure> },
+}
+
+same! { loadables:
+    { <y::Loadable>{ "a" }</y::Loadable> } => { <l::Loadable>"a"</l::Loadable> },
+    { <y::Loadable state={y::LoadState::Ready} class="mine" testid="t">{ "a" }</y::Loadable> }
+        => { <l::Loadable state=l::LoadState::Ready class="mine" testid="t">"a"</l::Loadable> },
+    { <y::Loadable state={y::LoadState::Error} error_cause="C" on_retry={|_| ()} /> }
+        => { <l::Loadable state=l::LoadState::Error error_cause="C" on_retry=|_| () /> },
+    { <y::Loadable state={y::LoadState::Empty} empty_delay=0 /> }
+        => { <l::Loadable state=l::LoadState::Empty empty_delay=0 /> },
+}
+
+same! { text_inputs:
+    { <y::TextInput value="a" on_input={|_| ()} /> } => { <l::TextInput value="a" on_input=|_| () /> },
+    { <y::TextInput value="" on_input={|_| ()} id="i" name="n" maxlength=9 list="d" inputmode="decimal" enterkeyhint="go" autocomplete="off" spellcheck=false kind={y::InputKind::Email} size={y::InputSize::Small} placeholder="P" label="L" describedby="x" unit={icon()} invalid=true disabled=true readonly=true required=true busy=true autofocus=true class="mine" testid="t" /> }
+        => { <l::TextInput value="" on_input=|_| () id="i" name="n" maxlength=9u32 list="d" inputmode="decimal" enterkeyhint="go" autocomplete="off" spellcheck=false kind=l::InputKind::Email size=l::InputSize::Small placeholder="P" label="L" describedby="x" unit=mark() invalid=true disabled=true readonly=true required=true busy=true autofocus=true class="mine" testid="t" /> },
+    { <y::TextInput value="" quiet=true on_input={|_| ()} /> } => { <l::TextInput value="" quiet=true on_input=|_| () /> },
+    { <y::InputGroup class="mine">{ "a" }</y::InputGroup> } => { <l::InputGroup class="mine">"a"</l::InputGroup> },
+}
+
+same! { textareas:
+    { <y::Textarea value="a" on_input={|_| ()} /> } => { <l::Textarea value="a" on_input=|_| () /> },
+    { <y::Textarea value="" on_input={|_| ()} grow=true enter_commits=true rows=1 placeholder="P" maxlength=9 invalid=true busy=true class="mine" testid="t" /> }
+        => { <l::Textarea value="" on_input=|_| () grow=true enter_commits=true rows=1 placeholder="P" maxlength=9u32 invalid=true busy=true class="mine" testid="t" /> },
+}
+
+same! { search_fields:
+    { <y::SearchField value="" label="Find" on_input={|_| ()} /> } => { <l::SearchField value="" label="Find" on_input=|_| () /> },
+    { <y::SearchField value="a" label="Find" busy=true controls="c" activedescendant="o" expanded=false placeholder="P" title="T" keyshortcuts="/" autofocus=true testid="t" on_input={|_| ()} /> }
+        => { <l::SearchField value="a" label="Find" busy=true controls="c" activedescendant="o" expanded=false placeholder="P" title="T" keyshortcuts="/" autofocus=true testid="t" on_input=|_| () /> },
+}
+
+same! { secret_inputs:
+    { <y::SecretInput value="" label="Key" on_input={|_| ()} /> } => { <l::SecretInput value="" label="Key" on_input=|_| () /> },
+    { <y::SecretInput value="a" label="Key" titles=true commit=true invalid=true testid="t" on_input={|_| ()} /> }
+        => { <l::SecretInput value="a" label="Key" titles=true commit=true invalid=true testid="t" on_input=|_| () /> },
+}
+
+same! { fields:
+    { <y::Field id="f" label="L"><y::TextInput value="a" on_input={|_| ()} /></y::Field> }
+        => { <l::Field id="f" label=|| "L"><l::TextInput value="a" on_input=|_| () /></l::Field> },
+    { <y::Field id="f" label="L" required=true help={icon()} hint={icon()} error="E" disabled=true busy=true inputs={y::FieldInputs::Stack} class="mine" testid="t"><y::TextInput value="a" on_input={|_| ()} /></y::Field> }
+        => { <l::Field id="f" label=|| "L" required=true help=mark() hint=mark() error="E" disabled=true busy=true inputs=l::FieldInputs::Stack class="mine" testid="t"><l::TextInput value="a" on_input=|_| () /></l::Field> },
+    { <y::FormRows wide_labels=true><y::FormRow id="f" label="L" group=true reserve_error=true inputs={y::FieldInputs::Row}><y::SearchField value="" label="Find" on_input={|_| ()} /></y::FormRow></y::FormRows> }
+        => { <l::FormRows wide_labels=true><l::FormRow id="f" label=|| "L" group=true reserve_error=true inputs=l::FieldInputs::Row><l::SearchField value="" label="Find" on_input=|_| () /></l::FormRow></l::FormRows> },
+    { <y::Fieldset legend="G" hint={icon()} testid="t"><y::FieldCheck label="C" disabled=true>{ "a" }</y::FieldCheck></y::Fieldset> }
+        => { <l::Fieldset legend=|| "G" hint=mark() testid="t"><l::FieldCheck label=|| "C" disabled=true>"a"</l::FieldCheck></l::Fieldset> },
+}
+
+#[test]
+fn a_field_reaches_only_the_control_inside_it() {
+    let html = leptos(|| {
+        view! {
+            <l::Field id="f" label=|| "L" error="E"><i></i></l::Field>
+            <l::TextInput value="" on_input=|_| () />
+        }
+        .into_any()
+    });
+    assert!(!html.contains("aria-invalid"), "{html}");
+}

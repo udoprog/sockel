@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "leptos08", "showcase", "sockel", "style", "yew023"]
+members = ["core", "leptos08", "parity", "showcase", "sockel", "style", "yew023"]
 exclude = [".claude"]
 
 # Full debug info makes builds several times larger. A backtrace still has its

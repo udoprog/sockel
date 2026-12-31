@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::l10n::id;
 use crate::l10n::use_translator;
 use crate::roving::typing;
-use crate::timer::use_timeout;
+use crate::timeout::use_timeout;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class, use_overlays};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
