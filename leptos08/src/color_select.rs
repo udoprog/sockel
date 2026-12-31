@@ -182,7 +182,8 @@ pub fn ColorSelect(
     let opened = move || open.try_get_untracked().unwrap_or_default();
     let focus = |node: ElementRef| {
         let node = untrack(|| node.cast::<HtmlElement>());
-        node.is_some_and(|node| node.focus().is_ok())
+        // One that is gone stays in its reference.
+        node.is_some_and(|node| node.is_connected() && node.focus().is_ok())
     };
 
     let stance = || Stance {
