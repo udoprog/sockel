@@ -23,7 +23,7 @@ use crate::popover::use_popup;
 use crate::popup::Stance;
 use crate::props::{get, is, live, own, text as optional};
 use crate::roving::{menu_step, printable};
-use crate::testid::ATTR;
+use crate::testid::{ATTR, part_testid};
 use crate::{
     Button, ButtonProps, ButtonSize, ButtonVariant, Dialog, DialogProps, DialogSize, Dismiss,
     ElementRef, Glyph, Icon, InputBox, InputSize, Pager, PopoverAlign, SearchField, Side, class,
@@ -231,11 +231,6 @@ impl PickerField {
             self.fill.then_some(class::FILL)
         )
     }
-}
-
-/// `testid` with `part` after it.
-fn part_testid(testid: MaybeProp<String>, part: &'static str) -> MaybeProp<String> {
-    MaybeProp::derive(move || own(testid).map(|testid| format!("{testid}-{part}")))
 }
 
 /// The list's test id: `list` or the opener's suffixed `-list`.

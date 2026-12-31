@@ -22,7 +22,7 @@ use crate::popover::use_popup;
 use crate::popup::Stance;
 use crate::props::{get, is, live, own, text};
 use crate::roving::printable;
-use crate::testid::ATTR;
+use crate::testid::{ATTR, part_testid};
 use crate::{
     Button, ButtonSize, ButtonVariant, Dismiss, ElementRef, Glyph, Icon, InputBox, InputSize,
     PopoverAlign, Side, class, use_field, use_overlays,
@@ -179,11 +179,6 @@ pub fn picked<T: PartialEq>(
         .filter(|(_, o)| values.contains(&o.value))
         .map(|(i, _)| i)
         .collect()
-}
-
-/// `testid` with `part` after it.
-fn part_testid(testid: MaybeProp<String>, part: &'static str) -> MaybeProp<String> {
-    MaybeProp::derive(move || own(testid).map(|testid| format!("{testid}-{part}")))
 }
 
 /// Keeps focus on the face, or in the filter field.
