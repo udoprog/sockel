@@ -68,7 +68,7 @@ impl Place {
 
 impl fmt::Debug for Place {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Place")
+        f.debug_struct(stringify!(Place))
             .field("kind", &self.kind)
             .field("path", &self.path)
             .field("label", &self.label)
