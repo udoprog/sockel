@@ -11,10 +11,17 @@ const ID: &str = "migrating";
 
 const FRAMEWORK_CRATES: &[Change] = &[
     ("`sockel = \"0.26\"`", "`sockel-yew023 = \"0.26\"`"),
-    ("`sockel::Button`", "`sockel_yew023::Button`"),
+    (
+        "`sockel::Button`",
+        "`sockel_yew023::Button`, or as before with the dependency renamed: `sockel = { package = \"sockel-yew023\", version = \"0.26\" }`",
+    ),
     (
         "`@forward \"pkg:sockel\"`",
-        "`@forward \"pkg:sockel-yew023\"`",
+        "`@forward \"pkg:sockel-yew023\"`, also with the dependency renamed: Sass goes by the package's name",
+    ),
+    (
+        "`[profile.release.package.sockel]`",
+        "`[profile.release.package.sockel-yew023]`",
     ),
     (
         "the icon sets `sockel` and `sockel:github`",
