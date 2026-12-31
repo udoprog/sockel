@@ -9,13 +9,13 @@ use sockel_yew023::{
     Stack, Switch, SwitchFace, Table, TableCell, TableRow, checkbox, chip_count,
 };
 
-use super::leptos::switch as switch_leptos;
-use crate::code::{El, snippet, snippet_in, text_node};
+use super::leptos::{switch as switch_leptos, toggles as leptos};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Mark {
+pub enum Mark {
     Off,
     On,
     Mixed,
@@ -27,12 +27,24 @@ const MARKS: &[(&str, Mark)] = &[
     ("Indeterminate", Mark::Mixed),
 ];
 
-const CHECKBOX_TIP: &str = "One email a month";
-const CHECKBOX_MARK: &str = r#"html! { <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M8 3l5 5-5 5-5-5z" /></svg> }"#;
+/// What the Checkbox page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct CheckboxShown {
+    pub mark: Mark,
+    pub text: String,
+    pub disabled: bool,
+    pub invalid: bool,
+    pub own: bool,
+    pub tip: bool,
+}
+
+pub const CHECKBOX_TIP: &str = "One email a month";
+const CHECKBOX_MARK: &str = r#"<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M8 3l5 5-5 5-5-5z" /></svg>"#;
 const SWITCH_TIP: &str = "Sound and a badge";
 
 #[function_component]
 pub fn CheckboxPage() -> Html {
+    let framework = use_framework();
     let mark = use_state(|| Mark::Off);
     let text = use_state(|| Text::Short);
     let disabled = use_state(|| false);
@@ -56,7 +68,8 @@ pub fn CheckboxPage() -> Html {
     };
 
     let words = text.of("Subscribe to the newsletter");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Checkbox")
             .flag("checked", *mark == Mark::On)
@@ -64,20 +77,46 @@ pub fn CheckboxPage() -> Html {
             .flag("indeterminate", *mark == Mark::Mixed)
             .flag("disabled", *disabled)
             .flag("invalid", *invalid)
-            .expr_if(*own, "mark", CHECKBOX_MARK)
+            .expr_if(*own, "mark", framework.slot(CHECKBOX_MARK))
             .text_if(*tip, "tip", CHECKBOX_TIP)
             .expr("on_change", "on_change")
             .text_if(words.is_empty(), "label", "Subscribe")
             .line_if(!words.is_empty(), text_node(&words)),
     );
 
-    let own_mark = own.then(|| {
-        html! {
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
-                <path d="M8 3l5 5-5 5-5-5z" />
-            </svg>
+    let checkbox_node = match framework {
+        Framework::Yew023 => {
+            let own_mark = own.then(|| {
+                html! {
+                    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+                        <path d="M8 3l5 5-5 5-5-5z" />
+                    </svg>
+                }
+            });
+            html! {
+                <Checkbox checked={*mark == Mark::On} indeterminate={*mark == Mark::Mixed}
+                    disabled={*disabled} invalid={*invalid} mark={own_mark} {on_change}
+                    tip={tip.then_some(AttrValue::from(CHECKBOX_TIP))}
+                    label={words.is_empty().then(|| AttrValue::from("Subscribe"))}>
+                    { words }
+                </Checkbox>
+            }
         }
-    });
+        Framework::Leptos08 => {
+            let state = CheckboxShown {
+                mark: *mark,
+                text: words,
+                disabled: *disabled,
+                invalid: *invalid,
+                own: *own,
+                tip: *tip,
+            };
+            html! {
+                <Island<CheckboxShown, bool> {state} on_event={on_change}
+                    view={leptos::checkbox as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -91,18 +130,13 @@ pub fn CheckboxPage() -> Html {
                    `invalid`, `tip` (for `DataTips`), or `title`. A `mark` of your own takes the \
                    check's place on an outlined box, such as for an option held on by \
                    another. Try the controls below and \
-                   copy the generated Yew markup from the Code panel.") }
+                   copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
                     { format!("checkbox(disabled) → \"{}\"", checkbox(*disabled).to_string()) }
                 </code>
-                <Checkbox checked={*mark == Mark::On} indeterminate={*mark == Mark::Mixed}
-                    disabled={*disabled} invalid={*invalid} mark={own_mark} {on_change}
-                    tip={tip.then_some(AttrValue::from(CHECKBOX_TIP))}
-                    label={text.of("").is_empty().then(|| AttrValue::from("Subscribe"))}>
-                    { text.of("Subscribe to the newsletter") }
-                </Checkbox>
+                { checkbox_node }
                 if *tip { <DataTips /> }
             </Demo>
         </Stack>
@@ -199,7 +233,7 @@ pub fn SwitchPage() -> Html {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Content {
+pub enum Content {
     Text,
     Long,
     Icons,
@@ -223,16 +257,31 @@ const FITS: &[(&str, ChoiceFit)] = &[
 
 const SELECTED: &[(&str, usize)] = &[("1st", 0), ("2nd", 1), ("3rd", 2)];
 
-fn options(content: Content) -> Vec<ChoiceOption> {
-    let glyphs = [Glyph::Plus, Glyph::Search, Glyph::Close];
-    let labels = match content {
+/// What the Choice page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ChoiceShown {
+    pub selected: usize,
+    pub content: Content,
+    pub fit: ChoiceFit,
+    pub small: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+}
+
+pub fn option_labels(content: Content) -> [&'static str; 3] {
+    match content {
         Content::Long => [
             "Day",
             "A much longer week than the others",
             "Month-without-a-single-space-or-break",
         ],
         _ => ["Day", "Week", "Month"],
-    };
+    }
+}
+
+fn options(content: Content) -> Vec<ChoiceOption> {
+    let glyphs = [Glyph::Plus, Glyph::Search, Glyph::Close];
+    let labels = option_labels(content);
     labels
         .iter()
         .zip(glyphs)
@@ -252,6 +301,7 @@ fn options(content: Content) -> Vec<ChoiceOption> {
 
 #[function_component]
 pub fn ChoicePage() -> Html {
+    let framework = use_framework();
     let selected = use_state(|| 0usize);
     let content = use_state(|| Content::Text);
     let fit = use_state(|| ChoiceFit::Equal);
@@ -288,7 +338,7 @@ pub fn ChoicePage() -> Html {
             .zip(["Plus", "Search", "Close"])
             .enumerate()
             .map(|(i, (option, glyph))| {
-                let icon = format!("html! {{ <Icon glyph={{Glyph::{glyph}}} /> }}");
+                let icon = framework.slot(&format!("<Icon glyph={{Glyph::{glyph}}} />"));
                 let then = match *content {
                     Content::Icons => format!(".icon({icon})"),
                     Content::IconOnly => format!(".icon_only({icon})"),
@@ -303,12 +353,18 @@ pub fn ChoicePage() -> Html {
             }),
     );
     lets.push("];".to_owned());
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &lets,
         El::new("Choice")
             .expr(
                 "value",
-                format!("Some({:?})", options[*selected].value.as_str()),
+                match framework {
+                    Framework::Yew023 => {
+                        format!("Some({:?})", options[*selected].value.as_str())
+                    }
+                    Framework::Leptos08 => format!("{:?}", options[*selected].value.as_str()),
+                },
             )
             .expr("options", "options")
             .text("label", "Range")
@@ -318,6 +374,28 @@ pub fn ChoicePage() -> Html {
             .flag("disabled", *disabled)
             .expr("on_change", "on_change"),
     );
+
+    let choice = match framework {
+        Framework::Yew023 => html! {
+            <Choice value={options.get(*selected).map(|o| o.value.clone())} {options}
+                label="Range" fit={*fit} small={*small} invalid={*invalid} disabled={*disabled}
+                {on_change} />
+        },
+        Framework::Leptos08 => {
+            let state = ChoiceShown {
+                selected: *selected,
+                content: *content,
+                fit: *fit,
+                small: *small,
+                invalid: *invalid,
+                disabled: *disabled,
+            };
+            html! {
+                <Island<ChoiceShown, usize> {state} on_event={bind(&selected)}
+                    view={leptos::choice as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -332,16 +410,14 @@ pub fn ChoicePage() -> Html {
                    (`ChoiceStack::Never`, `Narrow`, or `Always`), and use `small` for compact \
                    toolbars. In single-select mode, Tab enters the group and the arrow keys, \
                    Home, and End move between options without changing their width. Try the \
-                   controls below and copy the generated Yew markup from the Code panel.") }
+                   controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
                     { format!("ChoiceBox::default().fit(fit).small(small).invalid(invalid).disabled(disabled).classes() → \"{}\"",
                         ChoiceBox::default().fit(*fit).small(*small).invalid(*invalid).disabled(*disabled).classes().to_string()) }
                 </code>
-                <Choice value={options.get(*selected).map(|o| o.value.clone())} {options}
-                    label="Range" fit={*fit} small={*small} invalid={*invalid} disabled={*disabled}
-                    {on_change} />
+                { choice }
                 <span class={class::CONTROL_LABEL}>{ "Tab to the group, then use the arrow keys, Home, and End to move between options." }</span>
             </Demo>
         </Stack>
@@ -358,8 +434,18 @@ const CHIP_COUNTS: &[(&str, Option<u32>)] = &[
     ("None", None),
 ];
 
+/// What the Chip page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ChipsShown {
+    pub on: Vec<bool>,
+    pub text: Text,
+    pub count: Option<u32>,
+    pub disabled: bool,
+}
+
 #[function_component]
 pub fn ChipPage() -> Html {
+    let framework = use_framework();
     let chips = use_state(|| 1);
     let text = use_state(|| Text::Short);
     let count = use_state(|| Some(7));
@@ -375,15 +461,16 @@ pub fn ChipPage() -> Html {
         </>
     };
 
+    let on_toggle = {
+        let on = on.clone();
+        Callback::from(move |(n, value): (usize, bool)| {
+            let mut next = (*on).clone();
+            next[n] = value;
+            on.set(next);
+        })
+    };
     let chip = |n: usize| {
-        let on_toggle = {
-            let on = on.clone();
-            Callback::from(move |value: bool| {
-                let mut next = (*on).clone();
-                next[n] = value;
-                on.set(next);
-            })
-        };
+        let on_toggle = on_toggle.reform(move |value: bool| (n, value));
         html! {
             <ChipToggle on={on[n]} count={*count} disabled={*disabled} {on_toggle}>
                 { text.of(&format!("Filter {}", n + 1)) }
@@ -410,7 +497,26 @@ pub fn ChipPage() -> Html {
     } else {
         list
     };
-    let code = snippet(&[], list);
+    let code = snippet_in(framework, &[], list);
+    let chip_list = match framework {
+        Framework::Yew023 => html! {
+            <ChipList label="Filters">
+                { for (0..*chips).map(chip) }
+            </ChipList>
+        },
+        Framework::Leptos08 => {
+            let state = ChipsShown {
+                on: on.iter().take(*chips).copied().collect(),
+                text: *text,
+                count: *count,
+                disabled: *disabled,
+            };
+            html! {
+                <Island<ChipsShown, (usize, bool)> {state} on_event={on_toggle}
+                    view={leptos::chips as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -421,16 +527,14 @@ pub fn ChipPage() -> Html {
                    changing its width or height. Wrapping chips in `ChipList` (with an accessible \
                    `label`) reserves at least one row of height even when zero chips are rendered, \
                    so filters appearing or disappearing never shift the list below. Adjust the \
-                   controls below and copy the generated Yew markup from the Code panel.") }
+                   controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack>
                     <code class={class::CLASS_CALL}>
                         { format!("chip_count(count) → \"{}\"", chip_count(count.unwrap_or(0)).to_string()) }
                     </code>
-                    <ChipList label="Filters">
-                        { for (0..*chips).map(chip) }
-                    </ChipList>
+                    { chip_list }
                     <Cluster>
                         <span class={class::CONTROL_LABEL}>
                             { format!("{} active", on.iter().take(*chips).filter(|o| **o).count()) }
@@ -443,7 +547,7 @@ pub fn ChipPage() -> Html {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Form {
+pub enum Form {
     Item,
     Link,
     Button,
@@ -456,7 +560,7 @@ const FORMS: &[(&str, Form)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Lead {
+pub enum Lead {
     None,
     Media,
     Icon,
@@ -469,15 +573,27 @@ const LEADS: &[(&str, Lead)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Place {
+pub enum Place {
     List,
     Table,
 }
 
 const PLACES: &[(&str, Place)] = &[("Chip list", Place::List), ("Table (cards)", Place::Table)];
 
+/// What the Chip item page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ChipShown {
+    pub form: Form,
+    pub lead: Lead,
+    pub text: String,
+    pub removable: bool,
+    pub trim: bool,
+    pub place: Place,
+}
+
 #[function_component]
 pub fn ChipItemPage() -> Html {
+    let framework = use_framework();
     let form = use_state(|| Form::Item);
     let lead = use_state(|| Lead::Media);
     let text = use_state(|| Text::Short);
@@ -515,19 +631,68 @@ pub fn ChipItemPage() -> Html {
         .classes();
     let code = El::new("Chip")
         .text_if(*form == Form::Link, "href", "#chip-item")
-        .expr_if(*form == Form::Button, "onclick", "onclick")
+        .expr_if(
+            *form == Form::Button,
+            match framework {
+                Framework::Yew023 => "onclick",
+                Framework::Leptos08 => "on_click",
+            },
+            "on_click",
+        )
         .expr_if(
             *lead == Lead::Media,
             "media",
-            "html! { <Avatar name=\"Ada Lovelace\" /> }",
+            framework.slot("<Avatar name=\"Ada Lovelace\" />"),
         )
-        .expr_if(*lead == Lead::Icon, "icon", "html! { <Icon .. /> }")
+        .expr_if(
+            *lead == Lead::Icon,
+            "icon",
+            framework.slot("<Icon glyph={Glyph::Search} />"),
+        )
         .expr_if(on_remove.is_some(), "on_remove", "on_remove")
         .expr_if(*trim, "trim", "true")
         .line(text_node(&label));
-    let code = snippet(&[], code);
+    let code = snippet_in(framework, &[], code);
     let chip_node = html! {
-        <Chip {href} {onclick} {media} {icon} {on_remove} trim={*trim}>{ label }</Chip>
+        <Chip {href} {onclick} {media} {icon} {on_remove} trim={*trim}>{ label.clone() }</Chip>
+    };
+    let placed = match (framework, *place) {
+        (Framework::Yew023, Place::List) => html! {
+            <ChipList label="People">{ chip_node }</ChipList>
+        },
+        (Framework::Yew023, Place::Table) => html! {
+            <Table columns=3 cards=true head={html! {
+                <>
+                    <TableCell head=true>{ "Name" }</TableCell>
+                    <TableCell head=true>{ "Author" }</TableCell>
+                    <TableCell head=true>{ "Status" }</TableCell>
+                </>
+            }}>
+                <TableRow>
+                    <TableCell title=true>{ "Notes on the engine" }</TableCell>
+                    <TableCell>{ chip_node }</TableCell>
+                    <TableCell>{ "Draft" }</TableCell>
+                </TableRow>
+            </Table>
+        },
+        (Framework::Leptos08, _) => {
+            let state = ChipShown {
+                form: *form,
+                lead: *lead,
+                text: label,
+                removable: *removable,
+                trim: *trim,
+                place: *place,
+            };
+            let on_event = {
+                let removed = removed.clone();
+                Callback::from(move |()| removed.set(*removed + 1))
+            };
+            html! {
+                <Island<ChipShown, ()> {state} {on_event}
+                    view={leptos::chip as fn(_, _) -> _} />
+            }
+        }
     };
 
     html! {
@@ -540,7 +705,7 @@ pub fn ChipItemPage() -> Html {
                    to add a remove button with an optional `remove_label`. Set `trim` when placing \
                    a chip inside a table cell or narrow card so long labels truncate cleanly \
                    instead of stretching the column. Try the controls below and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack>
@@ -550,26 +715,7 @@ pub fn ChipItemPage() -> Html {
                             classes.to_string()
                         ) }
                     </code>
-                    { match *place {
-                        Place::List => html! {
-                            <ChipList label="People">{ chip_node }</ChipList>
-                        },
-                        Place::Table => html! {
-                            <Table columns=3 cards=true head={html! {
-                                <>
-                                    <TableCell head=true>{ "Name" }</TableCell>
-                                    <TableCell head=true>{ "Author" }</TableCell>
-                                    <TableCell head=true>{ "Status" }</TableCell>
-                                </>
-                            }}>
-                                <TableRow>
-                                    <TableCell title=true>{ "Notes on the engine" }</TableCell>
-                                    <TableCell>{ chip_node }</TableCell>
-                                    <TableCell>{ "Draft" }</TableCell>
-                                </TableRow>
-                            </Table>
-                        },
-                    } }
+                    { placed }
                     <span class={class::CONTROL_LABEL}>{ format!("Removed {} times", *removed) }</span>
                 </Stack>
             </Demo>
@@ -582,14 +728,25 @@ const KINDS: &[(&str, OptionCardKind)] = &[
     ("Checkbox", OptionCardKind::Checkbox),
 ];
 
-const CARDS: &[(&str, &str)] = &[
+pub const CARDS: &[(&str, &str)] = &[
     ("Keep", "Leave the card where it is"),
     ("Move", "Send it to another list"),
     ("Close", "Mark it invalid"),
 ];
 
+/// What the OptionCard page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct CardsShown {
+    pub kind: OptionCardKind,
+    pub checked: Vec<bool>,
+    pub text: Text,
+    pub disabled: bool,
+    pub invalid: bool,
+}
+
 #[function_component]
 pub fn OptionCardPage() -> Html {
+    let framework = use_framework();
     let kind = use_state(|| OptionCardKind::Radio);
     let selected = use_state(|| 0usize);
     let text = use_state(|| Text::Short);
@@ -611,7 +768,8 @@ pub fn OptionCardPage() -> Html {
 
     let (label, description) = CARDS[0];
     let description = text.of(description);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("OptionCard")
             .variant("kind", *kind)
@@ -624,6 +782,48 @@ pub fn OptionCardPage() -> Html {
             .expr("on_change", "on_change"),
     );
 
+    let on_change = {
+        let (selected, picked) = (selected.clone(), picked.clone());
+        Callback::from(move |(i, on): (usize, bool)| {
+            if radio {
+                selected.set(i);
+            } else {
+                let mut next = (*picked).clone();
+                next[i] = on;
+                picked.set(next);
+            }
+        })
+    };
+    let cards = match framework {
+        Framework::Yew023 => html! {
+            <Stack>
+                { for CARDS.iter().enumerate().map(|(i, (label, description))| {
+                    let on_change = on_change.reform(move |on: bool| (i, on));
+                    let description = text.of(description);
+                    html! {
+                        <OptionCard kind={*kind}
+                            value={*label} checked={checked(i)} label={*label}
+                            description={(!description.is_empty()).then(|| AttrValue::from(description))}
+                            disabled={*disabled} invalid={*invalid} {on_change} />
+                    }
+                }) }
+            </Stack>
+        },
+        Framework::Leptos08 => {
+            let state = CardsShown {
+                kind: *kind,
+                checked: (0..CARDS.len()).map(checked).collect(),
+                text: *text,
+                disabled: *disabled,
+                invalid: *invalid,
+            };
+            html! {
+                <Island<CardsShown, (usize, bool)> {state} on_event={on_change}
+                    view={leptos::option_cards as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -635,36 +835,14 @@ pub fn OptionCardPage() -> Html {
                    hovering, or focusing a card updates only its border and fill colours so the \
                    stack of cards never shifts. Note that this showcase omits `name` because it \
                    renders two preview frames side by side. Try the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
                     { format!("OptionCardBox::default().checked(checked).disabled(disabled).invalid(invalid).classes() → \"{}\"",
                         OptionCardBox::default().checked(checked(0)).disabled(*disabled).invalid(*invalid).classes().to_string()) }
                 </code>
-                <Stack>
-                    { for CARDS.iter().enumerate().map(|(i, (label, description))| {
-                        let on_change = {
-                            let (selected, picked) = (selected.clone(), picked.clone());
-                            Callback::from(move |on: bool| {
-                                if radio {
-                                    selected.set(i);
-                                } else {
-                                    let mut next = (*picked).clone();
-                                    next[i] = on;
-                                    picked.set(next);
-                                }
-                            })
-                        };
-                        let description = text.of(description);
-                        html! {
-                            <OptionCard kind={*kind}
-                                value={*label} checked={checked(i)} label={*label}
-                                description={(!description.is_empty()).then(|| AttrValue::from(description))}
-                                disabled={*disabled} invalid={*invalid} {on_change} />
-                        }
-                    }) }
-                </Stack>
+                { cards }
             </Demo>
         </Stack>
     }

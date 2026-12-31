@@ -32,6 +32,44 @@ impl Framework {
             Framework::Leptos08 => "view!",
         }
     }
+
+    pub fn package(self) -> &'static str {
+        match self {
+            Framework::Yew023 => "sockel-yew023",
+            Framework::Leptos08 => "sockel-leptos08",
+        }
+    }
+
+    pub fn krate(self) -> &'static str {
+        match self {
+            Framework::Yew023 => "sockel_yew023",
+            Framework::Leptos08 => "sockel_leptos08",
+        }
+    }
+
+    /// `markup` as it is passed to a slot of a component.
+    pub fn slot(self, markup: &str) -> String {
+        match self {
+            Framework::Yew023 => format!("html! {{ {markup} }}"),
+            Framework::Leptos08 => format!("|| view! {{ {markup} }}"),
+        }
+    }
+
+    /// `text` as it is passed to a slot of a component.
+    pub fn words(self, text: &str) -> String {
+        match self {
+            Framework::Yew023 => format!("html! {{ {text:?} }}"),
+            Framework::Leptos08 => format!("|| {text:?}"),
+        }
+    }
+
+    /// `text` as a field's error, which is a slot in Yew alone.
+    pub fn message(self, text: &str) -> String {
+        match self {
+            Framework::Yew023 => self.words(text),
+            Framework::Leptos08 => format!("{text:?}"),
+        }
+    }
 }
 
 impl fmt::Display for Framework {
@@ -56,7 +94,11 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "card",
     "card-grid",
     "cast-player",
+    "checkbox",
+    "chip",
+    "chip-item",
     "chip-select",
+    "choice",
     "choice-popup",
     "cluster",
     "code-editor",
@@ -74,11 +116,14 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "drop-zone",
     "empty-state",
     "error-box",
+    "field",
     "filter-picker",
+    "form-rows",
     "hover-card",
     "icon",
     "icon-button",
     "image",
+    "input-group",
     "lanes",
     "library-toolbar",
     "lightbox",
@@ -90,6 +135,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "menu-popup",
     "nav-list",
     "notice",
+    "option-card",
     "page-head",
     "pager",
     "panel",
@@ -108,8 +154,11 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "row-list",
     "save-bar",
     "seam",
+    "search-field",
     "search-select",
+    "secret-input",
     "section-head",
+    "segmented",
     "select",
     "selection-bar",
     "shortcuts",
@@ -126,6 +175,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "tabs",
     "terminal",
     "text-diff",
+    "text-input",
     "time",
     "toast",
     "tool-band",

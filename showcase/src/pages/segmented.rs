@@ -1,14 +1,15 @@
 use yew::prelude::*;
 
+use super::leptos::toggles::segmented;
 use super::reference::prose;
 use crate::class;
 use crate::code::CodeCard;
+use crate::framework::{Framework, Island, use_framework};
 
 use sockel_yew023::{Choice, ChoiceOption, Cluster, Gap, Stack, TabItem, Tabs};
 
-/// The segmented settings.
-const SETUP: &str = r#"// style/_sockel.scss
-@forward "pkg:sockel-yew023" with (
+/// The segmented settings, after the line that names the crate.
+const SETUP: &str = r#"
     $segmented-thumb: accent,     // surface (the default) or accent
     $segmented-track: var(--bg),  // the app's --surface-2 by default
 );"#;
@@ -24,17 +25,53 @@ struct FrameProps {
     theme: Theme,
 }
 
+impl Theme {
+    fn name(self) -> &'static str {
+        match self {
+            Theme::Light => "light",
+            Theme::Dark => "dark",
+        }
+    }
+}
+
 /// Tabs `segmented` beside a Choice and a Choice of `multiple`, in one theme.
 #[function_component]
 fn Frame(props: &FrameProps) -> Html {
+    let framework = use_framework();
+    let theme = props.theme.name();
+    let scope = match props.theme {
+        Theme::Light => class::THEME_LIGHT,
+        Theme::Dark => class::THEME_DARK,
+    };
+    let row = match framework {
+        Framework::Yew023 => html! { <Row {theme} /> },
+        Framework::Leptos08 => html! {
+            <Island<&'static str, ()> state={theme} on_event={Callback::noop()}
+                view={segmented as fn(_, _) -> _} />
+        },
+    };
+    html! {
+        <div class={classes!(class::SCOPE, scope)}>
+            <Stack gap={Gap::Snug}>
+                <span class={class::FRAME_LABEL}>{ theme }</span>
+                { row }
+            </Stack>
+        </div>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct RowProps {
+    theme: &'static str,
+}
+
+#[function_component]
+fn Row(props: &RowProps) -> Html {
+    let theme = props.theme;
     let tab = use_state(|| AttrValue::from("profile"));
     let pick = use_state(|| AttrValue::from("nearest"));
     let mode = use_state(|| AttrValue::from("write"));
     let marks = use_state(|| vec![AttrValue::from("bold")]);
-    let (theme, scope) = match props.theme {
-        Theme::Light => ("light", class::THEME_LIGHT),
-        Theme::Dark => ("dark", class::THEME_DARK),
-    };
     let set = |state: &UseStateHandle<AttrValue>| {
         let state = state.clone();
         Callback::from(move |next: AttrValue| state.set(next))
@@ -71,27 +108,24 @@ fn Frame(props: &FrameProps) -> Html {
         ChoiceOption::new("code", "Code"),
     ];
     html! {
-        <div class={classes!(class::SCOPE, scope)}>
-            <Stack gap={Gap::Snug}>
-                <span class={class::FRAME_LABEL}>{ theme }</span>
-                <Cluster gap={Gap::Medium}>
-                    <Tabs label={format!("Segmented tabs, {theme}")} {tabs} segmented={true}
-                        value={(*tab).clone()} on_change={set(&tab)} />
-                    <Choice label={format!("Neighbours, {theme}")} options={steps}
-                        value={Some((*pick).clone())} on_change={set(&pick)} />
-                    <Choice label={format!("Editor, {theme}")} options={modes} small={true}
-                        value={Some((*mode).clone())} on_change={set(&mode)} />
-                    <Choice label={format!("Marks, {theme}")} options={styles} multiple={true}
-                        values={(*marks).clone()} on_change={on_mark} />
-                </Cluster>
-            </Stack>
-        </div>
+        <Cluster gap={Gap::Medium}>
+            <Tabs label={format!("Segmented tabs, {theme}")} {tabs} segmented={true}
+                value={(*tab).clone()} on_change={set(&tab)} />
+            <Choice label={format!("Neighbours, {theme}")} options={steps}
+                value={Some((*pick).clone())} on_change={set(&pick)} />
+            <Choice label={format!("Editor, {theme}")} options={modes} small={true}
+                value={Some((*mode).clone())} on_change={set(&mode)} />
+            <Choice label={format!("Marks, {theme}")} options={styles} multiple={true}
+                values={(*marks).clone()} on_change={on_mark} />
+        </Cluster>
     }
 }
 
 /// Tabs `segmented` and Choice, one look in light and dark.
 #[function_component]
 pub fn SegmentedPage() -> Html {
+    let package = use_framework().package();
+    let setup = format!("// style/_sockel.scss\n@forward \"pkg:{package}\" with ({SETUP}");
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -115,7 +149,7 @@ pub fn SegmentedPage() -> Html {
                 <Frame theme={Theme::Light} />
                 <Frame theme={Theme::Dark} />
             </Stack>
-            <CodeCard code={SETUP} />
+            <CodeCard code={setup} />
         </Stack>
     }
 }

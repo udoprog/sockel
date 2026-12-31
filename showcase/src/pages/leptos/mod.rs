@@ -11,9 +11,11 @@ pub mod color_select;
 pub mod confirms;
 pub mod diffs;
 pub mod disclosures;
+pub mod fields;
 pub mod files;
 pub mod heads;
 pub mod icons;
+pub mod inputs;
 pub mod lanes;
 pub mod layout;
 pub mod library;
@@ -43,6 +45,7 @@ pub mod tabs;
 pub mod terminal;
 pub mod time;
 pub mod toasts;
+pub mod toggles;
 
 use leptos::prelude::*;
 use sockel_leptos08 as l;
@@ -76,9 +79,11 @@ twins! {
     ButtonSize { Regular, Small, Touch }
     ButtonVariant { Secondary, Primary, Ghost, Quiet, Danger, Success }
     ChangeKind { Modified, Added, Removed, Renamed, TypeChanged, Metadata }
+    ChoiceFit { Equal, Stretch, Fixed }
     ColorSelectWidth { Fixed, Fill, Swatch }
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
+    FieldInputs { Bare, Row, Stack }
     Fit { Scroll, Slide }
     Gap { Normal, None, Hair, Snug, Tight, Medium, Loose, Wide }
     Glyph {
@@ -88,11 +93,13 @@ twins! {
     }
     GridSize { Normal, Wide, Narrow }
     HeadLevel { H1, H2, H3, H4 }
+    InputKind { Text, Email, Url, Tel, Number, DateTime }
     InputSize { Regular, Small, Touch }
     Inset { Normal, Compact, Flush }
     Justify { Start, Center, Between, End }
     LoadState { Loading, Ready, Empty, Error }
     MenuWidth { Regular, Wide, Wider, Panel }
+    OptionCardKind { Radio, Checkbox }
     PanelGround { Sunk, Tint, Bare }
     PickerVariant { Field, Small }
     PopoverAlign { Start, Center, End }

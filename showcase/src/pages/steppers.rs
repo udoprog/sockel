@@ -5,10 +5,10 @@ use sockel_yew023::{
     key_step, parse_decimal, step_by,
 };
 
-use super::leptos::numbers as leptos;
+use super::leptos::{inputs as leptos_inputs, numbers as leptos};
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet, snippet_in};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};
 
@@ -207,7 +207,7 @@ pub fn StepperPage() -> Html {
                    `strict` to mark out-of-range input instead of clamping. You can also attach a \
                    `unit`, stretch it with `fill`, mute default values with `faint`, or pass \
                    formatted `text` and `chars` for non-editable step readouts. Try the controls \
-                   below and copy the generated Yew markup from the Code panel.") }
+                   below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }
@@ -283,8 +283,26 @@ fn QuietSteppers() -> Html {
     }
 }
 
+/// What the SecretInput page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct SecretShown {
+    pub value: String,
+    pub size: InputSize,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+    pub commit: bool,
+    pub titles: bool,
+}
+
+pub enum SecretTold {
+    Input(String),
+    Copied,
+}
+
 #[function_component]
 pub fn SecretInputPage() -> Html {
+    let framework = use_framework();
     let size = use_state(|| InputSize::Regular);
     let text = use_state(|| Text::Short);
     let value = use_state(|| Text::Short.of("sk-live-4f9a"));
@@ -315,7 +333,8 @@ pub fn SecretInputPage() -> Html {
             <Toggle label="titles" value={*titles} on_change={bind(&titles)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("SecretInput")
             .expr("value", "value.clone()")
@@ -341,6 +360,33 @@ pub fn SecretInputPage() -> Html {
         Callback::from(move |_: String| copied.set(*copied + 1))
     };
 
+    let field = match framework {
+        Framework::Yew023 => html! {
+            <SecretInput value={AttrValue::from((*value).clone())} {on_input}
+                {on_copy} label="API key" placeholder="Paste a key" size={*size}
+                invalid={*invalid} disabled={*disabled} busy={*busy} commit={*commit} titles={*titles} />
+        },
+        Framework::Leptos08 => {
+            let state = SecretShown {
+                value: (*value).clone(),
+                size: *size,
+                invalid: *invalid,
+                disabled: *disabled,
+                busy: *busy,
+                commit: *commit,
+                titles: *titles,
+            };
+            let on_event = Callback::from(move |told: SecretTold| match told {
+                SecretTold::Input(text) => on_input.emit(text),
+                SecretTold::Copied => on_copy.emit(String::new()),
+            });
+            html! {
+                <Island<SecretShown, SecretTold> {state} {on_event}
+                    view={leptos_inputs::secret as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -353,12 +399,10 @@ pub fn SecretInputPage() -> Html {
                    and optional `on_copy`; enable `commit` to emit `on_input` only on blur or \
                    Enter (while still emitting immediately on clear), and `titles` to repeat \
                    button names as native tooltips. Try the controls below and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <SecretInput value={AttrValue::from((*value).clone())} {on_input}
-                    {on_copy} label="API key" placeholder="Paste a key" size={*size}
-                    invalid={*invalid} disabled={*disabled} busy={*busy} commit={*commit} titles={*titles} />
+                { field }
                 <p class={class::CONTROL_LABEL}>{ format!("Copied {} times, {} edits", *copied, *edits) }</p>
             </Demo>
         </Stack>

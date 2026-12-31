@@ -7,10 +7,12 @@ use sockel_yew023::{
 };
 
 use super::fields::use_control_id;
+use super::leptos::inputs as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet, text_node};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIZES: &[(&str, InputSize)] = &[
     ("Regular", InputSize::Regular),
@@ -32,15 +34,22 @@ fn shown(call: &str, classes: &Classes) -> Html {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-struct TextSettings {
-    kind: InputKind,
-    size: InputSize,
-    unit: Text,
-    placeholder: bool,
-    invalid: bool,
-    disabled: bool,
-    readonly: bool,
-    busy: bool,
+pub struct TextSettings {
+    pub kind: InputKind,
+    pub size: InputSize,
+    pub unit: Text,
+    pub placeholder: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub readonly: bool,
+    pub busy: bool,
+}
+
+/// What a page's controls set, and the text its field holds.
+#[derive(Clone, PartialEq)]
+pub struct Shown<S> {
+    pub settings: S,
+    pub value: String,
 }
 
 #[derive(Properties, PartialEq)]
@@ -60,7 +69,7 @@ fn TextCase(props: &TextCaseProps) -> Html {
     let error = s
         .invalid
         .then(|| html! { { "Use at least three letters" } });
-    let describedby = field_describedby(&id, false, s.invalid);
+    let describedby = field_describedby(&select_id, false, s.invalid);
     let placeholder = s.placeholder.then(|| AttrValue::from("Type here"));
     let unit = s.unit.of("ms");
 
@@ -70,22 +79,20 @@ fn TextCase(props: &TextCaseProps) -> Html {
                 disabled={s.disabled} busy={s.busy}>
                 <TextInput id={id.clone()} value={props.value.clone()} on_input={props.on_input.clone()}
                     kind={s.kind} size={s.size} placeholder={placeholder.clone()} invalid={s.invalid}
-                    disabled={s.disabled} readonly={s.readonly} busy={s.busy}
-                    describedby={describedby.clone()} />
+                    disabled={s.disabled} readonly={s.readonly} busy={s.busy} />
             </Field>
             <Field id={unit_id.clone()} label={html! { "Delay" }} error={error.clone()}
                 reserve_error=true disabled={s.disabled} busy={s.busy}>
                 <TextInput id={unit_id} value={props.value.clone()} on_input={props.on_input.clone()}
                     size={s.size} unit={html! { { unit } }} inputmode="numeric" maxlength={Some(6)}
                     placeholder={placeholder.clone()}
-                    invalid={s.invalid} disabled={s.disabled} readonly={s.readonly} busy={s.busy}
-                    describedby={describedby.clone()} />
+                    invalid={s.invalid} disabled={s.disabled} readonly={s.readonly} busy={s.busy} />
             </Field>
             <Field id={select_id.clone()} label={html! { "Unit" }} error={error.clone()}
                 reserve_error=true disabled={s.disabled} busy={s.busy}>
                 <select id={select_id} class={sockel_yew023::NativeSelect::default().size(s.size).invalid(s.invalid).fill(false).classes()}
                     disabled={s.disabled} aria-invalid={s.invalid.then_some("true")}
-                    aria-describedby={describedby.clone()}>
+                    aria-describedby={describedby}>
                     <option>{ "Milliseconds" }</option>
                     <option>{ "Seconds" }</option>
                     <option>{ "Minutes" }</option>
@@ -95,8 +102,7 @@ fn TextCase(props: &TextCaseProps) -> Html {
                 disabled={s.disabled} busy={s.busy}>
                 <Textarea id={area_id} value={props.value.clone()} on_input={props.on_input.clone()}
                     size={s.size} placeholder={placeholder} invalid={s.invalid}
-                    disabled={s.disabled} readonly={s.readonly} busy={s.busy}
-                    describedby={describedby} />
+                    disabled={s.disabled} readonly={s.readonly} busy={s.busy} />
             </Field>
         </>
     }
@@ -104,6 +110,7 @@ fn TextCase(props: &TextCaseProps) -> Html {
 
 #[function_component]
 pub fn TextInputPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(|| TextSettings {
         kind: InputKind::Text,
         size: InputSize::Regular,
@@ -166,7 +173,8 @@ pub fn TextInputPage() -> Html {
             .flag("readonly", s.readonly)
             .flag("busy", s.busy)
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("")
             .child(common(
@@ -180,16 +188,22 @@ pub fn TextInputPage() -> Html {
                 El::new("TextInput")
                     .expr("value", "value.clone()")
                     .expr("on_input", "on_input.clone()")
-                    .expr("unit", format!("html! {{ {:?} }}", s.unit.of("ms")))
+                    .expr("unit", framework.words(&s.unit.of("ms")))
                     .text("inputmode", "numeric")
-                    .expr("maxlength", "Some(6)"),
+                    .expr(
+                        "maxlength",
+                        match framework {
+                            Framework::Yew023 => "Some(6)",
+                            Framework::Leptos08 => "6",
+                        },
+                    ),
             ))
             .child(
                 El::new("select")
                     .expr(
                         "class",
                         format!(
-                            "NativeSelect {{ size: InputSize::{:?}, invalid: {}, ..Default::default() }}.classes()",
+                            "NativeSelect::default().size(InputSize::{:?}).invalid({}).classes()",
                             s.size, s.invalid
                         ),
                     )
@@ -201,6 +215,36 @@ pub fn TextInputPage() -> Html {
                     .expr("on_input", "on_input.clone()"),
             )),
     );
+
+    let case = match framework {
+        Framework::Yew023 => html! {
+            <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                settings: s,
+                value: (*value).clone(),
+            };
+            html! {
+                <Island<Shown<TextSettings>, String> {state} on_event={on_input}
+                    view={leptos::text as fn(_, _) -> _} />
+            }
+        }
+    };
+    let quiet = match framework {
+        Framework::Yew023 => html! { <QuietFields /> },
+        Framework::Leptos08 => html! {
+            <Island<(), ()> state={()} on_event={Callback::noop()}
+                view={leptos::quiet as fn(_, _) -> _} />
+        },
+    };
+    let column = |&(name, size): &(&'static str, InputSize)| match framework {
+        Framework::Yew023 => html! { <FieldColumn {name} {size} /> },
+        Framework::Leptos08 => html! {
+            <Island<(&'static str, InputSize), ()> state={(name, size)} on_event={Callback::noop()}
+                view={leptos::column as fn(_, _) -> _} />
+        },
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -214,10 +258,10 @@ pub fn TextInputPage() -> Html {
                    shifting where the text begins. Inside a `Field`, both `TextInput` and \
                    `Textarea` pick up `id`, `describedby`, and `invalid` automatically; pass \
                    `autofocus`, `readonly`, `disabled`, or `busy` as needed. Use the controls \
-                   below and copy the generated Yew markup from the Code panel.") }
+                   below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <TextCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
+                { case }
                 { shown("TextInputField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel_yew023::TextInputField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
                 { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel_yew023::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
                 { shown("TextareaField::default().size(size).invalid(invalid).busy(busy).classes()", &sockel_yew023::TextareaField::default().size(s.size).invalid(s.invalid).busy(s.busy).classes()) }
@@ -230,7 +274,7 @@ pub fn TextInputPage() -> Html {
                    such as a table cell. A `Textarea` with `grow` is as high as its text, and \
                    with `enter_commits` Enter gives the text to `on_change`.") }
             </p>
-            <QuietFields />
+            { quiet }
             <p class={class::PROSE}>
                 { prose("Set `--field-width` on a column and every field in it takes that width: \
                    `TextInput`, `SearchField`, `SearchSelect`, `Select`, `NativeSelect` and \
@@ -240,7 +284,7 @@ pub fn TextInputPage() -> Html {
             </p>
             <div style="--field-width: 13.75rem" data-testid="field-columns">
                 <Cluster gap={Gap::Loose} align={Align::Top}>
-                    { for SIZES.iter().map(|&(name, size)| html! { <FieldColumn {name} {size} /> }) }
+                    { for SIZES.iter().map(column) }
                 </Cluster>
             </div>
         </Stack>
@@ -326,18 +370,18 @@ fn FieldColumn(props: &ColumnProps) -> Html {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-struct SearchSettings {
-    size: InputSize,
-    label: Text,
-    invalid: bool,
-    disabled: bool,
-    busy: bool,
-    placeholder: bool,
-    escape_clears: bool,
+pub struct SearchSettings {
+    pub size: InputSize,
+    pub label: Text,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+    pub placeholder: bool,
+    pub escape_clears: bool,
 }
 
 /// The search demo's own placeholder, when it has one.
-const SEARCH_PLACEHOLDER: &str = "Name, keyword or rule";
+pub const SEARCH_PLACEHOLDER: &str = "Name, keyword or rule";
 
 #[derive(Properties, PartialEq)]
 struct SearchCaseProps {
@@ -360,6 +404,7 @@ fn SearchCase(props: &SearchCaseProps) -> Html {
 
 #[function_component]
 pub fn SearchFieldPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(|| SearchSettings {
         size: InputSize::Regular,
         label: Text::Short,
@@ -407,7 +452,8 @@ pub fn SearchFieldPage() -> Html {
         </>
     };
     let on_input = bind(&value);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("SearchField")
             .expr("value", "value.clone()")
@@ -421,6 +467,22 @@ pub fn SearchFieldPage() -> Html {
             .expr_if(!s.escape_clears, "escape_clears", "false"),
     );
 
+    let case = match framework {
+        Framework::Yew023 => html! {
+            <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                settings: s,
+                value: (*value).clone(),
+            };
+            html! {
+                <Island<Shown<SearchSettings>, String> {state} on_event={on_input}
+                    view={leptos::search as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -432,11 +494,11 @@ pub fn SearchFieldPage() -> Html {
                    `placeholder` separately). Pressing Escape clears the query by default; set \
                    `escape_clears={false}` when embedding it in a combobox where Escape closes \
                    the dropdown instead, and pass `controls`, `activedescendant`, and `expanded` \
-                   for ARIA combobox wiring. Try the controls below and copy the generated Yew \
+                   for ARIA combobox wiring. Try the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <SearchCase settings={s} value={AttrValue::from((*value).clone())} {on_input} />
+                { case }
                 { shown("InputBox::default().size(size).invalid(invalid).disabled(disabled).busy(busy).classes()", &sockel_yew023::InputBox::default().size(s.size).invalid(s.invalid).disabled(s.disabled).busy(s.busy).classes()) }
                 <p class={class::CONTROL_LABEL}>{ format!("Current query: {:?}", *value) }</p>
             </Demo>
@@ -444,41 +506,55 @@ pub fn SearchFieldPage() -> Html {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub struct GroupSettings {
+    pub size: InputSize,
+    pub buttons: usize,
+    pub detached: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub label: Text,
+}
+
+impl GroupSettings {
+    pub fn button_size(self) -> ButtonSize {
+        match self.size {
+            InputSize::Small => ButtonSize::Small,
+            InputSize::Touch => ButtonSize::Touch,
+            _ => ButtonSize::Regular,
+        }
+    }
+
+    /// Which members stand apart: the last, when the page says so.
+    pub fn members(self) -> Vec<bool> {
+        let members = 1 + self.buttons;
+        (0..members)
+            .map(|i| self.detached && i + 1 == members && i > 0)
+            .collect()
+    }
+}
+
 #[derive(Properties, PartialEq)]
 struct GroupCaseProps {
-    size: InputSize,
-    buttons: usize,
-    detached: bool,
-    invalid: bool,
-    disabled: bool,
-    label: Text,
+    settings: GroupSettings,
     value: AttrValue,
     on_input: Callback<String>,
 }
 
 #[function_component]
 fn GroupCase(props: &GroupCaseProps) -> Html {
-    let button_size = match props.size {
-        InputSize::Regular => ButtonSize::Regular,
-        InputSize::Small => ButtonSize::Small,
-        InputSize::Touch => ButtonSize::Touch,
-        _ => ButtonSize::Regular,
-    };
-    let members = 1 + props.buttons;
-    let detached: Vec<bool> = (0..members)
-        .map(|i| props.detached && i + 1 == members && i > 0)
-        .collect();
-    let mut classes = group_classes(&detached).into_iter();
+    let s = props.settings;
+    let mut classes = group_classes(&s.members()).into_iter();
 
     html! {
         <InputGroup>
             <TextInput value={props.value.clone()} on_input={props.on_input.clone()}
-                size={props.size} invalid={props.invalid} disabled={props.disabled}
+                size={s.size} invalid={s.invalid} disabled={s.disabled}
                 label="Address" placeholder="Address" class={classes.next().unwrap_or_default()} />
-            { for (1..=props.buttons).map(|n| html! {
-                <Button size={button_size} disabled={props.disabled}
+            { for (1..=s.buttons).map(|n| html! {
+                <Button size={s.button_size()} disabled={s.disabled}
                     class={classes.next().unwrap_or_default()}>
-                    { props.label.of(&format!("Go {n}")) }
+                    { s.label.of(&format!("Go {n}")) }
                 </Button>
             }) }
         </InputGroup>
@@ -487,6 +563,7 @@ fn GroupCase(props: &GroupCaseProps) -> Html {
 
 #[function_component]
 pub fn InputGroupPage() -> Html {
+    let framework = use_framework();
     let size = use_state(|| InputSize::Regular);
     let buttons = use_state(|| 2usize);
     let detached = use_state(|| false);
@@ -505,10 +582,15 @@ pub fn InputGroupPage() -> Html {
             <Toggle label="disabled" value={*disabled} on_change={bind(&disabled)} />
         </>
     };
-    let members = 1 + *buttons;
-    let flags: Vec<bool> = (0..members)
-        .map(|i| *detached && i + 1 == members && i > 0)
-        .collect();
+    let settings = GroupSettings {
+        size: *size,
+        buttons: *buttons,
+        detached: *detached,
+        invalid: *invalid,
+        disabled: *disabled,
+        label: *label,
+    };
+    let flags = settings.members();
     let calls: Vec<String> = group_classes(&flags)
         .iter()
         .map(|c| format!("\"{}\"", c.to_string()))
@@ -516,12 +598,6 @@ pub fn InputGroupPage() -> Html {
 
     let mut member_classes = group_classes(&flags).into_iter().map(|c| c.to_string());
     let mut member = |el: El| el.text_if(true, "class", &member_classes.next().unwrap_or_default());
-    let button_size = match *size {
-        InputSize::Regular => ButtonSize::Regular,
-        InputSize::Small => ButtonSize::Small,
-        InputSize::Touch => ButtonSize::Touch,
-        _ => ButtonSize::Regular,
-    };
     let mut group = El::new("InputGroup").child(member(
         El::new("TextInput")
             .expr("value", "value.clone()")
@@ -533,12 +609,29 @@ pub fn InputGroupPage() -> Html {
     for n in 1..=*buttons {
         group = group.child(member(
             El::new("Button")
-                .variant("size", button_size)
+                .variant("size", settings.button_size())
                 .flag("disabled", *disabled)
                 .line(text_node(&label.of(&format!("Go {n}")))),
         ));
     }
-    let code = snippet(&[], group);
+    let code = snippet_in(framework, &[], group);
+
+    let on_input = bind(&value);
+    let case = match framework {
+        Framework::Yew023 => html! {
+            <GroupCase {settings} value={AttrValue::from((*value).clone())} {on_input} />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                settings,
+                value: (*value).clone(),
+            };
+            html! {
+                <Island<Shown<GroupSettings>, String> {state} on_event={on_input}
+                    view={leptos::group as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -550,12 +643,10 @@ pub fn InputGroupPage() -> Html {
                    squared inner corners and a single border between them, while setting an \
                    entry to `true` detaches that control after a small gap. Match each child's \
                    size (`InputSize` and `ButtonSize`) so the joined row stays level. Experiment \
-                   with the controls below and copy the generated Yew markup from the Code panel.") }
+                   with the controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <GroupCase size={*size} buttons={*buttons} detached={*detached} invalid={*invalid}
-                    disabled={*disabled} label={*label} value={AttrValue::from((*value).clone())}
-                    on_input={bind(&value)} />
+                { case }
                 <code class={class::CLASS_CALL}>{ format!("group_classes(detached) → [{}]", calls.join(", ")) }</code>
             </Demo>
         </Stack>
