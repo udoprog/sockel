@@ -1,11 +1,12 @@
 //! Tabs, SubTabs and LinkTabs (`style/_tabs.scss`).
 
 use crate::class;
-use crate::overflow::{Room, SLACK, pixels, use_room};
+use crate::overflow::{Room, SLACK, pixels};
 use crate::roving::{self, Arrows};
 use crate::testid::with_testid;
 use web_sys::wasm_bindgen::JsCast;
-use web_sys::{Element, HtmlElement};
+use web_sys::wasm_bindgen::closure::Closure;
+use web_sys::{Element, HtmlElement, ResizeObserver};
 use yew::prelude::*;
 
 /// One tab of [`Tabs`].
@@ -335,24 +336,83 @@ fn measure(list: &Element) -> Option<Room> {
     })
 }
 
-/// For an overflowing list (`on`), which of `count` tabs show in the row,
-/// measured after every render and on every resize; all of them until the
-/// first measurement, which comes before the first paint.
+/// Measures an overflowing list whenever it or a part of it changes size, which
+/// the browser tells of between laying the page out and painting it: there is
+/// no layout to wait for then.
+struct Measuring {
+    /// The list, then its tabs and More.
+    parts: Vec<Element>,
+    observer: ResizeObserver,
+    _callback: Closure<dyn FnMut()>,
+}
+
+impl Measuring {
+    fn parts(list: &Element) -> Vec<Element> {
+        let children = list.children();
+        let children = (0..children.length()).filter_map(|i| children.item(i));
+        std::iter::once(list.clone()).chain(children).collect()
+    }
+
+    fn new(parts: Vec<Element>, measure: impl Fn() + 'static) -> Option<Self> {
+        let callback = Closure::<dyn FnMut()>::new(measure);
+        let observer = ResizeObserver::new(callback.as_ref().unchecked_ref()).ok()?;
+        for part in &parts {
+            observer.observe(part);
+        }
+        Some(Self {
+            parts,
+            observer,
+            _callback: callback,
+        })
+    }
+}
+
+impl Drop for Measuring {
+    fn drop(&mut self) {
+        self.observer.disconnect();
+    }
+}
+
+/// For an overflowing list (`on`), which of `count` tabs show in the row; all
+/// of them until it is measured, which is before the first paint.
 #[hook]
 fn use_overflow(on: bool, list: &NodeRef, count: usize, selected: Option<usize>) -> Vec<bool> {
-    let unobserved = use_node_ref();
-    crate::size::use_width(if on { list } else { &unobserved });
+    let again = use_force_update();
+    let room = use_mut_ref(|| None::<Room>);
+    let measuring = use_mut_ref(|| None::<Measuring>);
 
-    let room = {
-        let list = list.clone();
-        use_room(move || {
-            list.cast::<Element>()
-                .filter(|_| on)
-                .and_then(|l| measure(&l))
-        })
-    };
+    {
+        let (list, room, measuring) = (list.clone(), room.clone(), measuring.clone());
+        use_effect(move || {
+            let list = list.cast::<Element>().filter(|_| on);
+            let parts = list.as_ref().map(Measuring::parts);
+            let mut measuring = measuring.borrow_mut();
+            if measuring.as_ref().map(|m| &m.parts) == parts.as_ref() {
+                return;
+            }
+            *measuring = list.zip(parts).and_then(|(list, parts)| {
+                Measuring::new(parts, move || {
+                    let measured = measure(&list);
+                    if !Room::same(room.borrow().as_ref(), measured.as_ref()) {
+                        *room.borrow_mut() = measured;
+                        again.force_update();
+                    }
+                })
+            });
+        });
+    }
+
+    use_effect_with((), move |()| {
+        move || {
+            measuring.borrow_mut().take();
+        }
+    });
+
     let kept: Vec<bool> = (0..count).map(|i| Some(i) == selected).collect();
-    room.map_or_else(|| vec![true; count], |room| room.fit(&kept))
+    let room = room.borrow();
+    room.as_ref()
+        .filter(|_| on)
+        .map_or_else(|| vec![true; count], |room| room.fit(&kept))
 }
 
 /// Gives focus to the selected tab once it is `pending`'s: a tab chosen by

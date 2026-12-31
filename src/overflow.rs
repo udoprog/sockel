@@ -26,6 +26,15 @@ pub(crate) struct Room {
 }
 
 impl Room {
+    /// Whether to go on with what was measured before, not `new`.
+    pub(crate) fn same(old: Option<&Room>, new: Option<&Room>) -> bool {
+        match (old, new) {
+            (Some(old), Some(new)) => new.near(old),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
     fn near(&self, other: &Room) -> bool {
         let near = |a: f64, b: f64| (a - b).abs() <= self.slack;
         self.items.len() == other.items.len()
@@ -107,12 +116,7 @@ pub(crate) fn use_room(measure: impl Fn() -> Option<Room> + 'static) -> Option<R
         let room = room.clone();
         use_effect(move || {
             let measured = measure();
-            let same = match (room.as_ref(), &measured) {
-                (Some(old), Some(new)) => new.near(old),
-                (None, None) => true,
-                _ => false,
-            };
-            if !same {
+            if !Room::same(room.as_ref(), measured.as_ref()) {
                 room.set(measured);
             }
         });
