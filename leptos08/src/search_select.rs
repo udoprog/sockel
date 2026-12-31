@@ -365,7 +365,7 @@ where
             && query.with_untracked(Option::is_none)
             && let Some(on_search) = on_search
         {
-            on_search.try_run(String::new());
+            untrack(|| on_search.try_run(String::new()));
         }
     });
     let stance = || Stance {

@@ -232,7 +232,7 @@ pub fn Stepper(
             && untrack(count).typed(Some(&text)) != Some(now)
         {
             draft.try_set(None);
-            tell_valid(true);
+            untrack(|| tell_valid(true));
         }
         now
     });
