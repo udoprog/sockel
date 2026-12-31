@@ -112,7 +112,16 @@ pub fn PropertyListPage() -> Html {
                 El::new("PropertyRow").text("label", "Title").child(
                     El::new("InlineEdit")
                         .expr("value", "title")
-                        .expr_if(*display, "display", "markdown(&title)")
+                        .expr_if(
+                            *display,
+                            "display",
+                            match framework {
+                                Framework::Yew023 => "markdown(&title)",
+                                Framework::Leptos08 => {
+                                    "ViewFn::from(move || markdown(&title.get()))"
+                                }
+                            },
+                        )
                         .text("label", "Title")
                         .expr("on_commit", "rename")
                         .expr_if(*keep, "draft", "draft.clone()")

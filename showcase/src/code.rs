@@ -86,12 +86,15 @@ impl El {
 
     /// One prop per line once there are more than two; self-closing
     /// without children.
-    fn write(&self, out: &mut String, depth: usize) {
+    fn write(&self, out: &mut String, depth: usize, framework: Framework) {
         let pad = "    ".repeat(depth);
         let props = |sep: &str| -> String {
             self.props
                 .iter()
-                .map(|(name, value)| format!("{sep}{name}={value}"))
+                .map(|(name, value)| match framework {
+                    Framework::Yew023 => format!("{sep}{name}={value}"),
+                    Framework::Leptos08 => format!("{sep}{}", leptos_prop(&self.name, name, value)),
+                })
                 .collect()
         };
         let multiline = self.props.len() > 2;
@@ -111,12 +114,140 @@ impl El {
         for child in &self.children {
             match child {
                 Child::Line(line) => {
+                    let line = match framework {
+                        Framework::Yew023 => line.clone(),
+                        Framework::Leptos08 => leptos(line),
+                    };
                     let _ = writeln!(out, "{pad}    {line}");
                 }
-                Child::El(el) => el.write(out, depth + 1),
+                Child::El(el) => el.write(out, depth + 1, framework),
             }
         }
         let _ = writeln!(out, "{pad}</{}>", self.name);
+    }
+}
+
+/// The string literal `text` starts with, if it has no escapes, and the rest.
+fn literal(text: &str) -> Option<(&str, &str)> {
+    let (inner, _) = text.strip_prefix('"')?.split_once(['"', '\\'])?;
+    let (literal, rest) = text.split_at_checked(inner.len().checked_add(2)?)?;
+    literal.ends_with('"').then_some((literal, rest))
+}
+
+/// Yew's markup, or the Rust around it, as it is written for Leptos: slots
+/// are functions, lists are collected and text needs no braces.
+fn leptos(text: &str) -> String {
+    let text = text
+        .replace("html! {", "|| view! {")
+        .replace("onclick=", "on_click=")
+        .replace("use_node_ref()", "ElementRef::new()");
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = String::new();
+    let mut rest = text.as_str();
+    while let Some((before, braced)) = rest.split_once('{') {
+        out.push_str(before);
+        let inner = braced.trim_start();
+        let spaced = braced.starts_with(' ');
+        let markup = out.trim_end().is_empty() || out.trim_end().ends_with(['>', '{', '}']);
+        let slot = out.ends_with("|| view! ");
+        let tag = out.rsplit_once('<').map_or("", |(_, tag)| tag);
+        let attribute = tag.starts_with(char::is_uppercase) && !tag.contains('>');
+
+        if let Some((name, left)) = inner.split_once('}').filter(|_| attribute && !spaced)
+            && out.ends_with(' ')
+            && name.chars().all(word)
+        {
+            out.push_str(name);
+            rest = left;
+        } else if let Some(list) = inner.strip_prefix("for ").filter(|_| markup)
+            && let Some((list, left)) = list.split_once(" }")
+        {
+            out.push_str(&format!("{{{list}.collect_view()}}"));
+            rest = left;
+        } else if let Some((text, after)) = literal(inner).filter(|_| spaced && (markup || slot))
+            && let Some(left) = after.strip_prefix(" }")
+        {
+            if slot && let Some(function) = out.strip_suffix("view! ") {
+                out = function.to_owned();
+            }
+            out.push_str(text);
+            rest = left;
+        } else {
+            let after = inner.trim_start_matches(word);
+            let name = inner.strip_suffix(after).unwrap_or_default();
+            let lone = spaced && markup && !name.is_empty();
+            match after.strip_prefix(" }").filter(|_| lone) {
+                Some(left) => {
+                    out.push_str(&format!("{{{name}}}"));
+                    rest = left;
+                }
+                None => {
+                    out.push('{');
+                    rest = braced;
+                }
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The slots which may come and go, and so take a `ViewFn` or a signal of one
+/// but no plain closure.
+const VIEW_FNS: &[(&str, &str)] = &[
+    ("Composer", "send_icon"),
+    ("Field", "hint"),
+    ("Fieldset", "hint"),
+    ("FormRow", "hint"),
+    ("InlineEdit", "display"),
+    ("SplitView", "detail"),
+    ("Table", "bulk"),
+    ("Table", "empty"),
+];
+
+/// A prop of the component or tag `el` as `view!` has it: without braces
+/// around a name or a literal, and a component's by its name alone when it is
+/// given a variable of that name. Its signals and callbacks are `Copy`, and it
+/// takes a value where Yew wants an `Option`.
+fn leptos_prop(el: &str, name: &str, value: &str) -> String {
+    let component = el.starts_with(char::is_uppercase);
+    let name = match name {
+        "onclick" if component => "on_click",
+        "onclick" => "on:click",
+        name => name,
+    };
+    let inner = value.strip_prefix('{').and_then(|v| v.strip_suffix('}'));
+    let Some(mut inner) = inner else {
+        return format!("{name}={value}");
+    };
+    while let Some(some) = inner
+        .strip_prefix("Some(")
+        .and_then(|v| v.strip_suffix(')'))
+    {
+        inner = some;
+    }
+    let inner = inner.strip_suffix(".into()").unwrap_or(inner);
+    let inner = inner
+        .strip_prefix("AttrValue::from(")
+        .and_then(|v| v.strip_suffix(')'))
+        .unwrap_or(inner);
+    let inner = inner.strip_prefix('*').unwrap_or(inner);
+    let inner = match inner.strip_suffix(".clone()") {
+        Some(own) if own == name && !matches!(own, "id" | "handle") => own,
+        _ => inner,
+    };
+    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':' | '.' | '-');
+    if inner == name && component {
+        name.to_owned()
+    } else if literal(inner).is_some_and(|(_, rest)| rest.is_empty()) || inner.chars().all(word) {
+        format!("{name}={inner}")
+    } else {
+        let inner = leptos(inner);
+        if inner.starts_with("|| ") && VIEW_FNS.contains(&(el, name)) {
+            format!("{name}={{ViewFn::from({inner})}}")
+        } else {
+            format!("{name}={{{inner}}}")
+        }
     }
 }
 
@@ -125,18 +256,22 @@ pub fn snippet(lets: &[String], root: El) -> AttrValue {
     snippet_in(Framework::Yew023, lets, root)
 }
 
-/// A [`snippet`] in a framework's markup. An element's props and text are
-/// written the same in each.
+/// A [`snippet`] in a framework's markup, an element's props and text written
+/// as is usual there.
 pub fn snippet_in(framework: Framework, lets: &[String], root: El) -> AttrValue {
     let mut out = String::new();
     for line in lets {
+        let line = match framework {
+            Framework::Yew023 => line.clone(),
+            Framework::Leptos08 => leptos(line),
+        };
         let _ = writeln!(out, "{line}");
     }
     if !lets.is_empty() {
         out.push('\n');
     }
     let _ = writeln!(out, "{} {{", framework.markup());
-    root.write(&mut out, 1);
+    root.write(&mut out, 1, framework);
     out.push('}');
     out.into()
 }
@@ -353,7 +488,8 @@ pub fn CodeCard(props: &CodeCardProps) -> Html {
 
 #[cfg(test)]
 mod tests {
-    use super::{El, Kind, each, snippet, tokens};
+    use super::{El, Kind, each, leptos, snippet, snippet_in, tokens};
+    use crate::framework::Framework;
 
     use sockel_yew023::Gap;
 
@@ -409,6 +545,70 @@ mod tests {
         let src = "let a = b(\"<&>\", 'c'); // é\nhtml! { <a href=\"#\">{ \"x\" }</a> }";
         let joined: String = tokens(src).into_iter().map(|(_, t)| t).collect();
         assert_eq!(joined, src);
+    }
+
+    #[test]
+    fn yew_markup_is_written_for_leptos() {
+        for (yew, want) in [
+            ("{ \"Save\" }", "\"Save\""),
+            ("{ body }", "{body}"),
+            ("<p>{ \"a\" }</p>", "<p>\"a\"</p>"),
+            (
+                "{ for rows.iter().map(row) } // 3 rows",
+                "{rows.iter().map(row).collect_view()} // 3 rows",
+            ),
+            ("html! { \"Menu\" }", "|| \"Menu\""),
+            (
+                "html! { <Button onclick={done}>{ \"Done\" }</Button> }",
+                "|| view! { <Button on_click={done}>\"Done\"</Button> }",
+            ),
+            ("|| view! { { \"a\" } }", "|| view! { \"a\" }"),
+            (
+                "if a { \"b\" } else { \"c\" }",
+                "if a { \"b\" } else { \"c\" }",
+            ),
+            (
+                "html! { <Nav label=\"a\" {items} {on_select} /> }",
+                "|| view! { <Nav label=\"a\" items on_select /> }",
+            ),
+            ("{ \"a \\\"b\\\"\" }", "{ \"a \\\"b\\\"\" }"),
+        ] {
+            assert_eq!(leptos(yew), want, "{yew}");
+        }
+    }
+
+    #[test]
+    fn props_are_written_for_leptos() {
+        let field = El::new("input").expr("id", "id").expr("onclick", "pick");
+        let menu = El::new("Menu")
+            .expr("text", "html! { \"File\" }")
+            .expr("open", "*open")
+            .expr("on_toggle", "on_toggle.clone()")
+            .expr("onclick", "pick")
+            .expr("tip", "Some(\"Files\".into())")
+            .child(field);
+        assert_eq!(
+            snippet_in(Framework::Leptos08, &[], menu).as_str(),
+            "view! {\n    <Menu\n        text={|| \"File\"}\n        open\n        on_toggle\n        \
+             on_click=pick\n        tip=\"Files\"\n    >\n        \
+             <input id=id on:click=pick />\n    </Menu>\n}"
+        );
+    }
+
+    #[test]
+    fn a_slot_which_comes_and_goes_is_given_a_view_fn() {
+        let hint = |name| {
+            let field = El::new(name).expr("hint", "html! { \"Why\" }");
+            snippet_in(Framework::Leptos08, &[], field)
+        };
+        assert_eq!(
+            hint("Field").as_str(),
+            "view! {\n    <Field hint={ViewFn::from(|| \"Why\")} />\n}"
+        );
+        assert_eq!(
+            hint("EmptyState").as_str(),
+            "view! {\n    <EmptyState hint={|| \"Why\"} />\n}"
+        );
     }
 
     #[test]

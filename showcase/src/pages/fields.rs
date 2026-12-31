@@ -217,7 +217,7 @@ fn field_code(framework: Framework, name: &str, s: Settings) -> El {
     } else {
         el.child(
             El::new("input")
-                .expr("id", "id")
+                .expr("id", "id.clone()")
                 .expr("class", format!("{}::class::INPUT", framework.krate()))
                 .expr(
                     "aria-describedby",

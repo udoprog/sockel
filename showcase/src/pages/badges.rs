@@ -380,13 +380,23 @@ pub fn StatusLabelPage() -> Html {
 
     let code = snippet_in(
         framework,
-        &[
-            "let states = vec![\"Loading...\".into(), \"Saved\".into(), \"Not saved, change reverted\".into()];"
-                .to_owned(),
-        ],
+        &[format!(
+            "let states = [\"Loading...\", \"Saved\", \"Not saved, change reverted\"].map({}).to_vec();",
+            match framework {
+                Framework::Yew023 => "AttrValue::from",
+                Framework::Leptos08 => "str::to_owned",
+            }
+        )],
         El::new("StatusLabel")
             .expr("states", "states")
-            .expr("current", format!("{current:?}"))
+            .expr_if(
+                current.is_some() || framework == Framework::Yew023,
+                "current",
+                match framework {
+                    Framework::Yew023 => format!("{current:?}"),
+                    Framework::Leptos08 => current.unwrap_or_default().to_string(),
+                },
+            )
             .variant("tone", tone)
             .flag("spinner", *spinner)
             .flag("busy", *state == Save::Saving)

@@ -407,10 +407,7 @@ pub fn ComposerPage() -> Html {
             .expr_if(
                 *icon,
                 "send_icon",
-                match framework {
-                    Framework::Yew023 => "Some(html! { <Icon glyph={Glyph::ChevronUp} /> })",
-                    Framework::Leptos08 => "Some(chevron)",
-                },
+                "Some(html! { <Icon glyph={Glyph::ChevronUp} /> })",
             )
             .flag("send_icon_only", *icon_only)
             .flag("send_attached", *attached)

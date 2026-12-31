@@ -445,7 +445,7 @@ pub fn EmptyStatePage() -> Html {
                    a tinted circle over the title, hint and action. A compact empty state takes \
                    the regular one's box and fill unless its own are set.") }
             </p>
-            <CodeCard code={EMPTY_CIRCLE} />
+            <CodeCard code={EMPTY_CIRCLE.replace("sockel-yew023", framework.package())} />
         </Stack>
     }
 }

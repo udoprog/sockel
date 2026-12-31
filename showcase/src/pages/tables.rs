@@ -444,7 +444,7 @@ pub fn TablePage() -> Html {
                    default. These make a quieter list: no head band, roomy rows, and toned \
                    badges that are a tint without an outline.") }
             </p>
-            <CodeCard code={QUIET} />
+            <CodeCard code={QUIET.replace("sockel-yew023", framework.package())} />
         </Stack>
     }
 }

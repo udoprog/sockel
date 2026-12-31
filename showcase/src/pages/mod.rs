@@ -2632,6 +2632,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::{FALLBACK, Group, PAGES, UNPROBED, in_group};
+    use crate::framework::{Framework, LEPTOS_PAGES};
 
     #[test]
     fn each_group_is_alphabetical_and_each_page_is_in_one() {
@@ -2723,6 +2724,56 @@ mod tests {
         (PAGES[props.index].render)()
     }
 
+    #[yew::function_component]
+    fn OneInLeptos(props: &OneProps) -> yew::Html {
+        yew::html! {
+            <yew::ContextProvider<Framework> context={Framework::Leptos08}>
+                <One index={props.index} />
+            </yew::ContextProvider<Framework>>
+        }
+    }
+
+    /// The text of the code a page shows, its colours left out.
+    fn code_in(html: &str) -> String {
+        let mut out = String::new();
+        let open = format!("<pre class=\"{} ", crate::class::CODE);
+        for card in html.split(&open).skip(1) {
+            let card = card.split_once("<code>").map_or("", |(_, card)| card);
+            let card = card.split("</code>").next().unwrap_or_default();
+            for piece in card.split('<') {
+                out.push_str(piece.split_once('>').map_or(piece, |(_, text)| text));
+            }
+            out.push('\n');
+        }
+        let out = out.replace("&lt;", "<").replace("&gt;", ">");
+        out.replace("&quot;", "\"").replace("&amp;", "&")
+    }
+
+    #[test]
+    fn the_leptos_pages_show_leptos_code() {
+        let mut wrong = Vec::new();
+        for (index, page) in PAGES.iter().enumerate() {
+            if !LEPTOS_PAGES.contains(&page.id) {
+                continue;
+            }
+            let html = yew::LocalServerRenderer::<OneInLeptos>::with_props(OneProps { index });
+            let code = code_in(&futures::executor::block_on(html.render()));
+            for yew in [
+                "html!",
+                "{ for ",
+                "Callback::from",
+                "use_state",
+                "AttrValue",
+                "sockel-yew023",
+            ] {
+                if code.contains(yew) {
+                    wrong.push((page.id, yew));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "Yew in the code of {wrong:?}");
+    }
+
     #[test]
     fn every_page_shows_its_code() {
         let card = format!(
@@ -2742,7 +2793,7 @@ mod tests {
 
     #[test]
     fn the_leptos_pages_are_pages() {
-        for id in crate::framework::LEPTOS_PAGES {
+        for id in LEPTOS_PAGES {
             assert!(PAGES.iter().any(|p| p.id == *id), "{id}");
         }
     }

@@ -52,6 +52,25 @@ fn apply(groups: &mut Groups, m: &ReorderTreeMove) {
     into.insert(to.index.min(into.len()), entry);
 }
 
+/// The rows of a tree as the Leptos components take them.
+const LEPTOS_GROUPS: &str = r#"let entry = |name: String| {
+    ReorderItem::new(name.clone(), name.clone())
+        .content(move || view! { <ReorderTreeHandle />{name.clone()} })
+};
+let group = move |group: Group| {
+    let Group { name, entries } = group;
+    ReorderItem::new(name.clone(), name.clone()).content(move || {
+        let items = entries.iter().cloned().map(entry).collect::<Vec<_>>();
+        view! {
+            <ReorderTreeHandle />{name.clone()}
+            <ReorderList id=name.clone() items />
+        }
+    })
+};
+let groups = Signal::derive(move || {
+    board.get().into_iter().map(group).collect::<Vec<_>>()
+});"#;
+
 #[function_component]
 pub fn ReorderTreePage() -> Html {
     let framework = use_framework();
@@ -100,9 +119,13 @@ pub fn ReorderTreePage() -> Html {
             <Toggle label="body_drag" value={*body_drag} on_change={bind(&body_drag)} />
         </>
     };
+    let lets = match framework {
+        Framework::Yew023 => Vec::new(),
+        Framework::Leptos08 => LEPTOS_GROUPS.lines().map(str::to_owned).collect(),
+    };
     let code = snippet_in(
         framework,
-        &[],
+        &lets,
         El::new("ReorderTree")
             .expr("on_move", "on_move.clone()")
             .expr("on_aim", "on_aim.clone()")
@@ -115,7 +138,22 @@ pub fn ReorderTreePage() -> Html {
             )
             .flag("disabled", *disabled)
             .flag("titles", *titles)
-            .flag("body_drag", *body_drag),
+            .flag("body_drag", *body_drag)
+            .child(match framework {
+                Framework::Yew023 => El::new("ReorderList")
+                    .text("id", "groups")
+                    .line("{ for groups.iter().map(|group| html_nested! {")
+                    .line("    <ReorderItem id={group.name.clone()} name={group.name.clone()}>")
+                    .line("        <ReorderTreeHandle /> { group.name.clone() }")
+                    .line("        <ReorderList id={group.name.clone()}>")
+                    .line("            { for group.entries.iter().map(entry) }")
+                    .line("        </ReorderList>")
+                    .line("    </ReorderItem>")
+                    .line("}) }"),
+                Framework::Leptos08 => El::new("ReorderList")
+                    .text("id", "groups")
+                    .expr("items", "groups"),
+            }),
     );
     let spot = ReorderSpot::new("groups", 0);
 
