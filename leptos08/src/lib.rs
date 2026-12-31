@@ -3,8 +3,8 @@
 //! [<img alt="docs.rs" src="https://img.shields.io/badge/docs.rs-sockel--leptos08-66c2a5?style=for-the-badge&logoColor=white&logo=data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPjxwYXRoIGZpbGw9IiNmNWY1ZjUiIGQ9Ik00ODguNiAyNTAuMkwzOTIgMjE0VjEwNS41YzAtMTUtOS4zLTI4LjQtMjMuNC0zMy43bC0xMDAtMzcuNWMtOC4xLTMuMS0xNy4xLTMuMS0yNS4zIDBsLTEwMCAzNy41Yy0xNC4xIDUuMy0yMy40IDE4LjctMjMuNCAzMy43VjIxNGwtOTYuNiAzNi4yQzkuMyAyNTUuNSAwIDI2OC45IDAgMjgzLjlWMzk0YzAgMTMuNiA3LjcgMjYuMSAxOS45IDMyLjJsMTAwIDUwYzEwLjEgNS4xIDIyLjEgNS4xIDMyLjIgMGwxMDMuOS01MiAxMDMuOSA1MmMxMC4xIDUuMSAyMi4xIDUuMSAzMi4yIDBsMTAwLTUwYzEyLjItNi4xIDE5LjktMTguNiAxOS45LTMyLjJWMjgzLjljMC0xNS05LjMtMjguNC0yMy40LTMzLjd6TTM1OCAyMTQuOGwtODUgMzEuOXYtNjguMmw4NS0zN3Y3My4zek0xNTQgMTA0LjFsMTAyLTM4LjIgMTAyIDM4LjJ2LjZsLTEwMiA0MS40LTEwMi00MS40di0uNnptODQgMjkxLjFsLTg1IDQyLjV2LTc5LjFsODUtMzguOHY3NS40em0wLTExMmwtMTAyIDQxLjQtMTAyLTQxLjR2LS42bDEwMi0zOC4yIDEwMiAzOC4ydi42em0yNDAgMTEybC04NSA0Mi41di03OS4xbDg1LTM4Ljh2NzUuNHptMC0xMTJsLTEwMiA0MS40LTEwMi00MS40di0uNmwxMDItMzguMiAxMDIgMzguMnYuNnoiPjwvcGF0aD48L3N2Zz4K" height="20">](https://docs.rs/sockel-leptos08)
 //!
 //! sockel's components for [Leptos] 0.8: components that hold still, each
-//! shipped with its Sass. An experiment so far: only [`Switch`] is here, and
-//! [sockel-yew023] has them all.
+//! shipped with its Sass. Not all are ported yet; [sockel-yew023] has
+//! them all.
 //!
 //! The app loads the styles with `@forward "pkg:sockel-leptos08";`, as the
 //! docs of sockel-yew023 say for that crate, and picks how Leptos renders
@@ -16,6 +16,8 @@
 //! [sockel-yew023]: https://docs.rs/sockel-yew023
 //! [Leptos]: https://leptos.dev
 
+// A subset of features leaves some of the shared helpers unused.
+#![allow(dead_code)]
 // No panics in runtime code; `clippy.toml` exempts tests where clippy can.
 #![deny(
     clippy::expect_used,
@@ -30,10 +32,71 @@
 
 pub mod class;
 
+#[macro_use]
+mod options;
+#[macro_use]
+mod props;
+
+mod navigate;
+mod testid;
+mod tone;
+
+#[cfg(feature = "action-group")]
+mod action_group;
+#[cfg(feature = "badge")]
+mod badge;
+#[cfg(feature = "brand-logo")]
+mod brand_logo;
+#[cfg(feature = "button")]
+mod button;
+#[cfg(feature = "card-grid")]
+mod card_grid;
 #[cfg(feature = "icons")]
 mod icons;
+#[cfg(feature = "layout")]
+mod layout;
+#[cfg(feature = "mask-icon")]
+mod mask_icon;
+#[cfg(feature = "panel")]
+mod panel;
+#[cfg(feature = "skeleton")]
+mod spinner;
+#[cfg(feature = "badge")]
+mod status;
 #[cfg(feature = "switch")]
 mod switch;
 
+pub use navigate::{Navigate, NavigateRequest, plain_click, use_navigate};
+pub use tone::Tone;
+
+#[cfg(feature = "action-group")]
+pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
+#[cfg(feature = "badge")]
+pub use badge::{
+    Badge, BadgeFace, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillFace, PillProps,
+    count, count_text, dot,
+};
+#[cfg(feature = "brand-logo")]
+pub use brand_logo::{BrandLogo, BrandLogoProps, Theme};
+#[cfg(feature = "button")]
+pub use button::{Button, ButtonFace, ButtonProps, ButtonSize, ButtonVariant};
+#[cfg(feature = "card-grid")]
+pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
+#[cfg(feature = "icons")]
+pub use icons::{Glyph, Icon, IconProps, IconSet, icon, use_icons};
+#[cfg(feature = "layout")]
+pub use layout::{
+    Align, Card, CardBox, CardProps, Cluster, ClusterBox, ClusterProps, Gap, Inset, Justify, Stack,
+    StackBox, StackProps, Toolbar, ToolbarBox, ToolbarPart, ToolbarPartBox, ToolbarPartProps,
+    ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, stack,
+};
+#[cfg(feature = "mask-icon")]
+pub use mask_icon::{MaskIcon, MaskIconProps, mask_icon_style};
+#[cfg(feature = "panel")]
+pub use panel::{Panel, PanelBox, PanelGround, PanelProps};
+#[cfg(feature = "skeleton")]
+pub use spinner::{Spinner, SpinnerProps};
+#[cfg(feature = "badge")]
+pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "switch")]
 pub use switch::{Switch, SwitchProps};

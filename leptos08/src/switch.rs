@@ -5,7 +5,7 @@ use leptos::prelude::*;
 use sockel_core::testid::ATTR;
 
 use crate::class;
-use crate::icons::Spinner;
+use crate::{Glyph, Icon};
 
 /// A button with `role="switch"`: a track and a thumb of fixed size, the
 /// thumb moved by transform, so on, off, busy, hovered and focused are the
@@ -91,7 +91,7 @@ pub fn Switch(
             {..custom_attribute(ATTR, text(testid))}>
             <span class=class::SWITCH_TRACK>
                 <span class=class::SWITCH_THUMB>
-                    {move || is_busy().then(|| view! { <Spinner /> })}
+                    {move || is_busy().then(|| view! { <Icon glyph=Glyph::Spinner /> })}
                 </span>
             </span>
             {children.map(|children| view! { <span class=class::SWITCH_LABEL>{children()}</span> })}

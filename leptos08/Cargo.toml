@@ -16,14 +16,29 @@ categories = ["gui", "wasm", "web-programming"]
 classes = "src/class.rs"
 
 [features]
-default = ["icons", "switch"]
+default = ["full"]
+full = ["action-group", "badge", "brand-logo", "button", "card-grid", "icons", "layout", "mask-icon", "panel", "skeleton", "switch"]
+action-group = ["sockel-style/action-group"]
+badge = ["icons", "sockel-style/badge"]
+brand-logo = ["sockel-style/brand-logo"]
+button = ["icons", "skeleton", "sockel-style/button"]
+card-grid = ["sockel-style/card-grid"]
 icons = ["sockel-style/icons"]
+layout = ["sockel-style/layout"]
+mask-icon = ["sockel-style/mask-icon"]
+panel = ["sockel-style/panel"]
+skeleton = ["icons", "sockel-style/skeleton"]
 switch = ["icons", "sockel-style/switch"]
 
 [dependencies]
 leptos = { version = "0.8.23", default-features = false }
 sockel-core = { version = "0.26.3", path = "../core", default-features = false }
 sockel-style = { version = "0.26.3", path = "../style", default-features = false }
+wasm-bindgen = "0.2.132"
+web-sys = { version = "0.3.109", features = ["Element", "HtmlAnchorElement", "Location", "MouseEvent", "Window"] }
 
 [dev-dependencies]
+futures = { version = "0.3.34", default-features = false, features = ["executor"] }
 leptos = { version = "0.8.23", default-features = false, features = ["ssr"] }
+sockel-yew023 = { path = "../yew023" }
+yew = { version = "0.23.0", features = ["ssr"] }
