@@ -598,6 +598,8 @@ fn settled(tree: &Tree) -> bool {
         live.sent.clear();
         if lost || seen.as_ref().is_some_and(|seen| !live.follow(&scan, seen)) {
             live.lift = None;
+            // It says that the row is lifted.
+            live.status.clear();
             if let Some(drag) = live.drag.take() {
                 drag.let_go();
             }

@@ -719,6 +719,8 @@ impl Live {
                 }
                 None => {
                     self.lift = None;
+                    // It says that the row is lifted.
+                    self.status.clear();
                     if let Some(mut drag) = self.drag.take() {
                         mark_over(&mut drag, None);
                     }
@@ -1843,6 +1845,42 @@ mod tests {
             assert!(!reordered_in_place(&[1, 0], &names, &names, &places, false));
             assert!(!reordered_in_place(&[1, 0], &names, &names, &ids, true));
         }
+    }
+
+    #[test]
+    fn the_status_of_a_lifted_row_goes_with_it() {
+        let host = Host {
+            list: Box::new(|| None),
+            redraw: Box::new(|| {}),
+            say: Box::new(|_| String::new()),
+            on_aim: Box::new(|_| {}),
+            on_move: Box::new(|_| {}),
+            on_move_picked: Box::new(|_| {}),
+            on_drop_page: None,
+            on_drop_page_picked: None,
+            on_past_end: None,
+            on_past_end_picked: None,
+        };
+        let keys = ["a", "b", "c"].map(Str::from);
+        let names: Rc<[Str]> = Rc::new([]);
+        let mut live = Live::default();
+        live.track(&host, &keys, &names, 0, false);
+        live.lift = Some(Lift {
+            from: 1,
+            to: 1,
+            pointer: false,
+            away: false,
+        });
+        live.status = "b lifted".to_owned();
+
+        // Another row went: the lift follows its own.
+        live.track(&host, &keys[1..], &names, 0, false);
+        assert_eq!(live.lift.map(|l| l.from), Some(0));
+        assert_eq!(live.status, "b lifted");
+
+        live.track(&host, &keys[2..], &names, 0, false);
+        assert_eq!(live.lift, None);
+        assert_eq!(live.status, "");
     }
 
     #[test]
