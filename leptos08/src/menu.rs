@@ -185,15 +185,19 @@ impl List {
             }
             placing.escape(&e);
         };
-        // Ahead of the item's own handler: a dialog it opens is rendered
-        // before the click bubbles here, and returns focus to what has it then.
+        // Ahead of the item's own handler, whose changes are rendered before
+        // the click bubbles here: it may disable the item, and a dialog it
+        // opens returns focus to what has it then.
+        let picked = StoredValue::new(false);
         let picking = move |e: MouseEvent| {
-            if picks(&e) && list.get_untracked().is_some_and(|list| focus_in(&list)) {
+            let picks = picks(&e);
+            picked.try_set_value(picks);
+            if picks && list.get_untracked().is_some_and(|list| focus_in(&list)) {
                 back.try_run(());
             }
         };
-        let click = move |e: MouseEvent| {
-            if picks(&e) {
+        let click = move |_: MouseEvent| {
+            if picked.try_update_value(std::mem::take) == Some(true) {
                 on_dismiss.try_run(Dismiss::Close);
             }
         };
