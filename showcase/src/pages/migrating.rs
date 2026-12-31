@@ -119,8 +119,8 @@ const RUST_0_24: &[Change] = &[
 
 const CORE_1_0: &[Change] = &[
     (
-        "sockel-core's `yew023` feature, on by default",
-        "off by default: a crate using the types as Yew props or contexts turns it on",
+        "sockel-core always depends on Yew",
+        "its `yew023` feature, off by default: a crate using the types as Yew props or contexts turns it on",
     ),
     (
         "`Translate::message(&self, id, args) -> Option<String>` and `Translate::text(&self, id) -> Option<Rc<str>>`",
