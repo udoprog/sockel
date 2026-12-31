@@ -1,9 +1,13 @@
 //! Each component renders the markup its Yew counterpart does, as both take
 //! their styles from the same Sass.
 
+use std::pin::Pin;
+
+use any_spawner::{CustomExecutor, Executor};
 use leptos::prelude::{
     AddAnyAttr, AnyView, ElementChild, IntoAny, Owner, RenderHtml, ViewFn, provide_context, view,
 };
+
 use sockel_leptos08 as l;
 use sockel_yew023 as y;
 use yew::prelude::{Html, Properties, function_component, html};
@@ -27,7 +31,19 @@ fn yew(children: Html) -> String {
     normal(&html)
 }
 
+/// Runs no effects, as on a server: built with an app for the browser, Leptos
+/// spawns them.
+struct Idle;
+
+impl CustomExecutor for Idle {
+    fn spawn(&self, _: Pin<Box<dyn Future<Output = ()> + Send>>) {}
+    fn spawn_local(&self, _: Pin<Box<dyn Future<Output = ()>>>) {}
+    fn poll_local(&self) {}
+}
+
 fn leptos(view: impl FnOnce() -> AnyView) -> String {
+    // Fails when an earlier test has set it.
+    let _ = Executor::init_custom_executor(Idle);
     let html = Owner::new().with(|| {
         // Where they stand, as Yew's are on a server.
         provide_context(l::Overlays::in_place());

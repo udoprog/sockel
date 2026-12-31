@@ -4,6 +4,7 @@ edition = "2024"
 publish = false
 
 [dev-dependencies]
+any_spawner = { version = "0.3.0", default-features = false }
 futures = { version = "0.3.34", default-features = false, features = ["executor"] }
 leptos = { version = "0.8.23", default-features = false, features = ["ssr"] }
 sockel-leptos08 = { path = "../leptos08", features = ["cast-player", "diff", "manual-loading", "terminal"] }

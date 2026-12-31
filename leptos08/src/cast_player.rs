@@ -402,6 +402,10 @@ fn seek_bar(
 
 #[cfg(test)]
 mod tests {
+    use std::pin::Pin;
+
+    use any_spawner::{CustomExecutor, Executor};
+
     use super::*;
     use crate::cast_playback::Playback;
     use crate::held::{CastRef, Tell};
@@ -420,9 +424,20 @@ mod tests {
         assert_eq!(format!("{handle:?}"), "CastPlayerHandle { .. }");
     }
 
+    /// Runs no effects, as on a server: tested beside an app for the browser,
+    /// Leptos spawns them.
+    struct Idle;
+
+    impl CustomExecutor for Idle {
+        fn spawn(&self, _: Pin<Box<dyn Future<Output = ()> + Send>>) {}
+        fn spawn_local(&self, _: Pin<Box<dyn Future<Output = ()>>>) {}
+        fn poll_local(&self) {}
+    }
+
     /// Nothing leaves a clock on a server, so nothing may join it.
     #[test]
     fn a_server_render_leaves_the_handle_as_new() {
+        let _ = Executor::init_custom_executor(Idle);
         let text = "{\"version\": 2, \"width\": 9, \"height\": 2}\n[4, \"o\", \"x\"]";
         let cast = Arc::new(Cast::parse(text).unwrap());
         let handle = CastPlayerHandle::new();
