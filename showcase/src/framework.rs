@@ -64,6 +64,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "lanes",
     "library-toolbar",
     "lightbox",
+    "manual",
     "menu",
     "menu-popup",
     "nav-list",

@@ -167,6 +167,8 @@ mod listbox_keys;
 mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;
+#[cfg(feature = "manual")]
+mod manual;
 #[cfg(feature = "mask-icon")]
 mod mask_icon;
 #[cfg(feature = "menu")]
@@ -387,6 +389,8 @@ pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
+#[cfg(feature = "manual")]
+pub use manual::{Manual, ManualProps, manual, manual_title};
 #[cfg(feature = "mask-icon")]
 pub use mask_icon::{MaskIcon, MaskIconProps, mask_icon_style};
 #[cfg(feature = "menu")]
@@ -480,6 +484,9 @@ pub use shortcuts::{
 };
 #[cfg(feature = "skeleton")]
 pub use skeleton::{Skeleton, SkeletonProps, SkeletonShape, skeleton};
+pub use sockel_core::{
+    ManualGroup, ManualItem, ManualNavigation, ManualPage, ManualRef, ManualSource,
+};
 #[cfg(feature = "table")]
 pub use sort_header::{
     SortDirection, SortHeader, SortHeaderProps, next_sort, sort_header, sort_mark,

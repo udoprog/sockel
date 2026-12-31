@@ -126,6 +126,16 @@ pub fn provide_translator(translator: impl Fn() -> Translator + 'static) {
     });
 }
 
+/// `id`'s message by `translator`, else its English.
+#[cfg_attr(not(feature = "l10n"), allow(unused_variables))]
+pub(crate) fn translated(translator: Option<&Translator>, id: Id, args: &Args<'_>) -> String {
+    #[cfg(feature = "l10n")]
+    if let Some(text) = translator.and_then(|t| t.translate(&Message::new(id.id).with_args(args))) {
+        return text.into();
+    }
+    id.en().render(args)
+}
+
 /// The words of a component, in the provided language, else English. Reading
 /// one follows the language.
 #[derive(Clone, Copy)]
@@ -147,14 +157,10 @@ impl Phrases {
 
     pub(crate) fn say_with(self, id: Id, args: &Args<'_>) -> String {
         #[cfg(feature = "l10n")]
-        if let Some(text) = self
-            .provided
-            .and_then(|p| p.translator.try_get())
-            .and_then(|t| t.translate(&Message::new(id.id).with_args(args)))
-        {
-            return text.into();
-        }
-        id.en().render(args)
+        let translator = self.provided.and_then(|p| p.translator.try_get());
+        #[cfg(not(feature = "l10n"))]
+        let translator = None;
+        translated(translator.as_ref(), id, args)
     }
 
     /// The label given on a use, else `id`'s message.

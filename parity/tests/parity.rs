@@ -1449,3 +1449,72 @@ same! { split_views:
     { <y::SplitView list={html! { "a" }} detail={Some(icon())} empty={html! { "b" }} alone=true /> }
         => { <l::SplitView list=|| "a" detail=slot() empty=|| "b" alone=true /> },
 }
+
+/// A manual of a page with a source, one under it with its own heading, and
+/// one in another group.
+struct Sample;
+
+impl y::ManualSource for Sample {
+    fn href(&self, route: &str) -> String {
+        format!("#/manual/{route}")
+    }
+
+    fn page(&self, route: &str) -> Option<y::ManualPage<'_>> {
+        let guide = y::ManualPage::new("Guide", "<p>Read <code>this</code> &amp; that.</p>");
+        match route {
+            "" => Some(y::ManualPage::new("Contents", "<h1>Contents</h1>").with_heading(true)),
+            "guide" => Some(guide.with_blob("https://example.com/guide.md")),
+            "guide/deep" => Some(y::ManualPage::new("Deep", "<h1>Deep</h1>").with_heading(true)),
+            _ => None,
+        }
+    }
+
+    fn navigation(&self) -> y::ManualNavigation<'_> {
+        let deep = y::ManualItem::new("guide/deep", "Deep");
+        let guide = y::ManualItem::new("guide", "Guide").with_children([deep]);
+        let after = y::ManualItem::new("after", "After");
+        [
+            y::ManualGroup::new("Learning").with_items([guide, after.clone()]),
+            y::ManualGroup::new("More").with_items([after]),
+        ]
+        .into_iter()
+        .collect()
+    }
+}
+
+static SAMPLE: Sample = Sample;
+
+fn sample() -> y::ManualRef {
+    y::ManualRef::from(&SAMPLE)
+}
+
+same! { manuals:
+    { <y::Manual manual={sample()} route="" /> } => { <l::Manual manual=sample() route="" /> },
+    { <y::Manual manual={sample()} route="guide" nav_label="N" source_label="S" class="mine" testid="t" /> }
+        => { <l::Manual manual=sample() route="guide" nav_label="N" source_label="S" class="mine" testid="t" /> },
+    { <y::Manual manual={sample()} route="guide/deep" /> }
+        => { <l::Manual manual=sample() route="guide/deep" /> },
+    { <y::Manual manual={sample()} route="nope" /> } => { <l::Manual manual=sample() route="nope" /> },
+}
+
+same! { manuals_that_load:
+    { <y::Manual route="guide" /> } => { <l::Manual route="guide" /> },
+    { <y::Manual manual={sample()} route="guide" state={y::LoadState::Loading} /> }
+        => { <l::Manual manual=sample() route="guide" state=l::LoadState::Loading /> },
+    { <y::Manual route="guide" state={y::LoadState::Error} error_cause="offline" on_retry={|_| ()} /> }
+        => { <l::Manual route="guide" state=l::LoadState::Error error_cause="offline" on_retry=|_| () /> },
+}
+
+#[test]
+fn manual_titles() {
+    for (manual, route) in [
+        (None, "guide"),
+        (Some(&SAMPLE as &dyn y::ManualSource), "guide"),
+        (Some(&SAMPLE), "nope"),
+    ] {
+        assert_eq!(
+            l::manual_title(None, manual, route, "kick"),
+            y::manual_title(None, manual, route, "kick")
+        );
+    }
+}

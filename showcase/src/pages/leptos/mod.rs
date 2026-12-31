@@ -6,6 +6,7 @@ pub mod confirms;
 pub mod files;
 pub mod lanes;
 pub mod library;
+pub mod manual;
 pub mod menus;
 pub mod numbers;
 pub mod overlays;
@@ -65,6 +66,7 @@ twins! {
     }
     GridSize { Normal, Wide, Narrow }
     InputSize { Regular, Small, Touch }
+    LoadState { Loading, Ready, Empty, Error }
     MenuWidth { Regular, Wide, Wider, Panel }
     PickerVariant { Field, Small }
     PopoverAlign { Start, Center, End }

@@ -10,9 +10,11 @@ use yew::prelude::*;
 use sockel_yew023::l10n::Translator;
 use sockel_yew023::{Gap, LoadState, Manual, Stack, manual, manual_title};
 
+use super::leptos::manual as leptos;
 use super::reference::prose;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, bind};
+use crate::framework::{Framework, Island, use_framework};
 use crate::{class, glue};
 
 const PREFIX: &str = "#Manual/";
@@ -60,7 +62,7 @@ const STATES: &[(&str, LoadState)] = &[
 ];
 
 /// The manual as `trug_manual::include!()` gives it: decoded once, `&'static`.
-fn sample() -> Option<&'static glue::Manual> {
+pub fn sample() -> Option<&'static glue::Manual> {
     static MANUAL: OnceLock<Option<glue::Manual>> = OnceLock::new();
     MANUAL
         .get_or_init(|| trug_manual::Manual::from_json(JSON).ok().map(glue::Manual))
@@ -78,8 +80,17 @@ fn hash_route() -> String {
         .unwrap_or_default()
 }
 
+/// What the page's controls and the address set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub route: String,
+    pub state: Option<LoadState>,
+    pub error_cause: Option<&'static str>,
+}
+
 #[function_component]
 pub fn ManualPage() -> Html {
+    let framework = use_framework();
     let state = use_state(|| LoadState::Ready);
     let translator = use_context::<Translator>();
     let route = use_state(hash_route);
@@ -131,13 +142,46 @@ pub fn ManualPage() -> Html {
         &route,
         "sockel",
     );
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Manual")
-            .expr("manual", "trug_manual::include!()")
+            .expr(
+                "manual",
+                match framework {
+                    Framework::Yew023 => "trug_manual::include!()",
+                    Framework::Leptos08 => "ManualRef::from(trug_manual::include!())",
+                },
+            )
             .text("route", &route)
-            .expr_if(!ready, "state", format!("Some(LoadState::{:?})", *state)),
+            .expr_if(
+                !ready,
+                "state",
+                match framework {
+                    Framework::Yew023 => format!("Some(LoadState::{:?})", *state),
+                    Framework::Leptos08 => format!("LoadState::{:?}", *state),
+                },
+            ),
     );
+    let load_state = (!ready).then_some(*state);
+    let error_cause = (*state == LoadState::Error).then_some("offline");
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <Manual manual={shown} route={route.clone()} state={load_state}
+                error_cause={error_cause.map(AttrValue::Static)} />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                route: route.clone(),
+                state: load_state,
+                error_cause,
+            };
+            html! {
+                <Island<Shown, ()> {state} on_event={Callback::noop()}
+                    view={leptos::manual as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -150,15 +194,13 @@ pub fn ManualPage() -> Html {
                    behaviour. With the `manual-loading` feature enabled, you can also pass `state`, \
                    `error_cause`, and `on_retry` for asynchronously fetched manuals, and use \
                    `manual_title` to format the browser tab title. Switch pages or states with the \
-                   controls below, and copy the generated Yew markup from the Code panel.") }
+                   controls below, and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
                     { format!("manual() → \"{}\"; manual_title(…) → \"{title}\"", manual().to_string()) }
                 </code>
-                <Manual manual={shown} route={route.clone()}
-                    state={(!ready).then_some(*state)}
-                    error_cause={(*state == LoadState::Error).then_some(AttrValue::Static("offline"))} />
+                { sample }
             </Demo>
         </Stack>
     }
