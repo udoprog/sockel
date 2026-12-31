@@ -419,7 +419,8 @@ impl Bar {
     }
 }
 
-/// Calls back when a [`Bar`] or what is in it changes size.
+/// Calls back when a [`Bar`] or what is in it changes size, before the next
+/// paint.
 struct Watch {
     bar: Bar,
     resizes: ResizeObserver,
@@ -437,12 +438,15 @@ impl Watch {
         for entry in &bar.entries {
             resizes.observe(entry);
         }
-        // `start` and `end` keep their boxes whatever is in them.
+        // `start` and `end` keep their boxes whatever is in them, and so does
+        // an entry whose name is cut short. The entries' classes say which of
+        // them show, which nothing depends on.
         let changes = MutationObserver::new(function).ok()?;
         let init = MutationObserverInit::new();
         init.set_child_list(true);
         init.set_subtree(true);
         init.set_character_data(true);
+        changes.observe_with_options(&bar.list, &init).ok()?;
         init.set_attribute_filter(&web_sys::js_sys::Array::of1(&"class".into()));
         for side in [&bar.start, &bar.end] {
             changes.observe_with_options(side, &init).ok()?;
@@ -464,34 +468,72 @@ impl Drop for Watch {
     }
 }
 
+/// Whether a [`Bar`] is to be measured.
+#[derive(Default)]
+struct Measured {
+    /// Which sections it was last measured with as pinned; `None` once
+    /// anything else its room depends on has changed.
+    pinned: Option<Vec<bool>>,
+}
+
+impl Measured {
+    fn changed(&mut self) {
+        self.pinned = None;
+    }
+
+    /// Whether it is due with these `pinned`, and from then on is not.
+    fn due(&mut self, pinned: &[bool]) -> bool {
+        if self.pinned.as_deref() == Some(pinned) {
+            return false;
+        }
+        self.pinned = Some(pinned.to_vec());
+        true
+    }
+}
+
 /// What `nav`'s sections, `pinned` or not, have room for in an [`AppShell`]'s
 /// top bar; none at the bottom, outside a shell and until it is measured,
 /// which is before the first paint. Measured again before the paint of any
-/// change.
+/// change, and only then: it has the browser lay the page out several times.
 #[hook]
 fn use_bar_room(nav: &NodeRef, pinned: &[bool]) -> Option<Room> {
     let again = use_force_update();
     let watch = use_mut_ref(|| None::<Watch>);
+    let measured = use_mut_ref(Measured::default);
 
     {
-        let (nav, watch) = (nav.clone(), watch.clone());
+        let (nav, watch, measured) = (nav.clone(), watch.clone(), measured.clone());
         use_effect(move || {
             let bar = nav.cast::<Element>().and_then(|nav| Bar::of(&nav));
             let mut watch = watch.borrow_mut();
             if watch.as_ref().map(|w| &w.bar) != bar.as_ref() {
-                *watch = bar.and_then(|bar| Watch::new(bar, move || again.force_update()));
+                measured.borrow_mut().changed();
+                *watch = bar.and_then(|bar| {
+                    Watch::new(bar, move || {
+                        measured.borrow_mut().changed();
+                        again.force_update();
+                    })
+                });
             }
         });
     }
 
-    use_effect_with((), move |()| {
-        move || {
-            watch.borrow_mut().take();
-        }
-    });
+    {
+        let watch = watch.clone();
+        use_effect_with((), move |()| {
+            move || {
+                watch.borrow_mut().take();
+            }
+        });
+    }
 
-    let (nav, pinned) = (nav.clone(), pinned.to_vec());
-    use_room(move || Bar::of(&nav.cast::<Element>()?)?.room(&pinned))
+    let pinned = pinned.to_vec();
+    use_room(move |room| {
+        if !measured.borrow_mut().due(&pinned) {
+            return room.cloned();
+        }
+        watch.borrow().as_ref()?.bar.room(&pinned)
+    })
 }
 
 fn is_shown(element: &Element) -> bool {
@@ -764,6 +806,18 @@ pub fn BottomNav(props: &BottomNavProps) -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bar_is_measured_again_only_once_something_changed() {
+        let mut measured = Measured::default();
+        assert!(measured.due(&[true, false]));
+        assert!(!measured.due(&[true, false]));
+        assert!(measured.due(&[true, true]));
+        assert!(!measured.due(&[true, true]));
+        measured.changed();
+        assert!(measured.due(&[true, true]));
+        assert!(!measured.due(&[true, true]));
+    }
 
     fn render_nav(value: Option<&str>, items: Vec<BottomNavItem>) -> String {
         futures::executor::block_on(

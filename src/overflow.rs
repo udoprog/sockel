@@ -107,15 +107,16 @@ impl Room {
     }
 }
 
-/// What `measure` gives after every render, kept while it stays the same.
+/// What `measure` gives after every render, kept while it stays the same. It is
+/// given what it gave last, for when there is nothing to measure again.
 #[hook]
-pub(crate) fn use_room(measure: impl Fn() -> Option<Room> + 'static) -> Option<Room> {
+pub(crate) fn use_room(measure: impl Fn(Option<&Room>) -> Option<Room> + 'static) -> Option<Room> {
     let room = use_state(|| None::<Room>);
 
     {
         let room = room.clone();
         use_effect(move || {
-            let measured = measure();
+            let measured = measure(room.as_ref());
             if !Room::same(room.as_ref(), measured.as_ref()) {
                 room.set(measured);
             }
