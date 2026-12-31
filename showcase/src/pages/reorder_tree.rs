@@ -52,6 +52,11 @@ pub fn ReorderTreePage() -> Html {
     let disabled = use_state(|| false);
     let titles = use_state(|| false);
     let moved = use_state(String::new);
+    let aimed = use_state(|| None::<ReorderTreeMove>);
+    let on_aim = {
+        let aimed = aimed.clone();
+        Callback::from(move |m| aimed.set(m))
+    };
 
     let on_move = {
         let groups = groups.clone();
@@ -80,6 +85,7 @@ pub fn ReorderTreePage() -> Html {
         &[],
         El::new("ReorderTree")
             .expr("on_move", "on_move.clone()")
+            .expr("on_aim", "on_aim.clone()")
             .expr("accepts", "Some(accepts)")
             .flag("disabled", *disabled)
             .flag("titles", *titles),
@@ -94,7 +100,8 @@ pub fn ReorderTreePage() -> Html {
                    each `ReorderList` a unique `id` (and optional `name` for screen-reader \
                    announcements), render each draggable row as a `ReorderItem` containing a \
                    `ReorderTreeHandle`, and handle moves in `on_move` (`ReorderTreeMove` gives \
-                   `from` and `to` `ReorderSpot`s). Pass `accepts` to restrict which lists may \
+                   `from` and `to` `ReorderSpot`s). `on_aim` hears where a lifted row would land, \
+                   as it changes, and `None` once it is set down. Pass `accepts` to restrict which lists may \
                    receive a row (for example, keeping groups at the top level and entries inside \
                    groups), `body_drag=true` to drag rows from anywhere off their controls with a \
                    mouse, and `disabled` or `titles` as needed. Keyboard users press Space to \
@@ -103,7 +110,7 @@ pub fn ReorderTreePage() -> Html {
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <ReorderTree {on_move} accepts={Some(accepts)} disabled={*disabled} titles={*titles}>
+                <ReorderTree {on_move} {on_aim} accepts={Some(accepts)} disabled={*disabled} titles={*titles}>
                     <ReorderList id="groups" class={class::REORDER_ITEMS}>
                         { for groups.iter().map(|(name, entries)| html_nested! {
                             <ReorderItem id={name.clone()} name={name.clone()} class={class::REORDER_GROUP}>
@@ -124,7 +131,9 @@ pub fn ReorderTreePage() -> Html {
                     </ReorderList>
                 </ReorderTree>
                 <p class={class::CONTROL_LABEL}>
-                    { if moved.is_empty() {
+                    { if let Some(m) = &*aimed {
+                        format!("Aims at: {} {}", m.to.list, m.to.index)
+                    } else if moved.is_empty() {
                         "No moves yet. Drag a handle or press Space on one to reorder.".to_owned()
                     } else {
                         format!("Last move: {}", *moved)

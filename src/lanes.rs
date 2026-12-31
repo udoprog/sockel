@@ -20,6 +20,10 @@ pub struct LanesProps {
     /// A row moved: from which lane and place to which, as
     /// [`ReorderTree`]'s `on_move` (`to.index` counted without the row).
     pub on_move: Callback<ReorderTreeMove>,
+    /// Where a lifted row aims, each time that changes; `None` once it is set
+    /// down. As [`ReorderTree`]'s `on_aim`.
+    #[prop_or_default]
+    pub on_aim: Callback<Option<ReorderTreeMove>>,
     /// Whether a row may go to a place; every place when `None`.
     #[prop_or_default]
     pub accepts: Option<Callback<ReorderTreeMove, bool>>,
@@ -46,6 +50,7 @@ impl Default for LanesProps {
     fn default() -> Self {
         Self {
             on_move: Default::default(),
+            on_aim: Default::default(),
             accepts: Default::default(),
             text: Default::default(),
             disabled: Default::default(),
@@ -75,8 +80,8 @@ pub fn lanes() -> Classes {
 pub fn Lanes(props: &LanesProps) -> Html {
     html! {
         <ReorderTree class={classes!(lanes(), props.class.clone())} testid={props.testid.clone()}
-            on_move={props.on_move.clone()} accepts={props.accepts.clone()} text={props.text.clone()}
-            disabled={props.disabled} tips={props.tips} body_drag={props.body_drag} side_by_side=true>
+            on_move={props.on_move.clone()} on_aim={props.on_aim.clone()} accepts={props.accepts.clone()}
+            text={props.text.clone()} disabled={props.disabled} tips={props.tips} body_drag={props.body_drag} side_by_side=true>
             <div class={classes!(class::LANES_TRACK, class::SCROLL_AREA)}>
                 { for props.children.iter() }
             </div>
@@ -243,6 +248,10 @@ pub struct GroupedLanesProps {
     /// An end in a [`ReorderList`] nested in a row has that list's `id` as
     /// `list`, and no `group`.
     pub on_move: Callback<ReorderTreeMove>,
+    /// Where a lifted row aims, named as in `on_move`, each time that
+    /// changes; `None` once it is set down. As [`ReorderTree`]'s `on_aim`.
+    #[prop_or_default]
+    pub on_aim: Callback<Option<ReorderTreeMove>>,
     /// Whether a row may go to a place, named as in `on_move`; every place
     /// when `None`.
     #[prop_or_default]
@@ -273,6 +282,7 @@ impl Default for GroupedLanesProps {
         Self {
             lanes: Default::default(),
             on_move: Default::default(),
+            on_aim: Default::default(),
             accepts: Default::default(),
             text: Default::default(),
             disabled: Default::default(),
@@ -311,6 +321,7 @@ pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
     let groups: Vec<Rc<LaneGroupProps>> = props.children.iter().map(|g| g.props).collect();
     let cells = Rc::new(Cells::of(&props.lanes, &groups));
     let on_move = cells.naming(&props.on_move);
+    let on_aim = cells.naming_aim(&props.on_aim);
     let accepts = props.accepts.as_ref().map(|a| cells.naming(a));
 
     let bands = groups.iter().zip(1_usize..).map(|(group, at)| {
@@ -378,6 +389,7 @@ pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
         class: classes!(lanes(), props.class.clone()),
         testid: props.testid.clone(),
         on_move,
+        on_aim,
         accepts,
         text: props.text.clone(),
         disabled: props.disabled,
@@ -480,6 +492,14 @@ impl Cells {
     ) -> Callback<ReorderTreeMove, T> {
         let (cells, app) = (self.clone(), app.clone());
         Callback::from(move |m: ReorderTreeMove| app.emit(cells.named(&m)))
+    }
+
+    fn naming_aim(
+        self: &Rc<Self>,
+        app: &Callback<Option<ReorderTreeMove>>,
+    ) -> Callback<Option<ReorderTreeMove>> {
+        let (cells, app) = (self.clone(), app.clone());
+        Callback::from(move |m: Option<ReorderTreeMove>| app.emit(m.map(|m| cells.named(&m))))
     }
 }
 
@@ -850,6 +870,33 @@ mod tests {
         assert!(!ask(&cell, &shut));
         assert!(ask(&cell, &open));
         assert!(ask(&shut, &cell));
+    }
+
+    #[test]
+    fn an_aim_names_the_lane_and_the_group_as_a_move_does() {
+        let told = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let app = {
+            let told = told.clone();
+            Callback::from(move |m| told.borrow_mut().push(m))
+        };
+        let on_aim = Rc::new(todo_and_done()).naming_aim(&app);
+        let from = ReorderSpot::new(cell_id("one", "todo"), 2);
+        let cell = ReorderSpot::new(cell_id("two", "done"), 0);
+        let inner = ReorderSpot::new("box", 1);
+        on_aim.emit(Some(ReorderTreeMove::new(from.clone(), cell)));
+        on_aim.emit(Some(ReorderTreeMove::new(from, inner.clone())));
+        on_aim.emit(None);
+
+        let from = ReorderSpot::new("todo", 2).group("one");
+        let cell = ReorderSpot::new("done", 0).group("two");
+        assert_eq!(
+            *told.borrow(),
+            [
+                Some(ReorderTreeMove::new(from.clone(), cell)),
+                Some(ReorderTreeMove::new(from, inner)),
+                None,
+            ]
+        );
     }
 
     #[test]

@@ -256,6 +256,8 @@ struct Live {
     /// The pointer whose drag Escape ended, until it is let go: the click
     /// that ends in is not the row's.
     escaped: Option<i32>,
+    /// The aim last told `on_aim`.
+    aimed: Option<ReorderTreeMove>,
     /// Counts the changes the lists render.
     version: u32,
     /// The rows' names as last rendered, by list.
@@ -305,6 +307,19 @@ impl Live {
         {
             self.seen = Some(Scan::of(&root, None, (0.0, 0.0)));
         }
+    }
+
+    /// The aim to tell `on_aim` if it is not the one last told, noted as told.
+    fn newly_aimed(&mut self) -> Option<Option<ReorderTreeMove>> {
+        let aim = self
+            .lift
+            .as_ref()
+            .map(|l| ReorderTreeMove::new(l.from.clone(), l.aim.landing(&l.from)));
+        if self.aimed == aim {
+            return None;
+        }
+        self.aimed.clone_from(&aim);
+        Some(aim)
     }
 
     fn name_at(&self, spot: &ReorderSpot) -> Option<&AttrValue> {
@@ -385,6 +400,7 @@ struct Tree {
     bump: Callback<()>,
     root: NodeRef,
     on_move: Callback<ReorderTreeMove>,
+    on_aim: Callback<Option<ReorderTreeMove>>,
     accepts: Option<Callback<ReorderTreeMove, bool>>,
     say: Rc<dyn Fn(ReorderText) -> String>,
     /// The catalog's text for a row placed in a named list; `None` when
@@ -405,6 +421,7 @@ impl PartialEq for Tree {
             && Rc::ptr_eq(&self.say, &other.say)
             && self.version == other.version
             && self.on_move == other.on_move
+            && self.on_aim == other.on_aim
             && self.accepts == other.accepts
             && (self.disabled, self.titles, self.tips) == (other.disabled, other.titles, other.tips)
             && self.grid == other.grid
@@ -416,6 +433,11 @@ impl PartialEq for Tree {
 pub struct ReorderTreeProps {
     /// A row moved: from where to where.
     pub on_move: Callback<ReorderTreeMove>,
+    /// Where a lifted row aims, by pointer or keyboard, as `on_move` would
+    /// report it, each time that changes: at its own place too (`to` is
+    /// `from`), and `None` once it is set down.
+    #[prop_or_default]
+    pub on_aim: Callback<Option<ReorderTreeMove>>,
     /// Whether a row may go to a place; every place when `None`. A row
     /// never goes into a list inside itself.
     #[prop_or_default]
@@ -512,6 +534,7 @@ pub(crate) fn use_tree(props: &ReorderTreeProps, grid: Option<Grid>) -> Html {
         bump,
         root: root.clone(),
         on_move: props.on_move.clone(),
+        on_aim: props.on_aim.clone(),
         accepts: props.accepts.clone(),
         say: say.clone(),
         say_in,
@@ -832,10 +855,15 @@ impl Tree {
 }
 
 /// After the renders of a change: slides everything to where the lift or the
-/// drop has it, or home, from where it was seen, and times the end of it.
+/// drop has it, or home, from where it was seen, times the end of it and
+/// tells the app where the row aims.
 fn settle(tree: &Tree) {
     if settled(tree) {
         tree.bump.emit(());
+    }
+    let aim = tree.live.borrow_mut().newly_aimed();
+    if let Some(aim) = aim {
+        tree.on_aim.emit(aim);
     }
 }
 
@@ -1815,6 +1843,7 @@ mod tests {
             bump: Callback::noop(),
             root: NodeRef::default(),
             on_move: Callback::noop(),
+            on_aim: Callback::noop(),
             accepts: None,
             say: Rc::new(|_| String::new()),
             say_in: None,
@@ -2053,6 +2082,43 @@ mod tests {
         let stays = [true, false];
         assert_eq!(tree_place(&stays, false, &from, &aim("b", 2)), (2, 2));
         assert_eq!(tree_place(&stays, false, &from, &aim("b", 1)), (1, 2));
+    }
+
+    #[test]
+    fn an_aim_is_told_once_until_the_row_is_set_down() {
+        let from = ReorderSpot::new("a", 1);
+        let mut live = Live::default();
+        assert_eq!(live.newly_aimed(), None);
+
+        let aim = |live: &mut Live, list: &'static str, slot| {
+            live.lift = Some(Lift {
+                from: ReorderSpot::new("a", 1),
+                key: "row".into(),
+                name: "Row".into(),
+                aim: Aim {
+                    list: list.into(),
+                    slot,
+                },
+                pointer: false,
+                away: false,
+                marks: false,
+            });
+            live.newly_aimed()
+        };
+        let to = |list: &'static str, index| {
+            let to = ReorderSpot::new(list, index);
+            Some(Some(ReorderTreeMove::new(from.clone(), to)))
+        };
+        assert_eq!(aim(&mut live, "a", 1), to("a", 1));
+        // The gap after the row is its own place too.
+        assert_eq!(aim(&mut live, "a", 2), None);
+        assert_eq!(aim(&mut live, "a", 3), to("a", 2));
+        assert_eq!(aim(&mut live, "b", 2), to("b", 2));
+        assert_eq!(aim(&mut live, "b", 2), None);
+
+        live.lift = None;
+        assert_eq!(live.newly_aimed(), Some(None));
+        assert_eq!(live.newly_aimed(), None);
     }
 
     #[test]

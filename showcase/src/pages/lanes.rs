@@ -2,7 +2,8 @@ use yew::prelude::*;
 
 use sockel::{
     Button, ButtonSize, ButtonVariant, Gap, GroupedLanes, Lane, LaneCell, LaneGroup, LaneHead,
-    Lanes, MenuItem, ReorderItem, ReorderList, ReorderTreeHandle, ReorderTreeMove, Stack,
+    Lanes, MenuItem, ReorderItem, ReorderList, ReorderSpot, ReorderTreeHandle, ReorderTreeMove,
+    Stack,
 };
 
 use super::reference::prose;
@@ -44,6 +45,23 @@ fn apply(board: &mut Board, m: &ReorderTreeMove) {
 
 const ACCEPTS: &[(&str, bool)] = &[("Every lane", false), ("Block Done", true)];
 
+/// A place, its group first if it is in one.
+fn spot(s: &ReorderSpot) -> String {
+    match &s.group {
+        Some(group) => format!("{group}/{}:{}", s.list, s.index),
+        None => format!("{}:{}", s.list, s.index),
+    }
+}
+
+/// Where the lifted row aims, under the lanes so that it moves nothing.
+fn aim_text(aimed: Option<&ReorderTreeMove>) -> Html {
+    let text = match aimed {
+        Some(m) => format!("Aims at {}", spot(&m.to)),
+        None => "No row is lifted.".to_owned(),
+    };
+    html! { <p class={class::CONTROL_LABEL}>{ text }</p> }
+}
+
 #[function_component]
 pub fn LanesPage() -> Html {
     let board = use_state(board);
@@ -52,6 +70,11 @@ pub fn LanesPage() -> Html {
     let guarded = use_state(|| false);
     let text = use_state(|| Text::Short);
     let moved = use_state(String::new);
+    let aimed = use_state(|| None::<ReorderTreeMove>);
+    let on_aim = {
+        let aimed = aimed.clone();
+        Callback::from(move |m| aimed.set(m))
+    };
 
     let controls = html! {
         <>
@@ -69,10 +92,7 @@ pub fn LanesPage() -> Html {
         Callback::from(move |m: ReorderTreeMove| {
             let mut next = (*board).clone();
             apply(&mut next, &m);
-            moved.set(format!(
-                "Moved {}:{} to {}:{}",
-                m.from.list, m.from.index, m.to.list, m.to.index
-            ));
+            moved.set(format!("Moved {} to {}", spot(&m.from), spot(&m.to)));
             board.set(next);
         })
     };
@@ -82,6 +102,7 @@ pub fn LanesPage() -> Html {
         &["let board = use_state(board);".to_owned()],
         El::new("Lanes")
             .expr("on_move", "apply_to(&board)")
+            .expr("on_aim", "on_aim")
             .flag("body_drag", !*body_drag)
             .flag("disabled", *disabled)
             .expr_if(
@@ -106,7 +127,8 @@ pub fn LanesPage() -> Html {
             <p class={class::PROSE}>
                 { prose("Use `Lanes` with `Lane` children to build board layouts whose items \
                    move within and across columns. Pass `on_move` to update your state from each \
-                   `ReorderTreeMove`, optional `accepts` to forbid specific destination lanes, \
+                   `ReorderTreeMove`, `on_aim` to hear where a lifted row would land, optional \
+                   `accepts` to forbid specific destination lanes, \
                    and `body_drag` (enabled by default so mouse users can drag anywhere on a card \
                    off its controls, while touch users drag by the `ReorderTreeHandle`). Each \
                    `Lane` takes a unique `id`, `name`, optional `count` (defaults to the number \
@@ -118,7 +140,7 @@ pub fn LanesPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <div class={class::LANES_BOX}>
-                    <Lanes {on_move} {accepts} body_drag={*body_drag} disabled={*disabled}>
+                    <Lanes {on_move} {on_aim} {accepts} body_drag={*body_drag} disabled={*disabled}>
                         { for board.iter().map(|(id, rows)| html_nested! {
                             <Lane id={id.clone()} name={id.clone()}
                                 empty={html! { { text.of("Nothing here") } }}
@@ -133,6 +155,7 @@ pub fn LanesPage() -> Html {
                         }) }
                     </Lanes>
                 </div>
+                { aim_text((*aimed).as_ref()) }
             </Demo>
             <Grouped />
         </Stack>
@@ -197,7 +220,7 @@ impl Rows {
         }
     }
 
-    fn list(&mut self, spot: &sockel::ReorderSpot) -> Option<&mut Vec<AttrValue>> {
+    fn list(&mut self, spot: &ReorderSpot) -> Option<&mut Vec<AttrValue>> {
         let Some(group) = &spot.group else {
             return (spot.list == BOX_LIST).then_some(&mut self.boxed);
         };
@@ -229,6 +252,11 @@ fn Grouped() -> Html {
     let guarded = use_state(|| false);
     let text = use_state(|| Text::Short);
     let said = use_state(String::new);
+    let aimed = use_state(|| None::<ReorderTreeMove>);
+    let on_aim = {
+        let aimed = aimed.clone();
+        Callback::from(move |m| aimed.set(m))
+    };
 
     let controls = html! {
         <>
@@ -244,10 +272,6 @@ fn Grouped() -> Html {
         Callback::from(move |m: ReorderTreeMove| {
             let mut next = (*rows).clone();
             next.apply(&m);
-            let spot = |s: &sockel::ReorderSpot| {
-                let group = s.group.iter().map(|group| format!("{group}/"));
-                format!("{}{}:{}", group.collect::<String>(), s.list, s.index)
-            };
             said.set(format!("Moved {} to {}", spot(&m.from), spot(&m.to)));
             rows.set(next);
         })
@@ -262,6 +286,7 @@ fn Grouped() -> Html {
         El::new("GroupedLanes")
             .expr("lanes", "lanes")
             .expr("on_move", "apply_to(&groups)")
+            .expr("on_aim", "on_aim")
             .expr_if(
                 *guarded,
                 "accepts",
@@ -344,14 +369,15 @@ fn Grouped() -> Html {
                    breakpoint each lane lists the groups it has rows of, under headings that \
                    stay while their rows scroll, and while a row is lifted the rest too, as \
                    places to drop it. One `on_move` hears every move, its `from` and \
-                   `to` naming the lane (`list`) and the `group`. From the keyboard, Left/Right \
+                   `to` naming the lane (`list`) and the `group`; `on_aim` names where a lifted row \
+                   would land in the same way. From the keyboard, Left/Right \
                    go to the same group in the next lane, and Up/Down past a group's rows to the \
                    group above or below. A row can hold a `ReorderList` of its own, whose `id` \
                    names it in the moves, without a `group`; Left/Right step through it too.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::LANES_BOX}>
-                    <GroupedLanes {lanes} {on_move} {accepts}>
+                    <GroupedLanes {lanes} {on_move} {on_aim} {accepts}>
                         { for GROUPS.iter().zip(&rows.cells).map(|((id, name, accent, _), rows)| html_nested! {
                             <LaneGroup id={*id} name={text.of(name)} accent={accent.map(AttrValue::from)}
                                 menu={if *menu { items(name) } else { Html::default() }}>
@@ -364,6 +390,7 @@ fn Grouped() -> Html {
                         }) }
                     </GroupedLanes>
                 </div>
+                { aim_text((*aimed).as_ref()) }
             </Demo>
         </>
     }
