@@ -572,6 +572,10 @@ fn settled(tree: &Tree) -> bool {
         .as_ref()
         .is_some_and(|s| s.arrangement() != scan.arrangement());
 
+    // Its list may have gone before anything was seen.
+    let lost = live.lift.is_some() && scan.home().is_none();
+    changed |= lost;
+
     // Before anything below scrolls: a scroll is not slid.
     let since = seen.as_ref().map(|seen| scan.since(seen));
 
@@ -592,9 +596,7 @@ fn settled(tree: &Tree) -> bool {
         live.landing = None;
         live.timer = None;
         live.sent.clear();
-        if let Some(seen) = &seen
-            && !live.follow(&scan, seen)
-        {
+        if lost || seen.as_ref().is_some_and(|seen| !live.follow(&scan, seen)) {
             live.lift = None;
             if let Some(drag) = live.drag.take() {
                 drag.let_go();

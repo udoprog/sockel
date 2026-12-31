@@ -338,6 +338,17 @@ pub fn ReorderList(
             },
         )
     };
+    on_cleanup({
+        let id = id.clone();
+        move || {
+            trunk.before();
+            if let Some(engine) = trunk.engine.get() {
+                let mut live = engine.live.borrow_mut();
+                live.names.retain(|(list, _)| **list != *id);
+            }
+            trunk.redraw();
+        }
+    });
     let list = List {
         trunk,
         id: id.clone(),
