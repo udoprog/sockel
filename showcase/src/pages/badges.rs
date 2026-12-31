@@ -81,7 +81,10 @@ pub fn PillPage() -> Html {
                     Framework::Yew023 => "onclick",
                     Framework::Leptos08 => "on_click",
                 },
-                "onclick",
+                match framework {
+                    Framework::Yew023 => "onclick",
+                    Framework::Leptos08 => "on_click",
+                },
             )
             .flag("disabled", *button && *disabled)
             .line_if(!label.is_empty(), text_node(&label)),

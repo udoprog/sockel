@@ -99,11 +99,11 @@ macro_rules! heads {
             /// What follows the title (a count, a badge), after its help.
             #[prop(into, optional)]
             suffix: Option<ViewFn>,
-            /// The title's own classes.
             /// The help's test id; the help then sits in an element carrying
             /// it.
             #[prop(into, optional)]
             help_testid: MaybeProp<String>,
+            /// The title's own classes.
             #[prop(into, optional)]
             title_class: MaybeProp<String>,
             /// The title's test id, as `testid`.

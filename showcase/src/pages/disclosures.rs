@@ -79,7 +79,10 @@ pub fn DisclosurePage() -> Html {
             .expr_if(
                 *actions,
                 "actions",
-                view("<Button>\"Edit\"</Button>".to_owned()),
+                view(match framework {
+                    Framework::Yew023 => "<Button>{ \"Edit\" }</Button>".to_owned(),
+                    Framework::Leptos08 => "<Button>\"Edit\"</Button>".to_owned(),
+                }),
             )
             .expr_if(!*own, "open", "open")
             .expr_if(!*own, "on_toggle", "on_toggle.clone()")
