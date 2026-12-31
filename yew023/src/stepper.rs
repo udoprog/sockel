@@ -430,12 +430,15 @@ pub fn Stepper(props: &StepperProps) -> Html {
         e.target_unchecked_into::<HtmlInputElement>().select();
     });
 
+    // Taken as it is rendered: the first of two steps before the next render
+    // clears the draft, which the second still starts from.
+    let base = count.base(draft.as_deref());
     let step = {
         let set = set.clone();
         let draft = draft.clone();
         let on_step = props.on_step.clone();
-        Callback::from(move |by: (i64, i64)| {
-            match count.step(draft.as_deref(), by, on_step.is_some()) {
+        Callback::from(
+            move |by: (i64, i64)| match count.step(base, by, on_step.is_some()) {
                 Step::Refused => {}
                 Step::Owner => {
                     draft.set(None);
@@ -444,15 +447,14 @@ pub fn Stepper(props: &StepperProps) -> Html {
                     }
                 }
                 Step::Set(n) => set.emit(n),
-            }
-        })
+            },
+        )
     };
     let snap = props.snap.unwrap_or(props.step);
     let onkeydown = {
         let set = set.clone();
         let step = step.clone();
         let commit = commit.clone();
-        let base = count.base(draft.as_deref());
         let (by, arrow, on_step) = (props.step, props.arrow, props.on_step.is_some());
         Callback::from(move |e: KeyboardEvent| {
             let key = e.key();

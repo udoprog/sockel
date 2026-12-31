@@ -347,7 +347,8 @@ pub fn Stepper(
     };
 
     let take_step = move |by: (i64, i64)| {
-        let step = untrack(|| count().step(typed().as_deref(), by, on_step.is_some()));
+        let (count, typed) = untrack(|| (count(), typed()));
+        let step = count.step(count.base(typed.as_deref()), by, on_step.is_some());
         match step {
             Step::Refused => {}
             Step::Owner => {

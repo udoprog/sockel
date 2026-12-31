@@ -244,11 +244,11 @@ impl Count {
         }
     }
 
-    /// A step of `by` onto multiples of `snap`, which an `owned` stepper
-    /// leaves to its owner.
-    pub(crate) fn step(self, draft: Option<&str>, (by, snap): (i64, i64), owned: bool) -> Step {
+    /// A step of `by` from [`base`](Self::base) onto multiples of `snap`,
+    /// which an `owned` stepper leaves to its owner.
+    pub(crate) fn step(self, base: Option<i64>, (by, snap): (i64, i64), owned: bool) -> Step {
         let (min, max) = (self.min, self.max);
-        match self.base(draft) {
+        match base {
             None => Step::Refused,
             Some(base) if base < min => Step::Set(min),
             Some(base) if base > max => Step::Set(max),
@@ -417,12 +417,20 @@ mod tests {
 
     #[test]
     fn a_step_from_outside_lands_on_the_nearest_bound() {
-        assert_eq!(STRICT.step(Some("150"), (1, 1), false), Step::Set(100));
-        assert_eq!(STRICT.step(Some("-5"), (1, 1), true), Step::Set(0));
-        assert_eq!(STRICT.step(Some("x"), (1, 1), false), Step::Refused);
-        assert_eq!(STRICT.step(None, (200, 1), false), Step::Refused);
-        assert_eq!(COUNT.step(None, (200, 1), false), Step::Set(100));
-        assert_eq!(COUNT.step(None, (1, 1), true), Step::Owner);
+        let step = |count: Count, draft, by, owned| count.step(count.base(draft), by, owned);
+        assert_eq!(step(STRICT, Some("150"), (1, 1), false), Step::Set(100));
+        assert_eq!(step(STRICT, Some("-5"), (1, 1), true), Step::Set(0));
+        assert_eq!(step(STRICT, Some("x"), (1, 1), false), Step::Refused);
+        assert_eq!(step(STRICT, None, (200, 1), false), Step::Refused);
+        assert_eq!(step(COUNT, None, (200, 1), false), Step::Set(100));
+        assert_eq!(step(COUNT, None, (1, 1), true), Step::Owner);
+    }
+
+    #[test]
+    fn steps_before_a_render_all_start_from_what_was_typed() {
+        let base = Count { value: 1, ..COUNT }.base(Some("5"));
+        assert_eq!(COUNT.step(base, (1, 1), false), Step::Set(6));
+        assert_eq!(COUNT.step(base, (1, 1), false), Step::Set(6));
     }
 
     #[test]
