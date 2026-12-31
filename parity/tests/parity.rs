@@ -358,6 +358,8 @@ same! { heads:
     { <y::PageHead title="A" /> } => { <l::PageHead title=|| "A" /> },
     { <y::PageHead title="A" icon={icon()} subtitle={icon()} crumbs={vec![icon(), icon()]} crumbs_label="C" help={icon()} suffix={icon()} meta={icon()} meta_below=true testid="t" head_testid="h" title_class="big">{ "x" }</y::PageHead> }
         => { <l::PageHead title=|| "A" icon=mark() subtitle=mark() crumbs=vec![mark(), mark()] crumbs_label="C" help=mark() suffix=mark() meta=mark() meta_below=true testid="t" head_testid="h" title_class="big">"x"</l::PageHead> },
+    { <y::PageHead title="A" help={icon()} help_testid="help" title_testid="title" testid="t" /> }
+        => { <l::PageHead title=|| "A" help=mark() help_testid="help" title_testid="title" testid="t" /> },
     { <y::SectionHead title="A" level={y::HeadLevel::H3} back={icon()} back_label="B" meta={icon()} class="mine" /> }
         => { <l::SectionHead title=|| "A" level=l::HeadLevel::H3 back=mark() back_label="B" meta=mark() class="mine" /> },
 }

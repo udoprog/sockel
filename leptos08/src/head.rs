@@ -100,8 +100,15 @@ macro_rules! heads {
             #[prop(into, optional)]
             suffix: Option<ViewFn>,
             /// The title's own classes.
+            /// The help's test id; the help then sits in an element carrying
+            /// it.
+            #[prop(into, optional)]
+            help_testid: MaybeProp<String>,
             #[prop(into, optional)]
             title_class: MaybeProp<String>,
+            /// The title's test id, as `testid`.
+            #[prop(into, optional)]
+            title_testid: MaybeProp<String>,
             /// The title's test id.
             #[prop(into, optional)]
             testid: MaybeProp<String>,
@@ -131,7 +138,7 @@ macro_rules! heads {
             let [head, title_own, actions] = $kind.classes();
             let title = custom(level.map_or($kind.tag(), HeadLevel::tag))
                 .class(move || classes!(title_own, own(title_class)))
-                .add_any_attr(custom_attribute(ATTR, text(testid)))
+                .add_any_attr(custom_attribute(ATTR, move || own(title_testid).or_else(|| own(testid))))
                 .child((
                     icon.map(|icon| view! { <span class=class::HEAD_ICON>{live(icon)}</span> }),
                     live(title),
@@ -147,7 +154,16 @@ macro_rules! heads {
                 }
             });
             let crumb = back.is_some();
-            let (help, suffix) = (help.map(live), suffix.map(live));
+            let help = help.map(|help| match own(help_testid) {
+                Some(_) => view! {
+                    <span class={class::CONTENTS} {..custom_attribute(ATTR, text(help_testid))}>
+                        {live(help)}
+                    </span>
+                }
+                .into_any(),
+                None => live(help).into_any(),
+            });
+            let suffix = suffix.map(live);
             let heading = match back {
                 Some(back) => view! {
                     <nav class=class::PAGE_HEAD_CRUMBS aria-label=text(back_label)>
