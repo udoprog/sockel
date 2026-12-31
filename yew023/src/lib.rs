@@ -32,7 +32,7 @@
 //!
 //! sockel has a crate per framework, as each framework's macros name its own
 //! crate: this is `sockel-yew023`, for Yew 0.23, and [`sockel-leptos08`] has
-//! most of the components for Leptos 0.8. The `sockel` crate is deprecated: it
+//! the same components for Leptos 0.8. The `sockel` crate is deprecated: it
 //! re-exports `sockel-yew023`.
 //!
 //! An app depends on `sockel-yew023`, and [trug] builds it: trug compiles the app's

@@ -6,8 +6,12 @@
 [<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/udoprog/sockel/ci.yml?branch=main&style=for-the-badge" height="20">](https://github.com/udoprog/sockel/actions?query=branch%3Amain)
 
 sockel's components for [Leptos] 0.8: components that hold still, each
-shipped with its Sass. Not all are ported yet; [sockel-yew023] has
-them all.
+shipped with its Sass. They are those of [sockel-yew023], with the same
+names, features and markup.
+
+**[See every component live on the documentation site](https://udoprog.github.io/sockel/)**:
+its Framework control shows each one, and the code that renders it, in
+Leptos.
 
 The app loads the styles with `@forward "pkg:sockel-leptos08";`, as the
 docs of sockel-yew023 say for that crate, and picks how Leptos renders
