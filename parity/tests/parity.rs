@@ -854,6 +854,17 @@ same! { pickers:
         => { <l::PickerMenu options=leptos_languages() label="Add" text=|| "Add one" icon=mark() field=true fill=true tip="Tip" class="mine" testid="t" /> },
 }
 
+same! { file_browsers:
+    { <y::FileBrowser open=false title="T" list={yew::Callback::noop()} on_choose={yew::Callback::noop()} on_dismiss={yew::Callback::noop()} /> }
+        => { <l::FileBrowser open=false title="T" list=|_| () on_choose=|_| () on_dismiss=|()| () /> },
+    { <y::FileBrowser open=true title="T" list={yew::Callback::noop()} on_choose={yew::Callback::noop()} on_dismiss={yew::Callback::noop()} /> }
+        => { <l::FileBrowser open=true title="T" list=|_| () on_choose=|_| () on_dismiss=|()| () /> },
+    { <y::FileBrowser open=true mode={y::FileBrowserMode::Save} title="T" path="/a" extensions={vec![".gz".into()]} list={yew::Callback::noop()} on_choose={yew::Callback::noop()} on_dismiss={yew::Callback::noop()} folder_icon={icon()} file_icon={icon()} testid="t" /> }
+        => { <l::FileBrowser open=true mode=l::FileBrowserMode::Save title="T" path="/a" extensions=vec![".gz".to_owned()] list=|_| () on_choose=|_| () on_dismiss=|()| () folder_icon=mark() file_icon=mark() testid="t" /> },
+    { <y::FileBrowser open=true mode={y::FileBrowserMode::Folder} title="T" list={yew::Callback::noop()} on_choose={yew::Callback::noop()} on_dismiss={yew::Callback::noop()} testid="t" /> }
+        => { <l::FileBrowser open=true mode=l::FileBrowserMode::Folder title="T" list=|_| () on_choose=|_| () on_dismiss=|()| () testid="t" /> },
+}
+
 same! { filter_pickers:
     { <y::FilterPicker<u8> choices={vec![y::FilterChoice::new(1, "Rock"), y::FilterChoice::new(2, "Jazz")]} label="Genre" /> }
         => { <l::FilterPicker choices=vec![l::FilterChoice::new(1, "Rock"), l::FilterChoice::new(2, "Jazz")] label="Genre" /> },

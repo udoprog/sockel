@@ -160,6 +160,8 @@ mod empty_state;
 mod error_box;
 #[cfg(feature = "field")]
 mod field;
+#[cfg(feature = "file-browser")]
+mod file_browser;
 #[cfg(feature = "picker")]
 mod filter_picker;
 #[cfg(feature = "overlay")]
@@ -199,6 +201,8 @@ mod listbox;
 mod listbox_keys;
 #[cfg(any(feature = "log-view", feature = "overlay"))]
 mod listener;
+#[cfg(feature = "file-browser")]
+mod listing;
 #[cfg(feature = "loadable")]
 mod loadable;
 #[cfg(feature = "log-view")]
@@ -430,6 +434,11 @@ pub use field::{
     FormRow, FormRowProps, FormRows, FormRowsProps, field_describedby, field_error, field_inputs,
     form_rows,
 };
+#[cfg(feature = "file-browser")]
+pub use file_browser::{
+    FileBrowser, FileBrowserProps, ListReply, ListRequest, Place, file_browser_body,
+    file_browser_note,
+};
 #[cfg(feature = "picker")]
 pub use filter_picker::{
     FilterChoice, FilterPicker, FilterPickerProps, filter_picker, filter_summary, toggled,
@@ -467,6 +476,8 @@ pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, Library
 pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 #[cfg(feature = "select")]
 pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
+#[cfg(feature = "file-browser")]
+pub use listing::{EntryKind, FileBrowserMode, Listing, ListingEntry, PlaceKind};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "log-view")]
@@ -612,6 +623,7 @@ pub use tree_drag::{ReorderSpot, ReorderTreeMove};
     feature = "code-snippet",
     feature = "composer",
     feature = "diff",
+    feature = "file-browser",
     feature = "input",
     feature = "quantity",
     feature = "reorder",

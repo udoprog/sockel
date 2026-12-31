@@ -12,6 +12,7 @@ pub mod confirms;
 pub mod diffs;
 pub mod disclosures;
 pub mod fields;
+pub mod file_browser;
 pub mod files;
 pub mod heads;
 pub mod icons;
@@ -83,7 +84,9 @@ twins! {
     ColorSelectWidth { Fixed, Fill, Swatch }
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
+    EntryKind { Other, Directory, File }
     FieldInputs { Bare, Row, Stack }
+    FileBrowserMode { Open, Save, Folder }
     Fit { Scroll, Slide }
     Gap { Normal, None, Hair, Snug, Tight, Medium, Loose, Wide }
     Glyph {
@@ -102,6 +105,9 @@ twins! {
     OptionCardKind { Radio, Checkbox }
     PanelGround { Sunk, Tint, Bare }
     PickerVariant { Field, Small }
+    PlaceKind {
+        Other, Home, Desktop, Documents, Downloads, Music, Pictures, Videos, Root,
+    }
     PopoverAlign { Start, Center, End }
     SeamAxis { Columns, Rows }
     SelectWidth { Widest, Fill }

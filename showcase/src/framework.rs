@@ -117,6 +117,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "empty-state",
     "error-box",
     "field",
+    "file-browser",
     "filter-picker",
     "form-rows",
     "hover-card",

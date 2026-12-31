@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::file_browser as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -8,8 +9,9 @@ use sockel_yew023::{
     ListingEntry, Place, PlaceKind, Stack,
 };
 
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const MODES: &[(&str, FileBrowserMode)] = &[
     ("Open", FileBrowserMode::Open),
@@ -151,17 +153,17 @@ fn listed(path: &str, file: Option<String>) -> Option<Listing> {
 
 /// Answers a request the way a service would: a directory, a file's
 /// directory, or with `nearest` the closest one that exists.
-fn list(request: ListRequest) {
-    let mut path = match request.path.trim() {
+pub fn answer(asked: &str, nearest: bool) -> Result<Listing, String> {
+    let mut path = match asked.trim() {
         "" => HOME.to_owned(),
         path if path.len() > 1 => path.trim_end_matches('/').to_owned(),
         path => path.to_owned(),
     };
     let mut file = None;
 
-    let result = loop {
+    loop {
         if let Some(listing) = listed(&path, file.clone()) {
-            break Ok(listing);
+            return Ok(listing);
         }
 
         let name = path.rsplit('/').next().unwrap_or_default().to_owned();
@@ -172,38 +174,56 @@ fn list(request: ListRequest) {
                 let named =
                     listed(&up, None).is_some_and(|l| l.entries.iter().any(|e| e.name == name));
 
-                if !named && !request.nearest {
-                    break Err(format!("No such file or directory: {}", request.path));
+                if !named && !nearest {
+                    return Err(format!("No such file or directory: {asked}"));
                 }
 
                 file = named.then_some(name);
                 path = up;
             }
-            Some(up) if request.nearest => {
+            Some(up) if nearest => {
                 file = None;
                 path = up;
             }
-            _ => break Err(format!("No such file or directory: {}", request.path)),
+            _ => return Err(format!("No such file or directory: {asked}")),
         }
-    };
-
-    request.reply.emit(result);
-}
-
-fn title(mode: FileBrowserMode) -> &'static str {
-    match mode {
-        FileBrowserMode::Open => "Open a file",
-        FileBrowserMode::Save => "Save as",
-        FileBrowserMode::Folder => "Choose a folder",
-        _ => "Choose",
     }
 }
 
+fn list(request: ListRequest) {
+    let result = answer(&request.path, request.nearest);
+    request.reply.emit(result);
+}
+
+/// What the page's controls set.
 #[derive(Properties, PartialEq, Clone)]
-struct Setup {
-    mode: FileBrowserMode,
-    gz: bool,
-    start: bool,
+pub struct Setup {
+    pub mode: FileBrowserMode,
+    pub gz: bool,
+    pub start: bool,
+}
+
+impl Setup {
+    pub fn title(&self) -> &'static str {
+        match self.mode {
+            FileBrowserMode::Open => "Open a file",
+            FileBrowserMode::Save => "Save as",
+            FileBrowserMode::Folder => "Choose a folder",
+            _ => "Choose",
+        }
+    }
+
+    pub fn path(&self) -> &'static str {
+        if self.start {
+            "/home/me/Documents/report.gz"
+        } else {
+            ""
+        }
+    }
+
+    pub fn extensions(&self) -> impl Iterator<Item = &'static str> + use<> {
+        self.gz.then_some(".gz").into_iter()
+    }
 }
 
 #[function_component]
@@ -226,17 +246,7 @@ fn FileBrowserDemo(props: &Setup) -> Html {
             open.set(false);
         })
     };
-    let extensions = if props.gz {
-        vec![AttrValue::from(".gz")]
-    } else {
-        Vec::new()
-    };
-    let path = if props.start {
-        "/home/me/Documents/report.gz"
-    } else {
-        ""
-    };
-    let title = title(props.mode);
+    let extensions: Vec<_> = props.extensions().map(AttrValue::from).collect();
 
     html! {
         <Stack>
@@ -246,7 +256,7 @@ fn FileBrowserDemo(props: &Setup) -> Html {
             <p class={class::SAMPLE}>
                 { chosen.as_deref().map_or_else(|| "Nothing chosen yet".to_owned(), |p| format!("Chosen: {p}")) }
             </p>
-            <FileBrowser open={*open} mode={props.mode} {title} {path} {extensions}
+            <FileBrowser open={*open} mode={props.mode} title={props.title()} path={props.path()} {extensions}
                 list={Callback::from(list)} {on_choose} {on_dismiss} testid="file-browser" />
         </Stack>
     }
@@ -254,6 +264,7 @@ fn FileBrowserDemo(props: &Setup) -> Html {
 
 #[function_component]
 pub fn FileBrowserPage() -> Html {
+    let framework = use_framework();
     let mode = use_state(|| FileBrowserMode::Open);
     let gz = use_state(|| false);
     let start = use_state(|| false);
@@ -266,21 +277,41 @@ pub fn FileBrowserPage() -> Html {
         </>
     };
 
-    let code = snippet(
-        &[
-            "let list = Callback::from(|request: ListRequest| {\n    // Ask the service, then `request.reply.emit(result)`.\n});"
-                .to_owned(),
-        ],
+    let setup = Setup {
+        mode: *mode,
+        gz: *gz,
+        start: *start,
+    };
+    let (list, gz_only) = match framework {
+        Framework::Yew023 => (
+            "let list = Callback::from(|request: ListRequest| {\n    // Ask the service, then `request.reply.emit(result)`.\n});",
+            "vec![\".gz\".into()]",
+        ),
+        Framework::Leptos08 => (
+            "let list = |request: ListRequest| {\n    // Ask the service, then `request.reply.run(result)`.\n};",
+            "vec![\".gz\".to_owned()]",
+        ),
+    };
+    let code = snippet_in(
+        framework,
+        &[list.to_owned()],
         El::new("FileBrowser")
             .expr("open", "open")
             .variant("mode", *mode)
-            .text("title", title(*mode))
-            .text_if(*start, "path", "/home/me/Documents/report.gz")
-            .expr_if(*gz, "extensions", "vec![\".gz\".into()]")
+            .text("title", setup.title())
+            .text_if(*start, "path", setup.path())
+            .expr_if(*gz, "extensions", gz_only)
             .expr("list", "list")
             .expr("on_choose", "choose")
             .expr("on_dismiss", "close"),
     );
+    let demo = match framework {
+        Framework::Yew023 => html! { <FileBrowserDemo ..setup /> },
+        Framework::Leptos08 => html! {
+            <Island<Setup, ()> state={setup} on_event={Callback::noop()}
+                view={leptos::file_browser as fn(_, _) -> _} />
+        },
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -300,7 +331,7 @@ pub fn FileBrowserPage() -> Html {
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <FileBrowserDemo mode={*mode} gz={*gz} start={*start} />
+                { demo }
             </Demo>
         </Stack>
     }
