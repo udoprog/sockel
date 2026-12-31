@@ -9,10 +9,10 @@ use sockel_yew023::{
     lightbox, lightbox_key, log_group, log_view, send_chord, set_composer_draft,
 };
 
-use super::leptos::{files, overlays as leptos};
+use super::leptos::{files, log_view as leptos_log, overlays as leptos};
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet, snippet_in};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};
 
@@ -164,7 +164,16 @@ pub fn LightboxPage() -> Html {
     }
 }
 
-const TOOLS: [&str; 4] = [
+/// What the page's controls set of a log: the rows shown, by their first and
+/// last, and whether some are groups.
+#[derive(Clone, PartialEq)]
+pub struct LogShown {
+    pub first: usize,
+    pub last: usize,
+    pub grouped: bool,
+}
+
+pub const TOOLS: [&str; 4] = [
     "read src/lib.rs",
     "grep use_shortcut",
     "cargo test",
@@ -173,6 +182,7 @@ const TOOLS: [&str; 4] = [
 
 #[function_component]
 pub fn LogViewPage() -> Html {
+    let framework = use_framework();
     let rows = use_state(|| 12usize);
     // The oldest row still shown: dropping the oldest moves the rows above
     // the reader, which the view keeps in place by their keys.
@@ -196,24 +206,48 @@ pub fn LogViewPage() -> Html {
             <Button onclick={drop_oldest}>{ "Drop 5 oldest" }</Button>
         </>
     };
-    let code = snippet(
+    let yew = framework == Framework::Yew023;
+    let code = snippet_in(
+        framework,
         &[],
         El::new("LogView")
-            .expr("count", "rows.len()")
+            .expr(
+                "count",
+                if yew {
+                    "rows.len()"
+                } else {
+                    "move || rows.read().len()"
+                },
+            )
             .text("label", "Transcript")
             .expr("on_follow", "set_following")
-            .child(
+            .child(if yew {
                 El::new("LogRow")
                     .expr("key", "row.id")
                     .expr("row", "row.id")
-                    .line("{ row.view() }"),
-            )
-            .child(
+                    .line("{ row.view() }")
+            } else {
+                El::new("For")
+                    .expr("each", "move || rows.get()")
+                    .expr("key", "|row| row.id.clone()")
+                    .expr("let", "row")
+                    .child(
+                        El::new("LogRow")
+                            .expr("row", "row.id.clone()")
+                            .line("{row.view()}"),
+                    )
+            })
+            .child(if yew {
                 El::new("LogGroup")
                     .expr("summary", "html! { \"4 tool calls\" }")
                     .expr("count", "Some(4)")
-                    .line("{ for calls.iter().map(row) }"),
-            ),
+                    .line("{ for calls.iter().map(row) }")
+            } else {
+                El::new("LogGroup")
+                    .expr("summary", "|| \"4 tool calls\"")
+                    .expr("count", "4")
+                    .line("{calls.iter().map(row).collect_view()}")
+            }),
     );
     let on_follow = {
         let following = following.clone();
@@ -224,6 +258,37 @@ pub fn LogViewPage() -> Html {
             <LogRow key={n} row={n.to_string()}>
                 <p class={class::LOG_ROW}>{ format!("{n}. A message in the log, as the app renders it.") }</p>
             </LogRow>
+        }
+    };
+
+    let log = match framework {
+        Framework::Yew023 => html! {
+            <LogView count={*rows} label="Transcript" {on_follow}>
+                { for (*first..=*rows).map(|n| {
+                    if *grouped && n % 5 == 0 {
+                        html! {
+                            <LogRow key={n} row={n.to_string()}>
+                            <LogGroup summary={html! { format!("{} tool calls", TOOLS.len()) }} count={Some(TOOLS.len())}>
+                                { for TOOLS.iter().map(|t| html! { <p class={class::LOG_ROW}>{ *t }</p> }) }
+                            </LogGroup>
+                            </LogRow>
+                        }
+                    } else {
+                        row(n)
+                    }
+                }) }
+            </LogView>
+        },
+        Framework::Leptos08 => {
+            let state = LogShown {
+                first: *first,
+                last: *rows,
+                grouped: *grouped,
+            };
+            html! {
+                <Island<LogShown, bool> {state} on_event={on_follow}
+                    view={leptos_log::log_view as fn(_, _) -> _} />
+            }
         }
     };
 
@@ -246,23 +311,7 @@ pub fn LogViewPage() -> Html {
                    up below, then copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <div class={class::LOG_BOX}>
-                    <LogView count={*rows} label="Transcript" {on_follow}>
-                        { for (*first..=*rows).map(|n| {
-                            if *grouped && n % 5 == 0 {
-                                html! {
-                                    <LogRow key={n} row={n.to_string()}>
-                                    <LogGroup summary={html! { format!("{} tool calls", TOOLS.len()) }} count={Some(TOOLS.len())}>
-                                        { for TOOLS.iter().map(|t| html! { <p class={class::LOG_ROW}>{ *t }</p> }) }
-                                    </LogGroup>
-                                    </LogRow>
-                                }
-                            } else {
-                                row(n)
-                            }
-                        }) }
-                    </LogView>
-                </div>
+                <div class={class::LOG_BOX}>{ log }</div>
                 <span class={class::CONTROL_LABEL}>
                     { format!(
                         "{} rows ({}). Scroll up and add rows to pause auto-follow and see the unread counter, drop the oldest to see the rows in view stay put, then click Jump to latest to return.",

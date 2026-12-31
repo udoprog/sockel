@@ -1518,3 +1518,24 @@ fn manual_titles() {
         );
     }
 }
+
+same! { logs:
+    { <y::LogView count=0 /> } => { <l::LogView count=0usize /> },
+    { <y::LogView count=2 label="Transcript" jump_label="Down" live=true class="mine" testid="t">
+        <y::LogRow row="a"><p>{ "One" }</p></y::LogRow>
+        <y::LogRow row="b" />
+    </y::LogView> }
+        => { <l::LogView count=2usize label="Transcript" jump_label="Down" live=true class="mine" testid="t">
+            <l::LogRow row="a"><p>"One"</p></l::LogRow>
+            <l::LogRow row="b" />
+        </l::LogView> },
+}
+
+same! { log_groups:
+    { <y::LogGroup summary={icon()}><p>{ "Row" }</p></y::LogGroup> }
+        => { <l::LogGroup summary=mark()><p>"Row"</p></l::LogGroup> },
+    { <y::LogGroup summary={icon()} count={Some(3)} default_open=true class="mine" testid="t"><p>{ "Row" }</p></y::LogGroup> }
+        => { <l::LogGroup summary=mark() count=3usize default_open=true class="mine" testid="t"><p>"Row"</p></l::LogGroup> },
+    { <y::LogGroup summary={icon()} open={Some(false)} default_open=true><p>{ "Row" }</p></y::LogGroup> }
+        => { <l::LogGroup summary=mark() open=false default_open=true><p>"Row"</p></l::LogGroup> },
+}

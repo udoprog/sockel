@@ -167,6 +167,10 @@ mod listbox_keys;
 mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;
+#[cfg(feature = "log-view")]
+mod log_scroll;
+#[cfg(feature = "log-view")]
+mod log_view;
 #[cfg(feature = "manual")]
 mod manual;
 #[cfg(feature = "mask-icon")]
@@ -389,6 +393,12 @@ pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
+#[cfg(feature = "log-view")]
+pub use log_scroll::LOG_ROW_KEY;
+#[cfg(feature = "log-view")]
+pub use log_view::{
+    LogGroup, LogGroupProps, LogRow, LogRowProps, LogView, LogViewProps, log_group, log_view,
+};
 #[cfg(feature = "manual")]
 pub use manual::{Manual, ManualProps, manual, manual_title};
 #[cfg(feature = "mask-icon")]

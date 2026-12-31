@@ -6,6 +6,7 @@ pub mod confirms;
 pub mod files;
 pub mod lanes;
 pub mod library;
+pub mod log_view;
 pub mod manual;
 pub mod menus;
 pub mod numbers;
