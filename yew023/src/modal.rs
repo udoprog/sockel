@@ -213,6 +213,12 @@ pub(crate) fn first_of(surface: &HtmlElement, body: &str) -> HtmlElement {
         .unwrap_or_else(|| surface.clone())
 }
 
+/// `target` as a control inside `panel`, which is not the panel itself.
+fn control_in(panel: &HtmlElement, target: web_sys::EventTarget) -> Option<HtmlElement> {
+    let target = target.dyn_into::<HtmlElement>().ok()?;
+    (!target.is_same_node(Some(panel)) && panel.contains(Some(&target))).then_some(target)
+}
+
 /// A dialog while it is open: the page behind it out of reach and still, its
 /// place on the stack, Escape and Tab, and the focus.
 pub(crate) struct Modal {
@@ -257,6 +263,11 @@ impl Modal {
         let shown = Shown::of(root.clone());
         let inert = Inert::around(&root);
         focus(&first_of(&panel, class::DIALOG_BODY));
+        // Its owner has no `Modal` yet to tell of that focus.
+        let focused = document
+            .as_ref()
+            .and_then(|d| d.active_element())
+            .and_then(|e| control_in(&panel, e.into()));
 
         let keys = document.map(|document| {
             let (top, root, panel) = (layer.clone(), root.clone(), panel.clone());
@@ -281,7 +292,7 @@ impl Modal {
             panel,
             layer,
             pressed: Cell::new(false),
-            last: RefCell::new(None),
+            last: RefCell::new(focused),
             before,
             shown,
             keys,
@@ -307,11 +318,8 @@ impl Modal {
 
     /// Something in it took the focus.
     pub(crate) fn focused(&self, e: &web_sys::Event) {
-        let target = e.target().and_then(|t| t.dyn_into::<HtmlElement>().ok());
-        if let Some(target) =
-            target.filter(|t| !t.is_same_node(Some(&self.panel)) && self.panel.contains(Some(t)))
-        {
-            *self.last.borrow_mut() = Some(target);
+        if let Some(control) = e.target().and_then(|t| control_in(&self.panel, t)) {
+            *self.last.borrow_mut() = Some(control);
         }
     }
 
