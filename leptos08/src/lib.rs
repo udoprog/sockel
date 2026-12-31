@@ -102,6 +102,10 @@ mod choice;
 mod chord;
 #[cfg(feature = "time")]
 mod clock;
+#[cfg(feature = "code-snippet")]
+mod code;
+#[cfg(feature = "code-snippet")]
+mod code_snippet;
 #[cfg(feature = "color-select")]
 mod color_keys;
 #[cfg(feature = "color-select")]
@@ -317,6 +321,10 @@ pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, Choice
 pub use chord::{Chord, is_apple};
 #[cfg(feature = "time")]
 pub use clock::{TimeStyle, TimeText, now_seconds, time_next, time_text};
+#[cfg(feature = "code-snippet")]
+pub use code::{CodeSpan, CodeToken, Diagnostic, Severity, char_to_byte};
+#[cfg(feature = "code-snippet")]
+pub use code_snippet::{CodeSnippet, CodeSnippetProps, code_snippet};
 #[cfg(feature = "color-select")]
 pub use color_select::{
     ColorOption, ColorSelect, ColorSelectField, ColorSelectProps, ColorSelectWidth, color_index,
@@ -526,7 +534,12 @@ pub use toast::{TOAST_MS, Toast, ToastHost, ToastHostProps, ToastProps, toast, t
 pub use tree_drag::{ReorderSpot, ReorderTreeMove};
 
 /// The text in what the other frameworks' crates share.
-#[cfg(any(feature = "composer", feature = "quantity", feature = "reorder"))]
+#[cfg(any(
+    feature = "code-snippet",
+    feature = "composer",
+    feature = "quantity",
+    feature = "reorder"
+))]
 pub(crate) use std::string::String as Str;
 
 #[cfg(feature = "tooltip")]

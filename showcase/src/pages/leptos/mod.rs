@@ -1,6 +1,7 @@
 //! The pages' components in Leptos, each an [`Island`](crate::framework::Island)
 //! in its page that follows what the page's controls set.
 
+pub mod code;
 pub mod color_select;
 pub mod confirms;
 pub mod files;
@@ -73,6 +74,7 @@ twins! {
     PopoverAlign { Start, Center, End }
     SeamAxis { Columns, Rows }
     SelectWidth { Widest, Fill }
+    Severity { Error, Info, Warning }
     Side { Below, Above, Start, End }
     SortDirection { Ascending, Descending }
     TimeStyle { Ago, Since, Until, Left, At }

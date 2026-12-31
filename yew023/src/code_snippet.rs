@@ -4,13 +4,12 @@
 //! inline one sits in a line of text or a table cell.
 
 use crate::testid::with_testid;
-use std::ops::Range;
 use std::rc::Rc;
 
 use yew::prelude::*;
 
 use crate::class;
-use crate::code::{CodeSpan, Diagnostic, Piece, floor, pieces};
+use crate::code::{CodeSpan, Diagnostic, snippet_parts};
 
 #[derive(Properties, PartialEq)]
 pub struct CodeSnippetProps {
@@ -40,64 +39,20 @@ pub fn code_snippet(inline: bool) -> Classes {
 /// `<pre>` scrolling sideways, or an `inline` `<code>`.
 #[function_component]
 pub fn CodeSnippet(props: &CodeSnippetProps) -> Html {
-    let source = props.code.as_str();
-    let len = source.len();
-    let marks = props
-        .marks
-        .iter()
-        .map(|d| {
-            let start = floor(source, d.range.start.min(len));
-            let end = floor(source, d.range.end.min(len)).max(start);
-            (start..end, d)
-        })
-        .collect::<Vec<_>>();
-    let severities = marks
-        .iter()
-        .map(|(r, d)| (r.clone(), d.severity))
-        .collect::<Vec<_>>();
-    let title = |covers: &dyn Fn(&Range<usize>) -> bool| {
-        let messages = marks
-            .iter()
-            .filter(|(r, d)| covers(r) && !d.message.is_empty())
-            .map(|(_, d)| d.message.as_str())
-            .collect::<Vec<_>>();
-        (!messages.is_empty()).then(|| messages.join("\n"))
-    };
-
-    let mut at = 0;
-    let code = pieces(source, &props.spans, &severities, &[])
+    let code = snippet_parts(&props.code, &props.spans, &props.marks)
         .into_iter()
-        .map(|piece| match piece {
-            Piece::Text { range, span, mark } => {
-                let text = source.get(range.clone()).unwrap_or_default().to_owned();
-                at = range.end;
-                let token = span
-                    .and_then(|i| props.spans.get(i))
-                    .map(|s| s.token.class());
-                let html = match token {
-                    Some(class) => html! { <span class={class}>{ text }</span> },
-                    None => html! { { text } },
-                };
-
-                match mark {
-                    Some(severity) => {
-                        let title = title(&|r| {
-                            !r.is_empty() && r.start <= range.start && range.end <= r.end
-                        });
-                        html! {
-                            <span class={classes!(class::CODE_SNIPPET_MARK, severity.class())} {title}>{ html }</span>
-                        }
-                    }
-                    None => html,
-                }
+        .map(|part| {
+            let empty = part.text.is_empty().then_some(class::CODE_SNIPPET_EMPTY_MARK);
+            let text = match part.token {
+                Some(class) => html! { <span class={class}>{ part.text }</span> },
+                None => html! { { part.text } },
+            };
+            match part.mark {
+                Some((severity, title)) => html! {
+                    <span class={classes!(class::CODE_SNIPPET_MARK, empty, severity.class())} {title}>{ text }</span>
+                },
+                None => text,
             }
-            Piece::EmptyMark(severity) => {
-                let title = title(&|r| r.is_empty() && r.start == at);
-                html! {
-                    <span class={classes!(class::CODE_SNIPPET_MARK, class::CODE_SNIPPET_EMPTY_MARK, severity.class())} {title}></span>
-                }
-            }
-            Piece::Point(_) => Html::default(),
         })
         .collect::<Html>();
 

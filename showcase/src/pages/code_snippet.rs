@@ -11,15 +11,17 @@ use sockel_yew023::{
 };
 
 use super::code_editor::highlight;
+use super::leptos::code as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
-const LINE: &str = "let total = round(price * rate(\"SE\")) + shiping + handling_for_the_selected_region_and_carrier(order)";
+pub const LINE: &str = "let total = round(price * rate(\"SE\")) + shiping + handling_for_the_selected_region_and_carrier(order)";
 
 /// The marks on [`LINE`], as a checker would report them.
-fn marks() -> Vec<Diagnostic> {
+pub fn marks() -> Vec<Diagnostic> {
     let at = |word: &str| {
         let start = LINE.find(word).unwrap_or(0);
         start..start + word.len()
@@ -40,8 +42,18 @@ fn marks() -> Vec<Diagnostic> {
     ]
 }
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub spans: bool,
+    pub marks: bool,
+    pub inline: bool,
+    pub in_error: bool,
+}
+
 #[function_component]
 pub fn CodeSnippetPage() -> Html {
+    let framework = use_framework();
     let spans = use_state(|| true);
     let marked = use_state(|| true);
     let inline = use_state(|| false);
@@ -62,7 +74,8 @@ pub fn CodeSnippetPage() -> Html {
         .expr_if(*marked, "marks", "check(line)")
         .flag("inline", *inline);
     let code = if *in_error {
-        snippet(
+        snippet_in(
+            framework,
             &[],
             El::new("ErrorBox")
                 .text("title", "Could not check the expression")
@@ -70,22 +83,48 @@ pub fn CodeSnippetPage() -> Html {
                 .child(el),
         )
     } else {
-        snippet(&[], el)
+        snippet_in(framework, &[], el)
     };
 
-    let highlighted = if *spans {
-        Rc::<[CodeSpan]>::from(highlight(LINE).0)
-    } else {
-        Rc::from([])
-    };
-    let found = if *marked {
-        Rc::<[Diagnostic]>::from(marks())
-    } else {
-        Rc::from([])
-    };
-    let shown = html! {
-        <CodeSnippet code={LINE} spans={highlighted} marks={found} inline={*inline}
-            testid="code-snippet" />
+    let sample = match framework {
+        Framework::Yew023 => {
+            let highlighted = if *spans {
+                Rc::<[CodeSpan]>::from(highlight(LINE).0)
+            } else {
+                Rc::from([])
+            };
+            let found = if *marked {
+                Rc::<[Diagnostic]>::from(marks())
+            } else {
+                Rc::from([])
+            };
+            let shown = html! {
+                <CodeSnippet code={LINE} spans={highlighted} marks={found} inline={*inline}
+                    testid="code-snippet" />
+            };
+            if *in_error {
+                html! {
+                    <ErrorBox title="Could not check the expression">
+                        { if *inline { "unknown name `shiping` in " } else { "unknown name `shiping`" } }
+                        { shown }
+                    </ErrorBox>
+                }
+            } else {
+                shown
+            }
+        }
+        Framework::Leptos08 => {
+            let state = Shown {
+                spans: *spans,
+                marks: *marked,
+                inline: *inline,
+                in_error: *in_error,
+            };
+            html! {
+                <Island<Shown, ()> {state} on_event={Callback::noop()}
+                    view={leptos::snippet as fn(_, _) -> _} />
+            }
+        }
     };
 
     html! {
@@ -102,14 +141,7 @@ pub fn CodeSnippetPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                if *in_error {
-                    <ErrorBox title="Could not check the expression">
-                        { if *inline { "unknown name `shiping` in " } else { "unknown name `shiping`" } }
-                        { shown }
-                    </ErrorBox>
-                } else {
-                    { shown }
-                }
+                { sample }
                 <span class={class::CONTROL_LABEL}>
                     { format!("code_snippet({}) → \"{}\"", *inline, code_snippet(*inline).to_string()) }
                 </span>

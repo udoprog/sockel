@@ -4,9 +4,7 @@
 
 use std::ops::Range;
 
-use yew::prelude::*;
-
-use crate::class;
+use crate::{Str, class};
 
 /// What a highlighted span of code is, which picks its colour.
 ///
@@ -108,12 +106,12 @@ pub struct Diagnostic {
     /// boundary floors.
     pub range: Range<usize>,
     pub severity: Severity,
-    pub message: AttrValue,
+    pub message: Str,
 }
 
 impl Diagnostic {
     #[must_use]
-    pub fn new(range: Range<usize>, severity: Severity, message: impl Into<AttrValue>) -> Self {
+    pub fn new(range: Range<usize>, severity: Severity, message: impl Into<Str>) -> Self {
         Self {
             range,
             severity,
@@ -219,6 +217,75 @@ pub(crate) fn pieces(
     }
 
     out
+}
+
+/// The class of the span a piece is in, `span` its index in `spans`.
+pub(crate) fn token_class(spans: &[CodeSpan], span: Option<usize>) -> Option<&'static str> {
+    spans.get(span?).map(|s| s.token.class())
+}
+
+/// One stretch of a snippet.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct SnippetPart {
+    /// Empty for the place of an empty mark.
+    pub(crate) text: String,
+    /// The class of the span it is in.
+    pub(crate) token: Option<&'static str>,
+    /// The worst severity of the marks over it, and their messages.
+    pub(crate) mark: Option<(Severity, Option<String>)>,
+}
+
+/// `source` as a snippet shows it: cut at the spans and the marks.
+pub(crate) fn snippet_parts(
+    source: &str,
+    spans: &[CodeSpan],
+    marks: &[Diagnostic],
+) -> Vec<SnippetPart> {
+    let len = source.len();
+    let marks = marks
+        .iter()
+        .map(|d| {
+            let start = floor(source, d.range.start.min(len));
+            let end = floor(source, d.range.end.min(len)).max(start);
+            (start..end, d)
+        })
+        .collect::<Vec<_>>();
+    let severities = marks
+        .iter()
+        .map(|(r, d)| (r.clone(), d.severity))
+        .collect::<Vec<_>>();
+    let title = |covers: &dyn Fn(&Range<usize>) -> bool| {
+        let messages = marks
+            .iter()
+            .filter(|(r, d)| covers(r) && !d.message.is_empty())
+            .map(|(_, d)| d.message.as_str())
+            .collect::<Vec<_>>();
+        (!messages.is_empty()).then(|| messages.join("\n"))
+    };
+
+    let mut at = 0;
+    pieces(source, spans, &severities, &[])
+        .into_iter()
+        .filter_map(|piece| match piece {
+            Piece::Text { range, span, mark } => {
+                at = range.end;
+                let covers = |r: &Range<usize>| {
+                    !r.is_empty() && r.start <= range.start && range.end <= r.end
+                };
+                Some(SnippetPart {
+                    text: source.get(range.clone()).unwrap_or_default().to_owned(),
+                    token: token_class(spans, span),
+                    mark: mark.map(|severity| (severity, title(&covers))),
+                })
+            }
+            Piece::EmptyMark(severity) => Some(SnippetPart {
+                text: String::new(),
+                token: None,
+                mark: Some((severity, title(&|r| r.is_empty() && r.start == at))),
+            }),
+            Piece::Point(_) => None,
+        })
+        .collect()
 }
 
 pub(crate) fn floor(text: &str, mut at: usize) -> usize {
@@ -337,5 +404,29 @@ mod tests {
             Piece::Text { range, .. } => source.get(range.clone()).is_some(),
             _ => true,
         }));
+    }
+    #[test]
+    fn a_snippet_names_its_marks() {
+        let marks = [
+            Diagnostic::new(0..2, Severity::Info, "first"),
+            Diagnostic::new(1..2, Severity::Error, "second"),
+            Diagnostic::new(1..2, Severity::Warning, ""),
+            Diagnostic::new(9..9, Severity::Warning, "end"),
+        ];
+        let part = |text: &str, token, mark: Option<(Severity, &str)>| SnippetPart {
+            text: text.to_owned(),
+            token,
+            mark: mark.map(|(severity, title)| (severity, Some(title.to_owned()))),
+        };
+        let name = Some(CodeToken::Name.class());
+        assert_eq!(
+            snippet_parts("abc", &[span(0..1, CodeToken::Name)], &marks),
+            [
+                part("a", name, Some((Severity::Info, "first"))),
+                part("b", None, Some((Severity::Error, "first\nsecond"))),
+                part("c", None, None),
+                part("", None, Some((Severity::Warning, "end"))),
+            ]
+        );
     }
 }

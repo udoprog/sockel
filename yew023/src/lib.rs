@@ -996,7 +996,12 @@ pub use unsaved::{UnloadGuard, unsaved};
 #[cfg(feature = "lightbox")]
 pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
 /// The text in what the other frameworks' crates share.
-#[cfg(any(feature = "composer", feature = "quantity", feature = "reorder"))]
+#[cfg(any(
+    feature = "code-snippet",
+    feature = "composer",
+    feature = "quantity",
+    feature = "reorder"
+))]
 pub(crate) use yew::AttrValue as Str;
 
 #[cfg(test)]

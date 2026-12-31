@@ -1539,3 +1539,46 @@ same! { log_groups:
     { <y::LogGroup summary={icon()} open={Some(false)} default_open=true><p>{ "Row" }</p></y::LogGroup> }
         => { <l::LogGroup summary=mark() open=false default_open=true><p>"Row"</p></l::LogGroup> },
 }
+
+fn yew_spans() -> std::rc::Rc<[y::CodeSpan]> {
+    [
+        y::CodeSpan::new(0..3, y::CodeToken::Keyword),
+        y::CodeSpan::new(4..9, y::CodeToken::Class("own")),
+        y::CodeSpan::new(12..13, y::CodeToken::Number),
+    ]
+    .into()
+}
+
+fn spans() -> Vec<l::CodeSpan> {
+    vec![
+        l::CodeSpan::new(0..3, l::CodeToken::Keyword),
+        l::CodeSpan::new(4..9, l::CodeToken::Class("own")),
+        l::CodeSpan::new(12..13, l::CodeToken::Number),
+    ]
+}
+
+fn yew_marks() -> std::rc::Rc<[y::Diagnostic]> {
+    [
+        y::Diagnostic::new(4..9, y::Severity::Warning, "unused <price>"),
+        y::Diagnostic::new(6..7, y::Severity::Error, ""),
+        y::Diagnostic::new(13..13, y::Severity::Info, "add `;`"),
+    ]
+    .into()
+}
+
+fn marks() -> Vec<l::Diagnostic> {
+    vec![
+        l::Diagnostic::new(4..9, l::Severity::Warning, "unused <price>"),
+        l::Diagnostic::new(6..7, l::Severity::Error, ""),
+        l::Diagnostic::new(13..13, l::Severity::Info, "add `;`"),
+    ]
+}
+
+same! { code_snippets:
+    { <y::CodeSnippet code="a < b" /> } => { <l::CodeSnippet code="a < b" /> },
+    { <y::CodeSnippet code="" /> } => { <l::CodeSnippet code="" /> },
+    { <y::CodeSnippet code="let price = 1" spans={yew_spans()} marks={yew_marks()} class="mine" testid="t" /> }
+        => { <l::CodeSnippet code="let price = 1" spans=spans() marks=marks() class="mine" testid="t" /> },
+    { <y::CodeSnippet code="let price = 1" spans={yew_spans()} inline=true /> }
+        => { <l::CodeSnippet code="let price = 1" spans=spans() inline=true /> },
+}
