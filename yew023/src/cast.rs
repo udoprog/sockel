@@ -9,17 +9,20 @@ use crate::terminal_screen::{Rgb, Size};
 
 /// A terminal session recorded by [asciinema](https://asciinema.org), as a
 /// [`CastPlayer`](crate::CastPlayer) draws it. The app has the text, fetched or
-/// `include_str!`ed, and hands the parsed cast over in an `Rc`.
+/// `include_str!`ed, and hands the parsed cast over in an `Rc` in Yew, an `Arc` in
+/// Leptos.
 ///
 /// ```
-/// let cast = sockel_yew023::Cast::parse(
+#[doc = concat!("use ", this_crate!(), "::{Cast, CastError};")]
+///
+/// let cast = Cast::parse(
 ///     r#"{"version": 2, "width": 80, "height": 24, "title": "A greeting"}
 ///     [0.5, "o", "hello\r\n"]
 ///     [1.5, "o", "world\r\n"]"#,
 /// )?;
 /// assert_eq!(cast.title(), Some("A greeting"));
 /// assert_eq!(cast.duration().as_secs_f64(), 1.5);
-/// # Ok::<(), sockel_yew023::CastError>(())
+/// # Ok::<(), CastError>(())
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cast {

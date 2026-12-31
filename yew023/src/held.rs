@@ -59,3 +59,7 @@ impl Tell {
         (self.f)();
     }
 }
+
+/// What an app shares a recording in.
+#[cfg(feature = "cast-player")]
+pub(crate) type CastRef = Rc<crate::Cast>;

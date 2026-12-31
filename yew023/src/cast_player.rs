@@ -1,37 +1,24 @@
 //! CastPlayer: a recorded terminal session played in a terminal's window
 //! (`style/_cast-player.scss`, over `style/_terminal.scss`).
 
-use std::fmt::{self, Write};
+use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
-use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::html::ImplicitClone;
 use yew::prelude::*;
 
 use crate::breakpoint::use_reduced_motion;
-use crate::cast::{Cast, CastTheme};
-use crate::cast_playback::{Jump, Pace, Playback, Shared, clock, due};
-use crate::cast_screen::Screens;
+use crate::cast::Cast;
+use crate::cast_playback::{CastPlayback, Pace, Shared, clock};
+use crate::cast_state::{
+    Bar, Msg, Player as State, Setup, bar_style, colours, key, millis, now, sought,
+};
 use crate::class;
 use crate::l10n::{Say, args, id, label, use_translator};
-use crate::terminal_rows::{Rows, replace};
 use crate::terminal_window::{Screen, Window};
-use crate::timer::{Frame, Timer};
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon};
-
-/// What a [`CastPlayer`]'s playback came to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum CastPlayback {
-    /// It started, or goes on.
-    Playing,
-    /// It stopped before the end.
-    Paused,
-    /// It reached the end, which one that is `looped` does not.
-    Ended,
-}
 
 /// Has the [`CastPlayer`]s it is given to play together: playing, pausing or
 /// seeking in one does the same in all of them. Clones are the same handle.
@@ -66,22 +53,16 @@ pub enum CastPlayback {
 ///     }
 /// }
 /// ```
-#[derive(Clone, Default)]
-pub struct CastPlayerHandle(Rc<Shared>);
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct CastPlayerHandle {
+    shared: Shared,
+}
 
 impl CastPlayerHandle {
     pub fn new() -> Self {
         Self::default()
     }
 }
-
-impl PartialEq for CastPlayerHandle {
-    fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
-    }
-}
-
-impl Eq for CastPlayerHandle {}
 
 impl ImplicitClone for CastPlayerHandle {}
 
@@ -173,193 +154,85 @@ pub fn CastPlayer(props: &CastPlayerProps) -> Html {
     let name = props.label.clone().or_else(|| title.clone());
     let label = label(&phrases, &name, id!("sockel-cast-player-label"));
     let theme = cast.theme().filter(|_| !props.ignore_theme);
-    let pace = Pace {
-        speed: props.speed,
-        idle_limit: props.idle_limit,
-        start: props.start,
-        looped: props.looped,
+    let setup = Setup {
+        cast: cast.clone(),
+        at: props.at,
+        autoplay: props.autoplay && !still,
+        pace: Pace {
+            speed: props.speed,
+            idle_limit: props.idle_limit,
+            start: props.start,
+            looped: props.looped,
+        },
+        controls: props.controls,
+        shared: props.handle.as_ref().map(|handle| handle.shared.clone()),
     };
 
     html! {
         <Window class={classes!(cast_player(), props.class.clone())} size={cast.bounds()}
             colours={theme.map(colours)} {title} {label} testid={&props.testid}>
-            <Player {cast} at={props.at} autoplay={props.autoplay && !still} {pace}
-                controls={props.controls} on_playback={props.on_playback.clone()}
-                handle={props.handle.clone()} />
+            <Player {setup} on_playback={props.on_playback.clone()} />
         </Window>
     }
 }
 
 #[derive(Properties, PartialEq)]
 struct PlayerProps {
-    cast: Rc<Cast>,
-    at: Option<Duration>,
-    autoplay: bool,
-    pace: Pace,
-    controls: bool,
+    setup: Setup,
     on_playback: Callback<CastPlayback>,
-    handle: Option<CastPlayerHandle>,
 }
 
-enum PlayerMsg {
-    Autoplay,
-    /// Another player sharing the clock changed it, or this one joined it.
-    Sync,
-    Toggle,
-    Wake,
-    Draw,
-    /// The seek bar is held, and playback with it.
-    Hold,
-    Release,
-    Seek(Duration),
-    Jump(Jump),
-    /// Whether the seek bar has the focus.
-    Focus(bool),
-}
-
-/// The screen and the controls. While it plays, one timer waits for the next
-/// change, then one animation frame draws all that is due by then.
+/// The screen and the controls.
 struct Player {
-    playback: Playback,
-    screens: Screens,
-    rows: Rows,
-    /// The place last drawn.
-    place: Duration,
-    /// The place assistive technology is told. A screen reader speaks each
-    /// change of a focused seek bar, so it is then left alone as it plays.
-    told: Duration,
-    /// The length last drawn.
-    length: Duration,
-    /// Where to seek at the next frame.
-    asked: Option<Duration>,
-    focused: bool,
-    next: Option<Next>,
+    state: State,
     toggle: Callback<MouseEvent>,
     onkeydown: Callback<KeyboardEvent>,
-    tell: Callback<PlayerMsg>,
-}
-
-/// What it waits for, let go when dropped.
-enum Next {
-    Change { _timer: Timer },
-    Frame { _frame: Frame },
+    tell: Callback<Msg>,
 }
 
 impl Component for Player {
-    type Message = PlayerMsg;
+    type Message = Msg;
     type Properties = PlayerProps;
 
     fn create(ctx: &Context<Self>) -> Self {
-        let PlayerProps {
-            cast, pace, handle, ..
-        } = ctx.props();
-        let shared = handle
-            .as_ref()
-            .map_or_else(Rc::default, |handle| handle.0.clone());
-        let now = now();
-        let wake = ctx.link().callback(|()| PlayerMsg::Sync);
-        let playback = Playback::join(shared, cast.clone(), *pace, wake, now);
-        let place = playback.place(now);
-        let mut player = Self {
-            length: playback.length(),
-            playback,
-            screens: Screens::new(cast.clone()),
-            rows: Rows::default(),
-            place,
-            told: place,
-            asked: None,
-            focused: false,
-            next: None,
-            toggle: ctx.link().callback(|_| PlayerMsg::Toggle),
+        let link = ctx.link().clone();
+        let post = Rc::new(move |msg| link.send_message(msg));
+        Self {
+            state: State::new(ctx.props().setup.clone(), post, now()),
+            toggle: ctx.link().callback(|_| Msg::Toggle),
             onkeydown: ctx.link().batch_callback(|e: KeyboardEvent| key(&e)),
             tell: ctx.link().callback(|msg| msg),
-        };
-        player.draw(ctx, now);
-        player
+        }
     }
 
     fn rendered(&mut self, ctx: &Context<Self>, first: bool) {
         // Not in `create`, which also runs on a server.
-        if first && ctx.props().autoplay {
-            ctx.link().send_message(PlayerMsg::Autoplay);
-        } else if first && self.playback.state().is_some() {
-            ctx.link().send_message(PlayerMsg::Sync);
+        if first && let Some(msg) = self.state.mounted() {
+            ctx.link().send_message(msg);
         }
     }
 
-    fn update(&mut self, ctx: &Context<Self>, msg: PlayerMsg) -> bool {
-        let now = now();
-        match msg {
-            PlayerMsg::Autoplay => self.playback.autoplay(ctx.props().autoplay, now),
-            PlayerMsg::Sync => return self.sync(ctx, now),
-            PlayerMsg::Toggle => {
-                let asked = self.asked.take();
-                self.playback.toggle(asked, now);
-            }
-            PlayerMsg::Wake => {
-                if self.playback.runs() {
-                    self.frame(ctx);
-                }
-                return false;
-            }
-            PlayerMsg::Draw => {
-                self.next = None;
-                let landed = self.land(now);
-                return self.sync(ctx, now) || landed;
-            }
-            PlayerMsg::Hold => self.playback.hold(now),
-            PlayerMsg::Release => self.release(now),
-            PlayerMsg::Seek(place) => {
-                self.ask(ctx, place);
-                return false;
-            }
-            PlayerMsg::Jump(jump) => {
-                let from = self.asked.unwrap_or_else(|| self.playback.place(now));
-                self.ask(ctx, self.playback.jump(from, jump));
-                return false;
-            }
-            PlayerMsg::Focus(focused) => {
-                self.focused = focused;
-                return false;
-            }
-        }
-        self.sync(ctx, now);
-        true
+    fn update(&mut self, ctx: &Context<Self>, msg: Msg) -> bool {
+        let changed = self.state.update(msg, now());
+        self.tell_news(ctx);
+        changed
     }
 
-    fn changed(&mut self, ctx: &Context<Self>, old: &PlayerProps) -> bool {
-        let props = ctx.props();
-        let now = now();
-
-        if props.cast != old.cast || props.handle != old.handle {
-            self.rejoin(ctx, now);
-            return true;
-        }
-        if props.pace != old.pace {
-            self.land(now);
-            self.playback.set(props.pace, now);
-        }
-        if !props.controls && old.controls {
-            // A seek bar that is gone tells of no release or blur.
-            self.focused = false;
-            self.release(now);
-        }
-        if props.autoplay != old.autoplay {
-            self.playback.autoplay(props.autoplay, now);
-        }
-        self.sync(ctx, now);
+    fn changed(&mut self, ctx: &Context<Self>, _: &PlayerProps) -> bool {
+        self.state.change(ctx.props().setup.clone(), now());
+        self.tell_news(ctx);
         true
     }
 
     fn view(&self, ctx: &Context<Self>) -> Html {
+        let bar = self.state.bar();
         html! {
             <>
-                <Screen rows={&self.rows} />
-                if ctx.props().controls {
+                <Screen rows={self.state.rows()} />
+                if ctx.props().setup.controls {
                     <div class={class::CAST_PLAYER_CONTROLS} onkeydown={&self.onkeydown}>
-                        <PlayButton state={self.playback.state()} toggle={&self.toggle} />
-                        <SeekBar place={self.asked.unwrap_or(self.place)} told={self.told}
-                            length={self.length} tell={&self.tell} />
+                        <PlayButton state={bar.state} toggle={&self.toggle} />
+                        <SeekBar {bar} tell={&self.tell} />
                     </div>
                 }
             </>
@@ -367,160 +240,16 @@ impl Component for Player {
     }
 
     fn destroy(&mut self, _: &Context<Self>) {
-        self.playback.leave(now());
+        self.state.leave(now());
     }
 }
 
 impl Player {
-    /// Starts over with another recording or clock, where others on that clock
-    /// are.
-    fn rejoin(&mut self, ctx: &Context<Self>, now: f64) {
-        let props = ctx.props();
-        let playing = self.playback.state() == Some(CastPlayback::Playing);
-        let focused = self.focused && props.controls;
-
-        self.playback.leave(now);
-        *self = <Self as Component>::create(ctx);
-        self.focused = focused;
-
-        if playing {
-            match self.playback.state() {
-                // It plays on.
-                Some(CastPlayback::Playing) => _ = self.playback.news(now),
-                None if props.autoplay => {}
-                state => props
-                    .on_playback
-                    .emit(state.unwrap_or(CastPlayback::Paused)),
-            }
-        }
-        if props.autoplay {
-            self.playback.autoplay(true, now);
-        }
-        self.sync(ctx, now);
-    }
-
-    /// Asks for an animation frame to draw in.
-    fn frame(&mut self, ctx: &Context<Self>) {
-        let link = ctx.link().clone();
-        self.next = Frame::start(move || link.send_message(PlayerMsg::Draw))
-            .map(|frame| Next::Frame { _frame: frame });
-    }
-
-    /// Seeks at the next frame, to the last place asked for by then.
-    fn ask(&mut self, ctx: &Context<Self>, place: Duration) {
-        self.asked = Some(place);
-        if !matches!(self.next, Some(Next::Frame { .. })) {
-            self.frame(ctx);
+    fn tell_news(&mut self, ctx: &Context<Self>) {
+        for playback in self.state.take_news() {
+            ctx.props().on_playback.emit(playback);
         }
     }
-
-    /// Takes the playback to the place asked for, if any.
-    fn land(&mut self, now: f64) -> bool {
-        let Some(place) = self.asked.take() else {
-            return false;
-        };
-        self.playback.seek(place, now);
-        self.told = self.playback.place(now);
-        true
-    }
-
-    fn release(&mut self, now: f64) {
-        let asked = self.asked.take();
-        self.playback.release(asked, now);
-        if asked.is_some() {
-            self.told = self.playback.place(now);
-        }
-    }
-
-    /// Draws where the clock is, tells the app what became of it and waits for
-    /// what comes next. Whether anything changed.
-    fn sync(&mut self, ctx: &Context<Self>, at: f64) -> bool {
-        let props = ctx.props();
-        let news = self.playback.news(at);
-        let runs = self.playback.runs();
-        let place = self.playback.place(at);
-        let length = self.playback.length();
-
-        let moved = (self.place, self.length) != (place, length);
-        (self.place, self.length) = (place, length);
-        if !(self.focused && runs) || !news.is_empty() {
-            self.told = place;
-        }
-        let drawn = self.draw(ctx, at);
-
-        // A frame that is to seek is left to do so.
-        if self.asked.is_none() {
-            self.next = None;
-            if runs {
-                self.wait(ctx, at);
-            }
-        }
-        for state in &news {
-            props.on_playback.emit(*state);
-        }
-        drawn || props.controls && (moved || !news.is_empty())
-    }
-
-    fn wait(&mut self, ctx: &Context<Self>, at: f64) {
-        let mut wait = self.playback.wait(at);
-        if ctx.props().controls {
-            wait = wait.min(self.playback.wait_bar(at).unwrap_or(u32::MAX));
-        }
-        // Less the time the drawing took.
-        let wait = wait.saturating_sub((now() - at).max(0.0) as u32);
-        let link = ctx.link().clone();
-        self.next = Timer::start(wait, move || link.send_message(PlayerMsg::Wake))
-            .map(|timer| Next::Change { _timer: timer });
-    }
-
-    /// Draws the place playback is at, or `at` until there is one. Whether the
-    /// screen is another.
-    fn draw(&mut self, ctx: &Context<Self>, now: f64) -> bool {
-        let PlayerProps { cast, at, .. } = ctx.props();
-        self.screens.seek(if self.playback.is_still() {
-            due(cast, at.unwrap_or(Duration::MAX))
-        } else {
-            self.playback.due(now)
-        });
-        replace(&mut self.rows, self.screens.rows())
-    }
-}
-
-/// What a key pressed in the controls does, the browser's own use of it
-/// prevented.
-fn key(e: &KeyboardEvent) -> Option<PlayerMsg> {
-    if e.ctrl_key() || e.alt_key() || e.meta_key() || e.shift_key() {
-        return None;
-    }
-    let seek_bar = e
-        .target()
-        .is_some_and(|target| target.has_type::<HtmlInputElement>());
-    let msg = match e.key().as_str() {
-        // The button takes it as a click.
-        " " if !seek_bar => return None,
-        " " => (!e.repeat()).then_some(PlayerMsg::Toggle),
-        "ArrowLeft" => Some(PlayerMsg::Jump(Jump::Back)),
-        "ArrowRight" => Some(PlayerMsg::Jump(Jump::Forward)),
-        // As on any slider; elsewhere they scroll the page.
-        "ArrowDown" if seek_bar => Some(PlayerMsg::Jump(Jump::Back)),
-        "ArrowUp" if seek_bar => Some(PlayerMsg::Jump(Jump::Forward)),
-        "Home" => Some(PlayerMsg::Jump(Jump::Start)),
-        "End" => Some(PlayerMsg::Jump(Jump::End)),
-        _ => return None,
-    };
-    e.prevent_default();
-    msg
-}
-
-/// The clock playback follows, in milliseconds. Nothing plays on a server,
-/// which has none.
-fn now() -> f64 {
-    if cfg!(not(target_arch = "wasm32")) {
-        return 0.0;
-    }
-    web_sys::window()
-        .and_then(|window| window.performance())
-        .map_or(0.0, |performance| performance.now())
 }
 
 #[derive(Properties, PartialEq)]
@@ -547,81 +276,60 @@ fn PlayButton(props: &PlayButtonProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 struct SeekBarProps {
-    place: Duration,
-    /// The place assistive technology is told.
-    told: Duration,
-    length: Duration,
-    tell: Callback<PlayerMsg>,
+    bar: Bar,
+    tell: Callback<Msg>,
 }
 
 /// The seek bar, in milliseconds, and the time beside it.
 #[function_component]
 fn SeekBar(props: &SeekBarProps) -> Html {
     let phrases = use_translator();
-    let SeekBarProps {
+    let SeekBarProps { bar, tell } = props;
+    let Bar {
         place,
         told,
         length,
-        tell,
-    } = props;
-    // Rounded up, so that the end is the bar's end.
-    let millis = |place: &Duration| place.as_nanos().div_ceil(1_000_000);
-    let (at, max) = (millis(place), millis(length));
-    let total = clock(*length, *length);
+        ..
+    } = *bar;
+    let total = clock(length, length);
     let words = phrases.say_with(
         id!("sockel-cast-player-place"),
-        &args([("elapsed", clock(*told, *length)), ("total", total.clone())]),
+        &args([("elapsed", clock(told, length)), ("total", total.clone())]),
     );
 
-    let oninput = tell.reform(|e: InputEvent| {
-        let millis = e
-            .target_unchecked_into::<HtmlInputElement>()
-            .value_as_number();
-        PlayerMsg::Seek(Duration::try_from_secs_f64(millis / 1000.0).unwrap_or_default())
-    });
+    let oninput =
+        tell.reform(|e: InputEvent| sought(&e.target_unchecked_into::<HtmlInputElement>()));
     let onpointerdown = {
         let tell = tell.clone();
         Callback::from(move |e: PointerEvent| {
             if e.button() == 0 {
-                tell.emit(PlayerMsg::Hold);
+                tell.emit(Msg::Hold);
             }
         })
     };
-    let release = tell.reform(|_: PointerEvent| PlayerMsg::Release);
+    let release = tell.reform(|_: PointerEvent| Msg::Release);
 
     // Without a `step`, assistive technology moves it by a share of its length
     // rather than by a millisecond.
     html! {
         <>
-            <input type="range" class={class::CAST_PLAYER_SEEK} min="0" max={max.to_string()}
-                value={at.to_string()} aria-label={phrases.say(id!("sockel-cast-player-seek"))}
+            <input type="range" class={class::CAST_PLAYER_SEEK} min="0"
+                max={millis(length).to_string()}
+                value={millis(place).to_string()} aria-label={phrases.say(id!("sockel-cast-player-seek"))}
                 aria-valuetext={words}
-                style={format!("--cast-player-at: calc({at} / {})", max.max(1))}
+                style={bar_style(place, length)}
                 {oninput} {onpointerdown} onpointerup={release.clone()} onpointercancel={release}
-                onchange={tell.reform(|_: Event| PlayerMsg::Release)}
-                onfocus={tell.reform(|_: FocusEvent| PlayerMsg::Focus(true))}
-                onblur={tell.reform(|_: FocusEvent| PlayerMsg::Focus(false))} />
+                onchange={tell.reform(|_: Event| Msg::Release)}
+                onfocus={tell.reform(|_: FocusEvent| Msg::Focus(true))}
+                onblur={tell.reform(|_: FocusEvent| Msg::Focus(false))} />
             <span class={class::CAST_PLAYER_TIME}>
                 <span class={class::CAST_PLAYER_ELAPSED} data-room={total.clone()}>
-                    { clock(*place, *length) }
+                    { clock(place, length) }
                 </span>
                 { " / " }{ total }
             </span>
         </>
     }
-}
-
-/// The recording's colours over the app's.
-fn colours(theme: &CastTheme) -> String {
-    let mut style = format!(
-        "; --terminal-text: {}; --terminal-ground: {}",
-        theme.text, theme.ground
-    );
-    // Eight colours are the bright ones too.
-    for (n, colour) in theme.palette.iter().cycle().take(16).enumerate() {
-        let _ = write!(style, "; --terminal-{n}: {colour}");
-    }
-    style
 }
 
 #[cfg(test)]

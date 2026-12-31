@@ -1,10 +1,9 @@
 //! A cast's screen: the terminal emulated up to any of its events.
 
-use std::rc::Rc;
-
 use avt::Terminal;
 
 use crate::cast::{Cast, Change, Event};
+use crate::held::CastRef;
 use crate::terminal_screen::{Emulator, Run, Size, Work};
 
 /// The work a terminal does before it stops, about the cells it writes: a
@@ -23,7 +22,7 @@ const SPACING: u64 = 10_000_000;
 /// The screen after any number of a cast's events. Going back starts from a
 /// snapshot, so it costs no more than the work between two.
 pub(crate) struct Screens {
-    cast: Rc<Cast>,
+    cast: CastRef,
     replay: Option<Replay>,
     /// In the order of their events.
     snapshots: Vec<Snapshot>,
@@ -39,7 +38,7 @@ struct Snapshot {
 }
 
 impl Screens {
-    pub(crate) fn new(cast: Rc<Cast>) -> Self {
+    pub(crate) fn new(cast: CastRef) -> Self {
         Self {
             replay: Replay::new(&cast),
             cast,
@@ -171,7 +170,7 @@ mod tests {
 
     #[test]
     fn a_screen_after_some_events() {
-        let cast = Rc::new(cast(10, 2, &[("o", "a"), ("o", "b"), ("o", "\r\nc")]));
+        let cast = CastRef::new(cast(10, 2, &[("o", "a"), ("o", "b"), ("o", "\r\nc")]));
         assert_eq!(text(&after(&cast, 0)), [" ", ""]);
         assert_eq!(text(&after(&cast, 1)), ["a ", ""]);
         assert_eq!(text(&after(&cast, 3)), ["ab", "c "]);
@@ -194,7 +193,7 @@ mod tests {
     /// Goes through `cast` with a snapshot after every event, then back to
     /// each from its end, and on from there.
     fn goes_back_to_every_event(cast: Cast) {
-        let cast = Rc::new(cast);
+        let cast = CastRef::new(cast);
         let count = cast.events().len();
         let straight: Vec<_> = (0..=count).map(|n| after(&cast, n)).collect();
         let mut screens = Screens::new(cast.clone());
@@ -254,7 +253,7 @@ mod tests {
     fn the_snapshots_are_few() {
         let line = format!("{}\r\n", "x".repeat(40));
         let events = vec![("o", line.as_str()); 2_000];
-        let cast = Rc::new(cast(40, 5, &events));
+        let cast = CastRef::new(cast(40, 5, &events));
         let mut screens = Screens::new(cast.clone());
         screens.spacing = 1;
         screens.seek(2_000);
@@ -276,7 +275,7 @@ mod tests {
     /// However often a recording goes round, its work starts over with it.
     #[test]
     fn a_round_does_not_use_up_the_next_one_s_work() {
-        let cast = Rc::new(cast(10, 2, &[("o", "a"), ("o", "\x1b[2J"), ("o", "b")]));
+        let cast = CastRef::new(cast(10, 2, &[("o", "a"), ("o", "\x1b[2J"), ("o", "b")]));
         let mut screens = Screens::new(cast);
         let mut left = Vec::new();
         for _ in 0..3 {

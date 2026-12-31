@@ -506,6 +506,8 @@ mod cast_playback;
 mod cast_player;
 #[cfg(feature = "cast-player")]
 mod cast_screen;
+#[cfg(feature = "cast-player")]
+mod cast_state;
 #[cfg(feature = "diff")]
 mod changes;
 #[cfg(feature = "checkbox")]
@@ -759,7 +761,9 @@ pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
 #[cfg(feature = "cast-player")]
 pub use cast::{Cast, CastError, CastErrorKind};
 #[cfg(feature = "cast-player")]
-pub use cast_player::{CastPlayback, CastPlayer, CastPlayerHandle, CastPlayerProps, cast_player};
+pub use cast_playback::CastPlayback;
+#[cfg(feature = "cast-player")]
+pub use cast_player::{CastPlayer, CastPlayerHandle, CastPlayerProps, cast_player};
 #[cfg(feature = "diff")]
 pub use changes::{Change, ChangeKind};
 #[cfg(feature = "checkbox")]

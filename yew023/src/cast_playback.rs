@@ -2,14 +2,10 @@
 //! held to a limit, and the place on it told from the clock, which players
 //! that play together share.
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::time::Duration;
 
-use yew::Callback;
-
 use crate::cast::Cast;
-use crate::cast_player::CastPlayback;
+use crate::held::{CastRef, Held, Tell};
 
 /// How long a looping cast shows its end before it starts again, on its
 /// timeline.
@@ -21,12 +17,24 @@ const STRIDE: Duration = Duration::from_secs(5);
 /// The steps a seek bar moves in as a cast plays, about a pixel each.
 const STEPS: u32 = 400;
 
+/// What a [`CastPlayer`](crate::CastPlayer)'s playback came to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CastPlayback {
+    /// It started, or goes on.
+    Playing,
+    /// It stopped before the end.
+    Paused,
+    /// It reached the end, which one that is `looped` does not.
+    Ended,
+}
+
 /// A cast's events as they are played, each pause cut to a limit.
 ///
 /// A time of the recording is one the cast names; a place is one on the
 /// timeline.
 struct Timeline {
-    cast: Rc<Cast>,
+    cast: CastRef,
     limit: Duration,
     /// Each event's place.
     places: Vec<Duration>,
@@ -35,7 +43,7 @@ struct Timeline {
 
 impl Timeline {
     /// `limit` is in seconds, else the cast's own.
-    fn new(cast: Rc<Cast>, limit: Option<f64>) -> Self {
+    fn new(cast: CastRef, limit: Option<f64>) -> Self {
         let limit = limit
             .and_then(|limit| Duration::try_from_secs_f64(limit).ok())
             .filter(|limit| !limit.is_zero())
@@ -129,12 +137,11 @@ pub(crate) struct Pace {
 
 /// What players that play together share. Times called `now` are the page
 /// clock's, in milliseconds.
-#[derive(Default)]
-pub(crate) struct Shared(RefCell<Clock>);
+pub(crate) type Shared = Held<Clock>;
 
 /// Where the players are. It is as new once the last of them has left.
 #[derive(Default)]
-struct Clock {
+pub(crate) struct Clock {
     /// In the order they joined. The first one's pace is everyone's.
     seats: Vec<Seat>,
     next_id: u64,
@@ -160,7 +167,7 @@ struct Seat {
     /// The changes of state it has not told of yet.
     news: Vec<CastPlayback>,
     /// Has it look at the clock again.
-    wake: Callback<()>,
+    wake: Tell,
 }
 
 /// What a player's recording and pace come to on its timeline.
@@ -333,24 +340,18 @@ impl Clock {
 /// A player's playback: its own timeline, on a clock it may share.
 pub(crate) struct Playback {
     timeline: Timeline,
-    shared: Rc<Shared>,
+    shared: Shared,
     id: u64,
 }
 
 impl Playback {
     /// Joins those that share the clock, where they are. `wake` is called when
     /// another of them changed it. Ends with [`leave`](Self::leave).
-    pub(crate) fn join(
-        shared: Rc<Shared>,
-        cast: Rc<Cast>,
-        pace: Pace,
-        wake: Callback<()>,
-        now: f64,
-    ) -> Self {
+    pub(crate) fn join(shared: Shared, cast: CastRef, pace: Pace, wake: Tell, now: f64) -> Self {
         let timeline = Timeline::new(cast, pace.idle_limit);
         let part = Part::new(&timeline, pace);
         let id = {
-            let clock = &mut *shared.0.borrow_mut();
+            let clock = &mut *shared.lock();
             let id = clock.next_id;
             clock.next_id = id.wrapping_add(1);
             let place = if clock.seats.is_empty() {
@@ -383,7 +384,7 @@ impl Playback {
     /// Leaves the others to go on.
     pub(crate) fn leave(&self, now: f64) {
         let left = {
-            let clock = &mut *self.shared.0.borrow_mut();
+            let clock = &mut *self.shared.lock();
             clock.release(self.id, None, now);
             let place = clock.place(now);
             let left = clock
@@ -410,20 +411,19 @@ impl Playback {
     fn wake(&self) {
         let others: Vec<_> = self
             .shared
-            .0
-            .borrow()
+            .lock()
             .seats
             .iter()
             .filter(|seat| seat.id != self.id)
             .map(|seat| seat.wake.clone())
             .collect();
         for wake in others {
-            wake.emit(());
+            wake.now();
         }
     }
 
     fn change(&self, f: impl FnOnce(&mut Clock)) {
-        f(&mut self.shared.0.borrow_mut());
+        f(&mut self.shared.lock());
         self.wake();
     }
 
@@ -515,7 +515,7 @@ impl Playback {
     /// it was last called, in their order.
     pub(crate) fn news(&self, now: f64) -> Vec<CastPlayback> {
         let (ended, news) = {
-            let clock = &mut *self.shared.0.borrow_mut();
+            let clock = &mut *self.shared.lock();
             let state = clock.state;
             clock.tick(now);
             let ended = clock.state != state;
@@ -531,17 +531,17 @@ impl Playback {
     }
 
     pub(crate) fn state(&self) -> Option<CastPlayback> {
-        self.shared.0.borrow().state
+        self.shared.lock().state
     }
 
     /// Whether the clock runs: it plays, and no seek bar is held.
     pub(crate) fn runs(&self) -> bool {
-        self.shared.0.borrow().since.is_some()
+        self.shared.lock().since.is_some()
     }
 
     /// Whether it was neither played nor sought in yet.
     pub(crate) fn is_still(&self) -> bool {
-        let clock = self.shared.0.borrow();
+        let clock = self.shared.lock();
         clock.state.is_none() && !clock.sought
     }
 
@@ -558,11 +558,11 @@ impl Playback {
 
     /// The longest timeline's length.
     pub(crate) fn length(&self) -> Duration {
-        self.shared.0.borrow().end()
+        self.shared.lock().end()
     }
 
     pub(crate) fn place(&self, now: f64) -> Duration {
-        self.shared.0.borrow().place(now)
+        self.shared.lock().place(now)
     }
 
     /// How many events are due.
@@ -572,7 +572,7 @@ impl Playback {
 
     /// The milliseconds until the screen next changes, or the end.
     pub(crate) fn wait(&self, now: f64) -> u32 {
-        let clock = self.shared.0.borrow();
+        let clock = self.shared.lock();
         let run = clock.run(now);
         let end = clock.end();
         let next = match self.timeline.places.get(self.timeline.due(run)) {
@@ -586,7 +586,7 @@ impl Playback {
     /// The milliseconds until a seek bar has moved a step or its time is
     /// another, which neither is while a looping cast shows its end.
     pub(crate) fn wait_bar(&self, now: f64) -> Option<u32> {
-        let clock = self.shared.0.borrow();
+        let clock = self.shared.lock();
         let run = clock.run(now);
         let end = clock.end();
         let step = end.checked_div(STEPS).unwrap_or_default();
@@ -617,29 +617,29 @@ mod tests {
     };
 
     /// A cast with output at `times`, and an input event at `end`.
-    fn cast(limit: &str, times: &[f64], end: f64) -> Rc<Cast> {
+    fn cast(limit: &str, times: &[f64], end: f64) -> CastRef {
         let mut text = format!("{{\"version\": 2, \"width\": 9, \"height\": 2{limit}}}");
         for time in times {
             text.push_str(&format!("\n[{time}, \"o\", \"x\"]"));
         }
         text.push_str(&format!("\n[{end}, \"i\", \"x\"]"));
-        Rc::new(Cast::parse(&text).unwrap())
+        CastRef::new(Cast::parse(&text).unwrap())
     }
 
     fn secs(seconds: f64) -> Duration {
         Duration::from_secs_f64(seconds)
     }
 
-    fn join(shared: &Rc<Shared>, cast: &Rc<Cast>, pace: Pace, now: f64) -> Playback {
-        Playback::join(shared.clone(), cast.clone(), pace, Callback::noop(), now)
+    fn join(shared: &Shared, cast: &CastRef, pace: Pace, now: f64) -> Playback {
+        Playback::join(shared.clone(), cast.clone(), pace, Tell::new(|| ()), now)
     }
 
     /// One on its own, not played yet.
-    fn alone(cast: &Rc<Cast>, pace: Pace) -> Playback {
-        join(&Rc::default(), cast, pace, 0.0)
+    fn alone(cast: &CastRef, pace: Pace) -> Playback {
+        join(&Shared::default(), cast, pace, 0.0)
     }
 
-    fn playback(cast: &Rc<Cast>, pace: Pace) -> Playback {
+    fn playback(cast: &CastRef, pace: Pace) -> Playback {
         let playback = alone(cast, pace);
         playback.toggle(None, 0.0);
         playback
@@ -647,7 +647,7 @@ mod tests {
 
     impl Playback {
         fn ended(&self, now: f64) -> bool {
-            self.shared.0.borrow().ended(now)
+            self.shared.lock().ended(now)
         }
     }
 
@@ -926,19 +926,20 @@ mod tests {
         };
         assert!(playback(&cast("", &[1.0], 2.0), late).ended(0.0));
 
-        let none = Rc::new(Cast::parse("{\"version\": 2, \"width\": 9, \"height\": 2}").unwrap());
+        let none =
+            CastRef::new(Cast::parse("{\"version\": 2, \"width\": 9, \"height\": 2}").unwrap());
         let playback = playback(&none, looped);
         assert!(playback.ended(0.0));
         assert_eq!(playback.due(0.0), 0);
     }
 
     /// One of 4 seconds and one of 10 on one clock, not played yet.
-    fn pair() -> (Rc<Shared>, Playback, Playback) {
+    fn pair() -> (Shared, Playback, Playback) {
         pair_at(PACE)
     }
 
-    fn pair_at(pace: Pace) -> (Rc<Shared>, Playback, Playback) {
-        let shared = Rc::default();
+    fn pair_at(pace: Pace) -> (Shared, Playback, Playback) {
+        let shared = Shared::default();
         let short = join(&shared, &cast("", &[1.0, 2.0], 4.0), pace, 0.0);
         let long = join(&shared, &cast("", &[3.0, 9.0], 10.0), pace, 0.0);
         (shared, short, long)
@@ -984,15 +985,14 @@ mod tests {
 
     #[test]
     fn a_change_wakes_the_others() {
-        let shared = Rc::default();
+        let shared = Shared::default();
         let cast = cast("", &[1.0], 4.0);
-        let woken = Rc::new(Cell::new(0));
+        let woken = std::rc::Rc::new(Cell::new(0));
         // One may look at the clock as soon as it is told.
         let wake = {
-            let (woken, shared) = (woken.clone(), Rc::downgrade(&shared));
-            Callback::from(move |()| {
-                let shared: Rc<Shared> = shared.upgrade().unwrap();
-                shared.0.borrow_mut().tick(0.0);
+            let (woken, shared) = (woken.clone(), shared.clone());
+            Tell::new(move || {
+                shared.lock().tick(0.0);
                 woken.set(woken.get() + 1);
             })
         };
