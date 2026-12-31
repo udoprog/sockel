@@ -15,7 +15,7 @@ use crate::l10n::{id, use_phrases};
 use crate::local::{Local, after_render};
 use crate::modal::focus;
 use crate::placement::focus_lost;
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::testid::ATTR;
 use crate::{
     ActionGroup, Answer, Button, ButtonProps, ButtonSize, ButtonVariant, Dialog, DialogDismiss,
@@ -58,7 +58,7 @@ impl Said {
         view! {
             <div class=class::CONFIRM>
                 <p class=class::CONFIRM_TEXT>{move || get(explanation)}</p>
-                {self.details.as_ref().map(ViewFn::run)}
+                {self.details.clone().map(live)}
                 {self.error()}
             </div>
         }
@@ -320,9 +320,9 @@ pub fn ConfirmPopover(
         view! {
             <div class=class::CONFIRM>
                 <p class=classes!(class::CONFIRM_TEXT, class::CONFIRM_LINE)>
-                    {icon.as_ref().map(ViewFn::run)}
+                    {icon.map(live)}
                     <span>{move || get(explanation)}</span>
-                    {said.details.as_ref().map(ViewFn::run)}
+                    {said.details.clone().map(live)}
                 </p>
                 {said.error()}
                 {pair.joined()}

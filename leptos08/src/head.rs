@@ -134,7 +134,7 @@ macro_rules! heads {
                 .add_any_attr(custom_attribute(ATTR, text(testid)))
                 .child((
                     icon.map(|icon| view! { <span class=class::HEAD_ICON>{live(icon)}</span> }),
-                    title.run(),
+                    live(title),
                 ));
             let trail = (!crumbs.is_empty()).then(|| {
                 let crumbs = crumbs.iter().map(|crumb| {
