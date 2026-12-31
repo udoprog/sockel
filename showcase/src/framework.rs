@@ -42,7 +42,14 @@ impl fmt::Display for Framework {
 }
 
 /// The ids of the pages which show their component in Leptos too.
-pub const LEPTOS_PAGES: &[&str] = &["switch"];
+pub const LEPTOS_PAGES: &[&str] = &[
+    "dialog",
+    "hover-card",
+    "popover",
+    "reason-button",
+    "switch",
+    "tooltip",
+];
 
 #[hook]
 pub fn use_framework() -> Framework {

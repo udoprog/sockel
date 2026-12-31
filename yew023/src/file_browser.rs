@@ -14,7 +14,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::popover::focus_lost;
+use crate::placement::focus_lost;
 use crate::{
     Button, ButtonSize, ButtonVariant, Cluster, Confirm, Dialog, DialogSize, Field, Gap, Glyph,
     Icon, NavItem, NavList, Notice, PickRow, RowList, SearchField, Stack, TextInput, Tone, class,

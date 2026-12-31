@@ -374,7 +374,7 @@ where
 {
     let phrases = use_translator();
     let search_label = label(&phrases, &props.search_label, id!("sockel-picker-search"));
-    let id = use_state(|| crate::tooltip::next_id("choice-list"));
+    let id = use_state(|| crate::ids::next_id("choice-list"));
     let query = use_state_eq(String::new);
     let state = use_mut_ref(Listbox::default);
     let started = use_mut_ref(|| false);

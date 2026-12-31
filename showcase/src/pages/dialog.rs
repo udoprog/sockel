@@ -10,8 +10,10 @@ use sockel_yew023::{
     Dismiss, Gap, Glyph, Icon, Popover, Stack,
 };
 
-use crate::code::{El, snippet};
+use super::leptos::overlays as leptos;
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIZES: &[(&str, DialogSize)] = &[
     ("Default", DialogSize::Default),
@@ -28,7 +30,7 @@ const DISMISSES: &[(&str, DialogDismiss)] = &[
 
 /// What the dialog's body holds.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Body {
+pub enum Body {
     Short,
     /// Enough to scroll.
     Long,
@@ -45,19 +47,19 @@ const BODIES: &[(&str, Body)] = &[
 ];
 
 #[derive(Properties, PartialEq, Clone)]
-struct Setup {
-    size: DialogSize,
-    dismiss: DialogDismiss,
-    title: Text,
-    body: Body,
-    icon: bool,
-    head: bool,
-    flush: bool,
-    close_regular: bool,
-    sheet: bool,
-    actions: bool,
-    start: bool,
-    busy: bool,
+pub struct Setup {
+    pub size: DialogSize,
+    pub dismiss: DialogDismiss,
+    pub title: Text,
+    pub body: Body,
+    pub icon: bool,
+    pub head: bool,
+    pub flush: bool,
+    pub close_regular: bool,
+    pub sheet: bool,
+    pub actions: bool,
+    pub start: bool,
+    pub busy: bool,
 }
 
 /// Calls `f` after `ms` milliseconds.
@@ -206,6 +208,7 @@ fn DialogDemo(props: &FrameProps) -> Html {
 
 #[function_component]
 pub fn DialogPage() -> Html {
+    let framework = use_framework();
     let size = use_state(DialogSize::default);
     let dismiss = use_state(DialogDismiss::default);
     let title = use_state(|| Text::Short);
@@ -260,7 +263,8 @@ pub fn DialogPage() -> Html {
             b = if *busy { " busy=true" } else { "" },
         );
     }
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Dialog")
             .expr("open", "*open")
@@ -286,6 +290,23 @@ pub fn DialogPage() -> Html {
             .line_if(*body != Body::Empty, "<p>{ \"What the dialog is about.\" }</p>"),
     );
 
+    let (demo, opened) = match framework {
+        Framework::Yew023 => (
+            html! { <DialogDemo setup={setup.clone()} /> },
+            html! { <DialogOf {setup} open={*open} on_open={bind(&open)} /> },
+        ),
+        Framework::Leptos08 => (
+            html! {
+                <Island<Setup, ()> state={setup.clone()} on_event={Callback::noop()}
+                        view={leptos::dialog as fn(_, _) -> _} />
+            },
+            html! {
+                <Island<(Setup, bool), bool> state={(setup, *open)} on_event={bind(&open)}
+                        view={leptos::dialog_opened as fn(_, _) -> _} />
+            },
+        ),
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -301,9 +322,9 @@ pub fn DialogPage() -> Html {
                    below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <DialogDemo setup={setup.clone()} />
+                { demo }
             </Demo>
-            <DialogOf {setup} open={*open} on_open={bind(&open)} />
+            { opened }
         </Stack>
     }
 }

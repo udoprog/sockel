@@ -17,7 +17,9 @@ classes = "src/class.rs"
 
 [features]
 default = ["full"]
-full = ["action-group", "badge", "brand-logo", "button", "card-grid", "checkbox", "chip", "choice", "disclosure", "field", "head", "icons", "input", "l10n", "layout", "loadable", "mask-icon", "media", "notice", "panel", "skeleton", "switch", "toggles"]
+overlay = ["action-group", "button", "head", "icons", "sockel-style/overlay"]
+tooltip = ["overlay", "sockel-style/tooltip"]
+full = ["action-group", "badge", "brand-logo", "button", "card-grid", "checkbox", "chip", "choice", "disclosure", "field", "head", "icons", "input", "l10n", "layout", "loadable", "mask-icon", "media", "notice", "overlay", "panel", "skeleton", "switch", "toggles", "tooltip"]
 action-group = ["sockel-style/action-group"]
 badge = ["icons", "sockel-style/badge"]
 brand-logo = ["sockel-style/brand-logo"]
@@ -44,11 +46,12 @@ toggles = ["checkbox", "chip", "choice", "switch", "sockel-style/toggles"]
 
 [dependencies]
 leptos = { version = "0.8.23", default-features = false }
+send_wrapper = "0.6.0"
 sockel-core = { version = "1.0.0", path = "../core" }
 sockel-style = { version = "0.26.3", path = "../style", default-features = false }
 wasm-bindgen = "0.2.132"
 wasm-bindgen-futures = "0.4.82"
-web-sys = { version = "0.3.109", features = ["Clipboard", "Element", "FocusEvent", "HtmlAnchorElement", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "KeyboardEvent", "Location", "MouseEvent", "Navigator", "NodeList", "Window"] }
+web-sys = { version = "0.3.109", features = ["AddEventListenerOptions", "BeforeUnloadEvent", "Blob", "Clipboard", "ClipboardEvent", "CssStyleDeclaration", "DataTransfer", "DataTransferItem", "DataTransferItemList", "Document", "DomRect", "DomRectList", "DomRectReadOnly", "DomTokenList", "DragEvent", "Element", "Event", "EventTarget", "File", "FileList", "FocusEvent", "FocusOptions", "HtmlAnchorElement", "HtmlCollection", "HtmlDocument", "HtmlElement", "HtmlHeadElement", "HtmlInputElement", "HtmlTextAreaElement", "InputEvent", "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit", "KeyboardEvent", "Location", "MediaQueryList", "MediaQueryListEvent", "MouseEvent", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "Performance", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "ResizeObserverSize", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollToOptions", "Selection", "WheelEvent", "Window", "console"] }
 
 [dev-dependencies]
 leptos = { version = "0.8.23", default-features = false, features = ["ssr"] }

@@ -8,8 +8,10 @@ use sockel_yew023::{
     ReasonButton, Side, Stack, Tooltip,
 };
 
-use crate::code::{El, snippet, text_node};
+use super::leptos::overlays as leptos;
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIDES: &[(&str, Side)] = &[
     ("Above", Side::Above),
@@ -28,12 +30,12 @@ const DELAYS: &[(&str, u32)] = &[("250 ms", 250), ("0 (at once)", 0), ("1000 ms"
 
 const CARD_DELAYS: &[(&str, u32)] = &[("400 ms", 400), ("0 (at once)", 0), ("1000 ms", 1000)];
 
-#[derive(Properties, PartialEq)]
-struct TooltipDemoProps {
-    side: Side,
-    delay: u32,
-    text: Text,
-    attribute: bool,
+#[derive(Clone, Properties, PartialEq)]
+pub struct TooltipDemoProps {
+    pub side: Side,
+    pub delay: u32,
+    pub text: Text,
+    pub attribute: bool,
 }
 
 #[function_component]
@@ -61,6 +63,7 @@ fn TooltipDemo(props: &TooltipDemoProps) -> Html {
 
 #[function_component]
 pub fn TooltipPage() -> Html {
+    let framework = use_framework();
     let side = use_state(|| Side::Above);
     let delay = use_state(|| 250u32);
     let text = use_state(|| Text::Short);
@@ -77,7 +80,8 @@ pub fn TooltipPage() -> Html {
 
     let words = text.of("Remove from the list");
     let code = if *attribute {
-        snippet(
+        snippet_in(
+            framework,
             &[],
             El::new("DataTips")
                 .line("// once, anywhere; then on any element:")
@@ -87,7 +91,8 @@ pub fn TooltipPage() -> Html {
                 )),
         )
     } else {
-        snippet(
+        snippet_in(
+            framework,
             &["let anchor = use_node_ref();".to_owned()],
             El::new("Tooltip")
                 .expr("anchor", "anchor.clone()")
@@ -110,21 +115,30 @@ pub fn TooltipPage() -> Html {
                    tabbing to the button, then copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                if *attribute {
+                if *attribute && framework == Framework::Leptos08 {
+                    <Island<(), ()> state={()} on_event={Callback::noop()}
+                        view={leptos::data_tips as fn(_, _) -> _} />
+                } else if *attribute {
                     <DataTips />
                 }
-                <TooltipDemo side={*side} delay={*delay} text={*text} attribute={*attribute} />
+                { match framework {
+                    Framework::Yew023 => html! { <TooltipDemo ..TooltipDemoProps { side: *side, delay: *delay, text: *text, attribute: *attribute } /> },
+                    Framework::Leptos08 => html! {
+                        <Island<TooltipDemoProps, ()> state={TooltipDemoProps { side: *side, delay: *delay, text: *text, attribute: *attribute }} on_event={Callback::noop()}
+                        view={leptos::tooltip as fn(_, _) -> _} />
+                    },
+                } }
             </Demo>
         </Stack>
     }
 }
 
-#[derive(Properties, PartialEq)]
-struct HoverCardDemoProps {
-    side: Side,
-    align: PopoverAlign,
-    text: Text,
-    delay: u32,
+#[derive(Clone, Properties, PartialEq)]
+pub struct HoverCardDemoProps {
+    pub side: Side,
+    pub align: PopoverAlign,
+    pub text: Text,
+    pub delay: u32,
 }
 
 #[function_component]
@@ -154,6 +168,7 @@ fn HoverCardDemo(props: &HoverCardDemoProps) -> Html {
 
 #[function_component]
 pub fn HoverCardPage() -> Html {
+    let framework = use_framework();
     let side = use_state(Side::default);
     let align = use_state(PopoverAlign::default);
     let text = use_state(|| Text::Short);
@@ -169,7 +184,8 @@ pub fn HoverCardPage() -> Html {
     };
 
     let words = text.of("Added on 3 March by the library");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &["let anchor = use_node_ref();".to_owned()],
         El::new("HoverCard")
             .expr("anchor", "anchor.clone()")
@@ -197,14 +213,20 @@ pub fn HoverCardPage() -> Html {
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <HoverCardDemo side={*side} align={*align} text={*text} delay={*delay} />
+                { match framework {
+                    Framework::Yew023 => html! { <HoverCardDemo ..HoverCardDemoProps { side: *side, align: *align, text: *text, delay: *delay } /> },
+                    Framework::Leptos08 => html! {
+                        <Island<HoverCardDemoProps, ()> state={HoverCardDemoProps { side: *side, align: *align, text: *text, delay: *delay }} on_event={Callback::noop()}
+                        view={leptos::hover_card as fn(_, _) -> _} />
+                    },
+                } }
             </Demo>
         </Stack>
     }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Situation {
+pub enum Situation {
     Available,
     Unavailable,
     Working,
@@ -224,6 +246,7 @@ const SIZES: &[(&str, ButtonSize)] = &[
 
 #[function_component]
 pub fn ReasonButtonPage() -> Html {
+    let framework = use_framework();
     let situation = use_state(|| Situation::Unavailable);
     let reason = use_state(|| Text::Short);
     let label = use_state(|| Text::Short);
@@ -242,12 +265,14 @@ pub fn ReasonButtonPage() -> Html {
     let words = reason.of("Pick a list first");
     let name = label.of("Save the draft");
     let unavailable = *situation == Situation::Unavailable;
-    let onclick = {
+    let clicked = {
         let clicks = clicks.clone();
-        Callback::from(move |_: MouseEvent| clicks.set(*clicks + 1))
+        Callback::from(move |()| clicks.set(*clicks + 1))
     };
+    let onclick = clicked.reform(|_: MouseEvent| ());
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("ReasonButton")
             .variant("size", *size)
@@ -280,6 +305,8 @@ pub fn ReasonButtonPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <Cluster>
+                    { match framework {
+                        Framework::Yew023 => html! {
                     <ReasonButton size={*size} variant={ButtonVariant::Primary}
                         reason={unavailable.then(|| AttrValue::from(words))}
                         busy={*situation == Situation::Working}
@@ -287,6 +314,12 @@ pub fn ReasonButtonPage() -> Html {
                         {onclick}>
                         { name }
                     </ReasonButton>
+                        },
+                        Framework::Leptos08 => html! {
+                            <Island<leptos::Reason, ()> state={leptos::Reason { situation: *situation, words, name, size: *size }} on_event={clicked}
+                        view={leptos::reason_button as fn(_, _) -> _} />
+                        },
+                    } }
                     <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
                 </Cluster>
                 <p class={class::SAMPLE}>{ "Elements below the button stay in place as its state changes." }</p>

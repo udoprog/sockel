@@ -459,15 +459,18 @@ pub mod l10n;
 
 mod breakpoint;
 mod field_context;
+mod frame;
 mod ids;
+mod media;
 mod navigate;
 mod test_attr;
 #[allow(dead_code)]
 mod testid;
 mod tone;
 
-pub use breakpoint::{BREAKPOINTS, above_query, breakpoint, use_breakpoint};
+pub use breakpoint::use_breakpoint;
 pub use field_context::{FieldContext, use_field};
+pub use media::{BREAKPOINTS, above_query, breakpoint};
 pub use navigate::{Navigate, NavigateRequest, plain_click, use_navigate};
 pub use tone::Tone;
 
@@ -545,12 +548,16 @@ mod lanes;
 mod layer;
 #[cfg(feature = "layout")]
 mod layout;
+#[cfg(feature = "overlay")]
+mod leaving;
 #[cfg(feature = "library-toolbar")]
 mod library_toolbar;
 #[cfg(feature = "lightbox")]
 mod lightbox;
 #[cfg(feature = "select")]
 mod listbox;
+#[cfg(feature = "overlay")]
+mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;
 #[cfg(feature = "log-view")]
@@ -561,6 +568,8 @@ mod manual;
 mod mask_icon;
 #[cfg(feature = "menu")]
 mod menu;
+#[cfg(feature = "overlay")]
+mod modal;
 #[cfg(feature = "tabs")]
 mod nav_list;
 #[cfg(feature = "notice")]
@@ -578,7 +587,11 @@ mod panel;
 #[cfg(feature = "picker")]
 mod picker;
 #[cfg(feature = "overlay")]
+mod placement;
+#[cfg(feature = "overlay")]
 mod popover;
+#[cfg(feature = "overlay")]
+mod popup;
 #[cfg(feature = "property-list")]
 mod property_list;
 #[cfg(feature = "quantity")]
@@ -641,6 +654,8 @@ mod text_diff;
 mod time;
 mod timeout;
 mod timer;
+#[cfg(feature = "tooltip")]
+mod tips;
 #[cfg(feature = "toasts")]
 mod toast;
 #[cfg(feature = "tooltip")]
@@ -801,10 +816,11 @@ pub use picker::{
     PickerVariant, SEARCH_FROM, picker_matches,
 };
 #[cfg(feature = "overlay")]
-pub use popover::{
-    Dismiss, Fit, Placed, Popover, PopoverAlign, PopoverProps, PopoverSurface, Rect, Side, place,
-    place_fit, placement_bounds, use_popover, use_popover_within,
+pub use placement::{
+    Dismiss, Fit, Placed, PopoverAlign, Rect, Side, place, place_fit, placement_bounds,
 };
+#[cfg(feature = "overlay")]
+pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
 #[cfg(feature = "property-list")]
 pub use property_list::{
     EditKey, InlineEdit, InlineEditField, InlineEditProps, PropertyList, PropertyListProps,
@@ -898,12 +914,14 @@ pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 pub use time::{
     Time, TimeProps, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,
 };
+#[cfg(feature = "tooltip")]
+pub use tips::{HOVER_CARD_DELAY, reason_text};
 #[cfg(feature = "toasts")]
 pub use toast::{TOAST_MS, Toast, ToastHost, ToastHostProps, ToastProps, toast, toast_host};
 #[cfg(feature = "tooltip")]
 pub use tooltip::{
-    DataTips, HOVER_CARD_DELAY, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps,
-    Tooltip, TooltipProps, hover_card, reason_text, tooltip,
+    DataTips, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps, Tooltip, TooltipProps,
+    hover_card, tooltip,
 };
 
 #[cfg(test)]

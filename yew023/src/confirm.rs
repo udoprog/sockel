@@ -14,7 +14,7 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 
 use crate::l10n::label;
-use crate::popover::focus_lost;
+use crate::placement::focus_lost;
 use crate::{
     ActionGroup, Button, ButtonSize, ButtonVariant, Dialog, DialogDismiss, Dismiss, Glyph, Icon,
     Notice, Popover, PopoverAlign, Side, Tone, class,

@@ -12,7 +12,7 @@ use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::l10n::label;
-use crate::popover::Listener;
+use crate::listener::Listener;
 use crate::roving::{Typeahead, menu_step, printable, typeahead};
 use crate::timer::Timer;
 use crate::{
@@ -183,7 +183,7 @@ fn tabs_within(list: &NodeRef, back: bool) -> bool {
 /// Whether focus is in `list`, or nowhere.
 fn focus_in(list: &NodeRef) -> bool {
     let active = web_sys::window().and_then(|w| w.document()?.active_element());
-    crate::popover::focus_lost()
+    crate::placement::focus_lost()
         || list
             .get()
             .is_some_and(|l| active.is_some_and(|a| l.contains(Some(a.as_ref()))))
@@ -1474,7 +1474,7 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
             let back = before.borrow_mut().take();
             if !open
                 && std::mem::take(&mut *restore.borrow_mut())
-                && crate::popover::focus_lost()
+                && crate::placement::focus_lost()
                 && let Some(back) = back
             {
                 _ = back.focus();

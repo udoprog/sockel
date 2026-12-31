@@ -1,0 +1,71 @@
+//! The pages' components in Leptos, each an [`Island`](crate::framework::Island)
+//! in its page that follows what the page's controls set.
+
+pub mod overlays;
+pub mod switch;
+
+use leptos::prelude::*;
+use sockel_leptos08 as l;
+use sockel_yew023 as y;
+
+/// A page's enum in the other crate.
+pub trait Twin {
+    type Leptos: Clone + PartialEq + Send + Sync + 'static;
+
+    fn twin(self) -> Self::Leptos;
+}
+
+macro_rules! twins {
+    ($($name:ident { $first:ident $(, $rest:ident)* $(,)? })*) => {
+        $(impl Twin for y::$name {
+            type Leptos = l::$name;
+
+            fn twin(self) -> l::$name {
+                match self {
+                    $(y::$name::$rest => l::$name::$rest,)*
+                    _ => l::$name::$first,
+                }
+            }
+        })*
+    };
+}
+
+twins! {
+    ButtonSize { Regular, Small, Touch }
+    DialogDismiss { Any, NoOutside, Actions }
+    DialogSize { Default, Wide, Tall, WideTall }
+    Fit { Scroll, Slide }
+    PopoverAlign { Start, Center, End }
+    Side { Below, Above, Start, End }
+}
+
+/// What a page's controls set, a field at a time.
+pub struct Fields<T: 'static>(RwSignal<T>);
+
+impl<T> Clone for Fields<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T> Copy for Fields<T> {}
+
+impl<T: Send + Sync + 'static> Fields<T> {
+    pub fn new(state: ArcRwSignal<T>) -> Self {
+        Self(state.into())
+    }
+
+    pub fn get<U>(self, field: impl Fn(&T) -> U + Send + Sync + 'static) -> Signal<U>
+    where
+        U: Clone + PartialEq + Send + Sync + 'static,
+    {
+        Memo::new(move |_| self.0.with(&field)).into()
+    }
+
+    pub fn twin<U: Twin + 'static>(
+        self,
+        field: impl Fn(&T) -> U + Send + Sync + 'static,
+    ) -> Signal<U::Leptos> {
+        self.get(move |state| field(state).twin())
+    }
+}

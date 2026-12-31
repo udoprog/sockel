@@ -609,7 +609,7 @@ fn More(props: &MoreProps) -> Html {
             if opened.is_some() {
                 opened.set(None);
                 if *place == Place::Gone
-                    && crate::popover::focus_lost()
+                    && crate::placement::focus_lost()
                     && let Some(opener) = opener.cast::<Element>()
                 {
                     move_focus(&opener);

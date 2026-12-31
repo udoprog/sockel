@@ -1,6 +1,7 @@
 //! Loadable (`style/_skeleton.scss`).
 
 use crate::l10n::{id, use_phrases};
+use crate::local::hold;
 use crate::props::{get, own, text};
 use crate::testid::ATTR;
 use crate::timer::Timer;
@@ -87,7 +88,6 @@ pub fn Loadable(
     let root = NodeRef::<Div>::new();
 
     let waited = RwSignal::new(false);
-    let timer = StoredValue::new_local(None::<Timer>);
     Effect::new(move |_| {
         let empty = get(state) == LoadState::Empty;
         waited.try_set(false);
@@ -98,7 +98,7 @@ pub fn Loadable(
                 })
             })
             .flatten();
-        timer.try_set_value(started);
+        hold(started);
     });
 
     // The phase, and how high the box last stood settled: measured as it

@@ -10,13 +10,13 @@ use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::ids::next_id;
 use crate::reorder::{
     AWAY, CONTROLS, HOLD, Press, ReorderItem, ReorderText, SLOP, SURFACE, beside, is_page, phrase,
     phrase_in, place, scroller_of, shown, stale_press, swallow_click, with_data,
 };
 use crate::slide::{self, Cell, Point};
 use crate::timer::Timer;
-use crate::tooltip::next_id;
 use crate::tree_slide::{ACROSS, LIST, Scan, scroll_to};
 use crate::{DragHandle, class};
 

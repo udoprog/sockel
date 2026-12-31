@@ -2,6 +2,7 @@
 
 use crate::input::{InputBox, InputSize};
 use crate::l10n::{id, use_phrases};
+use crate::local::hold;
 use crate::props::{get, is, own, text};
 use crate::testid::ATTR;
 use crate::timer::Timer;
@@ -137,7 +138,6 @@ pub fn SecretInput(
     let shown =
         Memo::new(move |_| reveal.try_get().is_some_and(|reveal| reveal.shown) && !empty.get());
 
-    let timer = StoredValue::new_local(None::<Timer>);
     Effect::new(move |_| {
         let generation = reveal.try_get().unwrap_or_default().generation;
         let started = shown
@@ -148,7 +148,7 @@ pub fn SecretInput(
                 })
             })
             .flatten();
-        timer.try_set_value(started);
+        hold(started);
     });
 
     let input = move |e: Event| {

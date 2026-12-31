@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::class;
 use crate::props::{get, is, own, state, text};
 use crate::testid::ATTR;
-use crate::{Glyph, Icon, Spinner, use_navigate};
+use crate::{ElementRef, Glyph, Icon, Spinner, use_navigate};
 
 /// A button's colour: `Secondary` (the plain button) unless set.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -199,6 +199,9 @@ pub fn Button(
     /// (`data-autofocus`, which those look for).
     #[prop(into, optional)]
     autofocus: Signal<bool>,
+    /// The button, for what opens beside it or a caller that focuses it.
+    #[prop(optional)]
+    node_ref: ElementRef,
     /// The label.
     #[prop(optional)]
     children: Option<Children>,
@@ -281,7 +284,7 @@ pub fn Button(
 
     match href {
         Some(href) => view! {
-            <a class=classes
+            <a node_ref=node_ref class=classes
                 href=move || (!get(disabled)).then(|| get(href))
                 aria-expanded=state(expanded)
                 aria-disabled=move || (get(disabled) || get(unavailable)).then_some("true")
@@ -298,7 +301,7 @@ pub fn Button(
         }
         .into_any(),
         None => view! {
-            <button class=classes
+            <button node_ref=node_ref class=classes
                 type=move || if get(submit) { "submit" } else { "button" }
                 disabled=is(disabled)
                 aria-expanded=state(expanded)

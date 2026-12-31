@@ -234,7 +234,7 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
         use_field()
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
-    let id = use_state(|| crate::tooltip::next_id("color-select"));
+    let id = use_state(|| crate::ids::next_id("color-select"));
     let overlays = use_overlays();
     let face = use_node_ref();
     let list = use_node_ref();

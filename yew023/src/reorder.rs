@@ -13,9 +13,9 @@ use web_sys::js_sys::Date;
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
+use crate::ids::next_id;
 use crate::slide::{self, Cell, Flow, Point};
 use crate::timer::{Ticker, Timer};
-use crate::tooltip::next_id;
 use crate::window_listener::WindowListener;
 use crate::{Glyph, Icon, RowListBox, RowListItem, class};
 

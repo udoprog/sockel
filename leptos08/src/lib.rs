@@ -40,19 +40,30 @@ mod props;
 
 pub mod l10n;
 
+mod breakpoint;
+mod element_ref;
 mod field_context;
+mod frame;
+mod ids;
+mod local;
+mod media;
 mod navigate;
 #[allow(unexpected_cfgs)]
 mod roving;
+mod size;
 mod test_attr;
 mod testid;
 #[allow(unexpected_cfgs)]
 mod timer;
 mod tone;
 
+pub use breakpoint::use_breakpoint;
+pub use element_ref::ElementRef;
 pub use field_context::{FieldContext, use_field};
+pub use media::{BREAKPOINTS, above_query, breakpoint};
 pub use navigate::{Navigate, NavigateRequest, plain_click, use_navigate};
 pub use roving::{menu_step, printable, typeahead};
+pub use size::use_width;
 pub use tone::Tone;
 
 #[cfg(feature = "action-group")]
@@ -71,6 +82,8 @@ mod checkbox;
 mod chip;
 #[cfg(feature = "choice")]
 mod choice;
+#[cfg(feature = "overlay")]
+mod dialog;
 #[cfg(feature = "disclosure")]
 mod disclosure;
 #[cfg(feature = "notice")]
@@ -79,6 +92,8 @@ mod empty_state;
 mod error_box;
 #[cfg(feature = "field")]
 mod field;
+#[cfg(feature = "overlay")]
+mod follow;
 #[cfg(feature = "head")]
 mod head;
 #[cfg(feature = "button")]
@@ -89,18 +104,35 @@ mod icons;
 mod image;
 #[cfg(feature = "input")]
 mod input;
+#[cfg(feature = "overlay")]
+mod layer;
 #[cfg(feature = "layout")]
 mod layout;
+#[cfg(feature = "overlay")]
+mod leaving;
+#[cfg(feature = "overlay")]
+mod listener;
 #[cfg(feature = "loadable")]
 mod loadable;
 #[cfg(feature = "mask-icon")]
 mod mask_icon;
+#[cfg(feature = "overlay")]
+#[allow(unexpected_cfgs)]
+mod modal;
 #[cfg(feature = "notice")]
 mod notice;
 #[cfg(feature = "checkbox")]
 mod option_card;
+#[cfg(feature = "overlay")]
+mod overlay;
 #[cfg(feature = "panel")]
 mod panel;
+#[cfg(feature = "overlay")]
+mod placement;
+#[cfg(feature = "overlay")]
+mod popover;
+#[cfg(feature = "overlay")]
+mod popup;
 #[cfg(feature = "input")]
 mod secret_input;
 #[cfg(feature = "skeleton")]
@@ -111,6 +143,10 @@ mod spinner;
 mod status;
 #[cfg(feature = "switch")]
 mod switch;
+#[cfg(feature = "tooltip")]
+mod tips;
+#[cfg(feature = "tooltip")]
+mod tooltip;
 
 #[cfg(feature = "action-group")]
 pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
@@ -133,6 +169,8 @@ pub use chip::{
 };
 #[cfg(feature = "choice")]
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
+#[cfg(feature = "overlay")]
+pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
 #[cfg(feature = "notice")]
@@ -175,8 +213,18 @@ pub use mask_icon::{MaskIcon, MaskIconProps, mask_icon_style};
 pub use notice::{Notice, NoticeProps, notice};
 #[cfg(feature = "checkbox")]
 pub use option_card::{OptionCard, OptionCardBox, OptionCardKind, OptionCardProps};
+#[cfg(feature = "overlay")]
+pub use overlay::{
+    OVERLAY_ID, OverlayHost, OverlayHostProps, Overlays, overlay_host, use_overlay, use_overlays,
+};
 #[cfg(feature = "panel")]
 pub use panel::{Panel, PanelBox, PanelGround, PanelProps};
+#[cfg(feature = "overlay")]
+pub use placement::{
+    Dismiss, Fit, Placed, PopoverAlign, Rect, Side, place, place_fit, placement_bounds,
+};
+#[cfg(feature = "overlay")]
+pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
 #[cfg(feature = "input")]
 pub use secret_input::{Reveal, SecretInput, SecretInputProps};
 #[cfg(feature = "skeleton")]
@@ -187,3 +235,10 @@ pub use spinner::{Spinner, SpinnerProps};
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "switch")]
 pub use switch::{Switch, SwitchProps};
+#[cfg(feature = "tooltip")]
+pub use tips::{HOVER_CARD_DELAY, reason_text};
+#[cfg(feature = "tooltip")]
+pub use tooltip::{
+    DataTips, DataTipsProps, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps, Tooltip,
+    TooltipProps, hover_card, tooltip,
+};

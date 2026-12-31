@@ -9,7 +9,7 @@ use sockel_yew023::{
     Stack, Switch, SwitchFace, Table, TableCell, TableRow, checkbox, chip_count,
 };
 
-use super::switch_leptos;
+use super::leptos::switch as switch_leptos;
 use crate::code::{El, snippet, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};

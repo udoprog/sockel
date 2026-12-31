@@ -8,8 +8,10 @@ use sockel_yew023::{
     PopoverAlign, Side, Stack,
 };
 
-use crate::code::{El, snippet, text_node};
+use super::leptos::overlays as leptos;
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIDES: &[(&str, Side)] = &[
     ("Below", Side::Below),
@@ -27,22 +29,22 @@ const ALIGNS: &[(&str, PopoverAlign)] = &[
 const FITS: &[(&str, Fit)] = &[("Scroll", Fit::Scroll), ("Slide", Fit::Slide)];
 
 /// Rows enough to be taller than the room on either side of the anchor.
-const TALL: usize = 40;
+pub const TALL: usize = 40;
 
-#[derive(Properties, PartialEq)]
-struct PopoverDemoProps {
-    side: Side,
-    align: PopoverAlign,
-    fit: Fit,
-    tall: bool,
-    text: Text,
-    sheet: bool,
-    titled: bool,
-    within: bool,
-    flush: bool,
-    focus_first: bool,
-    match_anchor: bool,
-    keep_focus: bool,
+#[derive(Clone, Properties, PartialEq)]
+pub struct PopoverDemoProps {
+    pub side: Side,
+    pub align: PopoverAlign,
+    pub fit: Fit,
+    pub tall: bool,
+    pub text: Text,
+    pub sheet: bool,
+    pub titled: bool,
+    pub within: bool,
+    pub flush: bool,
+    pub focus_first: bool,
+    pub match_anchor: bool,
+    pub keep_focus: bool,
 }
 
 /// One anchor and its popover, with its own open state, so each frame has
@@ -117,6 +119,7 @@ fn PopoverDemo(props: &PopoverDemoProps) -> Html {
 
 #[function_component]
 pub fn PopoverPage() -> Html {
+    let framework = use_framework();
     let side = use_state(Side::default);
     let align = use_state(PopoverAlign::default);
     let fit = use_state(Fit::default);
@@ -148,7 +151,8 @@ pub fn PopoverPage() -> Html {
     };
 
     let words = text.of("Filters for the list");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Popover")
             .expr("anchor", "anchor.clone()")
@@ -174,6 +178,28 @@ pub fn PopoverPage() -> Html {
             ),
     );
 
+    let setup = PopoverDemoProps {
+        side: *side,
+        align: *align,
+        fit: *fit,
+        tall: *tall,
+        text: *text,
+        sheet: *sheet,
+        titled: *titled,
+        within: *within,
+        flush: *flush,
+        focus_first: *focus_first,
+        match_anchor: *match_anchor,
+        keep_focus: *keep_focus,
+    };
+    let demo = match framework {
+        Framework::Yew023 => html! { <PopoverDemo ..setup /> },
+        Framework::Leptos08 => html! {
+            <Island<PopoverDemoProps, ()> state={setup} on_event={Callback::noop()}
+                        view={leptos::popover as fn(_, _) -> _} />
+        },
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -189,8 +215,7 @@ pub fn PopoverPage() -> Html {
                    the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <PopoverDemo side={*side} align={*align} fit={*fit} tall={*tall} text={*text} sheet={*sheet} titled={*titled} within={*within} flush={*flush}
-                    focus_first={*focus_first} match_anchor={*match_anchor} keep_focus={*keep_focus} />
+                { demo }
             </Demo>
         </Stack>
     }

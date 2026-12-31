@@ -393,7 +393,7 @@ where
             .unwrap_or_default()
             .control(&props.id, &props.describedby, props.invalid);
     let phrases = use_translator();
-    let id = use_state(|| crate::tooltip::next_id("search-select"));
+    let id = use_state(|| crate::ids::next_id("search-select"));
     let overlays = use_overlays();
     let field = use_node_ref();
     let input = use_node_ref();

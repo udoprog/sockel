@@ -26,9 +26,9 @@ use web_sys::{Element, HtmlDocument, HtmlTextAreaElement};
 use yew::prelude::*;
 
 use crate::code::{CodeSpan, Diagnostic, Piece, Severity, floor, pieces};
+use crate::ids::next_id;
 use crate::input::size_class;
 use crate::l10n::label;
-use crate::tooltip::next_id;
 use crate::{
     Dismiss, InputSize, PopoverAlign, Side, class, listbox, listbox_option, option_id,
     use_overlays, use_popover,

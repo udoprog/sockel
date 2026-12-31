@@ -7,8 +7,8 @@ use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::class;
+use crate::frame::Framed;
 use crate::l10n::label;
-use crate::size::Framed;
 
 /// Which way a seam divides its box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

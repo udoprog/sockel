@@ -1,8 +1,8 @@
 //! IconButton (`style/_buttons.scss`).
 
-use crate::class;
 use crate::props::{get, is, own, state, text};
 use crate::testid::ATTR;
+use crate::{ElementRef, class};
 use leptos::attr::custom::custom_attribute;
 use leptos::ev::MouseEvent;
 use leptos::prelude::*;
@@ -42,13 +42,17 @@ pub fn IconButton(
     label: MaybeProp<String>,
     #[prop(into, optional)] class: MaybeProp<String>,
     #[prop(into, optional)] testid: MaybeProp<String>,
+    /// The button, for what opens beside it or a caller that focuses it.
+    #[prop(optional)]
+    node_ref: ElementRef,
     /// The icon and the label.
     #[prop(optional)]
     children: Option<Children>,
 ) -> impl IntoView {
     let open = Signal::derive(move || own(dialog).or_else(|| own(expanded)));
     view! {
-        <button class=move || icon_button(own(class).unwrap_or_default(), get(trailing))
+        <button node_ref=node_ref
+            class=move || icon_button(own(class).unwrap_or_default(), get(trailing))
             type=move || if get(submit) { "submit" } else { "button" }
             disabled=is(disabled)
             aria-haspopup=move || own(dialog).map(|_| "dialog")

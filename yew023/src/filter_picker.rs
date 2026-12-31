@@ -108,7 +108,7 @@ where
 {
     let phrases = use_translator();
     let all = label(&phrases, &props.all, id!("sockel-filter-picker-all"));
-    let id = use_state(|| crate::tooltip::next_id("filter-picker"));
+    let id = use_state(|| crate::ids::next_id("filter-picker"));
     let overlays = use_overlays();
     let face = use_node_ref();
     let list = use_node_ref();

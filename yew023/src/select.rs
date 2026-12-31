@@ -332,7 +332,7 @@ where
         id!("sockel-select-filter-label"),
     );
     let overlays = use_overlays();
-    let id = use_state(|| crate::tooltip::next_id("select"));
+    let id = use_state(|| crate::ids::next_id("select"));
     let face = use_node_ref();
     let list = use_node_ref();
     let open = use_state_eq(|| false);

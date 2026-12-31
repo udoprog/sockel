@@ -2,7 +2,7 @@
 //! their styles from the same Sass.
 
 use leptos::prelude::{
-    AddAnyAttr, AnyView, ElementChild, IntoAny, Owner, RenderHtml, ViewFn, view,
+    AddAnyAttr, AnyView, ElementChild, IntoAny, Owner, RenderHtml, ViewFn, provide_context, view,
 };
 use sockel_leptos08 as l;
 use sockel_yew023 as y;
@@ -28,7 +28,12 @@ fn yew(children: Html) -> String {
 }
 
 fn leptos(view: impl FnOnce() -> AnyView) -> String {
-    normal(&Owner::new().with(|| view().to_html()))
+    let html = Owner::new().with(|| {
+        // Where they stand, as Yew's are on a server.
+        provide_context(l::Overlays::in_place());
+        view().to_html()
+    });
+    normal(&html)
 }
 
 /// `html` with a tag or a text to a line: attributes sorted, comments and
@@ -404,4 +409,34 @@ fn a_field_reaches_only_the_control_inside_it() {
         .into_any()
     });
     assert!(!html.contains("aria-invalid"), "{html}");
+}
+
+same! { popovers:
+    { <y::Popover open=false on_dismiss={|_| ()} /> } => { <l::Popover open=false on_dismiss=|_| () /> },
+    { <y::Popover open=true title="T" on_dismiss={|_| ()} class="mine" testid="t">{ "a" }</y::Popover> }
+        => { <l::Popover open=true title="T" on_dismiss=|_| () class="mine" testid="t">"a"</l::Popover> },
+    { <y::Popover open=true title="T" sheet=false flush=true focus_first=true match_anchor=true role="tooltip" on_dismiss={|_| ()} /> }
+        => { <l::Popover open=true title="T" sheet=false flush=true focus_first=true match_anchor=true role="tooltip" on_dismiss=|_| () /> },
+}
+
+same! { dialogs:
+    { <y::Dialog open=false title="T" on_dismiss={|_| ()} /> } => { <l::Dialog open=false title="T" on_dismiss=|_| () /> },
+    { <y::Dialog open=true title="T" on_dismiss={|_| ()} class="mine" testid="t">{ "a" }</y::Dialog> }
+        => { <l::Dialog open=true title="T" on_dismiss=|_| () class="mine" testid="t">"a"</l::Dialog> },
+    { <y::Dialog open=true title="T" icon={icon()} size={y::DialogSize::WideTall} dismiss={y::DialogDismiss::Actions} sheet=false flush=true head_actions={icon()} actions={icon()} actions_start={icon()} on_dismiss={|_| ()} /> }
+        => { <l::Dialog open=true title="T" icon=mark() size=l::DialogSize::WideTall dismiss=l::DialogDismiss::Actions sheet=false flush=true head_actions=mark() actions=mark() actions_start=mark() on_dismiss=|_| () /> },
+}
+
+#[test]
+fn tooltips() {
+    let yew = yew(
+        yew::html! { <y::Tooltip anchor={yew::NodeRef::default()} text="T" id="i" class="mine" testid="t" /> },
+    );
+    let leptos = leptos(|| {
+        view! {
+            <l::Tooltip anchor=l::ElementRef::new() text="T" id="i" class="mine" testid="t" />
+        }
+        .into_any()
+    });
+    assert_eq!(yew, leptos);
 }

@@ -12,10 +12,10 @@ use crate::l10n::{Id, id};
 use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
-use crate::dialog::{Inert, wrap_tab};
 use crate::l10n::label;
 use crate::layer::ScrollLock;
-use crate::popover::focus_lost;
+use crate::modal::{Inert, wrap_tab};
+use crate::placement::focus_lost;
 use crate::timer::Timer;
 use crate::{
     Button, ButtonFace, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlay, use_overlays,
