@@ -5,7 +5,27 @@ use leptos::attr::custom::custom_attribute;
 use leptos::prelude::*;
 
 use crate::class;
+use crate::props::own;
 use crate::{Glyph, Icon};
+
+class_options! {
+    /// A [`Switch`]'s classes, for markup that is not one.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct SwitchFace {
+        pub on: bool,
+        pub invalid: bool,
+    }
+}
+
+impl SwitchFace {
+    pub fn classes(&self) -> String {
+        classes!(
+            class::SWITCH,
+            self.on.then_some(class::ON),
+            self.invalid.then_some(class::INVALID)
+        )
+    }
+}
 
 /// A button with `role="switch"`: a track and a thumb of fixed size, the
 /// thumb moved by transform, so on, off, busy, hovered and focused are the
@@ -58,18 +78,8 @@ pub fn Switch(
     let (is_on, is_busy, is_invalid) = (is(on), is(busy), is(invalid));
 
     let classes = move || {
-        let mut out = String::from(class::SWITCH);
-        let own = class.try_get().flatten();
-        let parts = [
-            is_on().then_some(class::ON),
-            is_invalid().then_some(class::INVALID),
-            own.as_deref().filter(|own| !own.is_empty()),
-        ];
-        for part in parts.into_iter().flatten() {
-            out.push(' ');
-            out.push_str(part);
-        }
-        out
+        let face = SwitchFace::default().on(is_on()).invalid(is_invalid());
+        classes!(face.classes(), own(class))
     };
     let on_click = move |_| {
         let read = |signal: Signal<bool>| signal.try_get_untracked().unwrap_or_default();

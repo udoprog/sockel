@@ -597,7 +597,7 @@ pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "stepper")]
 pub use stepper::{Stepper, StepperField, StepperProps};
 #[cfg(feature = "switch")]
-pub use switch::{Switch, SwitchProps};
+pub use switch::{Switch, SwitchFace, SwitchProps};
 #[cfg(feature = "table")]
 pub use table::{
     Col, Columns, ColumnsProp, Table, TableBox, TableCell, TableCellBox, TableCellProps,
