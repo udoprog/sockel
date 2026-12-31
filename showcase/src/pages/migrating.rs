@@ -10,10 +10,10 @@ use crate::controls::{heading_link, section_head};
 const ID: &str = "migrating";
 
 const FRAMEWORK_CRATES: &[Change] = &[
-    ("`sockel = \"0.26\"`", "`sockel-yew023 = \"0.26\"`"),
+    ("`sockel = \"0.26\"`", "`sockel-yew023 = \"0.27\"`"),
     (
         "`sockel::Button`",
-        "`sockel_yew023::Button`, or as before with the dependency renamed: `sockel = { package = \"sockel-yew023\", version = \"0.26\" }`",
+        "`sockel_yew023::Button`, or as before with the dependency renamed: `sockel = { package = \"sockel-yew023\", version = \"0.27\" }`",
     ),
     (
         "`@forward \"pkg:sockel\"`",
@@ -611,7 +611,7 @@ pub fn MigratingPage() -> Html {
                    list here: move to 0.10 first.") }
             </p>
             <Stack gap={Gap::Snug}>
-                { section_head(ID, "sockel to sockel-yew023") }
+                { section_head(ID, "0.26 to 0.27") }
                 <p class={class::PROSE}>
                     { prose("sockel has a crate per framework now. The `sockel` crate is \
                        deprecated and re-exports `sockel-yew023`, with the same features and \

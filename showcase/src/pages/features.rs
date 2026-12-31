@@ -7,7 +7,7 @@ use crate::class;
 use crate::code::CodeCard;
 
 const MANIFEST: &str = r#"[dependencies]
-sockel-yew023 = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }"#;
+sockel-yew023 = { version = "0.27", default-features = false, features = ["button", "layout", "overlay"] }"#;
 
 pub struct Feature {
     pub name: &'static str,

@@ -47,7 +47,7 @@
 //! <!-- check: Cargo.toml -->
 //! ```toml
 //! [dependencies]
-//! sockel-yew023 = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }
+//! sockel-yew023 = { version = "0.27", default-features = false, features = ["button", "layout", "overlay"] }
 //! yew = { version = "0.23", features = ["csr"] }
 //! ```
 //!

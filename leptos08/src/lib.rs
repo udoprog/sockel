@@ -23,7 +23,7 @@
 //! ```toml
 //! [dependencies]
 //! leptos = { version = "0.8", features = ["csr"] }
-//! sockel-leptos08 = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }
+//! sockel-leptos08 = { version = "0.27", default-features = false, features = ["button", "layout", "overlay"] }
 //! ```
 //!
 //! And `src/main.rs` renders with Leptos:
