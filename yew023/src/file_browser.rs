@@ -4,105 +4,22 @@
 //! It knows nothing of how directories are listed: the owner answers each
 //! [`ListRequest`] through `list`.
 
-use std::rc::Rc;
+pub(crate) use std::rc::Rc as Held;
 
-use crate::l10n::Say;
-use crate::l10n::args;
-use crate::l10n::id;
-use crate::l10n::use_translator;
-use wasm_bindgen::JsCast;
-use web_sys::{Element, HtmlElement};
+use web_sys::{Element, HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 
+use crate::l10n::{Say, args, id, use_translator};
+use crate::listing::{
+    Action, Choice, EntryKind, FILE, FOLDER, FileBrowserMode, Filter, Landing, Listing, Note,
+    PlaceKind, State, accepts, choice, current_place, follow_key, format_size, replaced,
+};
 use crate::placement::focus_lost;
 use crate::{
     Button, ButtonSize, ButtonVariant, Cluster, Confirm, Dialog, DialogSize, Field, Gap, Glyph,
     Icon, NavItem, NavList, Notice, PickRow, RowList, SearchField, Stack, TextInput, Tone, class,
     field_describedby,
 };
-
-/// Whether a [`FileBrowser`] chooses a file to open, a path to save to or a
-/// folder.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum FileBrowserMode {
-    /// Choose an existing file.
-    #[default]
-    Open,
-    /// Choose a path to save to, which may not exist yet.
-    Save,
-    /// Choose the listed directory. Only directories are listed, and
-    /// `extensions` does not apply.
-    Folder,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum EntryKind {
-    Directory,
-    File,
-    /// Neither, such as a socket: listed, never chosen.
-    Other,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ListingEntry {
-    pub name: String,
-    pub kind: EntryKind,
-    pub size: Option<u64>,
-}
-
-impl ListingEntry {
-    #[must_use]
-    pub fn new(name: impl Into<String>, kind: EntryKind) -> Self {
-        Self {
-            name: name.into(),
-            kind,
-            size: None,
-        }
-    }
-
-    /// Its size in bytes.
-    #[must_use]
-    pub fn size(mut self, size: u64) -> Self {
-        self.size = Some(size);
-        self
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum PlaceKind {
-    Home,
-    Desktop,
-    Documents,
-    Downloads,
-    Music,
-    Pictures,
-    Videos,
-    /// A file system root, labelled with its path.
-    Root,
-    /// The app's own, labelled by [`Place::label`] (else its path) and
-    /// marked by [`Place::icon`] (else a folder).
-    Other,
-}
-
-impl PlaceKind {
-    fn glyph(self) -> Option<Glyph> {
-        Some(match self {
-            PlaceKind::Home => Glyph::Home,
-            PlaceKind::Desktop => Glyph::Desktop,
-            PlaceKind::Documents => Glyph::Document,
-            PlaceKind::Downloads => Glyph::Download,
-            PlaceKind::Music => Glyph::Music,
-            PlaceKind::Pictures => Glyph::Picture,
-            PlaceKind::Videos => Glyph::Film,
-            PlaceKind::Root => Glyph::Drive,
-            PlaceKind::Other => return None,
-        })
-    }
-}
 
 /// A place offered in the side rail, in the order given.
 #[derive(Clone, Debug, PartialEq)]
@@ -134,135 +51,6 @@ impl Place {
     pub fn icon(mut self, icon: Html) -> Self {
         self.icon = Some(icon);
         self
-    }
-}
-
-/// One listed directory.
-#[derive(Clone, Debug, Default, PartialEq)]
-#[non_exhaustive]
-pub struct Listing {
-    /// Its absolute path.
-    pub path: String,
-    pub parent: Option<String>,
-    /// What joins a directory and a name on the listing machine.
-    pub separator: String,
-    pub entries: Vec<ListingEntry>,
-    /// The name in it the requested path named, when that was not a
-    /// directory.
-    pub file: Option<String>,
-    pub places: Vec<Place>,
-    /// Shown in place of its entries, as when it cannot be read; it is still
-    /// the listed directory, and in [`FileBrowserMode::Folder`] may be chosen.
-    pub notice: Option<String>,
-}
-
-impl Listing {
-    /// The directory at `path`, its names joined by `separator`, listing
-    /// nothing yet.
-    #[must_use]
-    pub fn new(path: impl Into<String>, separator: impl Into<String>) -> Self {
-        Self {
-            path: path.into(),
-            separator: separator.into(),
-            ..Self::default()
-        }
-    }
-
-    #[must_use]
-    pub fn parent(mut self, parent: impl Into<String>) -> Self {
-        self.parent = Some(parent.into());
-        self
-    }
-
-    #[must_use]
-    pub fn entries(mut self, entries: Vec<ListingEntry>) -> Self {
-        self.entries = entries;
-        self
-    }
-
-    #[must_use]
-    pub fn file(mut self, file: impl Into<String>) -> Self {
-        self.file = Some(file.into());
-        self
-    }
-
-    #[must_use]
-    pub fn places(mut self, places: Vec<Place>) -> Self {
-        self.places = places;
-        self
-    }
-
-    #[must_use]
-    pub fn notice(mut self, notice: impl Into<String>) -> Self {
-        self.notice = Some(notice.into());
-        self
-    }
-
-    fn join(&self, name: &str) -> String {
-        if self.path.ends_with(self.separator.as_str()) {
-            format!("{}{name}", self.path)
-        } else {
-            format!("{}{}{name}", self.path, self.separator)
-        }
-    }
-
-    fn find(&self, name: &str) -> Option<&ListingEntry> {
-        self.entries.iter().find(|e| e.name == name)
-    }
-
-    /// Whether it lies inside a hidden directory, where hidden entries are
-    /// listed without asking.
-    fn within_hidden(&self) -> bool {
-        self.path
-            .split(self.separator.as_str())
-            .any(|c| c.starts_with('.') && c != "." && c != "..")
-    }
-
-    /// Its path's segments, the root first: each a label and the path it
-    /// lists. A root is its leading separators (`/`) or its first name and
-    /// a separator (`C:\\`).
-    fn segments(&self) -> Vec<(String, String)> {
-        let sep = self.separator.as_str();
-
-        if sep.is_empty() {
-            return vec![(self.path.clone(), self.path.clone())];
-        }
-
-        let rest = self.path.trim_start_matches(sep);
-        let root = self.path.strip_suffix(rest).unwrap_or_default();
-        let mut names = rest.split(sep).filter(|name| !name.is_empty());
-        let mut segments = Vec::new();
-        let mut built = String::new();
-
-        if !root.is_empty() {
-            built.push_str(root);
-            segments.push((root.to_owned(), built.clone()));
-        } else if let Some(first) = names.next() {
-            built = format!("{first}{sep}");
-            segments.push((first.to_owned(), built.clone()));
-        }
-
-        for name in names {
-            if !built.ends_with(sep) {
-                built.push_str(sep);
-            }
-
-            built.push_str(name);
-            segments.push((name.to_owned(), built.clone()));
-        }
-
-        segments
-    }
-
-    /// Its last name, or the whole path at a root.
-    fn leaf(&self) -> &str {
-        let trimmed = self.path.trim_end_matches(self.separator.as_str());
-
-        match trimmed.rsplit_once(self.separator.as_str()) {
-            Some((_, leaf)) if !leaf.is_empty() => leaf,
-            _ if trimmed.is_empty() => &self.path,
-            _ => trimmed,
-        }
     }
 }
 
@@ -328,202 +116,14 @@ fn part_testid(testid: Option<&AttrValue>, part: &str) -> Option<AttrValue> {
     testid.map(|testid| AttrValue::from(format!("{testid}-{part}")))
 }
 
-#[derive(Clone, Default, PartialEq)]
-struct State {
-    listing: Option<Rc<Listing>>,
-    error: Option<String>,
-    loading: bool,
-    /// The editable location, the listed path unless being typed.
-    location: String,
-    /// The chosen name in the listed directory.
-    name: String,
-    /// The location is being typed instead of shown as segments.
-    editing: bool,
-    /// What the listed entries are narrowed to.
-    find: String,
-}
-
-enum Action {
-    Reset,
-    Loading,
-    Listed(FileBrowserMode, Listing),
-    Failed(String),
-    Location(String),
-    Name(String),
-    /// Types the location, or shows it as segments again, as listed.
-    Editing(bool),
-    Find(String),
-}
-
 impl Reducible for State {
     type Action = Action;
 
-    fn reduce(self: Rc<Self>, action: Action) -> Rc<Self> {
-        let mut state = (*self).clone();
-
-        match action {
-            Action::Reset => return Rc::new(State::default()),
-            Action::Loading => {
-                state.loading = true;
-                state.error = None;
-            }
-            Action::Listed(mode, listing) => {
-                // Saving keeps a typed name while browsing to where it goes.
-                if mode == FileBrowserMode::Open || listing.file.is_some() {
-                    state.name = listing.file.clone().unwrap_or_default();
-                }
-
-                if state
-                    .listing
-                    .as_ref()
-                    .is_none_or(|l| l.path != listing.path)
-                {
-                    state.find.clear();
-                }
-
-                state.location = listing.path.clone();
-                state.editing = false;
-                state.listing = Some(Rc::new(listing));
-                state.loading = false;
-                state.error = None;
-            }
-            Action::Failed(error) => {
-                state.loading = false;
-                state.error = Some(error);
-            }
-            Action::Location(location) => state.location = location,
-            Action::Name(name) => state.name = name,
-            Action::Editing(editing) => {
-                state.editing = editing;
-
-                if !editing && let Some(listing) = &state.listing {
-                    state.location = listing.path.clone();
-                }
-            }
-            Action::Find(find) => state.find = find,
-        }
-
-        Rc::new(state)
+    fn reduce(self: Held<Self>, action: Action) -> Held<Self> {
+        let mut state = Held::unwrap_or_clone(self);
+        state.change(action);
+        Held::new(state)
     }
-}
-
-/// Whether `name` holds `needle`, already lowercase, ignoring case.
-fn matches(needle: &str, name: &str) -> bool {
-    needle.is_empty() || name.to_lowercase().contains(needle)
-}
-
-fn accepts(extensions: &[AttrValue], name: &str) -> bool {
-    extensions.is_empty() || extensions.iter().any(|e| name.ends_with(&**e))
-}
-
-/// The path `name` in `listing` chooses, if it may be chosen.
-fn chosen(
-    mode: FileBrowserMode,
-    listing: &Listing,
-    name: &str,
-    extensions: &[AttrValue],
-) -> Option<String> {
-    match mode {
-        FileBrowserMode::Folder => Some(listing.path.clone()),
-        FileBrowserMode::Open => {
-            let name = name.trim();
-
-            if !accepts(extensions, name) {
-                return None;
-            }
-
-            let entry = listing.find(name)?;
-            (entry.kind == EntryKind::File).then(|| listing.join(name))
-        }
-        FileBrowserMode::Save => {
-            let name = save_name(listing, name, extensions)?;
-
-            match listing.find(&name).map(|e| e.kind) {
-                None | Some(EntryKind::File) => Some(listing.join(&name)),
-                _ => None,
-            }
-        }
-    }
-}
-
-/// What choosing `name` in `listing` does.
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Choice {
-    Choose(String),
-    /// Saving over the existing file `name`, once confirmed.
-    Replace {
-        path: String,
-        name: String,
-    },
-}
-
-fn choice(
-    mode: FileBrowserMode,
-    listing: &Listing,
-    name: &str,
-    extensions: &[AttrValue],
-) -> Option<Choice> {
-    let path = chosen(mode, listing, name, extensions)?;
-
-    match replaced(mode, listing, name, extensions) {
-        Some(name) => Some(Choice::Replace { path, name }),
-        None => Some(Choice::Choose(path)),
-    }
-}
-
-/// The existing file saving as `name` replaces.
-fn replaced(
-    mode: FileBrowserMode,
-    listing: &Listing,
-    name: &str,
-    extensions: &[AttrValue],
-) -> Option<String> {
-    if mode != FileBrowserMode::Save {
-        return None;
-    }
-
-    save_name(listing, name, extensions).filter(|name| {
-        listing
-            .find(name)
-            .is_some_and(|e| e.kind == EntryKind::File)
-    })
-}
-
-/// The name saving as `name` writes in `listing`: trimmed, with the first
-/// extension appended when it has none. None for an empty name, `.`, `..`
-/// or one holding a separator.
-fn save_name(listing: &Listing, name: &str, extensions: &[AttrValue]) -> Option<String> {
-    let name = name.trim();
-
-    if matches!(name, "" | "." | "..")
-        || name.contains('/')
-        || (!listing.separator.is_empty() && name.contains(listing.separator.as_str()))
-    {
-        return None;
-    }
-
-    match extensions.first() {
-        Some(first) if !accepts(extensions, name) => Some(format!("{name}{first}")),
-        _ => Some(name.to_owned()),
-    }
-}
-
-/// Whether `entry` of `listing` is listed.
-fn shown(
-    mode: FileBrowserMode,
-    listing: &Listing,
-    entry: &ListingEntry,
-    show_hidden: bool,
-) -> bool {
-    (show_hidden || !entry.name.starts_with('.') || listing.within_hidden())
-        && (mode != FileBrowserMode::Folder || entry.kind == EntryKind::Directory)
-}
-
-/// Where the keyboard goes once the next listing is shown: into the rows
-/// `rows`, onto the one named `name` or else the first.
-struct Landing {
-    rows: Element,
-    name: Option<String>,
 }
 
 /// A file browser's loading or empty note's classes.
@@ -612,49 +212,31 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         });
     }
 
+    let filter = Filter::new(mode, *show_hidden, &state.find);
+
     {
         let landing = landing.clone();
+        let filter = filter.clone();
 
         use_effect_with(
             (state.listing.clone(), state.error.clone(), *show_hidden),
-            move |(listing, error, show_hidden)| {
+            move |(listing, error, _)| {
                 let Some(listing) = listing else {
                     return;
                 };
 
-                if error.is_some() {
-                    landing.borrow_mut().take();
-                    return;
-                }
+                let landing = landing.borrow_mut().take();
 
-                let Some(Landing { rows, name }) = landing.borrow_mut().take() else {
-                    return;
-                };
-
-                let index = name
-                    .and_then(|name| {
-                        listing
-                            .entries
-                            .iter()
-                            .filter(|e| shown(mode, listing, e, *show_hidden))
-                            .position(|e| e.name == name)
-                    })
-                    .unwrap_or(0);
-
-                let row = u32::try_from(index)
-                    .ok()
-                    .and_then(|index| rows.children().item(index))
-                    .and_then(|row| row.dyn_into::<HtmlElement>().ok());
-
-                if let Some(row) = row {
-                    let _ = row.focus();
+                if let Some(landing) = landing
+                    && error.is_none()
+                {
+                    landing.land(listing, &filter);
                 }
             },
         );
     }
 
     let listing = state.listing.clone();
-    let needle = state.find.trim().to_lowercase();
 
     let set_name = {
         let dispatcher = state.dispatcher();
@@ -676,9 +258,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         .as_ref()
         .and_then(|listing| choice(mode, listing, &state.name, &props.extensions));
 
-    let chosen = choice.as_ref().map(|choice| match choice {
-        Choice::Choose(path) | Choice::Replace { path, .. } => path.clone(),
-    });
+    let chosen = choice.as_ref().map(|choice| choice.path().to_owned());
 
     let current = state.name.trim();
 
@@ -690,12 +270,9 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
 
     let rows = listing
         .as_ref()
-        .filter(|listing| listing.notice.is_none())
         .map(|listing| {
-            listing
-                .entries
-                .iter()
-                .filter(|e| shown(mode, listing, e, *show_hidden) && matches(&needle, &e.name))
+            filter
+                .entries(listing)
                 .map(|entry| {
                     let path = listing.join(&entry.name);
                     let is_dir = entry.kind == EntryKind::Directory;
@@ -715,8 +292,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                                 }
                                 *landing.borrow_mut() = rows_ref
                                     .cast::<Element>()
-                                    .and_then(|r| r.first_element_child())
-                                    .map(|rows| Landing { rows, name: None });
+                                    .and_then(|rows| Landing::first(&rows));
                                 navigate.emit((path.clone(), false));
                             } else {
                                 set_name.emit(name.clone());
@@ -728,7 +304,8 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                     let pick = (!is_dir && mode != FileBrowserMode::Folder).then(|| {
                         let set_name = set_name.clone();
                         let decide = decide.clone();
-                        let choice = self::choice(mode, listing, &entry.name, &props.extensions);
+                        let choice =
+                            crate::listing::choice(mode, listing, &entry.name, &props.extensions);
                         let name = entry.name.clone();
 
                         Callback::from(move |()| {
@@ -776,28 +353,12 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         })
         .unwrap_or_default();
 
-    let note = if listing.is_none() && state.loading {
-        Some(phrases.say(id!("sockel-file-browser-loading")))
-    } else if let Some(notice) = listing.as_ref().and_then(|l| l.notice.clone()) {
-        Some(notice.into())
-    } else if listing
-        .as_ref()
-        .is_some_and(|l| !l.entries.iter().any(|e| shown(mode, l, e, *show_hidden)))
-    {
-        Some(if mode == FileBrowserMode::Folder {
-            phrases.say(id!("sockel-file-browser-no-folders"))
-        } else {
-            phrases.say(id!("sockel-file-browser-empty"))
-        })
-    } else if listing.as_ref().is_some_and(|l| {
-        !l.entries
-            .iter()
-            .any(|e| shown(mode, l, e, *show_hidden) && matches(&needle, &e.name))
-    }) {
-        Some(phrases.say(id!("sockel-file-browser-no-matches")))
-    } else {
-        None
-    };
+    let note = filter
+        .note(listing.as_deref(), state.loading)
+        .map(|note| match note {
+            Note::Notice(notice) => AttrValue::from(notice),
+            Note::Words(words) => phrases.say(words).into(),
+        });
 
     let places = listing
         .as_ref()
@@ -807,20 +368,10 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 .places
                 .iter()
                 .map(|place| {
-                    let label = match (&place.label, place.kind) {
-                        (Some(label), _) => label.as_str().into(),
-                        (None, PlaceKind::Home) => phrases.say(id!("sockel-file-browser-home")),
-                        (None, PlaceKind::Desktop) => phrases.say(id!("sockel-file-browser-desktop")),
-                        (None, PlaceKind::Documents) => {
-                            phrases.say(id!("sockel-file-browser-documents"))
-                        }
-                        (None, PlaceKind::Downloads) => {
-                            phrases.say(id!("sockel-file-browser-downloads"))
-                        }
-                        (None, PlaceKind::Music) => phrases.say(id!("sockel-file-browser-music")),
-                        (None, PlaceKind::Pictures) => phrases.say(id!("sockel-file-browser-pictures")),
-                        (None, PlaceKind::Videos) => phrases.say(id!("sockel-file-browser-videos")),
-                        (None, PlaceKind::Root | PlaceKind::Other) => place.path.as_str().into(),
+                    let label: AttrValue = match (&place.label, place.kind.words()) {
+                        (Some(label), _) => label.clone().into(),
+                        (None, Some(words)) => phrases.say(words).into(),
+                        (None, None) => place.path.clone().into(),
                     };
 
                     let icon = match (&place.icon, place.kind.glyph()) {
@@ -838,12 +389,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
                 })
                 .collect::<Vec<_>>();
 
-            let value = listing
-                .places
-                .iter()
-                .any(|place| place.path == listing.path)
-                .then(|| AttrValue::from(listing.path.clone()));
-
+            let value = current_place(listing).map(|path| AttrValue::from(path.to_owned()));
             let on_select = navigate.reform(|path: AttrValue| (path.to_string(), false));
             let label = phrases.say(id!("sockel-file-browser-places-title"));
 
@@ -933,13 +479,13 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
 
         use_effect_with(state.editing, move |&editing| {
             if editing {
-                if let Some(input) = location_ref.cast::<web_sys::HtmlInputElement>() {
+                if let Some(input) = location_ref.cast::<HtmlInputElement>() {
                     _ = input.focus();
                     input.select();
                 }
             } else if *was_editing.borrow()
                 && focus_lost()
-                && let Some(button) = edit_ref.cast::<web_sys::HtmlElement>()
+                && let Some(button) = edit_ref.cast::<HtmlElement>()
             {
                 _ = button.focus();
             }
@@ -953,7 +499,7 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         let path = listing.as_ref().map(|l| l.path.clone());
 
         use_effect_with((path, state.editing), move |_| {
-            if let Some(nav) = segments_ref.cast::<web_sys::Element>() {
+            if let Some(nav) = segments_ref.cast::<Element>() {
                 nav.set_scroll_left(nav.scroll_width());
             }
         });
@@ -1052,72 +598,20 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
         })
     };
 
-    // ArrowRight opens a focused directory row and ArrowLeft lists the
-    // parent, landing back on the row of the directory left.
     let on_rows_key = {
         let navigate = navigate.clone();
         let landing = landing.clone();
         let listing = listing.clone();
-        let show_hidden = *show_hidden;
-        let needle = needle.clone();
         let rows_ref = rows_ref.clone();
 
         Callback::from(move |e: KeyboardEvent| {
-            if e.alt_key() || e.ctrl_key() || e.meta_key() || e.shift_key() {
-                return;
-            }
-
-            let Some(listing) = &listing else {
+            let (Some(listing), Some(rows)) = (&listing, rows_ref.cast::<Element>()) else {
                 return;
             };
 
-            let Some(row) = e.target().and_then(|t| t.dyn_into::<Element>().ok()) else {
-                return;
-            };
-
-            let Some(rows) = row.parent_element() else {
-                return;
-            };
-
-            let wrapper = rows_ref.cast::<Element>();
-
-            if wrapper.is_none() || rows.parent_element() != wrapper {
-                return;
-            }
-
-            let to = match e.key().as_str() {
-                "ArrowRight" => {
-                    let children = rows.children();
-                    let index = (0..children.length())
-                        .position(|i| children.item(i).as_ref() == Some(&row));
-
-                    let entry = index.and_then(|index| {
-                        listing
-                            .entries
-                            .iter()
-                            .filter(|e| {
-                                shown(mode, listing, e, show_hidden) && matches(&needle, &e.name)
-                            })
-                            .nth(index)
-                    });
-
-                    match entry {
-                        Some(entry) if entry.kind == EntryKind::Directory => {
-                            Some((listing.join(&entry.name), None))
-                        }
-                        _ => None,
-                    }
-                }
-                "ArrowLeft" => listing
-                    .parent
-                    .clone()
-                    .map(|parent| (parent, Some(listing.leaf().to_owned()))),
-                _ => None,
-            };
-
-            if let Some((path, name)) = to {
+            if let Some((path, next)) = follow_key(&e, &rows, listing, &filter) {
                 e.prevent_default();
-                *landing.borrow_mut() = Some(Landing { rows, name });
+                *landing.borrow_mut() = Some(next);
                 navigate.emit((path, false));
             }
         })
@@ -1247,47 +741,20 @@ pub fn FileBrowser(props: &FileBrowserProps) -> Html {
     }
 }
 
-/// `size` bytes, in binary units past 1023.
-fn format_size(size: u64) -> String {
-    const UNITS: [&str; 4] = ["KB", "MB", "GB", "TB"];
-
-    if size < 1024 {
-        return format!("{size} B");
-    }
-
-    let mut value = size as f64 / 1024.0;
-    let mut unit = "KB";
-
-    for next in UNITS.iter().skip(1) {
-        if value < 1024.0 {
-            break;
-        }
-
-        value /= 1024.0;
-        unit = next;
-    }
-
-    format!("{value:.1} {unit}")
-}
-
 fn folder_icon() -> Html {
-    glyph(html! {
-        <path d="M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" />
-    })
+    glyph(FOLDER)
 }
 
 fn file_icon() -> Html {
-    glyph(html! {
-        <><path d="M4 1.5h5l3.5 3.5v9a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" /><path d="M9 1.5V5h3.5" /></>
-    })
+    glyph(FILE)
 }
 
-fn glyph(paths: Html) -> Html {
+fn glyph(paths: &[&'static str]) -> Html {
     html! {
         <span class={class::GLYPH} aria-hidden="true">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
                 stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                { paths }
+                { for paths.iter().map(|d| html!(<path d={*d} />)) }
             </svg>
         </span>
     }
@@ -1296,17 +763,6 @@ fn glyph(paths: Html) -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn listing() -> Listing {
-        let entry = |name: &str, kind| ListingEntry::new(name, kind);
-
-        Listing::new("/home/me", "/").parent("/home").entries(vec![
-            entry("docs", EntryKind::Directory),
-            entry("a.gz", EntryKind::File),
-            entry("b.txt", EntryKind::File),
-            entry("sock", EntryKind::Other),
-        ])
-    }
 
     fn render(mode: FileBrowserMode) -> String {
         render_with(mode, None)
@@ -1353,22 +809,6 @@ mod tests {
     }
 
     #[test]
-    fn every_place_has_its_own_glyph() {
-        let kinds = [
-            PlaceKind::Home,
-            PlaceKind::Desktop,
-            PlaceKind::Documents,
-            PlaceKind::Downloads,
-            PlaceKind::Music,
-            PlaceKind::Pictures,
-            PlaceKind::Videos,
-            PlaceKind::Root,
-        ];
-        let glyphs: std::collections::HashSet<_> = kinds.iter().filter_map(|k| k.glyph()).collect();
-        assert_eq!(glyphs.len(), kinds.len());
-    }
-
-    #[test]
     fn it_is_a_wide_tall_dialog_with_rows() {
         let html = render(FileBrowserMode::Open);
         assert!(html.contains(class::DIALOG), "{html}");
@@ -1385,126 +825,6 @@ mod tests {
     }
 
     #[test]
-    fn opening_chooses_an_accepted_file_only() {
-        let listing = listing();
-        let gz = [AttrValue::from(".gz")];
-        let open = FileBrowserMode::Open;
-        assert_eq!(
-            chosen(open, &listing, "a.gz", &gz).as_deref(),
-            Some("/home/me/a.gz")
-        );
-        assert_eq!(chosen(open, &listing, "b.txt", &gz), None);
-        assert_eq!(chosen(open, &listing, "docs", &[]), None);
-        assert_eq!(chosen(open, &listing, "sock", &[]), None);
-        assert_eq!(chosen(open, &listing, "new.gz", &gz), None);
-        assert_eq!(chosen(open, &listing, " ", &[]), None);
-    }
-
-    #[test]
-    fn saving_chooses_a_new_or_existing_file() {
-        let mut listing = listing();
-        listing.path = "/".into();
-        let save = FileBrowserMode::Save;
-        assert_eq!(
-            chosen(save, &listing, "new.gz", &[]).as_deref(),
-            Some("/new.gz")
-        );
-        assert_eq!(
-            chosen(save, &listing, "b.txt", &[]).as_deref(),
-            Some("/b.txt")
-        );
-        assert_eq!(chosen(save, &listing, "docs", &[]), None);
-    }
-
-    #[test]
-    fn saving_adds_the_first_extension() {
-        let listing = listing();
-        let save = FileBrowserMode::Save;
-        let exts = [AttrValue::from(".ptscan.json"), AttrValue::from(".gz")];
-        assert_eq!(
-            chosen(save, &listing, " list ", &exts).as_deref(),
-            Some("/home/me/list.ptscan.json")
-        );
-        assert_eq!(
-            chosen(save, &listing, "list.ptscan.json", &exts).as_deref(),
-            Some("/home/me/list.ptscan.json")
-        );
-        assert_eq!(
-            chosen(save, &listing, "a.gz", &exts).as_deref(),
-            Some("/home/me/a.gz")
-        );
-        assert_eq!(
-            chosen(save, &listing, "b.txt", &exts).as_deref(),
-            Some("/home/me/b.txt.ptscan.json")
-        );
-        assert_eq!(
-            chosen(save, &listing, "list", &[]).as_deref(),
-            Some("/home/me/list")
-        );
-    }
-
-    #[test]
-    fn saving_refuses_names_that_are_not_plain() {
-        let mut listing = listing();
-        let save = FileBrowserMode::Save;
-        let gz = [AttrValue::from(".gz")];
-
-        for name in ["", " ", ".", "..", "a/b", "../a.gz", "/a.gz"] {
-            assert_eq!(chosen(save, &listing, name, &gz), None, "{name:?}");
-            assert_eq!(save_name(&listing, name, &[]), None, "{name:?}");
-        }
-
-        listing.separator = "\\".into();
-        assert_eq!(save_name(&listing, "a\\b", &[]), None);
-        assert_eq!(save_name(&listing, "a/b", &[]), None);
-        assert_eq!(save_name(&listing, "..a", &[]).as_deref(), Some("..a"));
-    }
-
-    #[test]
-    fn saving_over_an_existing_file_asks_first() {
-        let listing = listing();
-        let save = FileBrowserMode::Save;
-        let gz = [AttrValue::from(".gz")];
-        assert_eq!(
-            choice(save, &listing, "a", &gz),
-            Some(Choice::Replace {
-                path: "/home/me/a.gz".into(),
-                name: "a.gz".into()
-            })
-        );
-        assert_eq!(
-            choice(save, &listing, "b.txt", &[]),
-            Some(Choice::Replace {
-                path: "/home/me/b.txt".into(),
-                name: "b.txt".into()
-            })
-        );
-        assert_eq!(
-            choice(save, &listing, "new", &gz),
-            Some(Choice::Choose("/home/me/new.gz".into()))
-        );
-        assert_eq!(choice(save, &listing, "docs", &[]), None);
-    }
-
-    #[test]
-    fn opening_an_existing_file_chooses_it_at_once() {
-        let listing = listing();
-        assert_eq!(
-            choice(FileBrowserMode::Open, &listing, "b.txt", &[]),
-            Some(Choice::Choose("/home/me/b.txt".into()))
-        );
-    }
-
-    #[test]
-    fn saving_a_bare_name_warns_of_the_file_it_replaces() {
-        let listing = listing();
-        let gz = [AttrValue::from(".gz")];
-        let name = save_name(&listing, "a", &gz);
-        assert_eq!(name.as_deref(), Some("a.gz"));
-        assert!(listing.find("a.gz").is_some());
-    }
-
-    #[test]
     fn an_app_place_has_its_own_label_and_mark() {
         let place = Place::new(PlaceKind::Other, "/data")
             .label("App data")
@@ -1515,40 +835,6 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_is_the_listed_directory() {
-        let listing = listing();
-        let folder = FileBrowserMode::Folder;
-        let gz = [AttrValue::from(".gz")];
-        assert_eq!(
-            chosen(folder, &listing, "", &[]).as_deref(),
-            Some("/home/me")
-        );
-        assert_eq!(
-            chosen(folder, &listing, "a.gz", &gz).as_deref(),
-            Some("/home/me")
-        );
-        assert_eq!(
-            chosen(folder, &listing, "docs", &[]).as_deref(),
-            Some("/home/me")
-        );
-    }
-
-    #[test]
-    fn a_leaf_is_the_last_name_or_the_root() {
-        let mut listing = listing();
-        assert_eq!(listing.leaf(), "me");
-        listing.path = "/home/me/".into();
-        assert_eq!(listing.leaf(), "me");
-        listing.path = "/".into();
-        assert_eq!(listing.leaf(), "/");
-        listing.path = "C:\\".into();
-        listing.separator = "\\".into();
-        assert_eq!(listing.leaf(), "C:");
-        listing.path = "C:\\Users".into();
-        assert_eq!(listing.leaf(), "Users");
-    }
-
-    #[test]
     fn choosing_a_folder_asks_for_no_name() {
         let html = render(FileBrowserMode::Folder);
         assert!(html.contains("Choose"), "{html}");
@@ -1556,141 +842,9 @@ mod tests {
     }
 
     #[test]
-    fn hidden_entries_show_inside_a_hidden_directory() {
-        let mut listing = listing();
-        let hidden = ListingEntry::new(".git", EntryKind::Directory);
-        let open = FileBrowserMode::Open;
-        assert!(!shown(open, &listing, &hidden, false));
-        assert!(shown(open, &listing, &hidden, true));
-        listing.path = "/home/me/.config/app".into();
-        assert!(shown(open, &listing, &hidden, false));
-        listing.path = "/home/me/./app".into();
-        assert!(!shown(open, &listing, &hidden, false));
-        listing.path = "C:\\Users\\.config".into();
-        listing.separator = "\\".into();
-        assert!(shown(open, &listing, &hidden, false));
-    }
-
-    fn segments(path: &str, separator: &str) -> Vec<(String, String)> {
-        Listing::new(path, separator).segments()
-    }
-
-    fn pairs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
-        pairs
-            .iter()
-            .map(|(a, b)| (a.to_string(), b.to_string()))
-            .collect()
-    }
-
-    #[test]
-    fn posix_segments_start_at_the_root() {
-        assert_eq!(segments("/", "/"), pairs(&[("/", "/")]));
-        assert_eq!(
-            segments("/home/me", "/"),
-            pairs(&[("/", "/"), ("home", "/home"), ("me", "/home/me")])
-        );
-        assert_eq!(
-            segments("/home//me/", "/"),
-            pairs(&[("/", "/"), ("home", "/home"), ("me", "/home/me")])
-        );
-    }
-
-    #[test]
-    fn windows_segments_start_at_the_drive() {
-        assert_eq!(segments("C:\\", "\\"), pairs(&[("C:", "C:\\")]));
-        assert_eq!(
-            segments("C:\\Users\\me", "\\"),
-            pairs(&[
-                ("C:", "C:\\"),
-                ("Users", "C:\\Users"),
-                ("me", "C:\\Users\\me")
-            ])
-        );
-        assert_eq!(
-            segments("\\\\server\\share", "\\"),
-            pairs(&[
-                ("\\\\", "\\\\"),
-                ("server", "\\\\server"),
-                ("share", "\\\\server\\share")
-            ])
-        );
-        assert_eq!(segments("", "/"), pairs(&[]));
-        assert_eq!(segments("x", ""), pairs(&[("x", "x")]));
-    }
-
-    #[test]
-    fn finding_ignores_case() {
-        assert!(matches("", "Anything"));
-        assert!(matches("doc", "My Documents"));
-        assert!(matches("ä", "Äpple"));
-        assert!(!matches("zip", "a.gz"));
-    }
-
-    #[test]
     fn find_names_what_it_finds() {
         assert!(render(FileBrowserMode::Open).contains("Find in folder"));
         assert!(render(FileBrowserMode::Folder).contains("Find folders"));
-    }
-
-    #[test]
-    fn listing_elsewhere_clears_the_find() {
-        let state = Rc::new(State::default());
-        let open = FileBrowserMode::Open;
-        let state = state.reduce(Action::Listed(open, listing()));
-        let state = state.reduce(Action::Find("doc".into()));
-        let state = state.reduce(Action::Listed(open, listing()));
-        assert_eq!(state.find, "doc");
-        let mut other = listing();
-        other.path = "/home".into();
-        let state = state.reduce(Action::Editing(true));
-        let state = state.reduce(Action::Listed(open, other));
-        assert_eq!(state.find, "");
-        assert!(!state.editing);
-    }
-
-    #[test]
-    fn leaving_the_typed_location_shows_the_listed_one() {
-        let state = Rc::new(State::default());
-        let state = state.reduce(Action::Listed(FileBrowserMode::Open, listing()));
-        let state = state.reduce(Action::Editing(true));
-        let state = state.reduce(Action::Location("/tm".into()));
-        assert!(state.editing);
-        let state = state.reduce(Action::Editing(false));
-        assert_eq!(state.location, "/home/me");
-    }
-
-    #[test]
-    fn an_unreadable_folder_is_listed_and_may_be_chosen() {
-        let mut locked = listing();
-        locked.path = "/home/me/locked".into();
-        locked.entries.clear();
-        locked.notice = Some("This folder cannot be read.".into());
-        let folder = FileBrowserMode::Folder;
-        let state = Rc::new(State::default()).reduce(Action::Listed(folder, listing()));
-        let state = state.reduce(Action::Loading);
-        let state = state.reduce(Action::Listed(folder, locked.clone()));
-        assert_eq!(state.location, "/home/me/locked");
-        assert_eq!(state.error, None);
-        assert!(!state.loading);
-        assert_eq!(state.listing.as_deref(), Some(&locked));
-        assert_eq!(
-            chosen(folder, &locked, "", &[]).as_deref(),
-            Some("/home/me/locked")
-        );
-    }
-
-    #[test]
-    fn a_failed_listing_keeps_the_previous_one() {
-        let folder = FileBrowserMode::Folder;
-        let state = Rc::new(State::default()).reduce(Action::Listed(folder, listing()));
-        let state = state.reduce(Action::Loading);
-        let state = state.reduce(Action::Failed("Permission denied".into()));
-        assert_eq!(state.location, "/home/me");
-        assert_eq!(state.error.as_deref(), Some("Permission denied"));
-        assert_eq!(
-            state.listing.as_deref().map(|l| l.path.as_str()),
-            Some("/home/me")
-        );
     }
 
     #[test]
@@ -1705,12 +859,5 @@ mod tests {
         assert!(html.contains("data-testid=\"fb-choose\""), "{html}");
         assert!(html.contains("data-testid=\"fb-cancel\""), "{html}");
         assert!(!render(FileBrowserMode::Folder).contains("data-testid"));
-    }
-
-    #[test]
-    fn sizes() {
-        assert_eq!(format_size(512), "512 B");
-        assert_eq!(format_size(1536), "1.5 KB");
-        assert_eq!(format_size(3 * 1024 * 1024), "3.0 MB");
     }
 }

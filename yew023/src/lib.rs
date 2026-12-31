@@ -600,6 +600,8 @@ mod listbox;
 mod listbox_keys;
 #[cfg(any(feature = "log-view", feature = "overlay", feature = "terminal"))]
 mod listener;
+#[cfg(feature = "file-browser")]
+mod listing;
 #[cfg(feature = "loadable")]
 mod loadable;
 #[cfg(feature = "log-view")]
@@ -834,8 +836,7 @@ pub use field::{
 };
 #[cfg(feature = "file-browser")]
 pub use file_browser::{
-    EntryKind, FileBrowser, FileBrowserMode, FileBrowserProps, ListRequest, Listing, ListingEntry,
-    Place, PlaceKind, file_browser_body, file_browser_note,
+    FileBrowser, FileBrowserProps, ListRequest, Place, file_browser_body, file_browser_note,
 };
 #[cfg(feature = "picker")]
 pub use filter_picker::{
@@ -874,6 +875,8 @@ pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, Library
 pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 #[cfg(feature = "select")]
 pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
+#[cfg(feature = "file-browser")]
+pub use listing::{EntryKind, FileBrowserMode, Listing, ListingEntry, PlaceKind};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "log-view")]
@@ -1035,6 +1038,7 @@ pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
     feature = "code-snippet",
     feature = "composer",
     feature = "diff",
+    feature = "file-browser",
     feature = "input",
     feature = "quantity",
     feature = "reorder",
