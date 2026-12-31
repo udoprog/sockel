@@ -5,8 +5,10 @@
 use std::fmt;
 
 use leptos::mount::mount_to;
-use leptos::prelude::{AnyView, ArcRwSignal, Callback as LeptosCallback, GetUntracked, Set};
+use leptos::prelude::{AnyView, ArcRwSignal, Callback as LeptosCallback, Get, GetUntracked, Set};
 use send_wrapper::SendWrapper;
+use sockel_leptos08::l10n::provide_translator;
+use sockel_yew023::l10n::Translator;
 use yew::prelude::*;
 
 /// What the components are shown in: a context the sidebar's control sets.
@@ -44,6 +46,7 @@ impl fmt::Display for Framework {
 /// The ids of the pages which show their component in Leptos too.
 pub const LEPTOS_PAGES: &[&str] = &[
     "chip-select",
+    "color-select",
     "confirm",
     "confirm-inline",
     "confirm-popover",
@@ -53,6 +56,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "lightbox",
     "menu",
     "menu-popup",
+    "pager",
     "popover",
     "reason-button",
     "row-actions",
@@ -86,8 +90,22 @@ impl<T: PartialEq, E> PartialEq for IslandProps<T, E> {
     }
 }
 
+fn island<T, E>(
+    view: fn(ArcRwSignal<T>, LeptosCallback<E>) -> AnyView,
+    state: &ArcRwSignal<T>,
+    on_event: LeptosCallback<E>,
+    words: &ArcRwSignal<Option<Translator>>,
+) -> AnyView {
+    if let Some(first) = words.get_untracked() {
+        let words = words.clone();
+        provide_translator(move || words.get().unwrap_or_else(|| first.clone()));
+    }
+    view(state.clone(), on_event)
+}
+
 /// A Leptos root in a box of its own, which takes no part in the layout: it
-/// is mounted once, follows `state`, and is unmounted with this component.
+/// is mounted once, follows `state` and the app's translator, and is unmounted
+/// with this component.
 #[function_component]
 pub fn Island<T, E>(props: &IslandProps<T, E>) -> Html
 where
@@ -101,6 +119,16 @@ where
         on_event.clone_from(&props.on_event);
     }
 
+    let translator = use_context::<Translator>();
+    let words = use_memo((), |()| ArcRwSignal::new(translator.clone()));
+    {
+        let words = words.clone();
+        use_effect_with(translator, move |next| {
+            if words.try_get_untracked().as_ref() != Some(next) {
+                words.set(next.clone());
+            }
+        });
+    }
     {
         let state = state.clone();
         use_effect_with(props.state.clone(), move |next| {
@@ -127,7 +155,7 @@ where
             });
             let root = node
                 .cast::<web_sys::HtmlElement>()
-                .map(|root| mount_to(root, move || view((*state).clone(), on_event)));
+                .map(|root| mount_to(root, move || island(view, &state, on_event, &words)));
             move || drop(root)
         });
     }

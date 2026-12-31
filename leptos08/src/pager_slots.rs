@@ -1,0 +1,1 @@
+../../yew023/src/pager_slots.rs

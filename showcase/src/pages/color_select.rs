@@ -6,10 +6,12 @@ use sockel_yew023::{
 };
 
 use super::fields::use_control_id;
+use super::leptos::color_select as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select as Control, Text, Toggle};
+use crate::framework::{Framework, Island, use_framework};
 
 const WIDTHS: &[(&str, ColorSelectWidth)] = &[
     ("Fixed", ColorSelectWidth::Fixed),
@@ -40,17 +42,23 @@ const VALUES: &[(&str, Option<&str>)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq)]
-struct Settings {
-    text: Text,
-    width: ColorSelectWidth,
-    size: InputSize,
-    columns: usize,
-    placeholder: bool,
-    custom: bool,
-    palette: bool,
-    invalid: bool,
-    disabled: bool,
-    busy: bool,
+pub struct Settings {
+    pub text: Text,
+    pub width: ColorSelectWidth,
+    pub size: InputSize,
+    pub columns: usize,
+    pub placeholder: bool,
+    pub custom: bool,
+    pub palette: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub settings: Settings,
+    pub value: Option<String>,
 }
 
 #[derive(Properties, PartialEq)]
@@ -60,23 +68,31 @@ struct SampleProps {
     on_change: Callback<AttrValue>,
 }
 
+pub const PALETTE: [(&str, &str); 9] = [
+    ("", "None"),
+    ("#d92d20", "Red"),
+    ("#dc8a00", "Orange"),
+    ("#e7c000", "Yellow"),
+    ("#12a150", "Green"),
+    ("#0e9384", "Teal"),
+    ("#7a5af8", "Violet"),
+    ("#d444a0", "Pink"),
+    ("#667085", "Grey"),
+];
+
+/// The colour whose label is the chosen length.
+pub const LAST: (&str, &str) = ("#175cd3", "Blue");
+
 /// A palette as an app passes it: data, the last label of the chosen length.
 fn palette(text: Text, full: bool) -> Vec<ColorOption> {
     if !full {
         return Vec::new();
     }
-    vec![
-        ColorOption::new("", "None"),
-        ColorOption::new("#d92d20", "Red"),
-        ColorOption::new("#dc8a00", "Orange"),
-        ColorOption::new("#e7c000", "Yellow"),
-        ColorOption::new("#12a150", "Green"),
-        ColorOption::new("#0e9384", "Teal"),
-        ColorOption::new("#7a5af8", "Violet"),
-        ColorOption::new("#d444a0", "Pink"),
-        ColorOption::new("#667085", "Grey"),
-        ColorOption::new("#175cd3", text.of("Blue")),
-    ]
+    PALETTE
+        .iter()
+        .map(|&(value, label)| ColorOption::new(value, label))
+        .chain([ColorOption::new(LAST.0, text.of(LAST.1))])
+        .collect()
 }
 
 /// A ColorSelect in a Field and one joined to a button, each frame with ids
@@ -118,6 +134,7 @@ fn Sample(props: &SampleProps) -> Html {
 
 #[function_component]
 pub fn ColorSelectPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(|| Settings {
         text: Text::Short,
         width: ColorSelectWidth::Fixed,
@@ -185,7 +202,8 @@ pub fn ColorSelectPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[
             "let palette = vec![".to_owned(),
             "    ColorOption::new(\"#d92d20\", \"Red\"),".to_owned(),
@@ -208,6 +226,20 @@ pub fn ColorSelectPage() -> Html {
             .flag("busy", s.busy),
     );
 
+    let sample = match framework {
+        Framework::Yew023 => {
+            html! { <Sample settings={s} value={(*value).clone()} on_change={pick} /> }
+        }
+        Framework::Leptos08 => {
+            let value = (*value).as_ref().map(ToString::to_string);
+            html! {
+                <Island<Shown, String> state={Shown { settings: s, value }}
+                    on_event={pick.reform(AttrValue::from)}
+                    view={leptos::color_select as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -223,7 +255,7 @@ pub fn ColorSelectPage() -> Html {
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Sample settings={s} value={(*value).clone()} on_change={pick} />
+                { sample }
             </Demo>
         </Stack>
     }

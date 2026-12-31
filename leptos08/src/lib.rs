@@ -90,6 +90,10 @@ mod chip_select;
 mod choice;
 #[cfg(feature = "shortcuts")]
 mod chord;
+#[cfg(feature = "color-select")]
+mod color_keys;
+#[cfg(feature = "color-select")]
+mod color_select;
 #[cfg(feature = "confirm")]
 mod confirm;
 #[cfg(feature = "overlay")]
@@ -145,6 +149,10 @@ mod notice;
 mod option_card;
 #[cfg(feature = "overlay")]
 mod overlay;
+#[cfg(feature = "pager")]
+mod pager;
+#[cfg(feature = "pager")]
+mod pager_slots;
 #[cfg(feature = "panel")]
 mod panel;
 #[cfg(feature = "overlay")]
@@ -207,6 +215,11 @@ pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
 #[cfg(feature = "shortcuts")]
 pub use chord::{Chord, is_apple};
+#[cfg(feature = "color-select")]
+pub use color_select::{
+    ColorOption, ColorSelect, ColorSelectField, ColorSelectProps, ColorSelectWidth, color_index,
+    color_input_value, color_key, color_list, color_name, color_option, color_swatch,
+};
 #[cfg(feature = "confirm")]
 pub use confirm::{
     Confirm, ConfirmButton, ConfirmButtonProps, ConfirmHost, ConfirmInline, ConfirmInlineProps,
@@ -272,6 +285,8 @@ pub use option_card::{OptionCard, OptionCardBox, OptionCardKind, OptionCardProps
 pub use overlay::{
     OVERLAY_ID, OverlayHost, OverlayHostProps, Overlays, overlay_host, use_overlay, use_overlays,
 };
+#[cfg(feature = "pager")]
+pub use pager::{Pager, PagerBox, PagerCounts, PagerProps, PagerSummary, page_count, pager_button};
 #[cfg(feature = "panel")]
 pub use panel::{Panel, PanelBox, PanelGround, PanelProps};
 #[cfg(feature = "overlay")]

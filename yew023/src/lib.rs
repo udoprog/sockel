@@ -513,6 +513,8 @@ mod code_editor;
 #[cfg(feature = "code-snippet")]
 mod code_snippet;
 #[cfg(feature = "color-select")]
+mod color_keys;
+#[cfg(feature = "color-select")]
 mod color_select;
 #[cfg(feature = "composer")]
 mod composer;
@@ -592,6 +594,8 @@ mod overflow;
 mod overlay;
 #[cfg(feature = "pager")]
 mod pager;
+#[cfg(feature = "pager")]
+mod pager_slots;
 #[cfg(feature = "panel")]
 mod panel;
 #[cfg(feature = "picker")]

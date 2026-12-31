@@ -4,10 +4,12 @@ use sockel_yew023::{
     Gap, Pager, PagerBox, PagerCounts, PagerSummary, Stack, page_count, pager_button,
 };
 
+use super::leptos::pagers as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const PAGES: &[(&str, usize)] = &[
     ("20", 20),
@@ -19,12 +21,27 @@ const PAGES: &[(&str, usize)] = &[
 ];
 const SLOTS: &[(&str, usize)] = &[("7", 7), ("5", 5), ("9", 9)];
 
+#[derive(Clone, Copy, PartialEq)]
+pub struct Shown {
+    pub page: usize,
+    pub pages: usize,
+    pub slots: usize,
+    pub edges: bool,
+    pub phone_steps: bool,
+    pub titles: bool,
+    pub summary: bool,
+    pub counts: bool,
+    pub disabled: bool,
+    pub busy: bool,
+}
+
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
 #[function_component]
 pub fn PagerPage() -> Html {
+    let framework = use_framework();
     let pages = use_state(|| 20usize);
     let slots = use_state(|| 7usize);
     let edges = use_state(|| true);
@@ -49,7 +66,8 @@ pub fn PagerPage() -> Html {
             <Toggle label="busy" value={*busy} on_change={bind(&busy)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Pager")
             .expr("page", "page")
@@ -86,6 +104,31 @@ pub fn PagerPage() -> Html {
     });
     let tally = counted.then(|| PagerCounts::new(50 * *pages, 50));
 
+    let pager = match framework {
+        Framework::Yew023 => html! {
+                <Pager page={current} pages={*pages} slots={*slots} edges={*edges} phone_steps={*phone_steps} titles={*titles}
+                    disabled={*disabled} busy={*busy} summary={counts} counts={tally} on_page={bind(&page)} />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                page: current,
+                pages: *pages,
+                slots: *slots,
+                edges: *edges,
+                phone_steps: *phone_steps,
+                titles: *titles,
+                summary: *summary,
+                counts: *counted,
+                disabled: *disabled,
+                busy: *busy,
+            };
+            html! {
+                <Island<Shown, usize> {state} on_event={bind(&page)}
+                    view={leptos::pager as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -100,8 +143,7 @@ pub fn PagerPage() -> Html {
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Pager page={current} pages={*pages} slots={*slots} edges={*edges} phone_steps={*phone_steps} titles={*titles}
-                    disabled={*disabled} busy={*busy} summary={counts} counts={tally} on_page={bind(&page)} />
+                { pager }
                 <span class={class::CONTROL_LABEL}>{ format!("Page {} of {}", current + 1, *pages) }</span>
                 <span class={class::CONTROL_LABEL}>{ format!("Showing items 1–50 of {} ({} pages total)", 50 * *pages, page_count(50 * *pages, 50)) }</span>
                 { shown("PagerBox::default().disabled(disabled).busy(busy).classes()", &PagerBox::default().disabled(*disabled).busy(*busy).classes()) }

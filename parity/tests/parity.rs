@@ -703,3 +703,47 @@ same! { chip_selects:
     { <y::ChipSelect<u8> options={yew_fruit()} value={vec![1, 0]} on_change={yew::Callback::noop()} label="Fruit" ordered=true min=2 id="i" size={y::InputSize::Small} invalid=true testid="t" /> }
         => { <l::ChipSelect options=leptos_fruit() value=vec![1, 0] on_change=|_| {} label="Fruit" ordered=true min=2 id="i" size=l::InputSize::Small invalid=true testid="t" /> },
 }
+
+same! { pagers:
+    { <y::Pager page=0 pages=20 on_page={yew::Callback::noop()} /> }
+        => { <l::Pager page=0 pages=20 on_page=|_| {} /> },
+    { <y::Pager page=9 pages=1000 slots=5 edges=false phone_steps=false titles=true on_page={yew::Callback::noop()} disabled=true busy=true label="Albums" page_label="Sheet" range="1–25 of 80" class="mine" testid="t" /> }
+        => { <l::Pager page=9 pages=1000 slots=5 edges=false phone_steps=false titles=true on_page=|_| {} disabled=true busy=true label="Albums" page_label="Sheet" range="1–25 of 80" class="mine" testid="t" /> },
+    { <y::Pager page=1 pages=35 compact="Page 2 of 35" on_page={yew::Callback::noop()} /> }
+        => { <l::Pager page=1 pages=35 compact="Page 2 of 35" on_page=|_| {} /> },
+    { <y::Pager page=0 pages=3 drop_page={yew::Callback::from(|n: usize| yew::AttrValue::from(n.to_string()))} on_page={yew::Callback::noop()} /> }
+        => { <l::Pager page=0 pages=3 drop_page=leptos::prelude::Callback::new(|n: usize| n.to_string()) on_page=|_| {} /> },
+    { <y::Pager page=9 pages=7 counts={y::PagerCounts::new(312, 50)} on_page={yew::Callback::noop()} /> }
+        => { <l::Pager page=9 pages=7 counts=l::PagerCounts::new(312, 50) on_page=|_| {} /> },
+    { <y::Pager page=0 pages=1 counts={y::PagerCounts::new(0, 50)} on_page={yew::Callback::noop()} /> }
+        => { <l::Pager page=0 pages=1 counts=l::PagerCounts::new(0, 50) on_page=|_| {} /> },
+    { <y::Pager page=1 pages=7 summary={y::PagerSummary::new("Some", "Here")} range="unused" on_page={yew::Callback::noop()} /> }
+        => { <l::Pager page=1 pages=7 summary=l::PagerSummary::new("Some", "Here") range="unused" on_page=|_| {} /> },
+}
+
+fn yew_colours() -> Vec<y::ColorOption> {
+    vec![
+        y::ColorOption::new("", "None"),
+        y::ColorOption::new("#d92d20", "Red"),
+    ]
+}
+
+fn leptos_colours() -> Vec<l::ColorOption> {
+    vec![
+        l::ColorOption::new("", "None"),
+        l::ColorOption::new("#d92d20", "Red"),
+    ]
+}
+
+same! { color_selects:
+    { <y::ColorSelect options={yew_colours()} /> }
+        => { <l::ColorSelect options=leptos_colours() /> },
+    { <y::ColorSelect options={yew_colours()} placeholder="Pick" label="Colour" id="i" describedby="d" /> }
+        => { <l::ColorSelect options=leptos_colours() placeholder="Pick" label="Colour" id="i" describedby="d" /> },
+    { <y::ColorSelect options={yew_colours()} value="#d92d20" label="Colour" size={y::InputSize::Small} width={y::ColorSelectWidth::Fill} invalid=true disabled=true busy=true class="mine" testid="t" /> }
+        => { <l::ColorSelect options=leptos_colours() value="#d92d20" label="Colour" size=l::InputSize::Small width=l::ColorSelectWidth::Fill invalid=true disabled=true busy=true class="mine" testid="t" /> },
+    { <y::ColorSelect options={yew_colours()} value="#8e44ad" width={y::ColorSelectWidth::Swatch} /> }
+        => { <l::ColorSelect options=leptos_colours() value="#8e44ad" width=l::ColorSelectWidth::Swatch /> },
+    { <y::ColorSelect options={yew_colours()} value="" placeholder="Pick" /> }
+        => { <l::ColorSelect options=leptos_colours() value="" placeholder="Pick" /> },
+}
