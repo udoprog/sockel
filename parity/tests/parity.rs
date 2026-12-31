@@ -440,3 +440,74 @@ fn tooltips() {
     });
     assert_eq!(yew, leptos);
 }
+
+same! { confirms:
+    { <y::Confirm open=true title="Delete?" explanation="Gone." accept="Delete" on_accept={|_| ()} on_cancel={|_| ()} testid="t" /> }
+        => { <l::Confirm open=true title="Delete?" explanation="Gone." accept="Delete" on_accept=|_| () on_cancel=|_| () testid="t" /> },
+    { <y::Confirm open=true title="Send?" explanation="To all." details={html! { <i>{ "m" }</i> }} accept="Send" cancel_label="No"
+        icon={html! { <i>{ "m" }</i> }} danger=false busy=true accept_disabled=true error="It failed." on_accept={|_| ()} on_cancel={|_| ()} class="mine" /> }
+        => { <l::Confirm open=true title="Send?" explanation="To all." details=mark() accept="Send" cancel_label="No"
+            icon=mark() danger=false busy=true accept_disabled=true error="It failed." on_accept=|_| () on_cancel=|_| () class="mine" /> },
+    { <y::Confirm open=false title="Delete?" explanation="Gone." accept="Delete" on_accept={|_| ()} on_cancel={|_| ()} /> }
+        => { <l::Confirm open=false title="Delete?" explanation="Gone." accept="Delete" on_accept=|_| () on_cancel=|_| () /> },
+}
+
+same! { confirm_popovers:
+    { <y::ConfirmPopover open=true title="Delete?" explanation="Gone." accept="Delete" on_accept={|_| ()} on_cancel={|_| ()} testid="t" /> }
+        => { <l::ConfirmPopover open=true title="Delete?" explanation="Gone." accept="Delete" on_accept=|_| () on_cancel=|_| () testid="t" /> },
+    { <y::ConfirmPopover open=true compact=true title="Delete?" explanation="Gone." explanation_icon={html! { <i>{ "m" }</i> }}
+        details={html! { <i>{ "m" }</i> }} accept="Delete" danger=false error="It failed." on_accept={|_| ()} on_cancel={|_| ()} class="mine" /> }
+        => { <l::ConfirmPopover open=true compact=true title="Delete?" explanation="Gone." explanation_icon=mark()
+            details=mark() accept="Delete" danger=false error="It failed." on_accept=|_| () on_cancel=|_| () class="mine" /> },
+}
+
+same! { confirm_buttons:
+    { <y::ConfirmButton variant={y::ButtonVariant::Danger} size={y::ButtonSize::Small} icon={html! { <i>{ "m" }</i> }} title="Delete?" explanation="Gone." accept="Delete"
+        on_accept={|_| ()} class="mine" testid="t">{ "Delete" }</y::ConfirmButton> }
+        => { <l::ConfirmButton variant=l::ButtonVariant::Danger size=l::ButtonSize::Small icon=mark() title="Delete?" explanation="Gone." accept="Delete"
+            on_accept=|_| () class="mine" testid="t">"Delete"</l::ConfirmButton> },
+    { <y::ConfirmInline on_accept={|_| ()} testid="t">{ "Delete" }</y::ConfirmInline> }
+        => { <l::ConfirmInline on_accept=|_| () testid="t">"Delete"</l::ConfirmInline> },
+    { <y::ConfirmInline asking={true} busy=true danger=false question="Sure?" no_label="N" yes_label="Y" size={y::ButtonSize::Small} on_accept={|_| ()} class="mine">{ "Delete" }</y::ConfirmInline> }
+        => { <l::ConfirmInline asking=true busy=true danger=false question="Sure?" no_label="N" yes_label="Y" size=l::ButtonSize::Small on_accept=|_| () class="mine">"Delete"</l::ConfirmInline> },
+}
+
+same! { keycaps:
+    { <y::Kbd keys="Mod+Shift+k" /> } => { <l::Kbd keys="Mod+Shift+k" /> },
+    { <y::Kbd keys="ArrowDown" decorative=true class="mine" testid="t" /> }
+        => { <l::Kbd keys="ArrowDown" decorative=true class="mine" testid="t" /> },
+}
+
+same! { shortcut_helps:
+    { <y::ShortcutHelp open=true on_dismiss={|_| ()} class="mine" testid="t" /> }
+        => { <l::ShortcutHelp open=true on_dismiss=|_| () class="mine" testid="t" /> },
+    { <y::ShortcutHelp open=true on_dismiss={|_| ()} title="Keys" empty_label="None" /> }
+        => { <l::ShortcutHelp open=true on_dismiss=|_| () title="Keys" empty_label="None" /> },
+}
+
+fn yew_images() -> Vec<y::LightboxItem> {
+    vec![
+        y::LightboxItem::new("a.png", "A")
+            .caption("First")
+            .href("/a"),
+        y::LightboxItem::new("b.png", "B"),
+    ]
+}
+
+fn leptos_images() -> Vec<l::LightboxItem> {
+    vec![
+        l::LightboxItem::new("a.png", "A")
+            .caption("First")
+            .href("/a"),
+        l::LightboxItem::new("b.png", "B"),
+    ]
+}
+
+same! { lightboxes:
+    { <y::Lightbox items={yew_images()} index={Some(0)} on_index={|_| ()} on_dismiss={|_| ()} testid="t" /> }
+        => { <l::Lightbox items=leptos_images() index=Some(0) on_index=|_| () on_dismiss=|_| () testid="t" /> },
+    { <y::Lightbox items={yew_images()} index={Some(1)} on_index={|_| ()} on_dismiss={|_| ()} label="Photos" class="mine" /> }
+        => { <l::Lightbox items=leptos_images() index=Some(1) on_index=|_| () on_dismiss=|_| () label="Photos" class="mine" /> },
+    { <y::Lightbox items={yew_images()} index={Some(2)} on_index={|_| ()} on_dismiss={|_| ()} /> }
+        => { <l::Lightbox items=leptos_images() index=Some(2) on_index=|_| () on_dismiss=|_| () /> },
+}

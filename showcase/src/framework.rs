@@ -43,8 +43,12 @@ impl fmt::Display for Framework {
 
 /// The ids of the pages which show their component in Leptos too.
 pub const LEPTOS_PAGES: &[&str] = &[
+    "confirm",
+    "confirm-inline",
+    "confirm-popover",
     "dialog",
     "hover-card",
+    "lightbox",
     "popover",
     "reason-button",
     "switch",

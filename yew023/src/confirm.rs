@@ -3,21 +3,18 @@
 
 use crate::testid::with_testid;
 use std::cell::RefCell;
-use std::future::Future;
-use std::pin::Pin;
-use std::rc::Rc;
-use std::task::{Context, Poll, Waker};
 
 use crate::l10n::id;
 use crate::l10n::use_translator;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
+use crate::answer::{Reply, Showing};
 use crate::l10n::label;
 use crate::placement::focus_lost;
 use crate::{
-    ActionGroup, Button, ButtonSize, ButtonVariant, Dialog, DialogDismiss, Dismiss, Glyph, Icon,
-    Notice, Popover, PopoverAlign, Side, Tone, class,
+    ActionGroup, Answer, Button, ButtonSize, ButtonVariant, Dialog, DialogDismiss, Dismiss, Glyph,
+    Icon, Notice, Popover, PopoverAlign, Side, Tone, class,
 };
 
 fn accept_variant(danger: bool) -> ButtonVariant {
@@ -694,67 +691,6 @@ impl ConfirmRequest {
     }
 }
 
-#[derive(Default)]
-struct Slot {
-    value: Option<bool>,
-    waker: Option<Waker>,
-}
-
-/// The sending end of an [`Answer`].
-#[derive(Clone, Default)]
-struct Reply(Rc<RefCell<Slot>>);
-
-impl Reply {
-    /// The first answer stands.
-    fn send(&self, value: bool) {
-        let mut slot = self.0.borrow_mut();
-        if slot.value.is_none() {
-            slot.value = Some(value);
-            if let Some(waker) = slot.waker.take() {
-                waker.wake();
-            }
-        }
-    }
-}
-
-/// What [`ask`] returns: `true` when the user accepted, `false` when they
-/// cancelled, or another question replaced theirs.
-pub struct Answer(Reply);
-
-impl Future for Answer {
-    type Output = bool;
-
-    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<bool> {
-        let mut slot = (self.0).0.borrow_mut();
-        match slot.value {
-            Some(value) => Poll::Ready(value),
-            None => {
-                slot.waker = Some(cx.waker().clone());
-                Poll::Pending
-            }
-        }
-    }
-}
-
-/// The question showing, and who is waiting for its answer.
-#[derive(Default)]
-struct Showing(Option<Reply>);
-
-impl Showing {
-    /// Shows another question; the one showing is answered `false`.
-    fn replace(&mut self, reply: Reply) {
-        if let Some(old) = self.0.replace(reply) {
-            old.send(false);
-        }
-    }
-
-    fn resolve(&mut self, value: bool) {
-        if let Some(reply) = self.0.take() {
-            reply.send(value);
-        }
-    }
-}
-
 type Ask = Callback<(ConfirmRequest, Reply)>;
 
 thread_local! {
@@ -770,7 +706,7 @@ pub fn ask(request: ConfirmRequest) -> Answer {
         Some(host) => host.emit((request, reply.clone())),
         None => reply.send(false),
     }
-    Answer(reply)
+    Answer::to(reply)
 }
 
 /// Shows the questions [`ask`] puts, one at a time in a [`Confirm`]: render
@@ -863,54 +799,10 @@ mod tests {
         assert!(!dismissal(true).allows(Dismiss::Escape));
     }
 
-    fn run(answer: Answer) -> Option<bool> {
-        let mut answer = std::pin::pin!(answer);
-        let waker = futures::task::noop_waker();
-        match answer.as_mut().poll(&mut Context::from_waker(&waker)) {
-            Poll::Ready(value) => Some(value),
-            Poll::Pending => None,
-        }
-    }
-
-    #[test]
-    fn the_host_resolves_confirm_and_cancel() {
-        let mut showing = Showing::default();
-        for (value, expected) in [(true, true), (false, false)] {
-            let reply = Reply::default();
-            let answer = Answer(reply.clone());
-            showing.replace(reply);
-            assert_eq!(run(Answer(answer.0.clone())), None);
-            showing.resolve(value);
-            assert_eq!(run(answer), Some(expected));
-        }
-    }
-
-    #[test]
-    fn a_new_question_cancels_the_one_showing() {
-        let mut showing = Showing::default();
-        let (first, second) = (Reply::default(), Reply::default());
-        showing.replace(first.clone());
-        showing.replace(second.clone());
-        assert_eq!(run(Answer(first)), Some(false));
-        assert_eq!(run(Answer(second.clone())), None);
-        showing.resolve(true);
-        assert_eq!(run(Answer(second)), Some(true));
-    }
-
-    #[test]
-    fn the_first_answer_stands() {
-        let reply = Reply::default();
-        reply.send(true);
-        reply.send(false);
-        assert_eq!(run(Answer(reply)), Some(true));
-    }
-
     #[test]
     fn without_a_host_it_is_cancelled() {
-        assert_eq!(
-            run(ask(ConfirmRequest::new("Delete?", "Gone."))),
-            Some(false)
-        );
+        let answer = futures::FutureExt::now_or_never(ask(ConfirmRequest::new("Delete?", "Gone.")));
+        assert_eq!(answer, Some(false));
     }
 
     fn render_confirm(open: bool, danger: bool, error: bool) -> String {

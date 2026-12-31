@@ -476,8 +476,12 @@ pub use tone::Tone;
 
 #[cfg(feature = "action-group")]
 mod action_group;
+#[cfg(feature = "confirm")]
+mod answer;
 #[cfg(feature = "badge")]
 mod badge;
+#[cfg(feature = "shortcuts")]
+mod bindings;
 #[cfg(feature = "brand-logo")]
 mod brand_logo;
 #[cfg(feature = "button")]
@@ -500,6 +504,8 @@ mod chip;
 mod chip_select;
 #[cfg(feature = "choice")]
 mod choice;
+#[cfg(feature = "shortcuts")]
+mod chord;
 #[cfg(feature = "code-snippet")]
 mod code;
 #[cfg(feature = "code-editor")]
@@ -662,16 +668,22 @@ mod toast;
 mod tooltip;
 #[cfg(feature = "reorder")]
 mod tree_slide;
+#[cfg(feature = "lightbox")]
+mod viewer;
 #[cfg(any(feature = "drop-zone", feature = "reorder"))]
 mod window_listener;
 
 #[cfg(feature = "action-group")]
 pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
+#[cfg(feature = "confirm")]
+pub use answer::Answer;
 #[cfg(feature = "badge")]
 pub use badge::{
     Badge, BadgeFace, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillFace, PillProps,
     count, count_text, dot,
 };
+#[cfg(feature = "shortcuts")]
+pub use bindings::{Shortcut, shortcut_applies};
 #[cfg(feature = "brand-logo")]
 pub use brand_logo::{BrandLogo, BrandLogoProps, Theme};
 #[cfg(feature = "button")]
@@ -692,6 +704,8 @@ pub use chip::{
 pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 #[cfg(feature = "choice")]
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
+#[cfg(feature = "shortcuts")]
+pub use chord::{Chord, is_apple};
 #[cfg(feature = "code-snippet")]
 pub use code::{CodeSpan, CodeToken, Diagnostic, Severity, char_to_byte};
 #[cfg(feature = "code-editor")]
@@ -713,9 +727,9 @@ pub use composer::{
 };
 #[cfg(feature = "confirm")]
 pub use confirm::{
-    Answer, Confirm, ConfirmButton, ConfirmButtonProps, ConfirmHost, ConfirmInline,
-    ConfirmInlineProps, ConfirmPopover, ConfirmPopoverProps, ConfirmProps, ConfirmRequest, ask,
-    confirm_inline, confirm_popover,
+    Confirm, ConfirmButton, ConfirmButtonProps, ConfirmHost, ConfirmInline, ConfirmInlineProps,
+    ConfirmPopover, ConfirmPopoverProps, ConfirmProps, ConfirmRequest, ask, confirm_inline,
+    confirm_popover,
 };
 #[cfg(feature = "overlay")]
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
@@ -773,7 +787,7 @@ pub use layout::{
 #[cfg(feature = "library-toolbar")]
 pub use library_toolbar::{FilterField, FilterFieldProps, LibraryToolbar, LibraryToolbarProps};
 #[cfg(feature = "lightbox")]
-pub use lightbox::{Lightbox, LightboxItem, LightboxKey, LightboxProps, lightbox, lightbox_key};
+pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 #[cfg(feature = "select")]
 pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 #[cfg(feature = "loadable")]
@@ -873,8 +887,8 @@ pub use shell::{
 };
 #[cfg(feature = "shortcuts")]
 pub use shortcuts::{
-    Chord, Kbd, KbdProps, Shortcut, ShortcutHelp, ShortcutHelpProps, is_apple, kbd,
-    shortcut_applies, use_shortcut, use_shortcut_layer, use_shortcut_list,
+    Kbd, KbdProps, ShortcutHelp, ShortcutHelpProps, kbd, use_shortcut, use_shortcut_layer,
+    use_shortcut_list,
 };
 pub use size::use_width;
 #[cfg(feature = "skeleton")]
@@ -923,6 +937,8 @@ pub use tooltip::{
     DataTips, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps, Tooltip, TooltipProps,
     hover_card, tooltip,
 };
+#[cfg(feature = "lightbox")]
+pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
 
 #[cfg(test)]
 #[cfg(all(feature = "card-grid", feature = "media"))]

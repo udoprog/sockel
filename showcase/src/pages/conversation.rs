@@ -9,10 +9,12 @@ use sockel_yew023::{
     lightbox, lightbox_key, log_group, log_view, send_chord, set_composer_draft,
 };
 
+use super::leptos::overlays as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 /// A picture of `w` by `h` in a colour, drawn here: no file or network.
 fn picture(w: u32, h: u32, hue: u32, label: &str) -> String {
@@ -36,7 +38,16 @@ fn picture(w: u32, h: u32, hue: u32, label: &str) -> String {
     )
 }
 
-fn pictures(captions: bool, originals: bool) -> Vec<LightboxItem> {
+/// A picture as either framework's lightbox takes it.
+#[derive(Clone, PartialEq)]
+pub struct Shot {
+    pub src: String,
+    pub alt: String,
+    pub caption: Option<String>,
+    pub href: Option<String>,
+}
+
+fn shots(captions: bool, originals: bool) -> Vec<Shot> {
     [
         (1600, 900, 210, "Board"),
         (900, 1400, 30, "Phone"),
@@ -46,26 +57,36 @@ fn pictures(captions: bool, originals: bool) -> Vec<LightboxItem> {
     .into_iter()
     .map(|(w, h, hue, name)| {
         let src = picture(w, h, hue, name);
-        let mut item = LightboxItem::new(src.clone(), format!("{name} screenshot"));
-        if captions {
-            item = item.caption(format!(
-                "{name}: {w} by {h}, a caption under the image that may run to two lines"
-            ));
+        Shot {
+            alt: format!("{name} screenshot"),
+            caption: captions.then(|| {
+                format!("{name}: {w} by {h}, a caption under the image that may run to two lines")
+            }),
+            href: originals.then(|| src.clone()),
+            src,
         }
-        if originals {
-            item = item.href(src);
-        }
-        item
     })
     .collect()
 }
 
+fn item(shot: Shot) -> LightboxItem {
+    let mut item = LightboxItem::new(shot.src, shot.alt);
+    if let Some(caption) = shot.caption {
+        item = item.caption(caption);
+    }
+    if let Some(href) = shot.href {
+        item = item.href(href);
+    }
+    item
+}
+
 #[function_component]
 pub fn LightboxPage() -> Html {
+    let framework = use_framework();
     let captions = use_state(|| true);
     let originals = use_state(|| false);
     let index = use_state(|| None::<usize>);
-    let items = pictures(*captions, *originals);
+    let shots = shots(*captions, *originals);
 
     let controls = html! {
         <>
@@ -73,7 +94,8 @@ pub fn LightboxPage() -> Html {
             <Toggle label="href" value={*originals} on_change={bind(&originals)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &["let items = vec![LightboxItem::new(src, \"Board screenshot\").caption(\"Board\"), ..];".into()],
         El::new("Lightbox")
             .expr("items", "items")
@@ -95,6 +117,17 @@ pub fn LightboxPage() -> Html {
         lightbox_key("ArrowRight", false).map(|k| k == LightboxKey::Next),
     );
 
+    let shown = match framework {
+        Framework::Yew023 => {
+            let items: Vec<_> = shots.iter().cloned().map(item).collect();
+            html! { <Lightbox {items} index={*index} {on_index} {on_dismiss} /> }
+        }
+        Framework::Leptos08 => html! {
+            <Island<(Vec<Shot>, Option<usize>), Option<usize>> state={(shots.clone(), *index)}
+                on_event={bind(&index)} view={leptos::lightbox as fn(_, _) -> _} />
+        },
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -111,7 +144,7 @@ pub fn LightboxPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <div class={class::THUMBS}>
-                    { for items.iter().enumerate().map(|(i, item)| {
+                    { for shots.iter().enumerate().map(|(i, item)| {
                         let index = index.clone();
                         html! {
                             <button type="button" class={class::THUMB} aria-label={format!("Open {}", item.alt)}
@@ -126,7 +159,7 @@ pub fn LightboxPage() -> Html {
                     { "Click any thumbnail to open the lightbox. Use the arrow keys or swipe to move between images, press + or - (or double-click) to zoom, press 0 to fit the image to the screen, scroll to pan while zoomed, and press Escape to close." }
                 </span>
             </Demo>
-            <Lightbox {items} index={*index} {on_index} {on_dismiss} />
+            { shown }
         </Stack>
     }
 }

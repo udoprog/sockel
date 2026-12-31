@@ -68,8 +68,12 @@ pub use tone::Tone;
 
 #[cfg(feature = "action-group")]
 mod action_group;
+#[cfg(feature = "confirm")]
+mod answer;
 #[cfg(feature = "badge")]
 mod badge;
+#[cfg(feature = "shortcuts")]
+mod bindings;
 #[cfg(feature = "brand-logo")]
 mod brand_logo;
 #[cfg(feature = "button")]
@@ -82,6 +86,10 @@ mod checkbox;
 mod chip;
 #[cfg(feature = "choice")]
 mod choice;
+#[cfg(feature = "shortcuts")]
+mod chord;
+#[cfg(feature = "confirm")]
+mod confirm;
 #[cfg(feature = "overlay")]
 mod dialog;
 #[cfg(feature = "disclosure")]
@@ -110,6 +118,8 @@ mod layer;
 mod layout;
 #[cfg(feature = "overlay")]
 mod leaving;
+#[cfg(feature = "lightbox")]
+mod lightbox;
 #[cfg(feature = "overlay")]
 mod listener;
 #[cfg(feature = "loadable")]
@@ -135,6 +145,8 @@ mod popover;
 mod popup;
 #[cfg(feature = "input")]
 mod secret_input;
+#[cfg(feature = "shortcuts")]
+mod shortcuts;
 #[cfg(feature = "skeleton")]
 mod skeleton;
 #[cfg(feature = "skeleton")]
@@ -147,14 +159,20 @@ mod switch;
 mod tips;
 #[cfg(feature = "tooltip")]
 mod tooltip;
+#[cfg(feature = "lightbox")]
+mod viewer;
 
 #[cfg(feature = "action-group")]
 pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
+#[cfg(feature = "confirm")]
+pub use answer::Answer;
 #[cfg(feature = "badge")]
 pub use badge::{
     Badge, BadgeFace, BadgeProps, Count, CountProps, Dot, DotProps, Pill, PillFace, PillProps,
     count, count_text, dot,
 };
+#[cfg(feature = "shortcuts")]
+pub use bindings::{Shortcut, shortcut_applies};
 #[cfg(feature = "brand-logo")]
 pub use brand_logo::{BrandLogo, BrandLogoProps, Theme};
 #[cfg(feature = "button")]
@@ -169,6 +187,14 @@ pub use chip::{
 };
 #[cfg(feature = "choice")]
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
+#[cfg(feature = "shortcuts")]
+pub use chord::{Chord, is_apple};
+#[cfg(feature = "confirm")]
+pub use confirm::{
+    Confirm, ConfirmButton, ConfirmButtonProps, ConfirmHost, ConfirmInline, ConfirmInlineProps,
+    ConfirmPopover, ConfirmPopoverProps, ConfirmProps, ConfirmRequest, ask, confirm_inline,
+    confirm_popover,
+};
 #[cfg(feature = "overlay")]
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
 #[cfg(feature = "disclosure")]
@@ -205,6 +231,8 @@ pub use layout::{
     StackBox, StackProps, Toolbar, ToolbarBox, ToolbarPart, ToolbarPartBox, ToolbarPartProps,
     ToolbarProps, ToolbarSpacer, ToolbarSpacerProps, stack,
 };
+#[cfg(feature = "lightbox")]
+pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "mask-icon")]
@@ -227,6 +255,11 @@ pub use placement::{
 pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
 #[cfg(feature = "input")]
 pub use secret_input::{Reveal, SecretInput, SecretInputProps};
+#[cfg(feature = "shortcuts")]
+pub use shortcuts::{
+    Kbd, KbdProps, ShortcutHelp, ShortcutHelpProps, kbd, use_shortcut, use_shortcut_layer,
+    use_shortcut_list,
+};
 #[cfg(feature = "skeleton")]
 pub use skeleton::{Skeleton, SkeletonProps, SkeletonShape, skeleton};
 #[cfg(feature = "skeleton")]
@@ -242,3 +275,5 @@ pub use tooltip::{
     DataTips, DataTipsProps, HoverCard, HoverCardProps, ReasonButton, ReasonButtonProps, Tooltip,
     TooltipProps, hover_card, tooltip,
 };
+#[cfg(feature = "lightbox")]
+pub use viewer::{LightboxKey, backdrop_close, lightbox_key};

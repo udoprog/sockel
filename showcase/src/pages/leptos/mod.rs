@@ -1,6 +1,7 @@
 //! The pages' components in Leptos, each an [`Island`](crate::framework::Island)
 //! in its page that follows what the page's controls set.
 
+pub mod confirms;
 pub mod overlays;
 pub mod switch;
 
@@ -32,6 +33,7 @@ macro_rules! twins {
 
 twins! {
     ButtonSize { Regular, Small, Touch }
+    ButtonVariant { Secondary, Primary, Ghost, Quiet, Danger }
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
     Fit { Scroll, Slide }

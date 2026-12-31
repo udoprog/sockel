@@ -3,11 +3,12 @@ use std::time::Duration;
 use leptos::prelude::*;
 use sockel_leptos08::{
     Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, DataTips, Dialog, Dismiss, ElementRef,
-    Glyph, HoverCard, Icon, Popover, ReasonButton, Stack, Tooltip,
+    Glyph, HoverCard, Icon, Lightbox, LightboxItem, Popover, ReasonButton, Stack, Tooltip,
 };
 
 use super::Fields;
 use crate::class;
+use crate::pages::conversation::Shot;
 use crate::pages::dialog::{Body, Setup};
 use crate::pages::popover::{PopoverDemoProps, TALL};
 use crate::pages::tooltips::{HoverCardDemoProps, Situation, TooltipDemoProps};
@@ -331,6 +332,28 @@ pub fn reason_button(state: ArcRwSignal<Reason>, on_click: Callback<()>) -> AnyV
             on_click=move |_| on_click.run(())>
             {move || name.get()}
         </ReasonButton>
+    }
+    .into_any()
+}
+
+/// The lightbox over the page's pictures; `Some` shows another.
+pub fn lightbox(
+    state: ArcRwSignal<(Vec<Shot>, Option<usize>)>,
+    on_index: Callback<Option<usize>>,
+) -> AnyView {
+    let set = Fields::new(state);
+    let items = set.get(|(shots, _)| {
+        let item = |shot: &Shot| {
+            let mut item = LightboxItem::new(&shot.src, &shot.alt);
+            item.caption.clone_from(&shot.caption);
+            item.href.clone_from(&shot.href);
+            item
+        };
+        shots.iter().map(item).collect::<Vec<_>>()
+    });
+    view! {
+        <Lightbox items index=set.get(|s| s.1) on_index=move |index| on_index.run(Some(index))
+            on_dismiss=move |()| on_index.run(None) />
     }
     .into_any()
 }

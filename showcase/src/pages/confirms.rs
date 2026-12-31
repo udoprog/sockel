@@ -10,8 +10,10 @@ use sockel_yew023::{
     Stack, ask,
 };
 
-use crate::code::{El, snippet};
+use super::leptos::confirms as leptos;
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const VARIANTS: &[(&str, ButtonVariant)] = &[
     ("Secondary", ButtonVariant::Secondary),
@@ -48,22 +50,22 @@ const ICON_CODE: &str = "html! { <Icon glyph={Glyph::Close} /> }";
 
 /// What a confirm says and shows, as the controls set it.
 #[derive(Properties, PartialEq, Clone)]
-struct Setup {
-    title: Text,
-    explanation: Text,
-    danger: bool,
-    busy: bool,
-    error: bool,
-    details: bool,
-    icon: bool,
+pub struct Setup {
+    pub title: Text,
+    pub explanation: Text,
+    pub danger: bool,
+    pub busy: bool,
+    pub error: bool,
+    pub details: bool,
+    pub icon: bool,
 }
 
 impl Setup {
-    fn title(&self) -> String {
+    pub fn title(&self) -> String {
         self.title.of("Delete the list?")
     }
 
-    fn explanation(&self) -> String {
+    pub fn explanation(&self) -> String {
         self.explanation
             .of("The list and its 12 items are removed for good.")
     }
@@ -80,9 +82,13 @@ impl Setup {
         }
     }
 
-    fn error(&self) -> Option<AttrValue> {
+    pub fn failure(&self) -> Option<String> {
         self.error
-            .then(|| "Could not delete: the server did not answer.".into())
+            .then(|| "Could not delete: the server did not answer.".to_owned())
+    }
+
+    fn error(&self) -> Option<AttrValue> {
+        self.failure().map(AttrValue::from)
     }
 
     fn icon(&self) -> Option<Html> {
@@ -222,6 +228,7 @@ fn ConfirmDemo(props: &FrameProps) -> Html {
 
 #[function_component]
 pub fn ConfirmPage() -> Html {
+    let framework = use_framework();
     let common = use_common();
     let open = use_state(|| false);
     let setup = common.setup();
@@ -232,7 +239,8 @@ pub fn ConfirmPage() -> Html {
             <Toggle label="open" value={*open} on_change={bind(&open)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         common
             .code(El::new("Confirm"), "Delete")
@@ -240,6 +248,28 @@ pub fn ConfirmPage() -> Html {
             .expr("on_accept", "on_accept")
             .expr("on_cancel", "on_cancel"),
     );
+
+    let (demo, opened) = match framework {
+        Framework::Yew023 => (
+            html! { <ConfirmDemo setup={setup.clone()} /> },
+            html! {
+                <>
+                    <ConfirmHost />
+                    <ConfirmOf {setup} open={*open} on_open={bind(&open)} />
+                </>
+            },
+        ),
+        Framework::Leptos08 => (
+            html! {
+                <Island<Setup, ()> state={setup.clone()} on_event={Callback::noop()}
+                    view={leptos::confirm as fn(_, _) -> _} />
+            },
+            html! {
+                <Island<(Setup, bool), bool> state={(setup, *open)} on_event={bind(&open)}
+                    view={leptos::confirm_opened as fn(_, _) -> _} />
+            },
+        ),
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -254,24 +284,26 @@ pub fn ConfirmPage() -> Html {
                    await `ask(ConfirmRequest::new(title, explanation))`. Try both approaches below \
                    and copy the generated Yew markup from the Code panel.") }
             </p>
-            <ConfirmHost />
-            <Demo {controls} {code}>
-                <ConfirmDemo setup={setup.clone()} />
-            </Demo>
-            <ConfirmOf {setup} open={*open} on_open={bind(&open)} />
+            <Demo {controls} {code}>{ demo }</Demo>
+            { opened }
         </Stack>
     }
 }
 
+#[derive(Clone, PartialEq)]
+pub struct PopoverDemoProps {
+    pub setup: Setup,
+    pub side: Side,
+    pub align: PopoverAlign,
+    pub open: bool,
+    pub button: bool,
+    pub compact: bool,
+}
+
 #[derive(Properties, PartialEq)]
-struct PopoverDemoProps {
-    setup: Setup,
-    side: Side,
-    align: PopoverAlign,
-    open: bool,
+struct PopoverFrameProps {
+    shown: PopoverDemoProps,
     on_open: Callback<bool>,
-    button: bool,
-    compact: bool,
 }
 
 /// A compact confirm's line: the name it asks about, in bold, one item
@@ -288,13 +320,14 @@ const SUBJECT_CODE: &str =
     "html! { <span><strong>{ \"Quarterly report\" }</strong>{ \"?\" }</span> }";
 
 #[function_component]
-fn PopoverDemo(props: &PopoverDemoProps) -> Html {
+fn PopoverDemo(frame: &PopoverFrameProps) -> Html {
+    let props = &frame.shown;
     let s = &props.setup;
     let anchor = use_node_ref();
     let own = use_state(|| false);
     let open = props.open || *own;
     let close = {
-        let (own, on_open) = (own.clone(), props.on_open.clone());
+        let (own, on_open) = (own.clone(), frame.on_open.clone());
         Callback::from(move |()| {
             own.set(false);
             on_open.emit(false);
@@ -339,6 +372,7 @@ fn PopoverDemo(props: &PopoverDemoProps) -> Html {
 
 #[function_component]
 pub fn ConfirmPopoverPage() -> Html {
+    let framework = use_framework();
     let common = use_common();
     let side = use_state(Side::default);
     let align = use_state(PopoverAlign::default);
@@ -358,7 +392,8 @@ pub fn ConfirmPopoverPage() -> Html {
         </>
     };
     let code = if *button {
-        snippet(
+        snippet_in(
+            framework,
             &[],
             common
                 .code(El::new("ConfirmButton"), "Delete")
@@ -369,7 +404,8 @@ pub fn ConfirmPopoverPage() -> Html {
                 .line("{ \"Delete\" }"),
         )
     } else if *compact {
-        snippet(
+        snippet_in(
+            framework,
             &["let anchor = use_node_ref();".to_owned()],
             El::new("ConfirmPopover")
                 .expr("anchor", "anchor")
@@ -390,7 +426,8 @@ pub fn ConfirmPopoverPage() -> Html {
                 .expr("on_cancel", "on_cancel"),
         )
     } else {
-        snippet(
+        snippet_in(
+            framework,
             &["let anchor = use_node_ref();".to_owned()],
             common
                 .code(El::new("ConfirmPopover"), "Delete")
@@ -401,6 +438,15 @@ pub fn ConfirmPopoverPage() -> Html {
                 .expr("on_accept", "on_accept")
                 .expr("on_cancel", "on_cancel"),
         )
+    };
+
+    let shown = PopoverDemoProps {
+        setup,
+        side: *side,
+        align: *align,
+        open: *open,
+        button: *button,
+        compact: *compact,
     };
 
     html! {
@@ -417,15 +463,34 @@ pub fn ConfirmPopoverPage() -> Html {
                    and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <PopoverDemo {setup} side={*side} align={*align} open={*open}
-                    on_open={bind(&open)} button={*button} compact={*compact} />
+                { match framework {
+                    Framework::Yew023 => html! { <PopoverDemo {shown} on_open={bind(&open)} /> },
+                    Framework::Leptos08 => html! {
+                        <Island<PopoverDemoProps, bool> state={shown} on_event={bind(&open)}
+                            view={leptos::confirm_popover as fn(_, _) -> _} />
+                    },
+                } }
             </Demo>
         </Stack>
     }
 }
 
+/// What the inline confirm's page sets.
+#[derive(Clone, PartialEq)]
+pub struct InlineDemoProps {
+    pub label: Text,
+    pub variant: ButtonVariant,
+    pub size: ButtonSize,
+    pub danger: bool,
+    pub disabled: bool,
+    pub busy: bool,
+    pub icon: bool,
+    pub asking: bool,
+}
+
 #[function_component]
 pub fn ConfirmInlinePage() -> Html {
+    let framework = use_framework();
     let label = use_state(|| Text::Short);
     let variant = use_state(|| ButtonVariant::Danger);
     let size = use_state(ButtonSize::default);
@@ -453,7 +518,8 @@ pub fn ConfirmInlinePage() -> Html {
         Callback::from(move |()| accepted.set(*accepted + 1))
     };
     let name = label.of("Delete");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("ConfirmInline")
             .variant("variant", *variant)
@@ -467,6 +533,43 @@ pub fn ConfirmInlinePage() -> Html {
             .expr("on_accept", "on_accept")
             .line(crate::code::text_node(&name)),
     );
+
+    let row = match framework {
+        Framework::Yew023 => html! {
+                    <div class={class::SAMPLE}>
+                        <Cluster justify={Justify::Between} align={Align::Center}>
+                            <span>{ "Quarterly report" }</span>
+                            <ConfirmInline variant={*variant} size={*size} danger={*danger}
+                                disabled={*disabled} busy={*busy} asking={Some(*asking)}
+                                icon={(*icon).then(trash)} on_ask={bind(&asking)}
+                                on_accept={accept}>
+                                { name }
+                            </ConfirmInline>
+                        </Cluster>
+                    </div>
+        },
+        Framework::Leptos08 => {
+            let state = InlineDemoProps {
+                label: *label,
+                variant: *variant,
+                size: *size,
+                danger: *danger,
+                disabled: *disabled,
+                busy: *busy,
+                icon: *icon,
+                asking: *asking,
+            };
+            let asking = asking.clone();
+            let on_event = Callback::from(move |event| match event {
+                Some(on) => asking.set(on),
+                None => accept.emit(()),
+            });
+            html! {
+                <Island<InlineDemoProps, Option<bool>> {state} {on_event}
+                    view={leptos::confirm_inline as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -483,17 +586,7 @@ pub fn ConfirmInlinePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <Stack>
-                    <div class={class::SAMPLE}>
-                        <Cluster justify={Justify::Between} align={Align::Center}>
-                            <span>{ "Quarterly report" }</span>
-                            <ConfirmInline variant={*variant} size={*size} danger={*danger}
-                                disabled={*disabled} busy={*busy} asking={Some(*asking)}
-                                icon={(*icon).then(trash)} on_ask={bind(&asking)}
-                                on_accept={accept}>
-                                { name }
-                            </ConfirmInline>
-                        </Cluster>
-                    </div>
+                    { row }
                     <p class={class::SAMPLE}>{ format!("Confirmed {} times. Notice that the row above keeps its size while asking.", *accepted) }</p>
                 </Stack>
             </Demo>
