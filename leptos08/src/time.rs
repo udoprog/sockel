@@ -78,9 +78,20 @@ pub fn Time(
         Some(_) => None,
         None => time_next(get(style), get(at), clock),
     });
-    let moment = Memo::new(move |_| local(get(at)));
+    // A server has neither the reader's clock nor their time zone. What it
+    // rendered is what hydration must find, so both wait for an effect.
+    let here = RwSignal::new(false);
+    Effect::new(move |_| _ = here.try_set(true));
+    let moment = Memo::new(move |_| {
+        let at = get(at);
+        if here.get() {
+            local(at)
+        } else {
+            Default::default()
+        }
+    });
     let said = Memo::new(move |_| {
-        let now = own(now).unwrap_or_else(|| get(clock));
+        let now = own(now).unwrap_or_else(|| if here.get() { get(clock) } else { 0 });
         match time_text(get(style), get(at), now) {
             Some(text) => say(|id, args| phrases.say_with(id, args), &text),
             None => moment.get().0,
