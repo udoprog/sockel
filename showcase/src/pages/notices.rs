@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::notices as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -8,8 +9,9 @@ use sockel_yew023::{
     notice,
 };
 
-use crate::code::{CodeCard, El, snippet, text_node};
+use crate::code::{CodeCard, El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const TONES: &[(&str, Tone)] = &[
     ("Neutral", Tone::Neutral),
@@ -23,8 +25,20 @@ fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
+/// What the Notice page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct NoticeShown {
+    pub tone: Tone,
+    pub text: Text,
+    pub icon: bool,
+    pub action: bool,
+    pub close: bool,
+    pub open: bool,
+}
+
 #[function_component]
 pub fn NoticePage() -> Html {
+    let framework = use_framework();
     let tone = use_state(|| Tone::Accent);
     let text = use_state(|| Text::Short);
     let icon = use_state(|| true);
@@ -44,25 +58,41 @@ pub fn NoticePage() -> Html {
         </>
     };
 
-    let on_dismiss = {
+    let closed = {
         let open = open.clone();
         let closes = closes.clone();
-        Callback::from(move |_: MouseEvent| {
+        Callback::from(move |()| {
             closes.set(*closes + 1);
             open.set(false);
         })
     };
+    let on_dismiss = closed.reform(|_: MouseEvent| ());
 
     let words = text.of("Your changes were saved");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Notice")
             .expr_if(*tone != Tone::Accent, "tone", format!("Tone::{:?}", *tone))
-            .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Check} /> }")
+            .expr_if(
+                *icon,
+                "icon",
+                match framework {
+                    Framework::Yew023 => "html! { <Icon glyph={Glyph::Check} /> }",
+                    Framework::Leptos08 => "|| view! { <Icon glyph=Glyph::Check /> }",
+                },
+            )
             .expr_if(
                 *action,
                 "action",
-                "html! { <Button size={ButtonSize::Small}>{ \"Undo\" }</Button> }",
+                match framework {
+                    Framework::Yew023 => {
+                        "html! { <Button size={ButtonSize::Small}>{ \"Undo\" }</Button> }"
+                    }
+                    Framework::Leptos08 => {
+                        "|| view! { <Button size=ButtonSize::Small>\"Undo\"</Button> }"
+                    }
+                },
             )
             .expr_if(*close, "on_dismiss", "on_dismiss")
             .line_if(!words.is_empty(), text_node(&words)),
@@ -81,14 +111,32 @@ pub fn NoticePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("notice(tone)", &notice(*tone)) }
-                if *open {
-                    <Notice tone={*tone}
-                        icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}
-                        action={action.then(|| html! { <Button size={ButtonSize::Small}>{ "Undo" }</Button> })}
-                        on_dismiss={close.then_some(on_dismiss)}>
-                        { text.of("Your changes were saved") }
-                    </Notice>
-                }
+                { match framework {
+                    Framework::Yew023 => html! {
+                        if *open {
+                            <Notice tone={*tone}
+                                icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}
+                                action={action.then(|| html! { <Button size={ButtonSize::Small}>{ "Undo" }</Button> })}
+                                on_dismiss={close.then_some(on_dismiss)}>
+                                { text.of("Your changes were saved") }
+                            </Notice>
+                        }
+                    },
+                    Framework::Leptos08 => {
+                        let state = NoticeShown {
+                            tone: *tone,
+                            text: *text,
+                            icon: *icon,
+                            action: *action,
+                            close: *close,
+                            open: *open,
+                        };
+                        html! {
+                            <Island<NoticeShown, ()> {state} on_event={closed}
+                                view={leptos::notice as fn(_, _) -> _} />
+                        }
+                    }
+                } }
                 <span class={class::CONTROL_LABEL}>
                     { format!("Closed {} times. Closing a notice collapses its space by design; toggle Shown to display it again.", *closes) }
                 </span>
@@ -104,13 +152,39 @@ const CAUSES: &[(&str, Text)] = &[
     ("None", Text::Empty),
 ];
 
-const CAUSE_LIST: &[&str] = &[
+pub const CAUSE_LIST: &[&str] = &[
     "error sending request for url (http://localhost/api/items)",
     "connection refused (os error 111)",
 ];
 
+/// What the ErrorBox page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ErrorShown {
+    pub text: Text,
+    pub titled: bool,
+    pub cause: Text,
+    pub causes: bool,
+    pub retry: bool,
+    pub retrying: bool,
+    pub icon: bool,
+    pub dismiss: bool,
+}
+
+impl ErrorShown {
+    pub fn cause_text(&self) -> Option<String> {
+        (self.cause != Text::Empty).then(|| self.cause.of("TypeError: failed to fetch /api/items"))
+    }
+}
+
+/// What the ErrorBox asks for.
+pub enum ErrorTold {
+    Retry,
+    Dismiss,
+}
+
 #[function_component]
 pub fn ErrorBoxPage() -> Html {
+    let framework = use_framework();
     let text = use_state(|| Text::Short);
     let titled = use_state(|| true);
     let cause = use_state(|| Text::Short);
@@ -135,14 +209,15 @@ pub fn ErrorBoxPage() -> Html {
         </>
     };
 
-    let on_dismiss = {
-        let dismissed = dismissed.clone();
-        Callback::from(move |_: MouseEvent| dismissed.set(*dismissed + 1))
+    let told = {
+        let (retries, dismissed) = (retries.clone(), dismissed.clone());
+        Callback::from(move |told: ErrorTold| match told {
+            ErrorTold::Retry => retries.set(*retries + 1),
+            ErrorTold::Dismiss => dismissed.set(*dismissed + 1),
+        })
     };
-    let on_retry = {
-        let retries = retries.clone();
-        Callback::from(move |_: MouseEvent| retries.set(*retries + 1))
-    };
+    let on_dismiss = told.reform(|_: MouseEvent| ErrorTold::Dismiss);
+    let on_retry = told.reform(|_: MouseEvent| ErrorTold::Retry);
     let cause_text = (*cause != Text::Empty)
         .then(|| AttrValue::from(cause.of("TypeError: failed to fetch /api/items")));
 
@@ -153,7 +228,8 @@ pub fn ErrorBoxPage() -> Html {
     };
 
     let words = text.of("The list is not available right now");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("ErrorBox")
             .text_if(*titled, "title", "Could not load the items")
@@ -176,7 +252,14 @@ pub fn ErrorBoxPage() -> Html {
             )
             .expr_if(*retry, "on_retry", "on_retry")
             .flag("retrying", *retrying)
-            .expr_if(*icon, "icon", "html! { \"!\" }")
+            .expr_if(
+                *icon,
+                "icon",
+                match framework {
+                    Framework::Yew023 => "html! { \"!\" }",
+                    Framework::Leptos08 => "|| \"!\"",
+                },
+            )
             .expr_if(*dismiss, "on_dismiss", "on_dismiss")
             .line_if(!words.is_empty(), text_node(&words)),
     );
@@ -194,12 +277,32 @@ pub fn ErrorBoxPage() -> Html {
                    configure the error box and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <ErrorBox title={titled.then_some(AttrValue::Static("Could not load the items"))}
-                    cause={cause_text} causes={cause_list} on_retry={retry.then_some(on_retry)} retrying={*retrying}
-                    icon={icon.then(|| html! { "!" })}
-                    on_dismiss={dismiss.then_some(on_dismiss)}>
-                    { text.of("The list is not available right now") }
-                </ErrorBox>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <ErrorBox title={titled.then_some(AttrValue::Static("Could not load the items"))}
+                            cause={cause_text} causes={cause_list} on_retry={retry.then_some(on_retry)} retrying={*retrying}
+                            icon={icon.then(|| html! { "!" })}
+                            on_dismiss={dismiss.then_some(on_dismiss)}>
+                            { text.of("The list is not available right now") }
+                        </ErrorBox>
+                    },
+                    Framework::Leptos08 => {
+                        let state = ErrorShown {
+                            text: *text,
+                            titled: *titled,
+                            cause: *cause,
+                            causes: *causes,
+                            retry: *retry,
+                            retrying: *retrying,
+                            icon: *icon,
+                            dismiss: *dismiss,
+                        };
+                        html! {
+                            <Island<ErrorShown, ErrorTold> {state} on_event={told}
+                                view={leptos::error_box as fn(_, _) -> _} />
+                        }
+                    }
+                } }
                 <span class={class::CONTROL_LABEL}>{ format!("Retried {} times, dismissed {} times", *retries, *dismissed) }</span>
             </Demo>
         </Stack>
@@ -220,8 +323,31 @@ const EMPTY_CIRCLE: &str = r#"// style/_sockel.scss
     $empty-state-compact-icon-fill: transparent,
 );"#;
 
+/// What the EmptyState page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct EmptyShown {
+    pub title: Text,
+    pub hint: Text,
+    pub icon: bool,
+    pub actions: bool,
+    pub compact: bool,
+    pub bare_icon: bool,
+}
+
+impl EmptyShown {
+    /// The hint, empty for none.
+    pub fn hint_text(&self) -> String {
+        if self.hint == Text::Empty {
+            String::new()
+        } else {
+            self.hint.of("Add one to get started")
+        }
+    }
+}
+
 #[function_component]
 pub fn EmptyStatePage() -> Html {
+    let framework = use_framework();
     let title = use_state(|| Text::Short);
     let hint = use_state(|| Text::Short);
     let icon = use_state(|| true);
@@ -240,21 +366,39 @@ pub fn EmptyStatePage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("EmptyState")
             .text("title", &title.of("No items yet"))
             .flag("compact", *compact)
-            .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Search} /> }")
+            .expr_if(
+                *icon,
+                "icon",
+                match framework {
+                    Framework::Yew023 => "html! { <Icon glyph={Glyph::Search} /> }",
+                    Framework::Leptos08 => "|| view! { <Icon glyph=Glyph::Search /> }",
+                },
+            )
             .flag("bare_icon", *icon && *bare_icon)
             .expr_if(
                 *hint != Text::Empty,
                 "hint",
-                format!("html! {{ {:?} }}", hint.of("Add one to get started")),
+                match framework {
+                    Framework::Yew023 => {
+                        format!("html! {{ {:?} }}", hint.of("Add one to get started"))
+                    }
+                    Framework::Leptos08 => format!("|| {:?}", hint.of("Add one to get started")),
+                },
             )
             .line_if(
                 *actions,
-                "<Button size={ButtonSize::Small}>{ \"Add item\" }</Button>",
+                match framework {
+                    Framework::Yew023 => {
+                        "<Button size={ButtonSize::Small}>{ \"Add item\" }</Button>"
+                    }
+                    Framework::Leptos08 => "<Button size=ButtonSize::Small>\"Add item\"</Button>",
+                },
             ),
     );
 
@@ -271,11 +415,29 @@ pub fn EmptyStatePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("empty_state(compact)", &empty_state(*compact)) }
-                <EmptyState title={title.of("No items yet")} compact={*compact} bare_icon={*bare_icon}
-                    icon={icon.then(|| html! { <Icon glyph={Glyph::Search} /> })}
-                    hint={(*hint != Text::Empty).then(|| html! { { hint.of("Add one to get started") } })}>
-                    if *actions { <Button size={ButtonSize::Small}>{ "Add item" }</Button> }
-                </EmptyState>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <EmptyState title={title.of("No items yet")} compact={*compact} bare_icon={*bare_icon}
+                            icon={icon.then(|| html! { <Icon glyph={Glyph::Search} /> })}
+                            hint={(*hint != Text::Empty).then(|| html! { { hint.of("Add one to get started") } })}>
+                            if *actions { <Button size={ButtonSize::Small}>{ "Add item" }</Button> }
+                        </EmptyState>
+                    },
+                    Framework::Leptos08 => {
+                        let state = EmptyShown {
+                            title: *title,
+                            hint: *hint,
+                            icon: *icon,
+                            actions: *actions,
+                            compact: *compact,
+                            bare_icon: *bare_icon,
+                        };
+                        html! {
+                            <Island<EmptyShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::empty_state as fn(_, _) -> _} />
+                        }
+                    }
+                } }
                 <div class={class::SAMPLE}>{ "Sample list row for height comparison" }</div>
             </Demo>
             <p class={class::PROSE}>

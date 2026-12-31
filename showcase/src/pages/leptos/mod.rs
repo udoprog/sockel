@@ -1,17 +1,29 @@
 //! The pages' components in Leptos, each an [`Island`](crate::framework::Island)
 //! in its page that follows what the page's controls set.
 
+pub mod actions;
+pub mod badges;
+pub mod brand_logo;
+pub mod buttons;
 pub mod cast_player;
 pub mod code;
 pub mod color_select;
 pub mod confirms;
 pub mod diffs;
+pub mod disclosures;
 pub mod files;
+pub mod heads;
+pub mod icons;
 pub mod lanes;
+pub mod layout;
 pub mod library;
+pub mod loading;
 pub mod log_view;
 pub mod manual;
+pub mod mask_icon;
+pub mod media;
 pub mod menus;
+pub mod notices;
 pub mod numbers;
 pub mod overlays;
 pub mod pagers;
@@ -59,21 +71,29 @@ macro_rules! twins {
 }
 
 twins! {
+    Align { Center, Top, Baseline, Bottom, Stretch }
+    AvatarSize { Medium, Small, Large, Huge }
     ButtonSize { Regular, Small, Touch }
-    ButtonVariant { Secondary, Primary, Ghost, Quiet, Danger }
+    ButtonVariant { Secondary, Primary, Ghost, Quiet, Danger, Success }
     ChangeKind { Modified, Added, Removed, Renamed, TypeChanged, Metadata }
     ColorSelectWidth { Fixed, Fill, Swatch }
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
     Fit { Scroll, Slide }
+    Gap { Normal, None, Hair, Snug, Tight, Medium, Loose, Wide }
     Glyph {
-        Check, Close, Desktop, Document, Download, Drive, Ellipsis, Film, Grip, Home, Pencil,
-        Picture, Plus, Replay, Search,
+        Check, ChevronDown, ChevronRight, ChevronUp, Close, Copy, Desktop, Document, Download,
+        Drive, Ellipsis, Eye, EyeOff, Film, Grip, Home, Minus, Music, Pause, Pencil, Picture,
+        Play, Plus, Replay, Search, Spinner,
     }
     GridSize { Normal, Wide, Narrow }
+    HeadLevel { H1, H2, H3, H4 }
     InputSize { Regular, Small, Touch }
+    Inset { Normal, Compact, Flush }
+    Justify { Start, Center, Between, End }
     LoadState { Loading, Ready, Empty, Error }
     MenuWidth { Regular, Wide, Wider, Panel }
+    PanelGround { Sunk, Tint, Bare }
     PickerVariant { Field, Small }
     PopoverAlign { Start, Center, End }
     SeamAxis { Columns, Rows }
@@ -81,8 +101,42 @@ twins! {
     Severity { Error, Info, Warning }
     Side { Below, Above, Start, End }
     SortDirection { Ascending, Descending }
+    Theme { Light, Dark }
     TimeStyle { Ago, Since, Until, Left, At }
     Tone { Neutral, Accent, Success, Warning, Danger, Busy, Unset }
+}
+
+impl Twin for y::Ratio {
+    type Leptos = l::Ratio;
+
+    fn twin(self) -> l::Ratio {
+        match self {
+            y::Ratio::Screenshot => l::Ratio::Screenshot,
+            y::Ratio::Banner => l::Ratio::Banner,
+            y::Ratio::Square => l::Ratio::Square,
+            y::Ratio::Explicit(width, height) => l::Ratio::Explicit(width, height),
+            _ => l::Ratio::Poster,
+        }
+    }
+}
+
+impl Twin for y::SkeletonShape {
+    type Leptos = l::SkeletonShape;
+
+    fn twin(self) -> l::SkeletonShape {
+        match self {
+            y::SkeletonShape::Line => l::SkeletonShape::Line,
+            y::SkeletonShape::Row => l::SkeletonShape::Row,
+            y::SkeletonShape::Image(ratio) => l::SkeletonShape::Image(ratio.twin()),
+            _ => l::SkeletonShape::Block,
+        }
+    }
+}
+
+/// The classes of several, as Yew's `classes!` joins them.
+pub fn joined(classes: &[&str]) -> String {
+    let classes: Vec<&str> = classes.iter().copied().filter(|c| !c.is_empty()).collect();
+    classes.join(" ")
 }
 
 fn spot(spot: l::ReorderSpot) -> y::ReorderSpot {

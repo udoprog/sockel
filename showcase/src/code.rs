@@ -148,6 +148,17 @@ pub fn each(list: &str, each: &str, count: usize, thing: &str) -> String {
     format!("{{ for {list}.iter().map({each}) }} // {count} {thing}{plural}")
 }
 
+/// [`each`] in a framework's markup.
+pub fn each_in(framework: Framework, list: &str, item: &str, count: usize, thing: &str) -> String {
+    match framework {
+        Framework::Yew023 => each(list, item, count, thing),
+        Framework::Leptos08 => {
+            let plural = if count == 1 { "" } else { "s" };
+            format!("{{{list}.iter().map({item}).collect_view()}} // {count} {thing}{plural}")
+        }
+    }
+}
+
 /// `{ "text" }`.
 pub fn text_node(text: &str) -> String {
     format!("{{ {text:?} }}")

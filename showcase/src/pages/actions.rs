@@ -1,12 +1,14 @@
 use yew::prelude::*;
 
+use super::leptos::actions as leptos;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{ActionGroup, ActionGroupBox, Cluster, Gap, IconButton, Stack, icon_button};
 
-use crate::code::{El, each, snippet, text_node};
+use crate::code::{El, each_in, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 /// A small icon, as an app would supply one.
 fn icon() -> Html {
@@ -22,8 +24,20 @@ fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
+/// What the ActionGroup page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Group {
+    pub end: bool,
+    pub quiet: bool,
+    pub nowrap: bool,
+    pub in_row: bool,
+    pub count: usize,
+    pub text: Text,
+}
+
 #[function_component]
 pub fn ActionGroupPage() -> Html {
+    let framework = use_framework();
     let end = use_state(|| false);
     let quiet = use_state(|| false);
     let nowrap = use_state(|| false);
@@ -69,9 +83,10 @@ pub fn ActionGroupPage() -> Html {
         .flag("nowrap", *nowrap)
         .line_if(
             *count > 0,
-            each("actions", "action_button", *count, "button"),
+            each_in(framework, "actions", "action_button", *count, "button"),
         );
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         if *in_row {
             El::new("Cluster")
@@ -98,14 +113,32 @@ pub fn ActionGroupPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("ActionGroupBox::default().end(end).quiet(quiet).nowrap(nowrap).classes()", &ActionGroupBox::default().end(*end).quiet(*quiet).nowrap(*nowrap).classes()) }
-                if *in_row {
-                    <Cluster class={class::OUTLINED}>
-                        <span>{ "Saved two minutes ago" }</span>
-                        { group }
-                    </Cluster>
-                } else {
-                    <div class={class::OUTLINED}>{ group }</div>
-                }
+                { match framework {
+                    Framework::Yew023 => html! {
+                        if *in_row {
+                            <Cluster class={class::OUTLINED}>
+                                <span>{ "Saved two minutes ago" }</span>
+                                { group }
+                            </Cluster>
+                        } else {
+                            <div class={class::OUTLINED}>{ group }</div>
+                        }
+                    },
+                    Framework::Leptos08 => {
+                        let state = Group {
+                            end: *end,
+                            quiet: *quiet,
+                            nowrap: *nowrap,
+                            in_row: *in_row,
+                            count: *count,
+                            text: *text,
+                        };
+                        html! {
+                            <Island<Group, ()> {state} on_event={Callback::noop()}
+                                view={leptos::action_group as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
@@ -121,8 +154,43 @@ const VARIANTS: &[(&str, &str)] = &[
 
 const DIALOGS: &[(&str, bool)] = &[("No", false), ("Yes (click to open)", true)];
 
+/// What the IconButton page's controls set, and what it has been told.
+#[derive(Clone, PartialEq)]
+pub struct IconShown {
+    pub variant: &'static str,
+    pub trailing: bool,
+    pub disabled: bool,
+    pub small: bool,
+    pub named: bool,
+    pub dialog: bool,
+    pub open: bool,
+    pub clicks: i32,
+    pub text: Text,
+}
+
+impl IconShown {
+    pub fn alone(&self) -> bool {
+        self.variant == sockel_yew023::class::ICON
+    }
+
+    pub fn class(&self) -> String {
+        let small = if self.small { class::SMALL } else { "" };
+        super::leptos::joined(&[class::BUTTON, self.variant, small])
+    }
+
+    pub fn status(&self) -> String {
+        let dialog = match (self.dialog, self.open) {
+            (false, _) => "",
+            (true, true) => ", dialog open",
+            (true, false) => ", dialog closed",
+        };
+        format!("Clicked {} times{dialog}", self.clicks)
+    }
+}
+
 #[function_component]
 pub fn IconButtonPage() -> Html {
+    let framework = use_framework();
     let variant = use_state(|| "");
     let trailing = use_state(|| false);
     let disabled = use_state(|| false);
@@ -149,7 +217,7 @@ pub fn IconButtonPage() -> Html {
         let open = open.clone();
         let clicks = clicks.clone();
         let dialog = *dialog;
-        Callback::from(move |_: MouseEvent| {
+        Callback::from(move |()| {
             clicks.set(*clicks + 1);
             if dialog {
                 open.set(!*open);
@@ -176,7 +244,14 @@ pub fn IconButtonPage() -> Html {
         let small = if *small { ", \"small\"" } else { "" };
         button.expr(
             "class",
-            format!("classes!(\"button\", sockel_yew023::class::ICON{small})"),
+            match framework {
+                Framework::Yew023 => {
+                    format!("classes!(\"button\", sockel_yew023::class::ICON{small})")
+                }
+                Framework::Leptos08 => {
+                    format!("[\"button\", sockel_leptos08::class::ICON{small}].join(\" \")")
+                }
+            },
         )
     } else {
         let mut parts = vec!["button"];
@@ -186,15 +261,29 @@ pub fn IconButtonPage() -> Html {
     };
     let label_code =
         (!alone).then(|| format!("<span>{}</span>", text_node(&text.of("Add an item"))));
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         button
             .flag("trailing", *trailing)
             .flag("disabled", *disabled)
-            .expr_if(*dialog, "dialog", "Some(open)")
+            .expr_if(
+                *dialog,
+                "dialog",
+                match framework {
+                    Framework::Yew023 => "Some(open)",
+                    Framework::Leptos08 => "open",
+                },
+            )
             .text("title", "Add an item")
             .text_if(*named, "label", "Add an item to the list")
-            .expr("onclick", "on_click")
+            .expr(
+                match framework {
+                    Framework::Yew023 => "onclick",
+                    Framework::Leptos08 => "on_click",
+                },
+                "on_click",
+            )
             .line_if(*trailing && !alone, label_code.clone().unwrap_or_default())
             .line("{ icon() }")
             .line_if(!*trailing && !alone, label_code.unwrap_or_default()),
@@ -215,16 +304,39 @@ pub fn IconButtonPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("icon_button(class, trailing)", &classes) }
-                <Cluster>
-                    <IconButton {class} trailing={*trailing} disabled={*disabled}
-                        dialog={dialog.then_some(*open)} title="Add an item"
-                        label={named.then(|| AttrValue::from("Add an item to the list"))} {onclick}>
-                        if *trailing { { for label.clone() } { icon() } } else { { icon() } { for label } }
-                    </IconButton>
-                    <span class={class::CONTROL_LABEL}>
-                        { format!("Clicked {} times{}", *clicks, if *dialog { format!(", dialog {}", if *open { "open" } else { "closed" }) } else { String::new() }) }
-                    </span>
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <IconButton {class} trailing={*trailing} disabled={*disabled}
+                                dialog={dialog.then_some(*open)} title="Add an item"
+                                label={named.then(|| AttrValue::from("Add an item to the list"))}
+                            onclick={onclick.reform(|_: MouseEvent| ())}>
+                                if *trailing { { for label.clone() } { icon() } } else { { icon() } { for label } }
+                            </IconButton>
+                            <span class={class::CONTROL_LABEL}>
+                                { format!("Clicked {} times{}", *clicks, if *dialog { format!(", dialog {}", if *open { "open" } else { "closed" }) } else { String::new() }) }
+                            </span>
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = IconShown {
+                            variant: *variant,
+                            trailing: *trailing,
+                            disabled: *disabled,
+                            small: *small,
+                            named: *named,
+                            dialog: *dialog,
+                            open: *open,
+                            clicks: *clicks,
+                            text: *text,
+                        };
+                        let on_event = onclick.clone();
+                        html! {
+                            <Island<IconShown, ()> {state} {on_event}
+                                view={leptos::icon_button as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

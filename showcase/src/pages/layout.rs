@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::layout as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -8,8 +9,9 @@ use sockel_yew023::{
     Toolbar, ToolbarBox, ToolbarSpacer,
 };
 
-use crate::code::{El, each, snippet, text_node};
+use crate::code::{El, each_in, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind, button, samples};
+use crate::framework::{Framework, Island, use_framework};
 
 const GAPS: &[(&str, Gap)] = &[
     ("Normal", Gap::Normal),
@@ -50,8 +52,20 @@ const TAGS: &[(&str, &str)] = &[
     ("ol", "ol"),
 ];
 
+/// What the Stack page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct StackShown {
+    pub gap: Gap,
+    pub tag: &'static str,
+    pub count: usize,
+    pub text: Text,
+    pub flush: bool,
+    pub paragraphs: bool,
+}
+
 #[function_component]
 pub fn StackPage() -> Html {
+    let framework = use_framework();
     let gap = use_state(|| Gap::Normal);
     let tag = use_state(|| "div");
     let count = use_state(|| 3);
@@ -70,13 +84,14 @@ pub fn StackPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Stack")
             .variant("gap", *gap)
             .text_if(*tag != "div", "tag", *tag)
             .flag("flush", *flush)
-            .line_if(*count > 0, items(*tag, *count, *paragraphs)),
+            .line_if(*count > 0, items(framework, *tag, *count, *paragraphs)),
     );
 
     html! {
@@ -92,16 +107,52 @@ pub fn StackPage() -> Html {
                    Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Stack gap={*gap} tag={*tag} flush={*flush} class={class::OUTLINED}>
-                    { samples(*tag, *count, *text, false, *paragraphs) }
-                </Stack>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Stack gap={*gap} tag={*tag} flush={*flush} class={class::OUTLINED}>
+                            { samples(*tag, *count, *text, false, *paragraphs) }
+                        </Stack>
+                    },
+                    Framework::Leptos08 => {
+                        let state = StackShown {
+                            gap: *gap,
+                            tag: *tag,
+                            count: *count,
+                            text: *text,
+                            flush: *flush,
+                            paragraphs: *paragraphs,
+                        };
+                        html! {
+                            <Island<StackShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::stack as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
 }
 
+/// What the Cluster page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ClusterShown {
+    pub gap: Gap,
+    pub tag: &'static str,
+    pub justify: Justify,
+    pub align: Align,
+    pub nowrap: bool,
+    pub inline: bool,
+    pub mixed: bool,
+    pub lines: bool,
+    pub flush: bool,
+    pub paragraphs: bool,
+    pub count: usize,
+    pub text: Text,
+}
+
 #[function_component]
 pub fn ClusterPage() -> Html {
+    let framework = use_framework();
     let gap = use_state(|| Gap::Normal);
     let tag = use_state(|| "div");
     let justify = use_state(|| Justify::Start);
@@ -132,7 +183,8 @@ pub fn ClusterPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Cluster")
             .variant("gap", *gap)
@@ -143,7 +195,7 @@ pub fn ClusterPage() -> Html {
             .flag("inline", *inline)
             .flag("lines", *lines)
             .flag("flush", *flush)
-            .line_if(*count > 0, items(*tag, *count, *paragraphs)),
+            .line_if(*count > 0, items(framework, *tag, *count, *paragraphs)),
     );
 
     html! {
@@ -160,17 +212,53 @@ pub fn ClusterPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Cluster gap={*gap} justify={*justify} align={*align} nowrap={*nowrap} inline={*inline}
-                    lines={*lines} flush={*flush} tag={*tag} class={class::OUTLINED}>
-                    { samples(*tag, *count, *text, *mixed, *paragraphs) }
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster gap={*gap} justify={*justify} align={*align} nowrap={*nowrap} inline={*inline}
+                            lines={*lines} flush={*flush} tag={*tag} class={class::OUTLINED}>
+                            { samples(*tag, *count, *text, *mixed, *paragraphs) }
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = ClusterShown {
+                            gap: *gap,
+                            tag: *tag,
+                            justify: *justify,
+                            align: *align,
+                            nowrap: *nowrap,
+                            inline: *inline,
+                            mixed: *mixed,
+                            lines: *lines,
+                            flush: *flush,
+                            paragraphs: *paragraphs,
+                            count: *count,
+                            text: *text,
+                        };
+                        html! {
+                            <Island<ClusterShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::cluster as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
 }
 
+/// What the Toolbar page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ToolbarShown {
+    pub gap: Gap,
+    pub boxed: bool,
+    pub spacer: bool,
+    pub small: bool,
+    pub count: usize,
+    pub text: Text,
+}
+
 #[function_component]
 pub fn ToolbarPage() -> Html {
+    let framework = use_framework();
     let gap = use_state(|| Gap::Normal);
     let boxed = use_state(|| true);
     let spacer = use_state(|| true);
@@ -197,7 +285,8 @@ pub fn ToolbarPage() -> Html {
     };
 
     let rest = *count - half;
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Toolbar")
             .text("label", "Showcase toolbar")
@@ -205,7 +294,8 @@ pub fn ToolbarPage() -> Html {
             .variant("gap", *gap)
             .line_if(
                 half > 0,
-                each(
+                each_in(
+                    framework,
                     if *spacer { "first" } else { "actions" },
                     "button",
                     if *spacer { half } else { *count },
@@ -213,7 +303,10 @@ pub fn ToolbarPage() -> Html {
                 ),
             )
             .line_if(*spacer, "<ToolbarSpacer />")
-            .line_if(*spacer && rest > 0, each("rest", "button", rest, "button")),
+            .line_if(
+                *spacer && rest > 0,
+                each_in(framework, "rest", "button", rest, "button"),
+            ),
     );
 
     html! {
@@ -229,18 +322,47 @@ pub fn ToolbarPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Toolbar label="Showcase toolbar" boxed={*boxed} gap={*gap}>
-                    { buttons(1..=half) }
-                    if *spacer { <ToolbarSpacer /> }
-                    { buttons(half + 1..=*count) }
-                </Toolbar>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Toolbar label="Showcase toolbar" boxed={*boxed} gap={*gap}>
+                            { buttons(1..=half) }
+                            if *spacer { <ToolbarSpacer /> }
+                            { buttons(half + 1..=*count) }
+                        </Toolbar>
+                    },
+                    Framework::Leptos08 => {
+                        let state = ToolbarShown {
+                            gap: *gap,
+                            boxed: *boxed,
+                            spacer: *spacer,
+                            small: *small,
+                            count: *count,
+                            text: *text,
+                        };
+                        html! {
+                            <Island<ToolbarShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::toolbar as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
 }
 
+/// What the Card page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct CardShown {
+    pub inset: Inset,
+    pub tag: &'static str,
+    pub text: Text,
+    pub list: bool,
+    pub stacked: bool,
+}
+
 #[function_component]
 pub fn CardPage() -> Html {
+    let framework = use_framework();
     let inset = use_state(|| Inset::Normal);
     let tag = use_state(|| "div");
     let text = use_state(|| Text::Short);
@@ -270,11 +392,12 @@ pub fn CardPage() -> Html {
     let inner = if *list {
         El::new("Stack")
             .variant("gap", Gap::Hair)
-            .line(each("items", "item", 4, "item"))
+            .line(each_in(framework, "items", "item", 4, "item"))
     } else {
         El::new("p").line(text_node(&text.of("A card's content")))
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Card")
             .variant("inset", *inset)
@@ -299,16 +422,33 @@ pub fn CardPage() -> Html {
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Card inset={*inset} tag={*tag} class={classes!(sockel_yew023::class::SHRINK)} gap={(*stacked).then_some(Gap::Normal)}>
-                    { content }
-                    if *stacked {
-                        <Cluster>
-                            <TextInput value="" on_input={Callback::noop()} label="Name"
-                                class={classes!(sockel_yew023::class::IN_ROW, sockel_yew023::class::LEAST)} />
-                            { button("Save".to_owned(), false, false) }
-                        </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Card inset={*inset} tag={*tag} class={classes!(sockel_yew023::class::SHRINK)} gap={(*stacked).then_some(Gap::Normal)}>
+                            { content }
+                            if *stacked {
+                                <Cluster>
+                                    <TextInput value="" on_input={Callback::noop()} label="Name"
+                                        class={classes!(sockel_yew023::class::IN_ROW, sockel_yew023::class::LEAST)} />
+                                    { button("Save".to_owned(), false, false) }
+                                </Cluster>
+                            }
+                        </Card>
+                    },
+                    Framework::Leptos08 => {
+                        let state = CardShown {
+                            inset: *inset,
+                            tag: *tag,
+                            text: *text,
+                            list: *list,
+                            stacked: *stacked,
+                        };
+                        html! {
+                            <Island<CardShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::card as fn(_, _) -> _} />
+                        }
                     }
-                </Card>
+                } }
             </Demo>
         </Stack>
     }
@@ -363,7 +503,8 @@ pub fn ClassesPage() -> Html {
         html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        Framework::Yew023,
         &[
             format!("let stack = {stack_call};"),
             format!("let cluster = {cluster_call};"),
@@ -422,11 +563,11 @@ pub fn ClassesPage() -> Html {
 
 /// The children line for `count` sample items: paragraphs, or list items
 /// in a list.
-fn items(tag: &str, count: usize, paragraphs: bool) -> String {
+fn items(framework: Framework, tag: &str, count: usize, paragraphs: bool) -> String {
     let thing = match tag {
         "ul" | "ol" => "list item",
         _ if paragraphs => "paragraph",
         _ => "item",
     };
-    each("items", "item", count, thing)
+    each_in(framework, "items", "item", count, thing)
 }

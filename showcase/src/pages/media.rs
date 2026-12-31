@@ -1,12 +1,14 @@
 use yew::prelude::*;
 
+use super::leptos::media as leptos;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{Avatar, AvatarSize, Cluster, Gap, Image, Ratio, Stack};
 
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 /// Loads, in a different shape than every box it is shown in.
 const PICTURE: &str = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 200'%3E%3Crect width='300' height='200' fill='%236d3fc0'/%3E%3Ccircle cx='150' cy='100' r='60' fill='%23ece6f7'/%3E%3C/svg%3E";
@@ -46,8 +48,19 @@ const WIDTHS: &[(&str, &str)] = &[
     ("12rem", class::WIDTH_MEDIUM),
 ];
 
+/// What the Image page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct ImageShown {
+    pub src: Option<&'static str>,
+    pub ratio: Ratio,
+    pub width: &'static str,
+    pub alt: Text,
+    pub lazy: bool,
+}
+
 #[function_component]
 pub fn ImagePage() -> Html {
+    let framework = use_framework();
     let source = use_state(|| SOURCES[0].1);
     let ratio = use_state(|| Ratio::Poster);
     let width = use_state(|| class::WIDTH_MEDIUM);
@@ -68,7 +81,8 @@ pub fn ImagePage() -> Html {
         .iter()
         .find(|(_, w)| w == &*width)
         .map_or("", |(name, _)| *name);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Image")
             .expr("ratio", format!("Ratio::{:?}", *ratio))
@@ -92,13 +106,30 @@ pub fn ImagePage() -> Html {
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Image
-                    ratio={*ratio}
-                    src={source.map(AttrValue::from)}
-                    alt={alt.of("A picture")}
-                    lazy={*lazy}
-                    class={classes!((!width.is_empty()).then_some(*width))}
-                />
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Image
+                            ratio={*ratio}
+                            src={source.map(AttrValue::from)}
+                            alt={alt.of("A picture")}
+                            lazy={*lazy}
+                            class={classes!((!width.is_empty()).then_some(*width))}
+                        />
+                    },
+                    Framework::Leptos08 => {
+                        let state = ImageShown {
+                            src: *source,
+                            ratio: *ratio,
+                            width: *width,
+                            alt: *alt,
+                            lazy: *lazy,
+                        };
+                        html! {
+                            <Island<ImageShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::image as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
@@ -118,8 +149,17 @@ const SIZES: &[(&str, AvatarSize)] = &[
     ("Huge", AvatarSize::Huge),
 ];
 
+/// What the Avatar page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct AvatarShown {
+    pub src: Option<&'static str>,
+    pub name: &'static str,
+    pub size: AvatarSize,
+}
+
 #[function_component]
 pub fn AvatarPage() -> Html {
+    let framework = use_framework();
     let source = use_state(|| SOURCES[0].1);
     let name = use_state(|| NAMES[0].1);
     let size = use_state(|| AvatarSize::Medium);
@@ -136,7 +176,7 @@ pub fn AvatarPage() -> Html {
         .text("name", *name)
         .expr_if(source.is_some(), "src", source_name(*source))
         .variant("size", *size);
-    let code = snippet(&[], avatar);
+    let code = snippet_in(framework, &[], avatar);
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -151,10 +191,25 @@ pub fn AvatarPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Cluster>
-                    <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
-                    <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
+                            <Avatar name={*name} src={source.map(AttrValue::from)} size={*size} />
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = AvatarShown {
+                            src: *source,
+                            name: *name,
+                            size: *size,
+                        };
+                        html! {
+                            <Island<AvatarShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::avatar as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

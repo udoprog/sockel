@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::badges as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -8,8 +9,9 @@ use sockel_yew023::{
     Tone, count, count_text, dot, status_label,
 };
 
-use crate::code::{El, snippet, text_node};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const TONES: &[(&str, Tone)] = &[
     ("Neutral", Tone::Neutral),
@@ -21,8 +23,20 @@ const TONES: &[(&str, Tone)] = &[
     ("Unset", Tone::Unset),
 ];
 
+/// What the Pill page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct PillShown {
+    pub tone: Tone,
+    pub text: Text,
+    pub plain: bool,
+    pub icon: bool,
+    pub button: bool,
+    pub disabled: bool,
+}
+
 #[function_component]
 pub fn PillPage() -> Html {
+    let framework = use_framework();
     let tone = use_state(|| Tone::Success);
     let text = use_state(|| Text::Short);
     let plain = use_state(|| false);
@@ -47,13 +61,28 @@ pub fn PillPage() -> Html {
     });
 
     let label = text.of("Synced");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Pill")
             .variant("tone", *tone)
             .flag("plain", *plain)
-            .expr_if(*icon, "icon", "html! { <Icon glyph={Glyph::Check} /> }")
-            .expr_if(*button, "onclick", "onclick")
+            .expr_if(
+                *icon,
+                "icon",
+                match framework {
+                    Framework::Yew023 => "html! { <Icon glyph={Glyph::Check} /> }",
+                    Framework::Leptos08 => "|| view! { <Icon glyph=Glyph::Check /> }",
+                },
+            )
+            .expr_if(
+                *button,
+                match framework {
+                    Framework::Yew023 => "onclick",
+                    Framework::Leptos08 => "on_click",
+                },
+                "onclick",
+            )
             .flag("disabled", *button && *disabled)
             .line_if(!label.is_empty(), text_node(&label)),
     );
@@ -74,20 +103,54 @@ pub fn PillPage() -> Html {
                 <code class={class::CLASS_CALL}>
                     { format!("PillFace::default().tone(tone).plain(plain).button(button).classes() → \"{}\"", PillFace::default().tone(*tone).plain(*plain || *icon).button(*button).classes().to_string()) }
                 </code>
-                <Cluster>
-                    <Pill tone={*tone} plain={*plain} {onclick} disabled={*disabled}
-                        icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}>
-                        { text.of("Synced") }
-                    </Pill>
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <Pill tone={*tone} plain={*plain} {onclick} disabled={*disabled}
+                                icon={icon.then(|| html! { <Icon glyph={Glyph::Check} /> })}>
+                                { text.of("Synced") }
+                            </Pill>
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = PillShown {
+                            tone: *tone,
+                            text: *text,
+                            plain: *plain,
+                            icon: *icon,
+                            button: *button,
+                            disabled: *disabled,
+                        };
+                        let on_event = {
+                            let clicks = clicks.clone();
+                            Callback::from(move |()| clicks.set(*clicks + 1))
+                        };
+                        html! {
+                            <Island<PillShown, ()> {state} {on_event}
+                                view={leptos::pill as fn(_, _) -> _} />
+                        }
+                    }
+                } }
                 <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
             </Demo>
         </Stack>
     }
 }
 
+/// What the Badge page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct BadgeShown {
+    pub tone: Tone,
+    pub text: Text,
+    pub solid: bool,
+    pub corner: bool,
+    pub on: bool,
+    pub label: bool,
+}
+
 #[function_component]
 pub fn BadgePage() -> Html {
+    let framework = use_framework();
     let tone = use_state(|| Tone::Neutral);
     let text = use_state(|| Text::Short);
     let solid = use_state(|| false);
@@ -107,7 +170,8 @@ pub fn BadgePage() -> Html {
     };
 
     let figure = text.of("3");
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("")
             .child(
@@ -144,13 +208,31 @@ pub fn BadgePage() -> Html {
                 <code class={class::CLASS_CALL}>
                     { format!("dot(tone, on) → \"{}\"", dot(*tone, *on).to_string()) }
                 </code>
-                <Cluster>
-                    <span class={class::ANCHOR}>
-                        { "Inbox" }
-                        <Badge tone={*tone} solid={*solid} corner={*corner}>{ text.of("3") }</Badge>
-                    </span>
-                    <Dot tone={*tone} on={*on} label={(*label).then(|| AttrValue::from("Online"))} />
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <span class={class::ANCHOR}>
+                                { "Inbox" }
+                                <Badge tone={*tone} solid={*solid} corner={*corner}>{ text.of("3") }</Badge>
+                            </span>
+                            <Dot tone={*tone} on={*on} label={(*label).then(|| AttrValue::from("Online"))} />
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = BadgeShown {
+                            tone: *tone,
+                            text: *text,
+                            solid: *solid,
+                            corner: *corner,
+                            on: *on,
+                            label: *label,
+                        };
+                        html! {
+                            <Island<BadgeShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::badge as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
@@ -167,8 +249,17 @@ const VALUES: &[(&str, u32)] = &[
 
 const MAXES: &[(&str, u32)] = &[("9", 9), ("99", 99), ("999", 999)];
 
+/// What the Count page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct CountShown {
+    pub value: u32,
+    pub max: u32,
+    pub hide_zero: bool,
+}
+
 #[function_component]
 pub fn CountPage() -> Html {
+    let framework = use_framework();
     let value = use_state(|| 7u32);
     let max = use_state(|| 99u32);
     let hide_zero = use_state(|| false);
@@ -181,7 +272,8 @@ pub fn CountPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Count")
             .expr("value", value.to_string())
@@ -206,11 +298,26 @@ pub fn CountPage() -> Html {
                     { format!("count(value, hide_zero) → \"{}\"; count_text → \"{}\"",
                         count(*value, *hide_zero).to_string(), count_text(*value, *max)) }
                 </code>
-                <Cluster>
-                    <span>{ "Notices" }</span>
-                    <Count value={*value} max={*max} hide_zero={*hide_zero} />
-                    <span>{ "beside it (stays put as the count changes)" }</span>
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <span>{ "Notices" }</span>
+                            <Count value={*value} max={*max} hide_zero={*hide_zero} />
+                            <span>{ "beside it (stays put as the count changes)" }</span>
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = CountShown {
+                            value: *value,
+                            max: *max,
+                            hide_zero: *hide_zero,
+                        };
+                        html! {
+                            <Island<CountShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::count as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
@@ -231,8 +338,19 @@ const SAVES: &[(&str, Save)] = &[
     ("Failed", Save::Failed),
 ];
 
+/// What the StatusLabel page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct StatusShown {
+    pub current: Option<usize>,
+    pub tone: Tone,
+    pub spinner: bool,
+    pub busy: bool,
+    pub pill: bool,
+}
+
 #[function_component]
 pub fn StatusLabelPage() -> Html {
+    let framework = use_framework();
     let state = use_state(|| Save::Saving);
     let spinner = use_state(|| true);
     let pill_on = use_state(|| false);
@@ -257,7 +375,8 @@ pub fn StatusLabelPage() -> Html {
         AttrValue::from("Not saved, change reverted"),
     ];
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[
             "let states = vec![\"Loading...\".into(), \"Saved\".into(), \"Not saved, change reverted\".into()];"
                 .to_owned(),
@@ -287,11 +406,28 @@ pub fn StatusLabelPage() -> Html {
                 <code class={class::CLASS_CALL}>
                     { format!("status_label(tone, pill) → \"{}\"", status_label(tone, *pill_on).to_string()) }
                 </code>
-                <Cluster>
-                    <StatusLabel {states} {current} {tone} spinner={*spinner}
-                        busy={*state == Save::Saving} pill={*pill_on} />
-                    <span>{ "beside it (stays put as the state changes)" }</span>
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <StatusLabel {states} {current} {tone} spinner={*spinner}
+                                busy={*state == Save::Saving} pill={*pill_on} />
+                            <span>{ "beside it (stays put as the state changes)" }</span>
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = StatusShown {
+                            current,
+                            tone,
+                            spinner: *spinner,
+                            busy: *state == Save::Saving,
+                            pill: *pill_on,
+                        };
+                        html! {
+                            <Island<StatusShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::status_label as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

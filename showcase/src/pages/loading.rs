@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::loading as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -8,15 +9,24 @@ use sockel_yew023::{
     Spinner, Stack, skeleton,
 };
 
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
 }
 
+/// What the Spinner page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct SpinnerShown {
+    pub label: bool,
+    pub text: Text,
+}
+
 #[function_component]
 pub fn SpinnerPage() -> Html {
+    let framework = use_framework();
     let label = use_state(|| true);
     let text = use_state(|| Text::Short);
 
@@ -28,7 +38,11 @@ pub fn SpinnerPage() -> Html {
     };
 
     let words = text.of("Saving your changes");
-    let code = snippet(&[], El::new("Spinner").text_if(*label, "label", "Saving"));
+    let code = snippet_in(
+        framework,
+        &[],
+        El::new("Spinner").text_if(*label, "label", "Saving"),
+    );
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -42,11 +56,27 @@ pub fn SpinnerPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <p>
-                    <Spinner label={label.then_some(AttrValue::Static("Saving"))} />
-                    { format!(" {words}") }
-                </p>
-                <Button busy=true>{ "Save" }</Button>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <>
+                            <p>
+                                <Spinner label={label.then_some(AttrValue::Static("Saving"))} />
+                                { format!(" {words}") }
+                            </p>
+                            <Button busy=true>{ "Save" }</Button>
+                        </>
+                    },
+                    Framework::Leptos08 => {
+                        let state = SpinnerShown {
+                            label: *label,
+                            text: *text,
+                        };
+                        html! {
+                            <Island<SpinnerShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::spinner as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
@@ -70,8 +100,18 @@ const COUNT: &[(&str, usize)] = &[("3", 3), ("1", 1), ("5", 5), ("8", 8)];
 
 const WIDTHS: &[(&str, &str)] = &[("none", ""), ("14rem", "14rem"), ("50%", "50%")];
 
+/// What the Skeleton page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct SkeletonShown {
+    pub shape: SkeletonShape,
+    pub count: usize,
+    pub width: &'static str,
+    pub compare: bool,
+}
+
 #[function_component]
 pub fn SkeletonPage() -> Html {
+    let framework = use_framework();
     let shape = use_state(|| SkeletonShape::Row);
     let count = use_state(|| 3);
     let width = use_state(|| "");
@@ -90,7 +130,8 @@ pub fn SkeletonPage() -> Html {
         .iter()
         .find(|(_, s)| s == &*shape)
         .map_or("Block", |(name, _)| *name);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Skeleton")
             .expr_if(
@@ -106,7 +147,8 @@ pub fn SkeletonPage() -> Html {
             .expr_if(*count != 1, "count", count.to_string())
             .text_if(!width.is_empty(), "width", &width),
     );
-    let shown_width = (!width.is_empty()).then(|| AttrValue::from(*width));
+    let width: &'static str = *width;
+    let shown_width = (!width.is_empty()).then(|| AttrValue::from(width));
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -121,14 +163,32 @@ pub fn SkeletonPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown(&format!("skeleton({name}, short)"), &skeleton(*shape, false)) }
-                <Skeleton shape={*shape} count={*count} width={shown_width} />
-                if *compare {
-                    <RowList divided=true>
-                        { for (1..=*count).map(|n| html! {
-                            <RowListItem name={html! { { format!("Row {n}") } }} />
-                        }) }
-                    </RowList>
-                }
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <>
+                            <Skeleton shape={*shape} count={*count} width={shown_width} />
+                            if *compare {
+                                <RowList divided=true>
+                                    { for (1..=*count).map(|n| html! {
+                                        <RowListItem name={html! { { format!("Row {n}") } }} />
+                                    }) }
+                                </RowList>
+                            }
+                        </>
+                    },
+                    Framework::Leptos08 => {
+                        let state = SkeletonShown {
+                            shape: *shape,
+                            count: *count,
+                            width,
+                            compare: *compare,
+                        };
+                        html! {
+                            <Island<SkeletonShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::skeleton as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
@@ -143,8 +203,21 @@ const STATES: &[(&str, LoadState)] = &[
 
 const DELAYS: &[(&str, u32)] = &[("250 ms", 250), ("0 (at once)", 0), ("1000 ms", 1000)];
 
+/// What the Loadable page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct LoadableShown {
+    pub state: LoadState,
+    pub rows: usize,
+    pub delay: u32,
+    pub custom: bool,
+    pub message: Text,
+    pub retry: bool,
+    pub retrying: bool,
+}
+
 #[function_component]
 pub fn LoadablePage() -> Html {
+    let framework = use_framework();
     let state = use_state(|| LoadState::Ready);
     let rows = use_state(|| 3);
     let delay = use_state(|| 250);
@@ -166,17 +239,19 @@ pub fn LoadablePage() -> Html {
         </>
     };
 
-    let on_retry = {
+    let retried = {
         let retries = retries.clone();
-        Callback::from(move |_: MouseEvent| retries.set(*retries + 1))
+        Callback::from(move |()| retries.set(*retries + 1))
     };
+    let on_retry = retried.reform(|_: MouseEvent| ());
     let error = message.of("Could not load the items");
 
     let state_name = STATES
         .iter()
         .find(|(_, s)| s == &*state)
         .map_or("Ready", |(name, _)| *name);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Loadable")
             .expr("state", format!("LoadState::{state_name}"))
@@ -185,7 +260,14 @@ pub fn LoadablePage() -> Html {
             .expr_if(
                 *custom,
                 "placeholder",
-                "html! { <Skeleton shape={SkeletonShape::Line} count=4 /> }",
+                match framework {
+                    Framework::Yew023 => {
+                        "html! { <Skeleton shape={SkeletonShape::Line} count=4 /> }"
+                    }
+                    Framework::Leptos08 => {
+                        "|| view! { <Skeleton shape=SkeletonShape::Line count=4 /> }"
+                    }
+                },
             )
             .text_if(
                 !error.is_empty() && *message != Text::Short,
@@ -194,7 +276,10 @@ pub fn LoadablePage() -> Html {
             )
             .expr_if(*retry, "on_retry", "on_retry")
             .flag("retrying", *retrying)
-            .line("<RowList divided=true>{ for items }</RowList>"),
+            .line(match framework {
+                Framework::Yew023 => "<RowList divided=true>{ for items }</RowList>",
+                Framework::Leptos08 => "<RowList divided=true>{items}</RowList>",
+            }),
     );
 
     let placeholder = (*custom).then(|| html! { <Skeleton shape={SkeletonShape::Line} count=4 /> });
@@ -213,14 +298,33 @@ pub fn LoadablePage() -> Html {
                    panel.") }
             </p>
             <Demo {controls} {code}>
-                <Loadable state={*state} rows={*rows} empty_delay={*delay} {placeholder}
-                    error={error.clone()} on_retry={retry.then_some(on_retry)} retrying={*retrying}>
-                    <RowList divided=true>
-                        { for (1..=*rows).map(|n| html! {
-                            <RowListItem name={html! { { format!("Row {n}") } }} />
-                        }) }
-                    </RowList>
-                </Loadable>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Loadable state={*state} rows={*rows} empty_delay={*delay} {placeholder}
+                            error={error.clone()} on_retry={retry.then_some(on_retry)} retrying={*retrying}>
+                            <RowList divided=true>
+                                { for (1..=*rows).map(|n| html! {
+                                    <RowListItem name={html! { { format!("Row {n}") } }} />
+                                }) }
+                            </RowList>
+                        </Loadable>
+                    },
+                    Framework::Leptos08 => {
+                        let state = LoadableShown {
+                            state: *state,
+                            rows: *rows,
+                            delay: *delay,
+                            custom: *custom,
+                            message: *message,
+                            retry: *retry,
+                            retrying: *retrying,
+                        };
+                        html! {
+                            <Island<LoadableShown, ()> {state} on_event={retried}
+                                view={leptos::loadable as fn(_, _) -> _} />
+                        }
+                    }
+                } }
                 <span class={class::CONTROL_LABEL}>{ format!("Retried {} times", *retries) }</span>
             </Demo>
         </Stack>

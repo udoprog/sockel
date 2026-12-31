@@ -1,13 +1,15 @@
 use yew::prelude::*;
 
+use super::leptos::brand_logo as leptos;
 use super::mask_icon::data_url;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{BrandLogo, Button, Cluster, Gap, Stack, Theme};
 
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 pub(super) const INVERTOCAT_BLACK: &str =
     include_str!("../../../style/brands/github/github-invertocat-black.svg");
@@ -81,8 +83,18 @@ fn Logos(props: &LogosProps) -> Html {
     }
 }
 
+/// What the page's controls set, its files as data URLs.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub src: String,
+    pub dark: Option<String>,
+    pub theme: Option<Theme>,
+    pub size: &'static str,
+}
+
 #[function_component]
 pub fn BrandLogoPage() -> Html {
+    let framework = use_framework();
     let logo = use_state(|| Logo::Invertocat);
     let theme = use_state(|| None);
     let size = use_state(|| "");
@@ -114,7 +126,8 @@ pub fn BrandLogoPage() -> Html {
                 _ => "Theme::Light",
             },
         );
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         if size.is_empty() {
             el
@@ -144,7 +157,24 @@ pub fn BrandLogoPage() -> Html {
                    recoloured or changed, and always less prominent than the app's own brand.") }
             </p>
             <Demo {controls} {code}>
-                <Logos logo={*logo} theme={*theme} size={*size} one_file={*one_file} />
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Logos logo={*logo} theme={*theme} size={*size} one_file={*one_file} />
+                    },
+                    Framework::Leptos08 => {
+                        let (black, white) = logo.files();
+                        let state = Shown {
+                            src: data_url(black),
+                            dark: (!*one_file).then(|| data_url(white)),
+                            theme: *theme,
+                            size: *size,
+                        };
+                        html! {
+                            <Island<Shown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::brand_logo as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

@@ -1,12 +1,14 @@
 use yew::prelude::*;
 
+use super::leptos::mask_icon as leptos;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{Cluster, Gap, IconButton, MaskIcon, Stack, mask_icon_style};
 
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 /// sockel's `icons/` set, by stem. An app gets each from trug-icons as a file
 /// in its `dist`; the showcase inlines them as data URLs instead.
@@ -94,7 +96,7 @@ pub(super) fn data_url(svg: &str) -> String {
     url
 }
 
-fn url_of(stem: &str) -> String {
+pub(super) fn url_of(stem: &str) -> String {
     SET.iter()
         .find(|(s, _)| *s == stem)
         .map(|(_, svg)| data_url(svg))
@@ -150,8 +152,17 @@ fn Icons(props: &IconsProps) -> Html {
     }
 }
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub pick: &'static str,
+    pub size: &'static str,
+    pub labelled: bool,
+}
+
 #[function_component]
 pub fn MaskIconPage() -> Html {
+    let framework = use_framework();
     let pick = use_state(|| "x-mark");
     let size = use_state(|| "");
     let labelled = use_state(|| false);
@@ -167,7 +178,8 @@ pub fn MaskIconPage() -> Html {
     let icon = El::new("MaskIcon")
         .expr("url", format!("style::Icon::{}.url()", variant(&pick)))
         .text_if(*labelled, "label", &pick);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         if size.is_empty() {
             icon
@@ -190,7 +202,22 @@ pub fn MaskIconPage() -> Html {
                    inline style that sets `--icon`, for other markup.") }
             </p>
             <Demo {controls} {code}>
-                <Icons pick={*pick} size={*size} labelled={*labelled} />
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Icons pick={*pick} size={*size} labelled={*labelled} />
+                    },
+                    Framework::Leptos08 => {
+                        let state = Shown {
+                            pick: *pick,
+                            size: *size,
+                            labelled: *labelled,
+                        };
+                        html! {
+                            <Island<Shown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::mask_icons as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

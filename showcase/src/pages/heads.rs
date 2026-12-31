@@ -1,12 +1,14 @@
 use yew::prelude::*;
 
+use super::leptos::heads as leptos;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{Gap, Head, HeadLevel, HeadProps, PageHead, SectionHead, Stack};
 
-use crate::code::{El, each, snippet, text_node};
+use crate::code::{El, each_in, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind, button};
+use crate::framework::{Framework, Island, use_framework};
 
 const LEVELS: &[(&str, Option<HeadLevel>)] = &[
     ("Default", None),
@@ -25,9 +27,36 @@ pub struct HeadPageProps {
     pub kind: Head,
 }
 
+/// What the controls of either page set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub page: bool,
+    pub title: Text,
+    pub title_span: bool,
+    pub icon: bool,
+    pub subtitle: bool,
+    pub crumbs: usize,
+    pub label: bool,
+    pub list: bool,
+    pub nested: bool,
+    pub help: bool,
+    pub back: bool,
+    pub meta: bool,
+    pub meta_below: bool,
+    pub compact: bool,
+    pub one_row: bool,
+    pub actions: usize,
+    pub labels: Text,
+    pub level: Option<HeadLevel>,
+    pub suffix: bool,
+    pub title_class: &'static str,
+    pub testids: bool,
+}
+
 /// PageHead's or SectionHead's page: both take [`HeadProps`].
 #[function_component]
 pub fn HeadPage(props: &HeadPageProps) -> Html {
+    let framework = use_framework();
     let title = use_state(|| Text::Short);
     let title_span = use_state(|| false);
     let icon = use_state(|| false);
@@ -80,6 +109,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         .map(|n| button(labels.of(&format!("Action {n}")), n == *actions, false))
         .collect();
 
+    let chosen_title_class: &'static str = *title_class;
     let head = HeadProps {
         title: {
             let text = title.of("The title");
@@ -138,45 +168,86 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         children,
     };
 
+    let yew = framework == Framework::Yew023;
+    // A view as each framework writes it.
+    let view = |markup: &str| match framework {
+        Framework::Yew023 => format!("html! {{ {markup} }}"),
+        Framework::Leptos08 => format!("|| view! {{ {markup} }}"),
+    };
     let title_code = {
         let words = text_node(&title.of("The title"));
         if *title_span {
-            format!("html! {{ <>{words}{{ \" \" }}<span>{{ \"(span)\" }}</span></> }}")
-        } else {
+            view(&format!(
+                "<>{words}{{ \" \" }}<span>{{ \"(span)\" }}</span></>"
+            ))
+        } else if yew {
             format!("html! {{ {:?} }}", title.of("The title"))
+        } else {
+            format!("|| {:?}", title.of("The title"))
         }
     };
-    let modifiers: Vec<&str> = [
-        (*compact, "sockel_yew023::class::COMPACT"),
-        (*one_row, "sockel_yew023::class::ONE_ROW"),
-        (*label, "sockel_yew023::class::LABEL"),
-        (*list, "sockel_yew023::class::LIST"),
-        (*nested, "sockel_yew023::class::NESTED"),
+    let modifiers: Vec<String> = [
+        (*compact, "COMPACT"),
+        (*one_row, "ONE_ROW"),
+        (*label, "LABEL"),
+        (*list, "LIST"),
+        (*nested, "NESTED"),
     ]
     .into_iter()
-    .filter_map(|(on, name)| on.then_some(name))
+    .filter_map(|(on, name)| {
+        let krate = if yew {
+            "sockel_yew023"
+        } else {
+            "sockel_leptos08"
+        };
+        on.then(|| format!("{krate}::class::{name}"))
+    })
     .collect();
     let crumb_names = ["home", "section", "parent"];
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new(match props.kind {
             Head::Page => "PageHead",
             _ => "SectionHead",
         })
         .expr("title", title_code)
-        .expr_if(*icon, "icon", "html! { \"\u{2605}\" }")
+        .expr_if(
+            *icon,
+            "icon",
+            if yew {
+                "html! { \"\u{2605}\" }"
+            } else {
+                "|| \"\u{2605}\""
+            },
+        )
         .expr_if(
             *subtitle,
             "subtitle",
-            "html! { \"A muted subtitle under the heading\" }",
+            if yew {
+                "html! { \"A muted subtitle under the heading\" }"
+            } else {
+                "|| \"A muted subtitle under the heading\""
+            },
         )
         .expr_if(
             *crumbs > 0,
             "crumbs",
-            format!("vec![{}]", crumb_names[..*crumbs].join(", ")),
+            format!(
+                "vec![{}]",
+                crumb_names[..*crumbs]
+                    .iter()
+                    .map(|c| if yew {
+                        (*c).to_owned()
+                    } else {
+                        format!("{c}.into()")
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
         )
         .text_if(*crumbs > 0, "crumbs_label", "Trail")
-        .expr_if(*help, "help", "html! { <HelpTip /> }")
+        .expr_if(*help, "help", view("<HelpTip />"))
         .expr_if(
             level.is_some(),
             "level",
@@ -185,7 +256,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         .expr_if(
             *suffix,
             "suffix",
-            "html! { <span class=\"chip\">{ \"12\" }</span> }",
+            view("<span class=\"chip\">{ \"12\" }</span>"),
         )
         .text_if(*testids, "help_testid", "head-help")
         .text_if(!title_class.is_empty(), "title_class", "muted")
@@ -194,25 +265,62 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
         .expr_if(
             !modifiers.is_empty(),
             "class",
-            format!("classes!({})", modifiers.join(", ")),
+            if yew {
+                format!("classes!({})", modifiers.join(", "))
+            } else {
+                format!("[{}].join(\" \")", modifiers.join(", "))
+            },
         )
-        .expr_if(*back, "back", "html! { <BackLink /> }")
+        .expr_if(*back, "back", view("<BackLink />"))
         .text_if(*back, "back_label", "Breadcrumb")
         .expr_if(
             *meta,
             "meta",
-            "html! { <div class={sockel_yew023::class::PAGE_HEAD_META}>{ keywords }</div> }",
+            view(if yew {
+                "<div class={sockel_yew023::class::PAGE_HEAD_META}>{ keywords }</div>"
+            } else {
+                "<div class=sockel_leptos08::class::PAGE_HEAD_META>{keywords}</div>"
+            }),
         )
         .flag("meta_below", *meta_below)
         .line_if(
             *actions > 0,
-            each("actions", "action_button", *actions, "button"),
+            each_in(framework, "actions", "action_button", *actions, "button"),
         ),
     );
 
-    let shown = match props.kind {
-        Head::Page => html! { <PageHead ..head /> },
-        _ => html! { <SectionHead ..head /> },
+    let shown = match (framework, props.kind) {
+        (Framework::Yew023, Head::Page) => html! { <PageHead ..head /> },
+        (Framework::Yew023, _) => html! { <SectionHead ..head /> },
+        (Framework::Leptos08, kind) => {
+            let state = Shown {
+                page: kind == Head::Page,
+                title: *title,
+                title_span: *title_span,
+                icon: *icon,
+                subtitle: *subtitle,
+                crumbs: *crumbs,
+                label: *label,
+                list: *list,
+                nested: *nested,
+                help: *help,
+                back: *back,
+                meta: *meta,
+                meta_below: *meta_below,
+                compact: *compact,
+                one_row: *one_row,
+                actions: *actions,
+                labels: *labels,
+                level: *level,
+                suffix: *suffix,
+                title_class: chosen_title_class,
+                testids: *testids,
+            };
+            html! {
+                <Island<Shown, ()> {state} on_event={Callback::noop()}
+                    view={leptos::head as fn(_, _) -> _} />
+            }
+        }
     };
 
     let intro = match props.kind {

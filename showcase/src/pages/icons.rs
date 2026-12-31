@@ -1,12 +1,14 @@
 use yew::prelude::*;
 
+use super::leptos::icons as leptos;
 use super::reference::prose;
 use crate::class;
 
 use sockel_yew023::{Cluster, Gap, Glyph, Icon, IconButton, IconSet, Stack, icon};
 
-use crate::code::{El, snippet, text_node};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 /// A set as an app would supply one: filled shapes, drawn at 48px, to show
 /// that the box and not the icon sets the size.
@@ -72,7 +74,7 @@ const SIZES: &[(&str, &str)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq)]
-enum Pick {
+pub enum Pick {
     Glyph(Glyph),
     Named(&'static str),
 }
@@ -107,7 +109,7 @@ const PICKS: &[(&str, Pick)] = &[
 ];
 
 impl Pick {
-    fn label(self) -> String {
+    pub fn label(self) -> String {
         match self {
             Pick::Glyph(g) => name(g),
             Pick::Named(n) => n.to_owned(),
@@ -129,7 +131,7 @@ impl Pick {
     }
 }
 
-fn name(glyph: Glyph) -> String {
+pub fn name(glyph: Glyph) -> String {
     format!("{glyph:?}")
 }
 
@@ -167,8 +169,18 @@ fn Glyphs(props: &GlyphsProps) -> Html {
     }
 }
 
+/// What the page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub sample: bool,
+    pub pick: Pick,
+    pub size: &'static str,
+    pub disabled: bool,
+}
+
 #[function_component]
 pub fn IconPage() -> Html {
+    let framework = use_framework();
     let sample = use_state(|| false);
     let pick = use_state(|| Pick::Glyph(Glyph::Close));
     let size = use_state(|| "");
@@ -196,17 +208,24 @@ pub fn IconPage() -> Html {
     } else {
         El::new("div").text("style", *size).child(button)
     };
+    let view = |name: &str| match framework {
+        Framework::Yew023 => format!("html! {{ <MyIcon name=\"{name}\" /> }}"),
+        Framework::Leptos08 => format!("|| view! {{ <MyIcon name=\"{name}\" /> }}"),
+    };
     let lets = [
         "let icon_set = IconSet::default()".to_owned(),
-        "    .with(Glyph::Close, html! { <MyIcon name=\"x\" /> })".to_owned(),
-        "    .with_named(\"trash\", html! { <MyIcon name=\"bin\" /> });".to_owned(),
+        format!("    .with(Glyph::Close, {})", view("x")),
+        format!("    .with_named(\"trash\", {});", view("bin")),
     ];
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         if *sample { &lets } else { &[] },
         if *sample {
-            El::new("ContextProvider<IconSet>")
-                .expr("context", "icon_set")
-                .child(sized)
+            let (provider, prop) = match framework {
+                Framework::Yew023 => ("ContextProvider<IconSet>", "context"),
+                Framework::Leptos08 => ("Provider", "value"),
+            };
+            El::new(provider).expr(prop, "icon_set").child(sized)
         } else {
             sized
         },
@@ -227,11 +246,27 @@ pub fn IconPage() -> Html {
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                if let Some(set) = set {
-                    <ContextProvider<IconSet> context={set}>{ body }</ContextProvider<IconSet>>
-                } else {
-                    { body }
-                }
+                { match framework {
+                    Framework::Yew023 => html! {
+                        if let Some(set) = set {
+                            <ContextProvider<IconSet> context={set}>{ body }</ContextProvider<IconSet>>
+                        } else {
+                            { body }
+                        }
+                    },
+                    Framework::Leptos08 => {
+                        let state = Shown {
+                            sample: *sample,
+                            pick: *pick,
+                            size: *size,
+                            disabled: *disabled,
+                        };
+                        html! {
+                            <Island<Shown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::icons as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

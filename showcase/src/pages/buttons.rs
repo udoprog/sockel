@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::buttons as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -7,8 +8,9 @@ use sockel_yew023::{
     Badge, Button, ButtonFace, ButtonSize, ButtonVariant, Cluster, Gap, Glyph, Icon, Stack,
 };
 
-use crate::code::{El, snippet, text_node};
+use crate::code::{El, snippet_in, text_node};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const VARIANTS: &[(&str, ButtonVariant)] = &[
     ("Secondary", ButtonVariant::Secondary),
@@ -26,7 +28,7 @@ const SIZES: &[(&str, ButtonSize)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Placement {
+pub enum Placement {
     None,
     Leading,
     Trailing,
@@ -44,8 +46,30 @@ const PRESSED: &[(&str, Option<bool>)] = &[
     ("On (click to toggle)", Some(true)),
 ];
 
+/// What the page's controls set, and how often the button was clicked.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub variant: ButtonVariant,
+    pub size: ButtonSize,
+    pub text: Text,
+    pub placement: Placement,
+    pub fold: bool,
+    pub fold_wide: bool,
+    pub pressed: Option<bool>,
+    pub busy: bool,
+    pub badge: bool,
+    pub justify: bool,
+    pub labelled: bool,
+    pub disabled: bool,
+    pub link: bool,
+    pub selected: bool,
+    pub link_look: bool,
+    pub clicks: i32,
+}
+
 #[function_component]
 pub fn ButtonPage() -> Html {
+    let framework = use_framework();
     let variant = use_state(ButtonVariant::default);
     let size = use_state(ButtonSize::default);
     let text = use_state(|| Text::Short);
@@ -83,11 +107,10 @@ pub fn ButtonPage() -> Html {
         </>
     };
 
-    let onclick = {
+    let clicked = {
         let clicks = clicks.clone();
         let pressed = pressed.clone();
-        Callback::from(move |e: MouseEvent| {
-            e.prevent_default();
+        Callback::from(move |()| {
             clicks.set(*clicks + 1);
             if let Some(on) = *pressed {
                 pressed.set(Some(!on));
@@ -109,7 +132,8 @@ pub fn ButtonPage() -> Html {
         .after(*badge)
         .classes();
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Button")
             .variant("variant", *variant)
@@ -117,7 +141,10 @@ pub fn ButtonPage() -> Html {
             .expr_if(
                 *placement != Placement::None,
                 "icon",
-                "html! { <Icon glyph={Glyph::Check} /> }",
+                match framework {
+                    Framework::Yew023 => "html! { <Icon glyph={Glyph::Check} /> }",
+                    Framework::Leptos08 => "|| view! { <Icon glyph=Glyph::Check /> }",
+                },
             )
             .flag("trailing", *placement == Placement::Trailing)
             .flag("fold", *fold)
@@ -132,12 +159,25 @@ pub fn ButtonPage() -> Html {
             .flag("selected", *selected)
             .flag("link", *link_look)
             .flag("busy", *busy)
-            .expr_if(*badge, "after", "Some(html! { <Badge>{ \"3\" }</Badge> })")
+            .expr_if(
+                *badge,
+                "after",
+                match framework {
+                    Framework::Yew023 => "Some(html! { <Badge>{ \"3\" }</Badge> })",
+                    Framework::Leptos08 => "|| view! { <Badge>\"3\"</Badge> }",
+                },
+            )
             .flag("disabled", *disabled)
             .text_if(*link, "href", "#button")
             .text("title", "Save the draft")
             .text_if(label.is_empty(), "label", "Save the draft")
-            .expr("onclick", "on_click")
+            .expr(
+                match framework {
+                    Framework::Yew023 => "onclick",
+                    Framework::Leptos08 => "on_click",
+                },
+                "on_click",
+            )
             .line_if(!label.is_empty(), text_node(&label)),
     );
 
@@ -157,19 +197,47 @@ pub fn ButtonPage() -> Html {
                 <code class={class::CLASS_CALL}>
                     { format!("ButtonFace::default().variant(variant).size(size).icon(icon).fold(fold).classes() → \"{}\"", classes.to_string()) }
                 </code>
-                <Cluster>
-                    <Button variant={*variant} size={*size}
-                        icon={(*placement != Placement::None).then(|| html! { <Icon glyph={Glyph::Check} /> })}
-                        trailing={*placement == Placement::Trailing}
-                        fold={*fold} fold_wide={*fold_wide} justify={*justify} labelled={*labelled} pressed={*pressed} selected={*selected} link={*link_look} busy={*busy} disabled={*disabled}
-                        after={(*badge).then(|| html! { <Badge>{ "3" }</Badge> })}
-                        href={link.then(|| AttrValue::from("#button"))}
-                        title="Save the draft" label={label.is_empty().then(|| AttrValue::from("Save the draft"))}
-                        {onclick}>
-                        { label }
-                    </Button>
-                    <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
-                </Cluster>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Cluster>
+                            <Button variant={*variant} size={*size}
+                                icon={(*placement != Placement::None).then(|| html! { <Icon glyph={Glyph::Check} /> })}
+                                trailing={*placement == Placement::Trailing}
+                                fold={*fold} fold_wide={*fold_wide} justify={*justify} labelled={*labelled} pressed={*pressed} selected={*selected} link={*link_look} busy={*busy} disabled={*disabled}
+                                after={(*badge).then(|| html! { <Badge>{ "3" }</Badge> })}
+                                href={link.then(|| AttrValue::from("#button"))}
+                                title="Save the draft" label={label.is_empty().then(|| AttrValue::from("Save the draft"))}
+                                onclick={clicked.reform(|e: MouseEvent| e.prevent_default())}>
+                                { label }
+                            </Button>
+                            <span class={class::CONTROL_LABEL}>{ format!("Clicked {} times", *clicks) }</span>
+                        </Cluster>
+                    },
+                    Framework::Leptos08 => {
+                        let state = Shown {
+                            variant: *variant,
+                            size: *size,
+                            text: *text,
+                            placement: *placement,
+                            fold: *fold,
+                            fold_wide: *fold_wide,
+                            pressed: *pressed,
+                            busy: *busy,
+                            badge: *badge,
+                            justify: *justify,
+                            labelled: *labelled,
+                            disabled: *disabled,
+                            link: *link,
+                            selected: *selected,
+                            link_look: *link_look,
+                            clicks: *clicks,
+                        };
+                        html! {
+                            <Island<Shown, ()> {state} on_event={clicked.clone()}
+                                view={leptos::button as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }

@@ -8,7 +8,7 @@ use sockel_yew023::{
     Gap, Panel, PanelGround, Seam, SeamAxis, Stack, Toolbar, ToolbarPart, ToolbarSpacer, use_width,
 };
 
-use crate::code::{El, each, snippet, snippet_in, text_node};
+use crate::code::{El, each_in, snippet, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};
 
@@ -37,8 +37,22 @@ fn tool(label: String, disabled: bool, small: bool) -> Html {
     }
 }
 
+/// What the Toolbar band page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct BandShown {
+    pub band: bool,
+    pub chrome: bool,
+    pub search: bool,
+    pub ruled: bool,
+    pub disabled: bool,
+    pub small: bool,
+    pub count: usize,
+    pub text: Text,
+}
+
 #[function_component]
 pub fn ToolBandPage() -> Html {
+    let framework = use_framework();
     let band = use_state(|| true);
     let chrome = use_state(|| true);
     let search = use_state(|| false);
@@ -69,26 +83,27 @@ pub fn ToolBandPage() -> Html {
         }
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Toolbar")
             .text("label", "Showcase band")
             .flag("band", *band)
             .flag("chrome", *chrome)
             .flag("search", *search)
-            .child(
-                El::new("ToolbarPart")
-                    .line_if(*count > 0, each("view", "button", *count, "button")),
-            )
-            .child(
-                El::new("ToolbarPart")
-                    .flag("ruled", *ruled)
-                    .line_if(*count > 0, each("edit", "button", *count, "button")),
-            )
+            .child(El::new("ToolbarPart").line_if(
+                *count > 0,
+                each_in(framework, "view", "button", *count, "button"),
+            ))
+            .child(El::new("ToolbarPart").flag("ruled", *ruled).line_if(
+                *count > 0,
+                each_in(framework, "edit", "button", *count, "button"),
+            ))
             .line("<ToolbarSpacer />")
-            .child(
-                El::new("ToolbarPart").line_if(*count > 0, each("end", "button", *count, "button")),
-            ),
+            .child(El::new("ToolbarPart").line_if(
+                *count > 0,
+                each_in(framework, "end", "button", *count, "button"),
+            )),
     );
 
     html! {
@@ -105,19 +120,52 @@ pub fn ToolBandPage() -> Html {
                    and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Toolbar label="Showcase band" band={*band} chrome={*chrome} search={*search}>
-                    { part("View", false) }
-                    { part("Edit", *ruled) }
-                    <ToolbarSpacer />
-                    { part("End", *ruled) }
-                </Toolbar>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Toolbar label="Showcase band" band={*band} chrome={*chrome} search={*search}>
+                            { part("View", false) }
+                            { part("Edit", *ruled) }
+                            <ToolbarSpacer />
+                            { part("End", *ruled) }
+                        </Toolbar>
+                    },
+                    Framework::Leptos08 => {
+                        let state = BandShown {
+                            band: *band,
+                            chrome: *chrome,
+                            search: *search,
+                            ruled: *ruled,
+                            disabled: *disabled,
+                            small: *small,
+                            count: *count,
+                            text: *text,
+                        };
+                        html! {
+                            <Island<BandShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::tool_band as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
 }
 
+/// What the Panel page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct PanelShown {
+    pub ground: PanelGround,
+    pub line: bool,
+    pub centered: bool,
+    pub small: bool,
+    pub disabled: bool,
+    pub count: usize,
+    pub text: Text,
+}
+
 #[function_component]
 pub fn PanelPage() -> Html {
+    let framework = use_framework();
     let ground = use_state(|| PanelGround::Sunk);
     let line = use_state(|| false);
     let centered = use_state(|| false);
@@ -138,7 +186,8 @@ pub fn PanelPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Panel")
             .text("label", "Filters")
@@ -146,7 +195,10 @@ pub fn PanelPage() -> Html {
             .flag("line", *line)
             .flag("centered", *centered)
             .flag("small", *small)
-            .line_if(*count > 0, each("filters", "filter", *count, "field")),
+            .line_if(
+                *count > 0,
+                each_in(framework, "filters", "filter", *count, "field"),
+            ),
     );
 
     html! {
@@ -163,14 +215,33 @@ pub fn PanelPage() -> Html {
                    generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Panel label="Filters" ground={*ground} line={*line} centered={*centered} small={*small}>
-                    { for (1..=*count).map(|n| html! {
-                        <label class={class::CONTROL_LABEL}>
-                            <input type="checkbox" disabled={*disabled} />
-                            { " " }{ text.of(&format!("Filter {n}")) }
-                        </label>
-                    }) }
-                </Panel>
+                { match framework {
+                    Framework::Yew023 => html! {
+                        <Panel label="Filters" ground={*ground} line={*line} centered={*centered} small={*small}>
+                            { for (1..=*count).map(|n| html! {
+                                <label class={class::CONTROL_LABEL}>
+                                    <input type="checkbox" disabled={*disabled} />
+                                    { " " }{ text.of(&format!("Filter {n}")) }
+                                </label>
+                            }) }
+                        </Panel>
+                    },
+                    Framework::Leptos08 => {
+                        let state = PanelShown {
+                            ground: *ground,
+                            line: *line,
+                            centered: *centered,
+                            small: *small,
+                            disabled: *disabled,
+                            count: *count,
+                            text: *text,
+                        };
+                        html! {
+                            <Island<PanelShown, ()> {state} on_event={Callback::noop()}
+                                view={leptos::panel as fn(_, _) -> _} />
+                        }
+                    }
+                } }
             </Demo>
         </Stack>
     }
