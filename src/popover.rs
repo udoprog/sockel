@@ -11,6 +11,7 @@ use wasm_bindgen::closure::Closure;
 use web_sys::{Element, HtmlElement, Node};
 use yew::prelude::*;
 
+use crate::follow::Follow;
 use crate::l10n::label;
 use crate::overlay::Shown;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class, use_overlays};
@@ -61,7 +62,7 @@ impl Rect {
         }
     }
 
-    fn of(element: &Element) -> Self {
+    pub(crate) fn of(element: &Element) -> Self {
         let r = element.get_bounding_client_rect();
         Self {
             left: r.left(),
@@ -553,7 +554,8 @@ pub(crate) fn focus_lost() -> bool {
 }
 
 /// Places `popover` beside `anchor` while `open`, measured before it is
-/// shown, and again on scroll, resize and a change of either's size. A
+/// shown, and again on scroll, resize, a change of either's size and as the
+/// anchor moves with what is around it. A
 /// press outside both, or Escape, asks `on_dismiss` to close it, unless an
 /// overlay opened after it (a dialog from it) is still open; when it
 /// closes, focus left nowhere goes back to the anchor after Escape or the
@@ -701,6 +703,7 @@ fn use_placement(
             let inside = Rc::new(Cell::new(false));
             let mut held: Vec<Listener> = Vec::new();
             let mut observer = None;
+            let mut follow = None;
             // What had focus inside the anchor (the button of a row it
             // lines up with), to hand focus back to rather than the anchor.
             let mut opener = None;
@@ -850,6 +853,10 @@ fn use_placement(
                     }
                 }
 
+                follow = anchor.element().map(|at| {
+                    let measure = measure.clone();
+                    Follow::new(at, move || measure())
+                });
                 let resized = {
                     let measure = measure.clone();
                     Closure::<dyn Fn()>::new(move || measure())
@@ -873,6 +880,7 @@ fn use_placement(
             move || {
                 escape.0.borrow_mut().take();
                 drop(held);
+                drop(follow);
                 if let Some((watch, _)) = observer {
                     watch.disconnect();
                 }

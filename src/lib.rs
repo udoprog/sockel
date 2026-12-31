@@ -519,6 +519,8 @@ mod field;
 mod file_browser;
 #[cfg(feature = "picker")]
 mod filter_picker;
+#[cfg(feature = "overlay")]
+mod follow;
 #[cfg(feature = "head")]
 mod head;
 #[cfg(feature = "button")]
