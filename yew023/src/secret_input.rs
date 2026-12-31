@@ -7,6 +7,7 @@ use crate::input::{InputBox, InputSize};
 use crate::l10n::id;
 use crate::l10n::label;
 use crate::l10n::use_translator;
+use crate::secret_draft::Draft;
 use crate::timeout::use_timeout;
 use crate::{Glyph, Icon, class, use_field};
 use wasm_bindgen::JsValue;
@@ -74,6 +75,34 @@ impl Reducible for RevealState {
     }
 }
 
+enum DraftAction {
+    Typed { shown: AttrValue, text: AttrValue },
+    Given,
+    Committed(AttrValue),
+    Left,
+}
+
+#[derive(Default)]
+struct DraftState {
+    draft: Draft,
+}
+
+impl Reducible for DraftState {
+    type Action = DraftAction;
+
+    fn reduce(self: Rc<Self>, action: DraftAction) -> Rc<Self> {
+        let draft = self.draft.clone();
+        Rc::new(DraftState {
+            draft: match action {
+                DraftAction::Typed { shown, text } => draft.typed(shown, text),
+                DraftAction::Given => draft.given(),
+                DraftAction::Committed(text) => draft.committed(text),
+                DraftAction::Left => draft.left(),
+            },
+        })
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub struct SecretInputProps {
     pub value: AttrValue,
@@ -82,7 +111,8 @@ pub struct SecretInputProps {
     pub on_input: Callback<String>,
     /// Calls `on_input` once an edit is finished (the field loses focus, or
     /// Enter), not on every keystroke, for a value that is saved as it
-    /// changes. Clearing still calls it at once.
+    /// changes. Clearing still calls it at once. A `value` that changes
+    /// meanwhile leaves the text being typed as it is.
     #[prop_or_default]
     pub commit: bool,
     /// Repeats each slot's accessible name as its tooltip (`title`).
@@ -195,13 +225,14 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
     let reveal = state.0;
     // With `commit`, what is typed and not yet committed: the field shows
     // it (a render puts the field's value back) and the slots follow it.
-    let draft = use_state(|| None::<AttrValue>);
+    let drafts = use_reducer(DraftState::default);
     {
-        // A new value from the owner replaces the draft.
-        let draft = draft.clone();
-        use_effect_with(props.value.clone(), move |_| draft.set(None));
+        let drafts = drafts.dispatcher();
+        use_effect_with(props.value.clone(), move |_| {
+            drafts.dispatch(DraftAction::Given)
+        });
     }
-    let value = (*draft).clone().unwrap_or_else(|| props.value.clone());
+    let value = drafts.draft.text().unwrap_or(&props.value).clone();
     let empty = value.is_empty();
     let shown = reveal.shown && !empty;
 
@@ -215,25 +246,33 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
         }),
     );
 
-    let (oninput, onchange) = if props.commit {
+    let typed = |e: &Event| e.target_unchecked_into::<HtmlInputElement>().value();
+    let (oninput, onchange, onblur) = if props.commit {
         let oninput = {
-            let draft = draft.clone();
+            let (drafts, shown) = (drafts.dispatcher(), value.clone());
             Callback::from(move |e: InputEvent| {
-                let text = e.target_unchecked_into::<HtmlInputElement>().value();
-                draft.set(Some(text.into()));
+                drafts.dispatch(DraftAction::Typed {
+                    shown: shown.clone(),
+                    text: typed(&e).into(),
+                });
             })
         };
-        // The draft stays until the owner's value changes, so the field
-        // keeps what was typed meanwhile.
-        let onchange = props
-            .on_input
-            .reform(|e: Event| e.target_unchecked_into::<HtmlInputElement>().value());
-        (Some(oninput), Some(onchange))
+        let onchange = {
+            let (drafts, on_input) = (drafts.dispatcher(), props.on_input.clone());
+            Callback::from(move |e: Event| {
+                let text = typed(&e);
+                drafts.dispatch(DraftAction::Committed(text.clone().into()));
+                on_input.emit(text);
+            })
+        };
+        let onblur = {
+            let drafts = drafts.dispatcher();
+            Callback::from(move |_: FocusEvent| drafts.dispatch(DraftAction::Left))
+        };
+        (oninput, Some(onchange), Some(onblur))
     } else {
-        let oninput = props
-            .on_input
-            .reform(|e: InputEvent| e.target_unchecked_into::<HtmlInputElement>().value());
-        (Some(oninput), None)
+        let oninput = props.on_input.reform(move |e: InputEvent| typed(&e));
+        (oninput, None, None)
     };
     let toggle = {
         let dispatcher = state.dispatcher();
@@ -249,12 +288,12 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
     let clear = {
         let on_input = props.on_input.clone();
         let dispatcher = state.dispatcher();
-        let draft = draft.clone();
+        let drafts = drafts.dispatcher();
         let commit = props.commit;
         Callback::from(move |_: MouseEvent| {
             dispatcher.dispatch(RevealAction::Hide);
             if commit {
-                draft.set(Some(AttrValue::Static("")));
+                drafts.dispatch(DraftAction::Committed(AttrValue::Static("")));
             }
             on_input.emit(String::new());
         })
@@ -286,7 +325,7 @@ pub fn SecretInput(props: &SecretInputProps) -> Html {
                 placeholder={props.placeholder.clone()} aria-label={props.label.clone()}
                 aria-describedby={describedby} aria-invalid={invalid.then_some("true")} disabled={props.disabled}
                 autocomplete="off" spellcheck="false" autocapitalize="off"
-                data-autofocus={props.autofocus.then_some("")} {oninput} {onchange} /> }, props.testid.clone()) }
+                data-autofocus={props.autofocus.then_some("")} {oninput} {onchange} {onblur} /> }, props.testid.clone()) }
             { action(glyph, label, toggle) }
             { action(Glyph::Copy, &copy_label, copy) }
             { action(Glyph::Close, &clear_label, clear) }

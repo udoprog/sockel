@@ -268,6 +268,9 @@ mod seam;
 mod search_keys;
 #[cfg(feature = "search-select")]
 mod search_select;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "input")]
+mod secret_draft;
 #[cfg(feature = "input")]
 mod secret_input;
 #[cfg(feature = "select")]
@@ -607,6 +610,7 @@ pub use tree_drag::{ReorderSpot, ReorderTreeMove};
     feature = "code-snippet",
     feature = "composer",
     feature = "diff",
+    feature = "input",
     feature = "quantity",
     feature = "reorder",
     feature = "terminal"

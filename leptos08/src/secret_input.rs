@@ -4,11 +4,12 @@ use crate::input::{InputBox, InputSize};
 use crate::l10n::{id, use_phrases};
 use crate::local::hold;
 use crate::props::{get, is, own, text};
+use crate::secret_draft::Draft;
 use crate::testid::ATTR;
 use crate::timer::Timer;
 use crate::{Glyph, Icon, class, use_field};
 use leptos::attr::custom::custom_attribute;
-use leptos::ev::Event;
+use leptos::ev::{Event, FocusEvent};
 use leptos::prelude::*;
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
@@ -82,7 +83,8 @@ pub fn SecretInput(
     on_input: Callback<String>,
     /// Calls `on_input` once an edit is finished (the field loses focus, or
     /// Enter), not on every keystroke, for a value that is saved as it
-    /// changes. Clearing still calls it at once.
+    /// changes. Clearing still calls it at once. A `value` that changes
+    /// meanwhile leaves the text being typed as it is.
     #[prop(optional)]
     commit: bool,
     /// Repeats each slot's accessible name as its tooltip (`title`).
@@ -123,17 +125,23 @@ pub fn SecretInput(
     let clear_label = phrases.label(clear_label, id!("sockel-secret-input-clear"));
 
     let reveal = RwSignal::new(Reveal::default());
-    // With `commit`, what is typed and not yet committed: the slots follow
-    // it. A new value from the owner replaces it.
-    let draft = RwSignal::new(None::<String>);
+    // With `commit`, what is typed and not yet committed: the field shows it
+    // and the slots follow it.
+    let draft = RwSignal::new(Draft::default());
+    let redraft = move |next: &dyn Fn(Draft) -> Draft| {
+        draft.try_update(|draft| *draft = next(std::mem::take(draft)));
+    };
     let given = Memo::new(move |_| get(value));
     Effect::new(move |before: Option<()>| {
         given.track();
         if before.is_some() {
-            draft.try_set(None);
+            redraft(&Draft::given);
         }
     });
-    let current = Memo::new(move |_| draft.try_get().flatten().unwrap_or_else(|| given.get()));
+    let current = Memo::new(move |_| {
+        let draft = draft.try_with(|draft| draft.text().cloned()).flatten();
+        draft.unwrap_or_else(|| given.get())
+    });
     let empty = Memo::new(move |_| current.get().is_empty());
     // Written again whenever the owner answers an edit, even with the text it
     // gave before: the field has what was typed.
@@ -160,16 +168,22 @@ pub fn SecretInput(
     let input = move |e: Event| {
         let text = event_target_value(&e);
         if commit {
-            draft.try_set(Some(text));
+            let shown = current.try_get_untracked().unwrap_or_default();
+            redraft(&|draft| draft.typed(shown.clone(), text.clone()));
         } else {
             on_input.try_run(text);
         }
     };
-    // The draft stays until the owner's value changes, so the field keeps
-    // what was typed meanwhile.
     let change = move |e: Event| {
         if commit {
-            on_input.try_run(event_target_value(&e));
+            let text = event_target_value(&e);
+            redraft(&|draft| draft.committed(text.clone()));
+            on_input.try_run(text);
+        }
+    };
+    let blur = move |_: FocusEvent| {
+        if commit {
+            redraft(&Draft::left);
         }
     };
     let toggle = move || {
@@ -185,7 +199,7 @@ pub fn SecretInput(
     let clear = move || {
         reveal.try_update(|reveal| *reveal = reveal.hide());
         if commit {
-            draft.try_set(Some(String::new()));
+            redraft(&|draft| draft.committed(String::new()));
         }
         on_input.try_run(String::new());
     };
@@ -237,7 +251,7 @@ pub fn SecretInput(
                 disabled=is(disabled)
                 autocomplete="off" spellcheck="false" autocapitalize="off"
                 data-autofocus=autofocus.then_some("")
-                on:input={input} on:change={change}
+                on:input={input} on:change={change} on:blur={blur}
                 {..custom_attribute(ATTR, text(testid))} />
             {action(glyph.into(), toggle_label, Callback::new(move |()| toggle()))}
             {action(Glyph::Copy.into(), copy_label, Callback::new(move |()| copy()))}

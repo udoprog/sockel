@@ -668,6 +668,8 @@ mod search_keys;
 #[cfg(feature = "search-select")]
 mod search_select;
 #[cfg(feature = "input")]
+mod secret_draft;
+#[cfg(feature = "input")]
 mod secret_input;
 #[cfg(feature = "select")]
 mod select;
@@ -1031,6 +1033,7 @@ pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
     feature = "code-snippet",
     feature = "composer",
     feature = "diff",
+    feature = "input",
     feature = "quantity",
     feature = "reorder",
     feature = "terminal"
