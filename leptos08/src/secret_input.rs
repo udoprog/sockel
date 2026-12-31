@@ -135,6 +135,12 @@ pub fn SecretInput(
     });
     let current = Memo::new(move |_| draft.try_get().flatten().unwrap_or_else(|| given.get()));
     let empty = Memo::new(move |_| current.get().is_empty());
+    // Written again whenever the owner answers an edit, even with the text it
+    // gave before: the field has what was typed.
+    let written = move || {
+        get(value);
+        current.get()
+    };
     let shown =
         Memo::new(move |_| reveal.try_get().is_some_and(|reveal| reveal.shown) && !empty.get());
 
@@ -224,7 +230,7 @@ pub fn SecretInput(
         <span class=classes aria-busy=move || get(busy).then_some("true")>
             <input class=class::INPUT_CONTROL
                 type=move || if shown.get() { "text" } else { "password" }
-                id=text(id) value=move || current.get() prop:value=move || current.get()
+                id=text(id) value=move || current.get() prop:value=written
                 placeholder=text(placeholder) aria-label=move || get(label)
                 aria-describedby=text(describedby)
                 aria-invalid=move || get(invalid).then_some("true")
