@@ -11,6 +11,7 @@ use yew::prelude::*;
 use crate::l10n::label;
 use crate::listbox::scroll_to;
 use crate::listbox::{ListKey, Listbox, listbox_option, listbox_sized, option_id};
+use crate::search_keys::after_more;
 use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
 
 /// One option of a [`SearchSelect`].
@@ -84,47 +85,11 @@ pub fn search_matches<T>(options: &[SearchOption<T>], query: &str) -> Vec<usize>
         .collect()
 }
 
-/// How many options a fitting list is sized by.
-const SIZED_BY: usize = 8;
-
-/// The options whose label and detail are longest, in order: what a fitting
-/// list is sized by. East Asian characters count as two. With `detail_below`
-/// the longer of the two counts, the detail's smaller text as 3/4.
+/// What a fitting list of `options` is sized by, as
+/// [`longest`](crate::search_keys::longest) picks them.
 fn longest<T>(options: &[SearchOption<T>], detail_below: bool) -> Vec<usize> {
-    let length = |text: &str| -> usize {
-        text.chars()
-            .map(|c| if c >= '\u{1100}' { 2 } else { 1 })
-            .sum()
-    };
-    let mut sized: Vec<(usize, usize)> = options
-        .iter()
-        .enumerate()
-        .map(|(i, o)| {
-            let detail = o.detail.as_deref().map_or(0, length);
-            let label = length(&o.label);
-            let length = if detail_below {
-                label.saturating_mul(4).max(detail.saturating_mul(3))
-            } else {
-                label.saturating_add(detail)
-            };
-            (length, i)
-        })
-        .collect();
-    sized.sort_by_key(|&(length, _)| std::cmp::Reverse(length));
-    sized.truncate(SIZED_BY);
-    let mut longest: Vec<usize> = sized.into_iter().map(|(_, i)| i).collect();
-    longest.sort_unstable();
-    longest
-}
-
-/// The option to make active once the page asked for when there were `from`
-/// options is in: the first new one, else the last of `pickable`.
-fn after_more(pickable: &[usize], from: usize) -> Option<usize> {
-    pickable
-        .iter()
-        .find(|&&i| i >= from)
-        .or(pickable.last())
-        .copied()
+    let texts = options.iter().map(|o| (&*o.label, o.detail.as_deref()));
+    crate::search_keys::longest(texts, detail_below)
 }
 
 /// The height an open list keeps while its options load.

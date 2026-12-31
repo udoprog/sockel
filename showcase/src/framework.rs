@@ -43,6 +43,7 @@ impl fmt::Display for Framework {
 
 /// The ids of the pages which show their component in Leptos too.
 pub const LEPTOS_PAGES: &[&str] = &[
+    "chip-select",
     "confirm",
     "confirm-inline",
     "confirm-popover",
@@ -55,6 +56,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "popover",
     "reason-button",
     "row-actions",
+    "search-select",
     "select",
     "shortcuts",
     "split-button",

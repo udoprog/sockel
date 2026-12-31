@@ -665,3 +665,41 @@ same! { selects:
     { <y::Select<u8> options={yew_sizes()} multiple=true values={vec![0, 2]} summary="two" /> }
         => { <l::Select options=leptos_sizes() multiple=true values=vec![0, 2] summary="two" /> },
 }
+
+fn yew_fruit() -> Vec<y::SearchOption<u8>> {
+    vec![
+        y::SearchOption::new(0, "Apple").group("Pome"),
+        y::SearchOption::new(1, "Pear")
+            .detail("Conference")
+            .icon(icon()),
+        y::SearchOption::new(2, "Plum").disabled(true),
+    ]
+}
+
+fn leptos_fruit() -> Vec<l::SearchOption<u8>> {
+    vec![
+        l::SearchOption::new(0, "Apple").group("Pome"),
+        l::SearchOption::new(1, "Pear")
+            .detail("Conference")
+            .icon(mark()),
+        l::SearchOption::new(2, "Plum").disabled(true),
+    ]
+}
+
+same! { search_selects:
+    { <y::SearchSelect<u8> options={yew_fruit()} label="Fruit" /> }
+        => { <l::SearchSelect options=leptos_fruit() label="Fruit" /> },
+    { <y::SearchSelect<u8> options={yew_fruit()} label="Fruit" value={Some(1)} placeholder="Find" size={y::InputSize::Small} fill=true invalid=true disabled=true busy=true autofocus=true maxlength={Some(4)} class="mine" testid="t" id="i" describedby="d" /> }
+        => { <l::SearchSelect options=leptos_fruit() label="Fruit" value=1 placeholder="Find" size=l::InputSize::Small fill=true invalid=true disabled=true busy=true autofocus=true maxlength=4 class="mine" testid="t" id="i" describedby="d" /> },
+    { <y::SearchSelect<u8> options={yew_fruit()} label="Fruit" chevron=true text="typed" /> }
+        => { <l::SearchSelect options=leptos_fruit() label="Fruit" chevron=true text="typed" /> },
+    { <y::SearchSelect<u8> options={yew_fruit()} label="Fruit" placeholder="" quiet=true /> }
+        => { <l::SearchSelect options=leptos_fruit() label="Fruit" placeholder="" quiet=true /> },
+}
+
+same! { chip_selects:
+    { <y::ChipSelect<u8> options={yew_fruit()} value={vec![1, 0]} on_change={yew::Callback::noop()} label="Fruit" /> }
+        => { <l::ChipSelect options=leptos_fruit() value=vec![1, 0] on_change=|_| {} label="Fruit" /> },
+    { <y::ChipSelect<u8> options={yew_fruit()} value={vec![1, 0]} on_change={yew::Callback::noop()} label="Fruit" ordered=true min=2 id="i" size={y::InputSize::Small} invalid=true testid="t" /> }
+        => { <l::ChipSelect options=leptos_fruit() value=vec![1, 0] on_change=|_| {} label="Fruit" ordered=true min=2 id="i" size=l::InputSize::Small invalid=true testid="t" /> },
+}

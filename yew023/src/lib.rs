@@ -618,6 +618,8 @@ mod save_bar;
 #[cfg(feature = "seam")]
 mod seam;
 #[cfg(feature = "search-select")]
+mod search_keys;
+#[cfg(feature = "search-select")]
 mod search_select;
 #[cfg(feature = "input")]
 mod secret_input;

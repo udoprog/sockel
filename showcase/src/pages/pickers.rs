@@ -8,10 +8,12 @@ use sockel_yew023::{
 };
 
 use super::fields::use_control_id;
+use super::leptos::pickers as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet, snippet_in};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const SIZES: &[(&str, InputSize)] = &[
     ("Regular", InputSize::Regular),
@@ -27,7 +29,7 @@ const TEXTS: &[(&str, Text)] = &[
 
 /// What the options are and where they come from.
 #[derive(Clone, Copy, PartialEq)]
-enum Source {
+pub enum Source {
     Local,
     /// Loaded after a delay per query, the shorter queries slower, so
     /// answers arrive out of order.
@@ -48,27 +50,29 @@ const SOURCES: &[(&str, Source)] = &[
 ];
 
 /// Calls `f` after `ms` milliseconds.
-fn after(ms: i32, f: impl FnOnce() + 'static) {
+pub fn after(ms: i32, f: impl FnOnce() + 'static) {
     if let Some(window) = web_sys::window() {
         let f = Closure::once_into_js(f);
         _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(f.unchecked_ref(), ms);
     }
 }
 
+/// Each fruit's name, group and detail.
+pub const FRUIT: [(&str, &str, Option<&str>); 10] = [
+    ("Apple", "Pome", None),
+    ("Pear", "Pome", Some("Conference")),
+    ("Quince", "Pome", None),
+    ("Cherry", "Stone", None),
+    ("Plum", "Stone", Some("Victoria")),
+    ("Apricot", "Stone", None),
+    ("Peach", "Stone", None),
+    ("Lemon", "Citrus", None),
+    ("Lime", "Citrus", None),
+    ("Orange", "Citrus", Some("Seville")),
+];
+
 fn fruit(text: Text) -> Vec<SearchOption<usize>> {
-    let names = [
-        ("Apple", "Pome", None),
-        ("Pear", "Pome", Some("Conference")),
-        ("Quince", "Pome", None),
-        ("Cherry", "Stone", None),
-        ("Plum", "Stone", Some("Victoria")),
-        ("Apricot", "Stone", None),
-        ("Peach", "Stone", None),
-        ("Lemon", "Citrus", None),
-        ("Lime", "Citrus", None),
-        ("Orange", "Citrus", Some("Seville")),
-    ];
-    names
+    FRUIT
         .iter()
         .enumerate()
         .map(|(i, &(name, group, detail))| {
@@ -89,23 +93,38 @@ fn fruit(text: Text) -> Vec<SearchOption<usize>> {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-struct SearchSettings {
-    text: Text,
-    source: Source,
-    size: InputSize,
-    fill: bool,
-    invalid: bool,
-    disabled: bool,
-    paged: bool,
-    create: bool,
-    free_text: bool,
-    chevron: bool,
-    open_on_focus: bool,
-    detail_below: bool,
+pub struct SearchSettings {
+    pub text: Text,
+    pub source: Source,
+    pub size: InputSize,
+    pub fill: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub paged: bool,
+    pub create: bool,
+    pub free_text: bool,
+    pub chevron: bool,
+    pub open_on_focus: bool,
+    pub detail_below: bool,
 }
 
 /// How many local matches a page of the paged sample lists.
-const SEARCH_PAGE: usize = 4;
+pub const SEARCH_PAGE: usize = 4;
+
+#[derive(Clone, PartialEq)]
+pub struct SearchShown {
+    pub settings: SearchSettings,
+    pub value: Option<usize>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct ChipShown {
+    pub value: Vec<usize>,
+    pub ordered: bool,
+    pub min: usize,
+    pub invalid: bool,
+    pub disabled: bool,
+}
 
 #[derive(Properties, PartialEq)]
 struct SearchSampleProps {
@@ -236,6 +255,7 @@ fn SearchSample(props: &SearchSampleProps) -> Html {
 
 #[function_component]
 pub fn SearchSelectPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(|| SearchSettings {
         text: Text::Short,
         source: Source::Local,
@@ -296,7 +316,8 @@ pub fn SearchSelectPage() -> Html {
         .find(|o| Some(o.value) == *value)
         .map(|o| o.label);
     let remote = matches!(s.source, Source::Remote | Source::Stale);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[
             "let options = vec![".to_owned(),
             "    SearchOption::new(Fruit::Apple, \"Apple\").group(\"Pome\"),".to_owned(),
@@ -333,6 +354,33 @@ pub fn SearchSelectPage() -> Html {
             .flag("detail_below", s.detail_below),
     );
 
+    let (sample, quiets) = match framework {
+        Framework::Yew023 => (
+            html! { <SearchSample settings={s} value={*value} on_change={pick.clone()} /> },
+            html! {
+                <Stack gap={Gap::Snug}>
+                    <div data-testid="quiet-plain">{ chosen }</div>
+                    <SearchSelect<usize> quiet=true chevron=true label="Fruit" options={fruit(Text::Short)}
+                        value={*value} on_change={pick.clone()} testid="quiet-chevron" />
+                    <SearchSelect<usize> quiet=true fill=true label="Fruit" options={fruit(Text::Short)}
+                        value={*value} on_change={pick.clone()} testid="quiet-search" />
+                    <SearchSelect<usize> quiet=true label="Fruit" placeholder="" options={fruit(Text::Short)}
+                        value={None::<usize>} on_change={pick} testid="quiet-none" />
+                </Stack>
+            },
+        ),
+        Framework::Leptos08 => (
+            html! {
+                <Island<SearchShown, usize> state={SearchShown { settings: s, value: *value }}
+                    on_event={pick.clone()} view={leptos::search as fn(_, _) -> _} />
+            },
+            html! {
+                <Island<Option<usize>, usize> state={*value} on_event={pick}
+                    view={leptos::quiet as fn(_, _) -> _} />
+            },
+        ),
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -351,7 +399,7 @@ pub fn SearchSelectPage() -> Html {
                    below and copy the generated Yew markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <SearchSample settings={s} value={*value} on_change={pick.clone()} />
+                { sample }
             </Demo>
             <p class={class::PROSE}>
                 { prose("With `quiet` it reads as the text around it until hovered, focused or \
@@ -359,15 +407,7 @@ pub fn SearchSelectPage() -> Html {
                    `placeholder` leaves a faint line when nothing is chosen.") }
             </p>
             <div data-testid="quiet-selects">
-                <Stack gap={Gap::Snug}>
-                    <div data-testid="quiet-plain">{ chosen }</div>
-                    <SearchSelect<usize> quiet=true chevron=true label="Fruit" options={fruit(Text::Short)}
-                        value={*value} on_change={pick.clone()} testid="quiet-chevron" />
-                    <SearchSelect<usize> quiet=true fill=true label="Fruit" options={fruit(Text::Short)}
-                        value={*value} on_change={pick.clone()} testid="quiet-search" />
-                    <SearchSelect<usize> quiet=true label="Fruit" placeholder="" options={fruit(Text::Short)}
-                        value={None::<usize>} on_change={pick} testid="quiet-none" />
-                </Stack>
+                { quiets }
             </div>
         </Stack>
     }
@@ -377,6 +417,7 @@ const PICK_MINIMUMS: &[(&str, usize)] = &[("0", 0), ("1", 1), ("2", 2)];
 
 #[function_component]
 pub fn ChipSelectPage() -> Html {
+    let framework = use_framework();
     let value = use_state(|| vec![2usize, 0]);
     let ordered = use_state(|| false);
     let min = use_state(|| 1usize);
@@ -398,7 +439,8 @@ pub fn ChipSelectPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("ChipSelect<Fruit>")
             .expr("options", "options")
@@ -411,6 +453,27 @@ pub fn ChipSelectPage() -> Html {
             .flag("invalid", *invalid)
             .flag("disabled", *disabled),
     );
+
+    let demo = match framework {
+        Framework::Yew023 => html! {
+                <ChipSelect<usize> {options} value={(*value).clone()} on_change={bind(&value)}
+                    label="Fruit" ordered={*ordered} min={*min} empty_label="No other fruit"
+                    invalid={*invalid} disabled={*disabled} />
+        },
+        Framework::Leptos08 => {
+            let state = ChipShown {
+                value: (*value).clone(),
+                ordered: *ordered,
+                min: *min,
+                invalid: *invalid,
+                disabled: *disabled,
+            };
+            html! {
+                <Island<ChipShown, Vec<usize>> {state} on_event={bind(&value)}
+                    view={leptos::chips as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -427,11 +490,7 @@ pub fn ChipSelectPage() -> Html {
                    adding and removing items below, then copy the generated Yew markup from the \
                    Code panel.") }
             </p>
-            <Demo {controls} {code}>
-                <ChipSelect<usize> {options} value={(*value).clone()} on_change={bind(&value)}
-                    label="Fruit" ordered={*ordered} min={*min} empty_label="No other fruit"
-                    invalid={*invalid} disabled={*disabled} />
-            </Demo>
+            <Demo {controls} {code}>{ demo }</Demo>
         </Stack>
     }
 }

@@ -4,6 +4,7 @@
 pub mod confirms;
 pub mod menus;
 pub mod overlays;
+pub mod pickers;
 pub mod select;
 pub mod shortcuts;
 pub mod switch;

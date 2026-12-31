@@ -84,6 +84,8 @@ mod card_grid;
 mod checkbox;
 #[cfg(feature = "chip")]
 mod chip;
+#[cfg(feature = "chip-select")]
+mod chip_select;
 #[cfg(feature = "choice")]
 mod choice;
 #[cfg(feature = "shortcuts")]
@@ -151,6 +153,10 @@ mod placement;
 mod popover;
 #[cfg(feature = "overlay")]
 mod popup;
+#[cfg(feature = "search-select")]
+mod search_keys;
+#[cfg(feature = "search-select")]
+mod search_select;
 #[cfg(feature = "input")]
 mod secret_input;
 #[cfg(feature = "select")]
@@ -195,6 +201,8 @@ pub use checkbox::{Checkbox, CheckboxProps, checkbox};
 pub use chip::{
     Chip, ChipFace, ChipList, ChipListProps, ChipProps, ChipToggle, ChipToggleProps, chip_count,
 };
+#[cfg(feature = "chip-select")]
+pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 #[cfg(feature = "choice")]
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
 #[cfg(feature = "shortcuts")]
@@ -272,6 +280,11 @@ pub use placement::{
 };
 #[cfg(feature = "overlay")]
 pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
+#[cfg(feature = "search-select")]
+pub use search_select::{
+    Listed, SearchOption, SearchSelect, SearchSelectField, SearchSelectProps, SearchSelectRow,
+    listed, offers_new, search_matches,
+};
 #[cfg(feature = "input")]
 pub use secret_input::{Reveal, SecretInput, SecretInputProps};
 #[cfg(feature = "select")]
