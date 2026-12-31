@@ -765,6 +765,8 @@ pub fn Reorder(
         grid,
     };
     Effect::new(move |_| {
+        // The focus of a row moved waits for its handle to be enabled.
+        get(disabled);
         let items = list.items.try_get().unwrap_or_default();
         asked.track();
         list.show(&items);

@@ -111,6 +111,8 @@ impl Trunk {
         };
         Effect::new(move |_| {
             asked.track();
+            // The focus of a row moved waits for its handle to be enabled.
+            get(trunk.disabled);
             trunk.show();
         });
         on_cleanup(move || {
