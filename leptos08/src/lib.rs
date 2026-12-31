@@ -92,6 +92,8 @@ mod chip_select;
 mod choice;
 #[cfg(feature = "shortcuts")]
 mod chord;
+#[cfg(feature = "time")]
+mod clock;
 #[cfg(feature = "color-select")]
 mod color_keys;
 #[cfg(feature = "color-select")]
@@ -102,6 +104,8 @@ mod confirm;
 mod dialog;
 #[cfg(feature = "disclosure")]
 mod disclosure;
+#[cfg(feature = "property-list")]
+mod edit_keys;
 #[cfg(feature = "notice")]
 mod empty_state;
 #[cfg(feature = "notice")]
@@ -175,6 +179,10 @@ mod placement;
 mod popover;
 #[cfg(feature = "overlay")]
 mod popup;
+#[cfg(feature = "property-list")]
+mod property_list;
+#[cfg(feature = "rows")]
+mod rows;
 #[cfg(feature = "search-select")]
 mod search_keys;
 #[cfg(feature = "search-select")]
@@ -183,12 +191,16 @@ mod search_select;
 mod secret_input;
 #[cfg(feature = "select")]
 mod select;
+#[cfg(feature = "rows")]
+mod selection;
 #[cfg(feature = "shell")]
 mod shell;
 #[cfg(feature = "shortcuts")]
 mod shortcuts;
 #[cfg(feature = "skeleton")]
 mod skeleton;
+#[cfg(feature = "table")]
+mod sort_header;
 #[cfg(feature = "skeleton")]
 mod spinner;
 #[cfg(feature = "badge")]
@@ -197,8 +209,12 @@ mod status;
 mod switch;
 #[cfg(feature = "tabs")]
 mod tab_row;
+#[cfg(feature = "table")]
+mod table;
 #[cfg(feature = "tabs")]
 mod tabs;
+#[cfg(feature = "time")]
+mod time;
 #[cfg(feature = "tooltip")]
 mod tips;
 #[cfg(feature = "tooltip")]
@@ -235,6 +251,8 @@ pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
 #[cfg(feature = "shortcuts")]
 pub use chord::{Chord, is_apple};
+#[cfg(feature = "time")]
+pub use clock::{TimeStyle, TimeText, now_seconds, time_next, time_text};
 #[cfg(feature = "color-select")]
 pub use color_select::{
     ColorOption, ColorSelect, ColorSelectField, ColorSelectProps, ColorSelectWidth, color_index,
@@ -250,6 +268,8 @@ pub use confirm::{
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
+#[cfg(feature = "property-list")]
+pub use edit_keys::{EditKey, edit_key};
 #[cfg(feature = "notice")]
 pub use empty_state::{EmptyState, EmptyStateProps, empty_state};
 #[cfg(feature = "notice")]
@@ -329,6 +349,16 @@ pub use placement::{
 };
 #[cfg(feature = "overlay")]
 pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
+#[cfg(feature = "property-list")]
+pub use property_list::{
+    InlineEdit, InlineEditField, InlineEditProps, PropertyList, PropertyListProps, PropertyRow,
+    PropertyRowProps, property_list, property_row,
+};
+#[cfg(feature = "rows")]
+pub use rows::{
+    PickRow, PickRowProps, RowList, RowListBox, RowListItem, RowListItemProps, RowListProps,
+    pick_row, row_list_item,
+};
 #[cfg(feature = "search-select")]
 pub use search_select::{
     Listed, SearchOption, SearchSelect, SearchSelectField, SearchSelectProps, SearchSelectRow,
@@ -339,6 +369,10 @@ pub use secret_input::{Reveal, SecretInput, SecretInputProps};
 #[cfg(feature = "select")]
 pub use select::{
     Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
+};
+#[cfg(feature = "rows")]
+pub use selection::{
+    ActionRow, ActionRowBox, ActionRowProps, SelectionBar, SelectionBarBox, SelectionBarProps,
 };
 #[cfg(feature = "shell")]
 pub use shell::{
@@ -351,14 +385,25 @@ pub use shortcuts::{
 };
 #[cfg(feature = "skeleton")]
 pub use skeleton::{Skeleton, SkeletonProps, SkeletonShape, skeleton};
+#[cfg(feature = "table")]
+pub use sort_header::{
+    SortDirection, SortHeader, SortHeaderProps, next_sort, sort_header, sort_mark,
+};
 #[cfg(feature = "skeleton")]
 pub use spinner::{Spinner, SpinnerProps};
 #[cfg(feature = "badge")]
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "switch")]
 pub use switch::{Switch, SwitchProps};
+#[cfg(feature = "table")]
+pub use table::{
+    Col, Columns, ColumnsProp, Table, TableBox, TableCell, TableCellBox, TableCellProps,
+    TableProps, TableRow, TableRowBox, TableRowProps, table, table_bulk, table_frame, table_wrap,
+};
 #[cfg(feature = "tabs")]
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
+#[cfg(feature = "time")]
+pub use time::{Time, TimeProps, time, use_wake_at};
 #[cfg(feature = "tooltip")]
 pub use tips::{HOVER_CARD_DELAY, reason_text};
 #[cfg(feature = "tooltip")]

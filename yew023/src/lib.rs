@@ -508,6 +508,8 @@ mod chip_select;
 mod choice;
 #[cfg(feature = "shortcuts")]
 mod chord;
+#[cfg(feature = "time")]
+mod clock;
 #[cfg(feature = "code-snippet")]
 mod code;
 #[cfg(feature = "code-editor")]
@@ -530,6 +532,8 @@ mod diff_view;
 mod disclosure;
 #[cfg(feature = "drop-zone")]
 mod drop_zone;
+#[cfg(feature = "property-list")]
+mod edit_keys;
 #[cfg(feature = "notice")]
 mod empty_state;
 #[cfg(feature = "notice")]
@@ -722,6 +726,8 @@ pub use chip_select::{ChipSelect, ChipSelectProps, chip_select};
 pub use choice::{Choice, ChoiceBox, ChoiceFit, ChoiceOption, ChoiceProps, ChoiceStack};
 #[cfg(feature = "shortcuts")]
 pub use chord::{Chord, is_apple};
+#[cfg(feature = "time")]
+pub use clock::{TimeStyle, TimeText, now_seconds, time_next, time_text};
 #[cfg(feature = "code-snippet")]
 pub use code::{CodeSpan, CodeToken, Diagnostic, Severity, char_to_byte};
 #[cfg(feature = "code-editor")]
@@ -755,6 +761,8 @@ pub use diff_view::{Change, ChangeKind, DiffView, DiffViewProps, diff_view};
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
 #[cfg(feature = "drop-zone")]
 pub use drop_zone::{DropState, DropZone, DropZoneProps, Refusal, accepts, drop_zone, refusal};
+#[cfg(feature = "property-list")]
+pub use edit_keys::{EditKey, edit_key};
 #[cfg(feature = "notice")]
 pub use empty_state::{EmptyState, EmptyStateProps, empty_state};
 #[cfg(feature = "notice")]
@@ -853,8 +861,8 @@ pub use placement::{
 pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
 #[cfg(feature = "property-list")]
 pub use property_list::{
-    EditKey, InlineEdit, InlineEditField, InlineEditProps, PropertyList, PropertyListProps,
-    PropertyRow, PropertyRowProps, edit_key, property_list, property_row,
+    InlineEdit, InlineEditField, InlineEditProps, PropertyList, PropertyListProps, PropertyRow,
+    PropertyRowProps, property_list, property_row,
 };
 #[cfg(feature = "quantity")]
 pub use quantity::{
@@ -941,9 +949,7 @@ pub use terminal::{PromptLine, Terminal, TerminalHandle, TerminalProps, terminal
 #[cfg(feature = "diff")]
 pub use text_diff::{TextDiff, TextDiffProps, text_diff};
 #[cfg(feature = "time")]
-pub use time::{
-    Time, TimeProps, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,
-};
+pub use time::{Time, TimeProps, time, use_wake_at};
 #[cfg(feature = "tooltip")]
 pub use tips::{HOVER_CARD_DELAY, reason_text};
 #[cfg(feature = "toasts")]

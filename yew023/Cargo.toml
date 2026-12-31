@@ -156,7 +156,6 @@ tooltip = ["overlay", "sockel-style/tooltip"]
 
 [dependencies]
 avt = { version = "0.21.0", optional = true }
-js-sys = "0.3.77"
 serde_json = { version = "1.0.157", optional = true }
 similar = { version = "3.3.0", default-features = false, optional = true }
 sockel-core = { version = "1.0.0", path = "../core", features = ["yew023"] }

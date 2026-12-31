@@ -45,8 +45,10 @@ impl fmt::Display for Framework {
 
 /// The ids of the pages which show their component in Leptos too.
 pub const LEPTOS_PAGES: &[&str] = &[
+    "action-row",
     "app-shell",
     "bottom-nav-more",
+    "card-grid",
     "chip-select",
     "choice-popup",
     "color-select",
@@ -63,18 +65,25 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "menu-popup",
     "nav-list",
     "pager",
+    "pick-row",
     "picker",
     "picker-dialog",
     "picker-menu",
     "popover",
+    "property-list",
     "reason-button",
     "row-actions",
+    "row-list",
     "search-select",
     "select",
+    "selection-bar",
     "shortcuts",
+    "sort-header",
     "split-button",
     "switch",
+    "table",
     "tabs",
+    "time",
     "tooltip",
 ];
 

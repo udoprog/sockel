@@ -39,6 +39,7 @@ pub fn ids() -> &'static [&'static str] {
 // `l10n` its id too, for the translator. An id the catalog lacks fails to
 // compile.
 include!(concat!(env!("OUT_DIR"), "/id.rs"));
+#[allow(unused_imports)]
 pub(crate) use id;
 
 /// A message's id and its English, as `id!` names it.
@@ -51,7 +52,7 @@ pub(crate) struct Id {
 
 #[cfg(feature = "l10n")]
 impl Id {
-    fn en(self) -> Msg {
+    pub(crate) fn en(self) -> Msg {
         self.en
     }
 }
@@ -62,7 +63,7 @@ pub(crate) type Id = Msg;
 
 #[cfg(not(feature = "l10n"))]
 impl Msg {
-    fn en(self) -> Msg {
+    pub(crate) fn en(self) -> Msg {
         self
     }
 }

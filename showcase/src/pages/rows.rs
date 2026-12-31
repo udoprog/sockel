@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::rows as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -9,8 +10,9 @@ use sockel_yew023::{
     SelectionBar, SelectionBarBox, Stack, card_grid, pick_row, row_list_item,
 };
 
-use crate::code::{El, each, snippet, text_node};
+use crate::code::{El, each, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
@@ -18,7 +20,7 @@ fn shown(call: &str, classes: &Classes) -> Html {
 
 /// What a list shows: its rows, or the empty or the failed state in their place.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Shown {
+pub enum Shown {
     Rows,
     Empty,
     Error,
@@ -30,12 +32,63 @@ const SHOWN: &[(&str, Shown)] = &[
     ("Error", Shown::Error),
 ];
 
+#[derive(Clone, PartialEq)]
+pub struct RowsShown {
+    pub count: usize,
+    pub shown: Shown,
+    pub name: Text,
+    pub detail: Text,
+    pub divided: bool,
+    pub boxed: bool,
+    pub top: bool,
+    pub actions: bool,
+    pub overlay: bool,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct PickShown {
+    pub name: Text,
+    pub detail: Text,
+    pub mark: bool,
+    pub disabled: bool,
+    pub trailing: bool,
+    pub current: Option<usize>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct BarShown {
+    pub picked: usize,
+    pub label: String,
+    pub inset: bool,
+    pub sticky: bool,
+    pub shown_idle: bool,
+    pub busy: bool,
+    pub disabled: bool,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct ActionsShown {
+    pub overlay: bool,
+    pub nowrap: bool,
+    pub count: usize,
+    pub text: Text,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct GridShown {
+    pub count: usize,
+    pub size: GridSize,
+    pub text: Text,
+    pub mixed: bool,
+}
+
 fn small(label: &str, variant: ButtonVariant) -> Html {
     html! { <Button size={ButtonSize::Small} {variant}>{ label.to_owned() }</Button> }
 }
 
 #[function_component]
 pub fn RowListPage() -> Html {
+    let framework = use_framework();
     let count = use_state(|| 3);
     let shown_state = use_state(|| Shown::Rows);
     let name = use_state(|| Text::Short);
@@ -90,7 +143,8 @@ pub fn RowListPage() -> Html {
         },
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("RowList")
             .flag("divided", *divided)
@@ -119,6 +173,30 @@ pub fn RowListPage() -> Html {
             .line(each("rows", "row", *count, "row")),
     );
 
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                <RowList divided={*divided} boxed={*boxed}>{ body }</RowList>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = RowsShown {
+                shown: *shown_state,
+                count: *count,
+                name: *name,
+                detail: *detail,
+                divided: *divided,
+                boxed: *boxed,
+                top: *top,
+                actions: *actions,
+                overlay: *overlay,
+            };
+            html! {
+                <Island<RowsShown, ()> {state} on_event={Callback::noop()} view={leptos::row_list as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -135,7 +213,7 @@ pub fn RowListPage() -> Html {
             <Demo {controls} {code}>
                 { shown("RowListBox::default().divided(divided).boxed(boxed).classes()", &RowListBox::default().divided(*divided).boxed(*boxed).classes()) }
                 { shown("row_list_item(top)", &row_list_item(*top)) }
-                <RowList divided={*divided} boxed={*boxed}>{ body }</RowList>
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ "Hover or tab to a row to reveal its overlay actions." }</span>
             </Demo>
         </Stack>
@@ -144,6 +222,7 @@ pub fn RowListPage() -> Html {
 
 #[function_component]
 pub fn PickRowPage() -> Html {
+    let framework = use_framework();
     let name = use_state(|| Text::Short);
     let detail = use_state(|| Text::Short);
     let mark = use_state(|| true);
@@ -178,7 +257,8 @@ pub fn PickRowPage() -> Html {
         })
         .collect();
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("PickRow")
             .expr("name", format!("html! {{ {:?} }}", name.of("Choice 1")))
@@ -198,6 +278,30 @@ pub fn PickRowPage() -> Html {
             .line_if(*trailing, "<Icon glyph={Glyph::ChevronRight} />"),
     );
 
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                <Card inset={sockel_yew023::Inset::Flush}>{ rows }</Card>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = PickShown {
+                name: *name,
+                detail: *detail,
+                mark: *mark,
+                disabled: *disabled,
+                trailing: *trailing,
+                current: *current,
+            };
+            html! {
+                <Island<PickShown, usize> {state} on_event={{
+                    let current = current.clone();
+                    Callback::from(move |n| current.set(Some(n)))
+                }} view={leptos::pick_rows as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -212,7 +316,7 @@ pub fn PickRowPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("pick_row()", &pick_row()) }
-                <Card inset={sockel_yew023::Inset::Flush}>{ rows }</Card>
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ "Click a row to select it. The active row is highlighted by its background without shifting layout." }</span>
             </Demo>
         </Stack>
@@ -223,6 +327,7 @@ const PICKED: &[(&str, usize)] = &[("0", 0), ("1", 1), ("3", 3), ("All", 5)];
 
 #[function_component]
 pub fn SelectionBarPage() -> Html {
+    let framework = use_framework();
     let picked = use_state(|| 0usize);
     let label = use_state(|| Text::Short);
     let inset = use_state(|| true);
@@ -261,7 +366,8 @@ pub fn SelectionBarPage() -> Html {
 
     let text = format!("{} selected", *picked);
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("")
             .line("<RowList divided=true boxed=true>{ rows_with_checkboxes }</RowList>")
@@ -280,6 +386,33 @@ pub fn SelectionBarPage() -> Html {
             ),
     );
 
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                <RowList divided=true boxed=true>{ rows }</RowList>
+                <SelectionBar count={*picked} label={label.of(&text)} inset={*inset} sticky={*sticky}
+                    idle={shown_idle.then_some(false)}>
+                    <Button size={ButtonSize::Small} busy={*busy} disabled={*disabled}>{ "Move" }</Button>
+                    <Button size={ButtonSize::Small} variant={ButtonVariant::Danger} disabled={*disabled}>{ "Delete" }</Button>
+                </SelectionBar>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = BarShown {
+                label: label.of(&text),
+                picked: *picked,
+                inset: *inset,
+                sticky: *sticky,
+                shown_idle: *shown_idle,
+                busy: *busy,
+                disabled: *disabled,
+            };
+            html! {
+                <Island<BarShown, usize> {state} on_event={bind(&picked)} view={leptos::selection_bar as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -294,12 +427,7 @@ pub fn SelectionBarPage() -> Html {
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <RowList divided=true boxed=true>{ rows }</RowList>
-                <SelectionBar count={*picked} label={label.of(&text)} inset={*inset} sticky={*sticky}
-                    idle={shown_idle.then_some(false)}>
-                    <Button size={ButtonSize::Small} busy={*busy} disabled={*disabled}>{ "Move" }</Button>
-                    <Button size={ButtonSize::Small} variant={ButtonVariant::Danger} disabled={*disabled}>{ "Delete" }</Button>
-                </SelectionBar>
+                { sample }
                 { shown("SelectionBarBox::default().idle(idle).inset(inset).sticky(sticky).classes()", &SelectionBarBox::default().idle(*picked == 0 && !*shown_idle).inset(*inset).sticky(*sticky).classes()) }
             </Demo>
         </Stack>
@@ -308,6 +436,7 @@ pub fn SelectionBarPage() -> Html {
 
 #[function_component]
 pub fn ActionRowPage() -> Html {
+    let framework = use_framework();
     let overlay = use_state(|| true);
     let nowrap = use_state(|| false);
     let count = use_state(|| 2);
@@ -326,7 +455,8 @@ pub fn ActionRowPage() -> Html {
         .map(|n| small(&text.of(&format!("Action {n}")), ButtonVariant::Secondary))
         .collect();
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("RowListItem")
             .expr("name", "html! { \"A row with actions\" }")
@@ -337,6 +467,30 @@ pub fn ActionRowPage() -> Html {
                     .line(each("buttons", "button", *count, "button")),
             ),
     );
+
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                <RowList divided=true boxed=true>
+                    <RowListItem name={html! { { "A row with actions" } }}>
+                        <ActionRow overlay={*overlay} nowrap={*nowrap}>{ buttons }</ActionRow>
+                    </RowListItem>
+                    <RowListItem name={html! { { "Another row" } }} />
+                </RowList>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = ActionsShown {
+                overlay: *overlay,
+                nowrap: *nowrap,
+                count: *count,
+                text: *text,
+            };
+            html! {
+                <Island<ActionsShown, ()> {state} on_event={Callback::noop()} view={leptos::action_row as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -352,12 +506,7 @@ pub fn ActionRowPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("ActionRowBox::default().overlay(overlay).nowrap(nowrap).classes()", &ActionRowBox::default().overlay(*overlay).nowrap(*nowrap).classes()) }
-                <RowList divided=true boxed=true>
-                    <RowListItem name={html! { { "A row with actions" } }}>
-                        <ActionRow overlay={*overlay} nowrap={*nowrap}>{ buttons }</ActionRow>
-                    </RowListItem>
-                    <RowListItem name={html! { { "Another row" } }} />
-                </RowList>
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ "When overlay is enabled, the action row stays hidden and non-interactive until you hover or focus its row. Try hovering or tabbing into the row above." }</span>
                 <div class={classes!(sockel_yew023::class::REVEAL_HOST)} data-testid="reveal-host">
                     <span>{ "Hover this row to reveal the button without shifting the layout" }</span>
@@ -380,6 +529,7 @@ const SIZES: &[(&str, GridSize)] = &[
 
 #[function_component]
 pub fn CardGridPage() -> Html {
+    let framework = use_framework();
     let count = use_state(|| 3);
     let size = use_state(|| GridSize::Normal);
     let text = use_state(|| Text::Short);
@@ -408,12 +558,35 @@ pub fn CardGridPage() -> Html {
         })
         .collect();
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("CardGrid")
             .variant("size", *size)
             .line(each("cards", "card", *count, "card")),
     );
+
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                <CardGrid size={*size}>{ cards }</CardGrid>
+                if *count == 0 {
+                    <EmptyState title="No cards yet" />
+                }
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = GridShown {
+                count: *count,
+                size: *size,
+                text: *text,
+                mixed: *mixed,
+            };
+            html! {
+                <Island<GridShown, ()> {state} on_event={Callback::noop()} view={leptos::card_grid as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -429,10 +602,7 @@ pub fn CardGridPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 { shown("card_grid(size)", &card_grid(*size)) }
-                <CardGrid size={*size}>{ cards }</CardGrid>
-                if *count == 0 {
-                    <EmptyState title="No cards yet" />
-                }
+                { sample }
             </Demo>
         </Stack>
     }

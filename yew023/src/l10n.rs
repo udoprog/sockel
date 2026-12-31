@@ -65,7 +65,7 @@ pub(crate) struct Id {
 
 #[cfg(feature = "l10n")]
 impl Id {
-    fn en(self) -> Msg {
+    pub(crate) fn en(self) -> Msg {
         self.en
     }
 }
@@ -76,7 +76,7 @@ pub(crate) type Id = Msg;
 
 #[cfg(not(feature = "l10n"))]
 impl Msg {
-    fn en(self) -> Msg {
+    pub(crate) fn en(self) -> Msg {
         self
     }
 }

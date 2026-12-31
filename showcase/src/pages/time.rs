@@ -4,10 +4,12 @@ use sockel_yew023::{
     Gap, Stack, Time, TimeStyle, TimeText, now_seconds, time, time_next, time_text, use_wake_at,
 };
 
+use super::leptos::time as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const STYLES: &[(&str, TimeStyle)] = &[
     ("Ago", TimeStyle::Ago),
@@ -18,7 +20,7 @@ const STYLES: &[(&str, TimeStyle)] = &[
 ];
 
 /// The moment, in seconds from when the page opened.
-const MOMENTS: &[(&str, i64)] = &[
+pub const MOMENTS: &[(&str, i64)] = &[
     ("3 s ago", -3),
     ("50 s ago", -50),
     ("3 min ago", -180),
@@ -29,16 +31,34 @@ const MOMENTS: &[(&str, i64)] = &[
     ("in 2 h", 7200),
 ];
 
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub opened: i64,
+    pub at: i64,
+    pub style: TimeStyle,
+    pub now: Option<i64>,
+    pub end: bool,
+    pub inline: bool,
+}
+
+/// A text of either crate, as the page tells it.
+macro_rules! said {
+    ($text:expr, $of:ident) => {
+        match $text {
+            Some($of::Said(n, id)) => format!("time_text: {id}, n = {n:?}"),
+            Some($of::Within(n, id, outer)) => format!("time_text: {outer} of {id}, n = {n}"),
+            Some(other) => format!("time_text: {other:?}"),
+            None => "time_text: none (a date)".to_owned(),
+        }
+    };
+}
+pub(super) use said;
+
 /// The page's own count of the clock's wakes, to show how rarely it ticks.
 #[function_component]
 fn Ticks(props: &TicksProps) -> Html {
     use_wake_at(time_next(props.style, props.at, now_seconds()));
-    let said = match time_text(props.style, props.at, now_seconds()) {
-        Some(TimeText::Said(n, id)) => format!("time_text: {id}, n = {n:?}"),
-        Some(TimeText::Within(n, id, outer)) => format!("time_text: {outer} of {id}, n = {n}"),
-        Some(other) => format!("time_text: {other:?}"),
-        None => "time_text: none (a date)".to_owned(),
-    };
+    let said = said!(time_text(props.style, props.at, now_seconds()), TimeText);
     html! { <span class={class::CONTROL_LABEL}>{ said }</span> }
 }
 
@@ -50,6 +70,7 @@ struct TicksProps {
 
 #[function_component]
 pub fn TimePage() -> Html {
+    let framework = use_framework();
     let opened = use_state(now_seconds);
     let style = use_state(TimeStyle::default);
     let moment = use_state(|| -50i64);
@@ -69,7 +90,8 @@ pub fn TimePage() -> Html {
 
     let at = *opened + *moment;
     let now = frozen.then_some(*opened);
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Time")
             .expr("at", "at")
@@ -78,6 +100,40 @@ pub fn TimePage() -> Html {
             .flag("end", *end)
             .flag("inline", *inline),
     );
+
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                    <span class={class::CONTROL_LABEL}>
+                        { "Updated " }
+                        <Time {at} style={*style} {now} end={*end} inline={*inline} />
+                        { " · the text after it stays in place as time ticks" }
+                    </span>
+                    <ul class={class::SAMPLE}>
+                        { for MOMENTS.iter().map(|(name, offset)| html! {
+                            <li>
+                                <Time at={*opened + offset} style={*style} {now} end={*end} />
+                                { format!(" {name}") }
+                            </li>
+                        }) }
+                    </ul>
+                    <Ticks style={*style} {at} />
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                opened: *opened,
+                at,
+                now,
+                style: *style,
+                end: *end,
+                inline: *inline,
+            };
+            html! {
+                <Island<Shown, ()> {state} on_event={Callback::noop()} view={leptos::times as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -94,20 +150,7 @@ pub fn TimePage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <Stack>
-                    <span class={class::CONTROL_LABEL}>
-                        { "Updated " }
-                        <Time {at} style={*style} {now} end={*end} inline={*inline} />
-                        { " · the text after it stays in place as time ticks" }
-                    </span>
-                    <ul class={class::SAMPLE}>
-                        { for MOMENTS.iter().map(|(name, offset)| html! {
-                            <li>
-                                <Time at={*opened + offset} style={*style} {now} end={*end} />
-                                { format!(" {name}") }
-                            </li>
-                        }) }
-                    </ul>
-                    <Ticks style={*style} {at} />
+                { sample }
                     <code class={class::CLASS_CALL}>
                         { format!("time(style, end) → \"{}\" · reads \"just now\" below 5 s", time(*style, *end).to_string()) }
                     </code>

@@ -9,11 +9,15 @@ pub mod overlays;
 pub mod pagers;
 pub mod picker;
 pub mod pickers;
+pub mod property_list;
+pub mod rows;
 pub mod select;
 pub mod shell;
 pub mod shortcuts;
 pub mod switch;
+pub mod tables;
 pub mod tabs;
+pub mod time;
 
 use leptos::prelude::*;
 use sockel_leptos08 as l;
@@ -52,12 +56,16 @@ twins! {
         Check, Close, Desktop, Document, Download, Drive, Ellipsis, Film, Grip, Home, Pencil,
         Picture, Plus, Replay, Search,
     }
+    GridSize { Normal, Wide, Narrow }
     InputSize { Regular, Small, Touch }
     MenuWidth { Regular, Wide, Wider, Panel }
     PickerVariant { Field, Small }
     PopoverAlign { Start, Center, End }
     SelectWidth { Widest, Fill }
     Side { Below, Above, Start, End }
+    SortDirection { Ascending, Descending }
+    TimeStyle { Ago, Since, Until, Left, At }
+    Tone { Neutral, Accent, Success, Warning, Danger, Busy, Unset }
 }
 
 /// What a page's controls set, a field at a time.

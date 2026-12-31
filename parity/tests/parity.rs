@@ -133,6 +133,10 @@ macro_rules! same {
     };
 }
 
+fn slot() -> leptos::prelude::MaybeProp<ViewFn> {
+    Some(mark()).into()
+}
+
 fn mark() -> ViewFn {
     ViewFn::from(|| view! { <i>"m"</i> })
 }
@@ -1024,4 +1028,124 @@ same! { app_shells:
         => { <l::AppShell /> },
     { <y::AppShell start={html! { <b /> }} end={html! { <u /> }} nav={html! { <i /> }} class="mine" testid="t">{ "Page" }</y::AppShell> }
         => { <l::AppShell start=|| view! { <b /> } end=|| view! { <u /> } nav=|| view! { <i /> } class="mine" testid="t">"Page"</l::AppShell> },
+}
+
+same! { row_lists:
+    { <y::RowList /> }
+        => { <l::RowList /> },
+    { <y::RowList divided=true boxed=true tag="ol" class="mine" testid="t"><li>{ "a" }</li></y::RowList> }
+        => { <l::RowList divided=true boxed=true tag="ol" class="mine" testid="t"><li>"a"</li></l::RowList> },
+    { <y::RowListItem name={icon()} /> }
+        => { <l::RowListItem name=mark() /> },
+    { <y::RowListItem name={icon()} detail={icon()} start={icon()} top=true tag="div" class="mine" testid="t">{ "end" }</y::RowListItem> }
+        => { <l::RowListItem name=mark() detail=mark() start=mark() top=true tag="div" class="mine" testid="t">"end"</l::RowListItem> },
+    { <y::PickRow name={icon()} /> }
+        => { <l::PickRow name=mark() /> },
+    { <y::PickRow name={icon()} detail={icon()} mark={icon()} current=true disabled=true class="mine" testid="t">{ "end" }</y::PickRow> }
+        => { <l::PickRow name=mark() detail=mark() mark=mark() current=true disabled=true class="mine" testid="t">"end"</l::PickRow> },
+}
+
+same! { selections:
+    { <y::SelectionBar count=0 label="None" /> }
+        => { <l::SelectionBar count=0 label="None" /> },
+    { <y::SelectionBar count=2 label="2 selected" inset=true sticky=true class="mine" testid="t" count_testid="c"><b /></y::SelectionBar> }
+        => { <l::SelectionBar count=2 label="2 selected" inset=true sticky=true class="mine" testid="t" count_testid="c"><b /></l::SelectionBar> },
+    { <y::SelectionBar count=0 label="Some" idle=false /> }
+        => { <l::SelectionBar count=0 label="Some" idle=false /> },
+    { <y::ActionRow /> }
+        => { <l::ActionRow /> },
+    { <y::ActionRow overlay=true nowrap=true class="mine" testid="t">{ "a" }</y::ActionRow> }
+        => { <l::ActionRow overlay=true nowrap=true class="mine" testid="t">"a"</l::ActionRow> },
+}
+
+same! { sort_headers:
+    { <y::SortHeader label="Name" /> }
+        => { <l::SortHeader label="Name" /> },
+    { <y::SortHeader label="Name" direction={y::SortDirection::Ascending} /> }
+        => { <l::SortHeader label="Name" direction=l::SortDirection::Ascending /> },
+    { <y::SortHeader label="Size" direction={y::SortDirection::Descending} numeric=true disabled=true class="mine" testid="t" /> }
+        => { <l::SortHeader label="Size" direction=l::SortDirection::Descending numeric=true disabled=true class="mine" testid="t" /> },
+}
+
+same! { tables:
+    { <y::Table head={icon()}><y::TableRow><y::TableCell>{ "a" }</y::TableCell></y::TableRow></y::Table> }
+        => { <l::Table head=mark()><l::TableRow><l::TableCell>"a"</l::TableCell></l::TableRow></l::Table> },
+    { <y::Table head={icon()} columns=4 fixed=true sticky=true cards=true foot=true stacked=true top=true framed=true bulk={icon()} label="Items" class="mine" testid="t"><y::TableRow><y::TableCell>{ "a" }</y::TableCell></y::TableRow></y::Table> }
+        => { <l::Table head=mark() columns=4 fixed=true sticky=true cards=true foot=true stacked=true top=true framed=true bulk=slot() label="Items" class="mine" testid="t"><l::TableRow><l::TableCell>"a"</l::TableCell></l::TableRow></l::Table> },
+    { <y::Table head={icon()} columns={[y::Col::fill(), y::Col::fill_min("8rem"), y::Col::auto(), y::Col::fit(), y::Col::fixed("6rem")]} fixed=true bulk={icon()} bulk_active=true empty={icon()}><y::TableRow><y::TableCell>{ "a" }</y::TableCell></y::TableRow></y::Table> }
+        => { <l::Table head=mark() columns=[l::Col::fill(), l::Col::fill_min("8rem"), l::Col::auto(), l::Col::fit(), l::Col::fixed("6rem")] fixed=true bulk=slot() bulk_active=true empty=slot()><l::TableRow><l::TableCell>"a"</l::TableCell></l::TableRow></l::Table> },
+    { <y::TableRow flagged=true tone={y::Tone::Warning} value="v" class="mine" testid="t" /> }
+        => { <l::TableRow flagged=true tone=l::Tone::Warning value="v" class="mine" testid="t" /> },
+    { <y::TableRow tone={y::Tone::Warning} /> }
+        => { <l::TableRow tone=l::Tone::Warning /> },
+}
+
+same! { table_cells:
+    { <y::TableCell /> }
+        => { <l::TableCell /> },
+    { <y::TableCell head=true>{ "a" }</y::TableCell> }
+        => { <l::TableCell head=true>"a"</l::TableCell> },
+    { <y::TableCell head=true hidden=true scope="colgroup">{ "a" }</y::TableCell> }
+        => { <l::TableCell head=true hidden=true scope="colgroup">"a"</l::TableCell> },
+    { <y::TableCell hidden=true>{ "a" }</y::TableCell> }
+        => { <l::TableCell hidden=true>"a"</l::TableCell> },
+    { <y::TableCell scope="row" numeric=true wrap=true title=true actions=true full=true cut=true colspan=2 width="6rem" tip="T" class="mine" testid="t">{ "a" }</y::TableCell> }
+        => { <l::TableCell scope="row" numeric=true wrap=true title=true actions=true full=true cut=true colspan=2 width="6rem" tip="T" class="mine" testid="t">"a"</l::TableCell> },
+    { <y::TableCell colspan=3 /> }
+        => { <l::TableCell colspan=3 /> },
+}
+
+same! { property_lists:
+    { <y::PropertyList /> }
+        => { <l::PropertyList /> },
+    { <y::PropertyList label="Card" boxed=true class="mine" testid="t"><y::PropertyRow label="A" /></y::PropertyList> }
+        => { <l::PropertyList label="Card" boxed=true class="mine" testid="t"><l::PropertyRow label="A" /></l::PropertyList> },
+    { <y::PropertyRow label="A" hint="Why" stacked=true id="i" class="mine" testid="t">{ "a" }</y::PropertyRow> }
+        => { <l::PropertyRow label="A" hint="Why" stacked=true id="i" class="mine" testid="t">"a"</l::PropertyRow> },
+}
+
+same! { inline_edits:
+    { <y::InlineEdit value="Fix" label="Title" on_commit={yew::Callback::noop()} /> }
+        => { <l::InlineEdit value="Fix" label="Title" on_commit=|_| {} /> },
+    { <y::InlineEdit value="" label="Title" on_commit={yew::Callback::noop()} /> }
+        => { <l::InlineEdit value="" label="Title" on_commit=|_| {} /> },
+    { <y::InlineEdit value="Fix" label="Title" display={icon()} draft="Fix it" on_commit={yew::Callback::noop()} multiline=true busy=true disabled=true class="mine" testid="t" /> }
+        => { <l::InlineEdit value="Fix" label="Title" display=slot() draft="Fix it" on_commit=|_| {} multiline=true busy=true disabled=true class="mine" testid="t" /> },
+    { <y::InlineEdit value="" label="Owner" display={icon()} placeholder="Nobody" on_commit={yew::Callback::noop()} /> }
+        => { <l::InlineEdit value="" label="Owner" display=slot() placeholder="Nobody" on_commit=|_| {} /> },
+}
+
+same! { times:
+    { <y::Time at=1000 now={1002} style={y::TimeStyle::Ago} /> }
+        => { <l::Time at=1000 now=1002 style=l::TimeStyle::Ago /> },
+    { <y::Time at=1000 now={1090} style={y::TimeStyle::Ago} /> }
+        => { <l::Time at=1000 now=1090 style=l::TimeStyle::Ago /> },
+    { <y::Time at=1000 now={400} style={y::TimeStyle::Ago} /> }
+        => { <l::Time at=1000 now=400 style=l::TimeStyle::Ago /> },
+    { <y::Time at=1000 now={1002} style={y::TimeStyle::Since} /> }
+        => { <l::Time at=1000 now=1002 style=l::TimeStyle::Since /> },
+    { <y::Time at=1000 now={1090} style={y::TimeStyle::Since} /> }
+        => { <l::Time at=1000 now=1090 style=l::TimeStyle::Since /> },
+    { <y::Time at=1000 now={400} style={y::TimeStyle::Since} /> }
+        => { <l::Time at=1000 now=400 style=l::TimeStyle::Since /> },
+    { <y::Time at=1000 now={1002} style={y::TimeStyle::Until} /> }
+        => { <l::Time at=1000 now=1002 style=l::TimeStyle::Until /> },
+    { <y::Time at=1000 now={1090} style={y::TimeStyle::Until} /> }
+        => { <l::Time at=1000 now=1090 style=l::TimeStyle::Until /> },
+    { <y::Time at=1000 now={400} style={y::TimeStyle::Until} /> }
+        => { <l::Time at=1000 now=400 style=l::TimeStyle::Until /> },
+    { <y::Time at=1000 now={1002} style={y::TimeStyle::Left} /> }
+        => { <l::Time at=1000 now=1002 style=l::TimeStyle::Left /> },
+    { <y::Time at=1000 now={1090} style={y::TimeStyle::Left} /> }
+        => { <l::Time at=1000 now=1090 style=l::TimeStyle::Left /> },
+    { <y::Time at=1000 now={400} style={y::TimeStyle::Left} /> }
+        => { <l::Time at=1000 now=400 style=l::TimeStyle::Left /> },
+    { <y::Time at=1000 now={1002} style={y::TimeStyle::At} /> }
+        => { <l::Time at=1000 now=1002 style=l::TimeStyle::At /> },
+    { <y::Time at=1000 now={1090} style={y::TimeStyle::At} /> }
+        => { <l::Time at=1000 now=1090 style=l::TimeStyle::At /> },
+    { <y::Time at=1000 now={400} style={y::TimeStyle::At} /> }
+        => { <l::Time at=1000 now=400 style=l::TimeStyle::At /> },
+    { <y::Time at=0 now=7300 end=true inline=true title="Then" class="mine" testid="t" /> }
+        => { <l::Time at=0 now=7300 end=true inline=true title="Then" class="mine" testid="t" /> },
 }

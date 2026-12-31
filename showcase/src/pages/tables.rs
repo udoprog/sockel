@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::tables as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -10,8 +11,9 @@ use sockel_yew023::{
     table_frame, table_wrap,
 };
 
-use crate::code::{CodeCard, El, each, snippet, text_node};
+use crate::code::{CodeCard, El, each, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 fn shown(call: &str, classes: &Classes) -> Html {
     html! { <code class={class::CLASS_CALL}>{ format!("{call} → \"{}\"", classes.to_string()) }</code> }
@@ -19,12 +21,12 @@ fn shown(call: &str, classes: &Classes) -> Html {
 
 /// A column of the demo's data.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Column {
+pub enum Column {
     Name,
     Size,
 }
 
-type Sort = Option<(Column, SortDirection)>;
+pub type Sort = Option<(Column, SortDirection)>;
 
 const SORTS: &[(&str, Sort)] = &[
     ("None", None),
@@ -47,7 +49,7 @@ const SORTS: &[(&str, Sort)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Shown {
+pub enum Shown {
     Rows,
     Empty,
     Error,
@@ -70,7 +72,7 @@ const TONES: &[(&str, Tone)] = &[
 const KINDS: [&str; 3] = ["Track", "Mix", "Project"];
 
 /// Rows of (name, kind, size), unsorted.
-fn data(count: usize, name: Text) -> Vec<(String, &'static str, u32)> {
+pub fn data(count: usize, name: Text) -> Vec<(String, &'static str, u32)> {
     (1..=count)
         .map(|n| {
             let size = ((n * 7919) % 997) as u32 * 13;
@@ -83,7 +85,7 @@ fn data(count: usize, name: Text) -> Vec<(String, &'static str, u32)> {
         .collect()
 }
 
-fn sorted(
+pub fn sorted(
     mut rows: Vec<(String, &'static str, u32)>,
     sort: Sort,
 ) -> Vec<(String, &'static str, u32)> {
@@ -99,13 +101,54 @@ fn sorted(
     rows
 }
 
+/// The parts of a row's size, in sixths.
+pub const PARTS: [(&str, u32); 3] = [("Audio", 3), ("Video", 2), ("Text", 1)];
+
+#[derive(Clone, PartialEq)]
+pub struct TableShown {
+    pub count: usize,
+    pub shown: Shown,
+    pub name: Text,
+    pub fixed: bool,
+    pub sticky: bool,
+    pub bulk: bool,
+    pub picked: bool,
+    pub disabled: bool,
+    pub cards: bool,
+    pub foot: bool,
+    pub stacked: bool,
+    pub framed: bool,
+    pub top: bool,
+    pub flagged: bool,
+    pub wrap: bool,
+    pub checks: bool,
+    pub charted: bool,
+    pub sized: bool,
+    pub tone: Tone,
+    pub sort: Sort,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct HeaderShown {
+    pub label: String,
+    pub sort: Sort,
+    pub first: SortDirection,
+    pub disabled: bool,
+    pub numeric: bool,
+}
+
+/// What the Leptos table asks its page for.
+pub enum Asked {
+    Sort(Sort),
+    Pick(bool),
+}
+
 /// A chart of a row's size by part: name, bar and value lines on a grid
 /// whose bar track takes what is left, so it needs a width (`full`).
 fn chart(size: u32) -> Html {
-    let parts = [("Audio", 3), ("Video", 2), ("Text", 1)];
     html! {
         <div class={class::BARS}>
-            { for parts.iter().map(|(part, share)| {
+            { for PARTS.iter().map(|(part, share)| {
                 let value = size * share / 6;
                 let fill = format!("width: {}%", share * 100 / 3);
                 html! {
@@ -120,7 +163,7 @@ fn chart(size: u32) -> Html {
     }
 }
 
-fn direction_of(sort: Sort, column: Column) -> Option<SortDirection> {
+pub fn direction_of(sort: Sort, column: Column) -> Option<SortDirection> {
     sort.filter(|(c, _)| *c == column).map(|(_, d)| d)
 }
 
@@ -144,6 +187,7 @@ const QUIET: &str = r#"// style/_sockel.scss
 
 #[function_component]
 pub fn TablePage() -> Html {
+    let framework = use_framework();
     let count = use_state(|| 3);
     let shown_state = use_state(|| Shown::Rows);
     let name = use_state(|| Text::Short);
@@ -269,7 +313,8 @@ pub fn TablePage() -> Html {
         (false, false) => 4.into(),
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("Table")
             .expr("head", "html! { <>{ headings }</> }")
@@ -317,6 +362,51 @@ pub fn TablePage() -> Html {
             .line(each("rows", "row", *count, "row")),
     );
 
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
+                <Table head={head} {columns} fixed={*fixed} sticky={*sticky}
+                    cards={*cards} foot={*foot} stacked={*stacked} top={*top} framed={*framed}
+                    bulk={bulk_bar} bulk_active={*bulk && *picked} {empty} label="Items">
+                    { rows }
+                </Table>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = TableShown {
+                shown: *shown_state,
+                count: *count,
+                name: *name,
+                fixed: *fixed,
+                sticky: *sticky,
+                bulk: *bulk,
+                picked: *picked,
+                disabled: *disabled,
+                cards: *cards,
+                foot: *foot,
+                stacked: *stacked,
+                framed: *framed,
+                top: *top,
+                flagged: *flagged,
+                wrap: *wrap,
+                checks: *checks,
+                charted: *charted,
+                sized: *sized,
+                tone: *tone,
+                sort: *sort,
+            };
+            html! {
+                <Island<TableShown, Asked> {state} on_event={{
+                    let (sort, picked) = (sort.clone(), picked.clone());
+                    Callback::from(move |asked| match asked {
+                        Asked::Sort(next) => sort.set(next),
+                        Asked::Pick(on) => picked.set(on),
+                    })
+                }} view={leptos::table as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -339,11 +429,7 @@ pub fn TablePage() -> Html {
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Table head={head} {columns} fixed={*fixed} sticky={*sticky}
-                    cards={*cards} foot={*foot} stacked={*stacked} top={*top} framed={*framed}
-                    bulk={bulk_bar} bulk_active={*bulk && *picked} {empty} label="Items">
-                    { rows }
-                </Table>
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ "Click a sortable column heading to cycle through ascending, descending, and unsorted." }</span>
                 { shown("table(fixed)", &table(*fixed)) }
                 { shown("table_frame(framed)", &table_frame(*framed)) }
@@ -365,6 +451,7 @@ pub fn TablePage() -> Html {
 
 #[function_component]
 pub fn SortHeaderPage() -> Html {
+    let framework = use_framework();
     let label = use_state(|| Text::Short);
     let sort = use_state(|| None::<(Column, SortDirection)>);
     let disabled = use_state(|| false);
@@ -395,7 +482,8 @@ pub fn SortHeaderPage() -> Html {
         }
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("SortHeader")
             .text("label", &label_or("Name"))
@@ -406,20 +494,9 @@ pub fn SortHeaderPage() -> Html {
             .expr("on_sort", "on_sort"),
     );
 
-    html! {
-        <Stack gap={Gap::Loose}>
-            <p class={class::PROSE}>
-                { prose("Use `SortHeader` inside a `Table`'s `head` prop for columns the user \
-                   can sort. Pass the column `label`, the current `direction` \
-                   (`Option<SortDirection>`), `first` (`SortDirection::Ascending` by default, or \
-                   `Descending` for metrics like size and date), `numeric=true` to right-align \
-                   numeric headings, and `on_sort` to receive the next `Option<SortDirection>` \
-                   computed by `next_sort`. Clicking a header cycles from unsorted to `first`, \
-                   then to the reverse direction, and back to unsorted while updating \
-                   `aria-sort`. Use the controls below and copy the generated Yew markup from the \
-                   Code panel.") }
-            </p>
-            <Demo {controls} {code}>
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
                 <Table head={html! {
                     <>
                         <SortHeader label={label_or("Name")} numeric={*numeric} {first} disabled={*disabled}
@@ -435,6 +512,37 @@ pub fn SortHeaderPage() -> Html {
                         <TableCell numeric=true>{ "1024" }</TableCell>
                     </TableRow>
                 </Table>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = HeaderShown {
+                label: label_or("Name"),
+                first,
+                sort: *sort,
+                disabled: *disabled,
+                numeric: *numeric,
+            };
+            html! {
+                <Island<HeaderShown, Sort> {state} on_event={bind(&sort)} view={leptos::sort_header as fn(_, _) -> _} />
+            }
+        }
+    };
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `SortHeader` inside a `Table`'s `head` prop for columns the user \
+                   can sort. Pass the column `label`, the current `direction` \
+                   (`Option<SortDirection>`), `first` (`SortDirection::Ascending` by default, or \
+                   `Descending` for metrics like size and date), `numeric=true` to right-align \
+                   numeric headings, and `on_sort` to receive the next `Option<SortDirection>` \
+                   computed by `next_sort`. Clicking a header cycles from unsorted to `first`, \
+                   then to the reverse direction, and back to unsorted while updating \
+                   `aria-sort`. Use the controls below and copy the generated Yew markup from the \
+                   Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { sample }
                 <span class={class::CONTROL_LABEL}>{ format!("Next click on Name: {}", match next_sort(direction_of(*sort, Column::Name), first) {
                     Some(d) => d.aria(),
                     None => "none",

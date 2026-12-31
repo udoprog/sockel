@@ -6,16 +6,47 @@ use sockel_yew023::{
     property_row,
 };
 
+use super::leptos::property_list as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::Select as Control;
 use crate::controls::{Demo, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
-const STATUSES: [&str; 5] = ["triage", "ready", "running", "review", "done"];
+pub const STATUSES: [&str; 5] = ["triage", "ready", "running", "review", "done"];
+pub const PRIORITIES: [&str; 3] = ["Low", "Normal", "High"];
+
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub boxed: bool,
+    pub disabled: bool,
+    pub busy: bool,
+    pub display: bool,
+    pub keep: bool,
+    pub text: Text,
+    pub title: String,
+    pub unsaved: Option<String>,
+    pub owner: String,
+    pub description: String,
+    pub status: usize,
+    pub priority: usize,
+    pub opened: i64,
+}
+
+/// What the Leptos list asks its page for.
+pub enum Asked {
+    Title(String),
+    Draft(String),
+    Owner(String),
+    Description(String),
+    Status(usize),
+    Priority(usize),
+}
 
 #[function_component]
 pub fn PropertyListPage() -> Html {
+    let framework = use_framework();
     let boxed = use_state(|| false);
     let disabled = use_state(|| false);
     let busy = use_state(|| false);
@@ -71,7 +102,8 @@ pub fn PropertyListPage() -> Html {
         })
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("PropertyList")
             .text("label", "Card")
@@ -119,31 +151,16 @@ pub fn PropertyListPage() -> Html {
         .enumerate()
         .map(|(i, name)| PickerOption::new(i, *name))
         .collect();
-    let priorities = vec![
-        SelectOption::new(0, "Low"),
-        SelectOption::new(1, "Normal"),
-        SelectOption::new(2, "High"),
-    ];
+    let priorities: Vec<SelectOption<usize>> = PRIORITIES
+        .iter()
+        .enumerate()
+        .map(|(i, name)| SelectOption::new(i, *name))
+        .collect();
     let enter = edit_key("Enter", false, false, false) == EditKey::Commit;
 
-    html! {
-        <Stack gap={Gap::Loose}>
-            <p class={class::PROSE}>
-                { prose("Use `PropertyList` and `PropertyRow` to display an entity's attributes \
-                   as aligned label-and-value rows that can be edited in place. By default fields \
-                   read as plain text until hovered or focused (set `boxed` on `PropertyList` to \
-                   show input borders at rest), and each row holds its height when switching \
-                   between reading and editing. Put `InlineEdit` inside a `PropertyRow` for \
-                   click-to-edit text—with optional formatted `display` while idle, `placeholder` \
-                   when empty, and `multiline` for a textarea with Save and Cancel buttons; \
-                   `on_input` reports the text as it is typed, and `draft` starts the next edit \
-                   from unsaved text instead of the value—or \
-                   place a `Picker` or `Select` (`fill`) that saves immediately on selection. \
-                   Press Enter or blur to commit a single line, Ctrl+Enter or Cmd+Enter to save \
-                   multiline text, and Escape to cancel. Try the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
-            </p>
-            <Demo {controls} {code}>
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
                 <PropertyList label="Card" boxed={*boxed}>
                     <PropertyRow label={label("Title")}>
                         <InlineEdit value={(*title).clone()} label="Title" on_commit={rename}
@@ -173,6 +190,60 @@ pub fn PropertyListPage() -> Html {
                             on_commit={commit(&description)} disabled={*disabled} />
                     </PropertyRow>
                 </PropertyList>
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                title: title.to_string(),
+                unsaved: unsaved.as_ref().map(ToString::to_string),
+                owner: owner.to_string(),
+                description: description.to_string(),
+                boxed: *boxed,
+                disabled: *disabled,
+                busy: *busy,
+                display: *display,
+                keep: *keep,
+                text: *text,
+                status: *status,
+                priority: *priority,
+                opened: *opened,
+            };
+            html! {
+                <Island<Shown, Asked> {state} on_event={{
+                    let (owner, description) = (commit(&owner), commit(&description));
+                    let (status, priority) = (pick(&status), pick(&priority));
+                    Callback::from(move |asked| match asked {
+                        Asked::Title(text) => rename.emit(text),
+                        Asked::Draft(text) => keep_draft.emit(text),
+                        Asked::Owner(text) => owner.emit(text),
+                        Asked::Description(text) => description.emit(text),
+                        Asked::Status(n) => status.emit(n),
+                        Asked::Priority(n) => priority.emit(n),
+                    })
+                }} view={leptos::property_list as fn(_, _) -> _} />
+            }
+        }
+    };
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `PropertyList` and `PropertyRow` to display an entity's attributes \
+                   as aligned label-and-value rows that can be edited in place. By default fields \
+                   read as plain text until hovered or focused (set `boxed` on `PropertyList` to \
+                   show input borders at rest), and each row holds its height when switching \
+                   between reading and editing. Put `InlineEdit` inside a `PropertyRow` for \
+                   click-to-edit text—with optional formatted `display` while idle, `placeholder` \
+                   when empty, and `multiline` for a textarea with Save and Cancel buttons; \
+                   `on_input` reports the text as it is typed, and `draft` starts the next edit \
+                   from unsaved text instead of the value—or \
+                   place a `Picker` or `Select` (`fill`) that saves immediately on selection. \
+                   Press Enter or blur to commit a single line, Ctrl+Enter or Cmd+Enter to save \
+                   multiline text, and Escape to cancel. Try the controls below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { sample }
                 <code class={class::CLASS_CALL}>
                     { format!(
                         "property_list(boxed) → \"{}\" · property_row(true) → \"{}\" · InlineEditField::default().empty(empty).multiline(multiline).classes() → \"{}\"",
