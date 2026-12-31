@@ -79,6 +79,14 @@ fn follows(following: bool, last_top: f64, now: Extent) -> bool {
     }
 }
 
+/// Whether a log following its end, last put at `last_top`, was scrolled up by
+/// the reader since. The browser moves it up only as it becomes shorter, which
+/// leaves it at its end, or as it is drawn elsewhere on the page, which takes
+/// it to its top.
+fn left(last_top: f64, now: Extent) -> bool {
+    now.top > 0.0 && !follows(true, last_top, now)
+}
+
 /// Which of the rows, by their bottoms in order, is the first in view of a
 /// scroll whose top is at `top`: one not wholly above it.
 fn first_in_view(bottoms: impl IntoIterator<Item = f64>, top: f64) -> Option<usize> {
@@ -161,6 +169,11 @@ impl Place {
         self.follow(follows(self.following.get(), last_top, now));
     }
 
+    /// Whether the reader scrolled up from the end it follows, told or not.
+    fn left(&self) -> bool {
+        self.following.get() && left(self.last_top.get(), Extent::of(&self.scroll))
+    }
+
     /// Remembers what the reader sees, while away from the end.
     fn look(&self) {
         let seen = (!self.following.get()).then(|| self.first_row()).flatten();
@@ -212,7 +225,11 @@ impl Place {
         if self.scroll.client_height() == 0 {
             return;
         }
-        if self.following.get() {
+        if self.left() {
+            // The scroll is told of only with the next frame, and would be
+            // undone before.
+            self.scrolled();
+        } else if self.following.get() {
             self.to_end();
         } else {
             self.put_back();
@@ -368,6 +385,19 @@ mod tests {
         assert!(!follows(true, 900.0, at(899.0, 2000.0, 500.0)));
         // Within the slop, but going up: it lets go all the same.
         assert!(!follows(true, 490.0, at(480.0, 1000.0, 500.0)));
+    }
+
+    #[test]
+    fn a_scroll_up_is_seen_before_it_is_told_of() {
+        // Rows came below since.
+        assert!(left(500.0, at(100.0, 1200.0, 500.0)));
+        assert!(left(500.0, at(497.0, 1200.0, 500.0)));
+        // Only rows came, or the log was shown less tall.
+        assert!(!left(500.0, at(500.0, 1200.0, 500.0)));
+        assert!(!left(500.0, at(500.0, 1000.0, 300.0)));
+        // Clamped up by rows going away, and drawn elsewhere.
+        assert!(!left(500.0, at(300.0, 800.0, 500.0)));
+        assert!(!left(500.0, at(0.0, 1200.0, 500.0)));
     }
 
     #[test]
