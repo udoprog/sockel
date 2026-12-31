@@ -33,8 +33,10 @@ pub fn use_shortcut<M>(
 ) {
     let (shortcut, run) = (shortcut.into(), run.into_reactive_value());
     let overlays = SendWrapper::new(use_overlays());
+    // Bound again it is the newest, so only for another shortcut.
+    let shortcut = Memo::new(move |_| shortcut.try_get());
     Effect::new(move |_| {
-        if let Some(shortcut) = shortcut.try_get() {
+        if let Some(shortcut) = shortcut.get() {
             let run = Rc::new(move |e| _ = run.try_run(e));
             hold(bind(shortcut, run, (*overlays).clone()));
         }
