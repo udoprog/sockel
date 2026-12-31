@@ -414,8 +414,9 @@ pub fn ColorSelect(
         option.flatten().or((!value.is_empty()).then_some(value))
     });
     let shown = move || {
-        let shown = name.get().map_or_else(|| own(placeholder), Some);
-        let muted = name.get().is_none() && shown.is_some();
+        let (placeholder, name) = (own(placeholder), name.get());
+        let muted = name.is_none() && placeholder.is_some();
+        let shown = name.or(placeholder);
         let muted = muted.then_some(class::COLOR_SELECT_PLACEHOLDER);
         view! { <span class=classes!(class::COLOR_SELECT_LABEL, muted)>{shown}</span> }
     };

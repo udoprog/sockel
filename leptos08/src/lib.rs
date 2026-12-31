@@ -62,6 +62,8 @@ mod tree_drag;
 #[allow(clippy::useless_conversion)]
 #[cfg(feature = "reorder")]
 mod tree_slide;
+#[cfg(test)]
+mod watched;
 
 pub use breakpoint::use_breakpoint;
 pub use element_ref::ElementRef;

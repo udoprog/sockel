@@ -360,7 +360,7 @@ where
     let count = Memo::new(move |_| options.try_with(Vec::len).unwrap_or_default());
     let searchable = Memo::new(move |_| get(always_search) || count.get() > SEARCH_FROM);
     // Whether no option is active until the arrows move.
-    let rests = move || searchable.get() && !get(tab_cycles);
+    let rests = move || !get(tab_cycles) && searchable.get();
     let matches = Memo::new(move |_| {
         let query = query.get();
         options
@@ -664,10 +664,10 @@ where
             }
         })
     };
-    let style = move || match (searchable.get(), own(rows)) {
-        (false, _) => Some("--choice-list-height: auto;".to_owned()),
-        (true, Some(rows)) => Some(format!("--picker-rows: {rows};")),
-        (true, None) => None,
+    let style = move || match (own(rows), searchable.get()) {
+        (_, false) => Some("--choice-list-height: auto;".to_owned()),
+        (Some(rows), true) => Some(format!("--picker-rows: {rows};")),
+        (None, true) => None,
     };
     let filter = filter.map(|filter| {
         view! { <div class=class::CHOICE_LIST_FILTER>{live(filter)}</div> }

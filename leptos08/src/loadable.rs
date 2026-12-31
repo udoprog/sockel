@@ -124,7 +124,8 @@ pub fn Loadable(
     let busy = move || phase.get() == Phase::Placeholder;
     let style = move || {
         let kept = shown.get().1;
-        busy().then(|| format!("--loadable-rows: {}; --loadable-kept: {kept}px", get(rows)))
+        let rows = get(rows);
+        busy().then(|| format!("--loadable-rows: {rows}; --loadable-kept: {kept}px"))
     };
     let loading = phrases.label(label, id!("sockel-loadable-loading"));
     let empty_title = phrases.label(empty_title, id!("sockel-loadable-empty"));

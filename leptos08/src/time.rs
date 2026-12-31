@@ -99,8 +99,9 @@ pub fn Time(
     });
     let title = move || {
         own(title).or_else(|| {
+            let dated = get(style) != TimeStyle::At;
             let (date, _) = moment.get();
-            (get(style) != TimeStyle::At && !date.is_empty()).then_some(date)
+            (dated && !date.is_empty()).then_some(date)
         })
     };
     let instant = move || Some(moment.get().1).filter(|iso| !iso.is_empty());

@@ -330,7 +330,10 @@ pub fn ConfirmPopover(
         }
         .into_any()
     };
-    let class = Signal::derive(move || classes!(confirm_popover(compact.get()), own(class)));
+    let class = Signal::derive(move || {
+        let class = own(class);
+        classes!(confirm_popover(compact.get()), class)
+    });
 
     view! {
         <Popover anchor open on_dismiss side align title

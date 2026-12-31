@@ -7,7 +7,7 @@ use leptos::prelude::*;
 use web_sys::{HtmlElement, HtmlInputElement, HtmlTextAreaElement};
 
 use crate::edit_keys::{EditKey, edit_key};
-use crate::l10n::{args, id, use_phrases};
+use crate::l10n::{Phrases, args, id, use_phrases};
 use crate::local::after_render;
 use crate::props::{get, is, own, text};
 use crate::testid::ATTR;
@@ -308,12 +308,7 @@ pub fn InlineEdit(
             value
         }
     });
-    let name = move || {
-        let shown = shown.get();
-        let label = get(label);
-        let pairs = [("label", label.as_str()), ("value", shown.as_str())];
-        phrases.say_with(id!("sockel-inline-edit-name"), &args(pairs))
-    };
+    let name = move || edit_name(phrases, label, shown);
     let title = move || {
         let label = get(label);
         phrases.say_with(
@@ -326,11 +321,12 @@ pub fn InlineEdit(
         None => shown.get().into_any(),
     };
     let classes = move || {
+        let (busy, class) = (get(busy), own(class));
         let options = InlineEditField::default()
             .empty(empty.get())
             .multiline(multiline)
-            .busy(get(busy));
-        classes!(options.classes(), own(class))
+            .busy(busy);
+        classes!(options.classes(), class)
     };
     let read = move || {
         view! {
@@ -345,5 +341,34 @@ pub fn InlineEdit(
         (false, _) => read().into_any(),
         (true, true) => area().into_any(),
         (true, false) => line().into_any(),
+    }
+}
+
+/// The accessible name of a value that can be edited: both what it is and
+/// what it says, read in this order as `shown` may follow the same change.
+fn edit_name(phrases: Phrases, label: Signal<String>, shown: Memo<String>) -> String {
+    let (label, shown) = (get(label), shown.get());
+    let pairs = [("label", label.as_str()), ("value", shown.as_str())];
+    phrases.say_with(id!("sockel-inline-edit-name"), &args(pairs))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::watched::Watched;
+
+    #[test]
+    fn the_name_follows_a_label_from_the_values_record() {
+        let owner = Owner::new();
+        owner.set();
+        let record = RwSignal::new(("Host", "left"));
+        let record = (record, Memo::new(move |_| record.get()));
+        let label = Signal::derive(move || record.1.get().0.to_owned());
+        let shown = Memo::new(move |_| record.1.get().1.to_owned());
+        let phrases = use_phrases();
+        let mut name = Watched::new(|| edit_name(phrases, label, shown));
+        assert!(name.shown().contains("Host"));
+        record.0.set(("Port", "left"));
+        assert!(name.shown().contains("Port"));
     }
 }

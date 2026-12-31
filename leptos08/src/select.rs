@@ -726,9 +726,10 @@ where
         classes!(face.classes(), own(class))
     };
     let named = move || {
+        let label = own(label);
         let current = current_label.get();
         let value = many.get().or(current);
-        face_label(own(label).as_deref(), value.as_deref())
+        face_label(label.as_deref(), value.as_deref())
     };
     let states = (
         aria_haspopup("listbox"),

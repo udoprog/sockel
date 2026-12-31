@@ -308,13 +308,14 @@ where
     });
     let more = move || said.with(|(_, more)| *more);
     let name = move || {
+        let (label, all) = (get(label), get(all));
         let chosen = chosen_labels.get();
         let words = if chosen.is_empty() {
-            get(all)
+            all
         } else {
             chosen.join(", ")
         };
-        format!("{}: {words}", get(label))
+        format!("{label}: {words}")
     };
     let count = move || {
         classes!(

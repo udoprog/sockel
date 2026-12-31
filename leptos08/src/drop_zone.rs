@@ -203,6 +203,7 @@ pub fn DropZone(
         (state, text)
     });
     let state = move || shown.try_get().unwrap_or_default().0;
+    let classes = move || zone_classes(shown, disabled, class);
     let alert = move || state() == DropState::Error;
     let is_busy = move || state() == DropState::Busy;
     let tall = move || get(tall).then_some(class::TALL);
@@ -248,7 +249,7 @@ pub fn DropZone(
 
     view! {
         <div node_ref=zone
-            class=move || classes!(drop_zone(state(), get(disabled)), own(class))
+            class={classes}
             on:dragenter=on_enter on:dragover=on_over on:dragleave=on_leave on:drop=on_drop
             on:pointerdown=move |_| { refused.try_set(None); }
             {..custom_attribute(ATTR, text(testid))}>
@@ -259,9 +260,41 @@ pub fn DropZone(
     }
 }
 
+/// The zone's classes in what `shown` says, its props read ahead of the memo
+/// made of them.
+fn zone_classes(
+    shown: Memo<(DropState, Option<String>)>,
+    disabled: Signal<bool>,
+    class: MaybeProp<String>,
+) -> String {
+    let (disabled, class) = (get(disabled), own(class));
+    let (state, _) = shown.try_get().unwrap_or_default();
+    classes!(drop_zone(state, disabled), class)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::watched::Watched;
+
+    #[test]
+    fn disabling_shows_while_the_state_stays() {
+        let owner = Owner::new();
+        owner.set();
+        let off = RwSignal::new(false);
+        let disabled = Signal::from(Memo::new(move |_| off.get()));
+        let shown = Memo::new(move |_| {
+            let state = zone_state(get(disabled), false, false, Over::No, false);
+            (state, None)
+        });
+        let mut classes = Watched::new(|| zone_classes(shown, disabled, MaybeProp::default()));
+        assert_eq!(classes.shown(), class::DROP_ZONE);
+        off.set(true);
+        assert_eq!(
+            *classes.shown(),
+            [class::DROP_ZONE, class::DISABLED].join(" ")
+        );
+    }
 
     #[test]
     fn state_is_a_modifier() {

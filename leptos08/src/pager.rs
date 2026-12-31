@@ -297,12 +297,13 @@ pub fn Pager(
         .into_any()
     };
     let classes = move || {
+        let class = own(class);
         let pager = PagerBox::default()
             .disabled(get(disabled))
             .busy(get(busy))
             .summary(summarized.get())
             .range(ranged.get());
-        classes!(pager.classes(), own(class))
+        classes!(pager.classes(), class)
     };
     // As wide as the widest page number; a summary's two as a page button.
     let chars = move || {

@@ -418,6 +418,7 @@ where
         if !open.get() {
             return;
         }
+        let free_text = get(free_text);
         let (rows, more) = (create_row(), has_more.get());
         let pickable = pickable.get();
         let mut next = state.get();
@@ -433,7 +434,7 @@ where
         {
             next.hover(found);
         }
-        if !waiting && !get(free_text) {
+        if !waiting && !free_text {
             next.settle(&pickable);
         } else if !waiting && next.active().is_some_and(|a| !pickable.contains(&a)) {
             next.set(None);
@@ -736,8 +737,8 @@ where
         })
     };
     let next = move || {
+        let busy = get(busy);
         has_more.get().then(|| {
-            let busy = get(busy);
             let glyph = if busy {
                 Glyph::Spinner
             } else {

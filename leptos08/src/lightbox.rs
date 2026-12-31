@@ -247,7 +247,10 @@ pub fn Lightbox(
         let shown = move || item.get().map(|item| item.src);
         let alt = move || item.get().map(|item| item.alt);
         view! {
-            <div node_ref=root class=move || classes!(lightbox(zoomed.get()), own(class))
+            <div node_ref=root class=move || {
+                    let class = own(class);
+                    classes!(lightbox(zoomed.get()), class)
+                }
                 role="dialog" aria-modal="true" tabindex="-1" aria-label=move || get(label)
                 on:keydown={keydown}
                 on:pointerdown=move |e| origin.set_value(point(&e))
