@@ -1,7 +1,7 @@
 //! TextInput, Textarea, SearchField and InputGroup (`style/_inputs.scss`).
 
 use crate::l10n::{id, use_phrases};
-use crate::props::{get, is, own, state, text};
+use crate::props::{get, is, live, own, state, text};
 use crate::testid::ATTR;
 use crate::{Glyph, Icon, class, use_field};
 use leptos::attr::{self, custom::custom_attribute};
@@ -419,7 +419,7 @@ pub fn TextInput(
             <span class=outer>
             {input}
             <span class=classes!(class::INPUT_MARK, class::INPUT_UNIT) aria-hidden="true">
-            {unit.run()}
+            {live(unit)}
             </span>
             </span>
         }

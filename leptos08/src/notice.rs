@@ -1,7 +1,7 @@
 //! Notice (`style/_notices.scss`).
 
 use crate::l10n::{id, use_phrases};
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::testid::ATTR;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, Tone, class};
 use leptos::attr::custom::custom_attribute;
@@ -71,9 +71,9 @@ pub fn Notice(
     });
     view! {
         <div class=move || classes!(notice(get(tone)), own(class)) role=role id=text(id) {..custom_attribute(ATTR, text(testid))}>
-            {icon.map(|icon| view! { <span class=class::NOTICE_ICON>{icon.run()}</span> })}
+            {icon.map(|icon| view! { <span class=class::NOTICE_ICON>{live(icon)}</span> })}
             <div class=class::NOTICE_BODY>{children.map(|children| children())}</div>
-            {action.map(|action| view! { <span class=class::NOTICE_ACTION>{action.run()}</span> })}
+            {action.map(|action| view! { <span class=class::NOTICE_ACTION>{live(action)}</span> })}
             {dismiss}
         </div>
     }

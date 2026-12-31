@@ -511,3 +511,121 @@ same! { lightboxes:
     { <y::Lightbox items={yew_images()} index={Some(2)} on_index={|_| ()} on_dismiss={|_| ()} /> }
         => { <l::Lightbox items=leptos_images() index=Some(2) on_index=|_| () on_dismiss=|_| () /> },
 }
+
+same! { menus:
+    { <y::Menu /> } => { <l::Menu /> },
+    { <y::Menu text={html! { "Sort" }} label="Sort by" testid="t" tip="tip" title="title" opener_class="mine" /> }
+        => { <l::Menu text=|| "Sort" label="Sort by" testid="t" tip="tip" title="title" opener_class="mine" /> },
+    { <y::Menu text={html! { "Add" }} icon={icon()} chevron=true fold=true fold_wide=true variant={y::ButtonVariant::Primary} size={y::ButtonSize::Small} disabled=true opener_testid="o" testid="t" /> }
+        => { <l::Menu text=|| "Add" icon=mark() chevron=true fold=true fold_wide=true variant=l::ButtonVariant::Primary size=l::ButtonSize::Small disabled=true opener_testid="o" testid="t" /> },
+    { <y::Menu icon={icon()} label="Pen" pressed={Some(true)} /> }
+        => { <l::Menu icon=mark() label="Pen" pressed=true /> },
+    { <y::Menu icon={icon()} label="Pen" onclick={yew::Callback::noop()} /> }
+        => { <l::Menu icon=mark() label="Pen" on_click=|_| {} /> },
+}
+
+same! { open_menus:
+    { <y::Menu open={Some(true)} label="More" width={y::MenuWidth::Wide} tight=true sheet=true class="mine" testid="t"><y::MenuItem>{ "a" }</y::MenuItem></y::Menu> }
+        => { <l::Menu open=true label="More" width=l::MenuWidth::Wide tight=true sheet=true class="mine" testid="t"><l::MenuItem>"a"</l::MenuItem></l::Menu> },
+    { <y::Menu open={Some(false)} label="More" sheet=true keep_mounted=true width={y::MenuWidth::Wider}><y::MenuItem>{ "a" }</y::MenuItem></y::Menu> }
+        => { <l::Menu open=false label="More" sheet=true keep_mounted=true width=l::MenuWidth::Wider><l::MenuItem>"a"</l::MenuItem></l::Menu> },
+}
+
+same! { menu_items:
+    { <y::MenuItem>{ "a" }</y::MenuItem> } => { <l::MenuItem>"a"</l::MenuItem> },
+    { <y::MenuItem /> } => { <l::MenuItem /> },
+    { <y::MenuItem icon={icon()} aria_label="Find" title="Find it" /> }
+        => { <l::MenuItem icon=mark() label="Find" title="Find it" /> },
+    { <y::MenuItem icon={icon()} keys="Mod+k" /> } => { <l::MenuItem icon=mark() keys="Mod+k" /> },
+    { <y::MenuItem icon={icon()} hint="h" /> } => { <l::MenuItem icon=mark() hint="h" /> },
+    { <y::MenuItem icon={icon()} detail="d" /> } => { <l::MenuItem icon=mark() detail="d" /> },
+    { <y::MenuItem detail_html={html! { <b>{ "d" }</b> }} /> }
+        => { <l::MenuItem detail_html=|| view! { <b>"d"</b> } /> },
+    { <y::MenuItem icon={icon()} lead={icon()} detail="d" detail_html={html! { <b>{ "e" }</b> }} hint="h" keys="e" end={icon()} class="mine" testid="t" tip="tip">{ "a" }</y::MenuItem> }
+        => { <l::MenuItem icon=mark() lead=mark() detail="d" detail_html=|| view! { <b>"e"</b> } hint="h" keys="e" end=mark() class="mine" testid="t" tip="tip">"a"</l::MenuItem> },
+    { <y::MenuItem danger=true disabled=true stay=true busy=true current=true pressed={Some(false)} dialog={Some(true)}>{ "a" }</y::MenuItem> }
+        => { <l::MenuItem danger=true disabled=true stay=true busy=true current=true pressed=false dialog=true>"a"</l::MenuItem> },
+    { <y::MenuItem haspopup="menu" dialog={Some(false)}>{ "a" }</y::MenuItem> }
+        => { <l::MenuItem haspopup="menu" dialog=false>"a"</l::MenuItem> },
+}
+
+same! { menu_links:
+    { <y::MenuItem href="/a" current=true>{ "a" }</y::MenuItem> }
+        => { <l::MenuItem href="/a" current=true>"a"</l::MenuItem> },
+    { <y::MenuItem href="/a" disabled=true haspopup="menu" testid="t">{ "a" }</y::MenuItem> }
+        => { <l::MenuItem href="/a" disabled=true haspopup="menu" testid="t">"a"</l::MenuItem> },
+    { <y::MenuItem href="/a" new_tab=true download=true title="t">{ "a" }</y::MenuItem> }
+        => { <l::MenuItem href="/a" new_tab=true download=true title="t">"a"</l::MenuItem> },
+}
+
+same! { menu_choices:
+    { <y::MenuCheck checked=true on_change={yew::Callback::noop()}>{ "a" }</y::MenuCheck> }
+        => { <l::MenuCheck checked=true on_change=|_| {}>"a"</l::MenuCheck> },
+    { <y::MenuCheck checked=false on_change={yew::Callback::noop()} icon={icon()} detail="d" hint="h" disabled=true class="mine" testid="t">{ "a" }</y::MenuCheck> }
+        => { <l::MenuCheck checked=false on_change=|_| {} icon=mark() detail="d" hint="h" disabled=true class="mine" testid="t">"a"</l::MenuCheck> },
+    { <y::MenuRadio checked=true on_pick={yew::Callback::noop()} stay=true>{ "a" }</y::MenuRadio> }
+        => { <l::MenuRadio checked=true on_pick=|()| {} stay=true>"a"</l::MenuRadio> },
+    { <y::MenuRadio checked=false on_pick={yew::Callback::noop()} icon={icon()} detail="d" hint="h" disabled=true class="mine" testid="t">{ "a" }</y::MenuRadio> }
+        => { <l::MenuRadio checked=false on_pick=|()| {} icon=mark() detail="d" hint="h" disabled=true class="mine" testid="t">"a"</l::MenuRadio> },
+}
+
+same! { menu_parts:
+    { <y::MenuSeparator class="mine" testid="t" /> } => { <l::MenuSeparator class="mine" testid="t" /> },
+    { <y::MenuHeading class="mine" testid="t">{ "a" }</y::MenuHeading> }
+        => { <l::MenuHeading class="mine" testid="t">"a"</l::MenuHeading> },
+    { <y::MenuNote class="mine" testid="t">{ "a" }</y::MenuNote> }
+        => { <l::MenuNote class="mine" testid="t">"a"</l::MenuNote> },
+}
+
+#[test]
+fn row_actions() {
+    for (on, open) in [(false, false), (true, false), (true, true)] {
+        let none = yew::Callback::noop;
+        let actions = vec![
+            y::RowAction::new(icon(), "Delete", none()).danger(true),
+            y::RowAction::new(icon(), "Forget", none()).danger(true),
+            y::RowAction::new(icon(), "Show", none())
+                .pressed(on)
+                .testid("show"),
+            y::RowAction::new(icon(), "Add", none()).disabled(true),
+        ];
+        let expected = yew(html! {
+            <y::RowActions {actions} tips={on} spread={on} disabled={on} more_disabled={!on}
+                more={html! { <y::MenuItem>{ "Rename" }</y::MenuItem> }} more_testid="more"
+                open={Some(open)} class="mine" testid="t">{ "between" }</y::RowActions>
+        });
+        let actual = leptos(move || {
+            let actions = vec![
+                l::RowAction::new(mark(), "Delete", |_| {}).danger(true),
+                l::RowAction::new(mark(), "Forget", |_| {}).danger(true),
+                l::RowAction::new(mark(), "Show", |_| {})
+                    .pressed(on)
+                    .testid("show"),
+                l::RowAction::new(mark(), "Add", |_| {}).disabled(true),
+            ];
+            view! {
+                <l::RowActions actions tips=on spread=on disabled=on more_disabled=!on
+                    more=|| view! { <l::MenuItem>"Rename"</l::MenuItem> } more_testid="more"
+                    open=open class="mine" testid="t">"between"</l::RowActions>
+            }
+            .into_any()
+        });
+        assert_eq!(actual, expected, "{on} {open}");
+    }
+}
+
+same! { split_buttons:
+    { <y::SplitButton text={html! { "Save" }} onclick={yew::Callback::noop()} /> }
+        => { <l::SplitButton text=|| "Save" on_click=|_| {} /> },
+    { <y::SplitButton text={html! { "Save" }} onclick={yew::Callback::noop()} variant={y::ButtonVariant::Secondary} size={y::ButtonSize::Small} icon={icon()} menu_label="Ways" busy=true class="mine" testid="t" /> }
+        => { <l::SplitButton text=|| "Save" on_click=|_| {} variant=l::ButtonVariant::Secondary size=l::ButtonSize::Small icon=mark() menu_label="Ways" busy=true class="mine" testid="t" /> },
+}
+
+same! { menu_popups:
+    { <y::ContextMenu items={html! { "a" }}>{ "row" }</y::ContextMenu> }
+        => { <l::ContextMenu items=|| "a">"row"</l::ContextMenu> },
+    { <y::MenuPopup open=false on_dismiss={yew::Callback::noop()}>{ "a" }</y::MenuPopup> }
+        => { <l::MenuPopup open=false on_dismiss=|_| {}>"a"</l::MenuPopup> },
+    { <y::MenuPopup open=true at={Some((3, 4))} on_dismiss={yew::Callback::noop()} label="Cell" width={y::MenuWidth::Panel} testid="t">{ "a" }</y::MenuPopup> }
+        => { <l::MenuPopup open=true at=(3, 4) on_dismiss=|_| {} label="Cell" width=l::MenuWidth::Panel testid="t">"a"</l::MenuPopup> },
+}

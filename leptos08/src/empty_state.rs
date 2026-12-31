@@ -1,7 +1,7 @@
 //! EmptyState (`style/_notices.scss`).
 
 use crate::class;
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::testid::ATTR;
 use leptos::attr::custom::custom_attribute;
 use leptos::prelude::*;
@@ -41,7 +41,7 @@ pub fn EmptyState(
                 get(bare_icon).then_some(class::BARE)
             )
         };
-        view! { <span class=classes aria-hidden="true">{icon.run()}</span> }
+        view! { <span class=classes aria-hidden="true">{live(icon)}</span> }
     });
     let title = move || {
         Some(get(title))
@@ -52,7 +52,7 @@ pub fn EmptyState(
         <div class=move || classes!(empty_state(get(compact)), own(class)) {..custom_attribute(ATTR, text(testid))}>
             {icon}
             {title}
-            {hint.map(|hint| view! { <p class=class::EMPTY_STATE_HINT>{hint.run()}</p> })}
+            {hint.map(|hint| view! { <p class=class::EMPTY_STATE_HINT>{live(hint)}</p> })}
             {children.map(|children| view! { <div class=class::EMPTY_STATE_ACTIONS>{children()}</div> })}
         </div>
     }

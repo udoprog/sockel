@@ -2,8 +2,6 @@
 //! (`style/_menu.scss`).
 
 use crate::testid::with_testid;
-use std::cell::Cell;
-use std::rc::Rc;
 
 use crate::l10n::id;
 use crate::l10n::use_translator;
@@ -12,29 +10,14 @@ use web_sys::{Element, HtmlElement};
 use yew::prelude::*;
 
 use crate::l10n::label;
-use crate::listener::Listener;
-use crate::roving::{Typeahead, menu_step, printable, typeahead};
-use crate::timer::Timer;
+use crate::menu_keys::{
+    ClosingPress, LongPress, MenuKeys, Point, focus_first, focus_in, focus_quietly, picks,
+    takes_right_click,
+};
 use crate::{
     Button, ButtonSize, ButtonVariant, Dismiss, Glyph, Icon, PopoverAlign, Side, class,
     use_overlays,
 };
-
-/// What the arrow keys, Home, End and type-ahead move between.
-const ITEMS: &str = ":is([role=menuitem], [role=menuitemcheckbox], [role=menuitemradio]):not(:disabled, [aria-disabled=true])";
-
-/// What closes the menu when picked: an action, a radio or a single-select
-/// listbox's option, not a check, nor an item marked `data-stay`.
-const PICKS: &str = ":is([role=menuitem], [role=menuitemradio], [role=listbox]:not([aria-multiselectable=true]) [role=option]):not(:disabled, [aria-disabled=true], [data-stay])";
-
-/// What Tab moves between in a menu that holds fields.
-const TABBABLE: &str = "input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])";
-
-/// How long a touch is held to open a context menu, in milliseconds.
-const LONG_PRESS_MS: u32 = 500;
-
-/// How far a touch may move and still be a long press, in pixels.
-const LONG_PRESS_SLOP: u32 = 10;
 
 /// A menu's least width: its token, and the width it opened at, so it
 /// never narrows while open.
@@ -83,206 +66,6 @@ impl MenuSurface {
             self.placed.then_some(class::PLACED)
         )
     }
-}
-
-fn items_of(list: &NodeRef) -> Vec<HtmlElement> {
-    let Some(list) = list.cast::<Element>() else {
-        return Vec::new();
-    };
-    let Ok(found) = list.query_selector_all(ITEMS) else {
-        return Vec::new();
-    };
-    (0..found.length())
-        .filter_map(|i| found.item(i)?.dyn_into::<HtmlElement>().ok())
-        .collect()
-}
-
-fn focused(items: &[HtmlElement]) -> Option<usize> {
-    let active = web_sys::window()?.document()?.active_element()?;
-    items
-        .iter()
-        .position(|item| AsRef::<Element>::as_ref(item) == &active)
-}
-
-/// The label an item is found by in type-ahead.
-fn label_of(item: &HtmlElement) -> String {
-    item.query_selector(&format!(".{}", class::MENU_ITEM_LABEL))
-        .ok()
-        .flatten()
-        .and_then(|label| label.text_content())
-        .or_else(|| item.text_content())
-        .unwrap_or_default()
-}
-
-/// The item Left or Right goes to among the focused item's `[role=group]`,
-/// wrapping: a row of items, such as radios.
-fn across(key: &str) -> Option<HtmlElement> {
-    let active = web_sys::window()?.document()?.active_element()?;
-    let group = active.closest("[role=group]").ok()??;
-    let found = group.query_selector_all(ITEMS).ok()?;
-    let items: Vec<HtmlElement> = (0..found.length())
-        .filter_map(|i| found.item(i)?.dyn_into::<HtmlElement>().ok())
-        .collect();
-    let at = items
-        .iter()
-        .position(|item| AsRef::<Element>::as_ref(item) == &active)?;
-    let to = if key == "ArrowLeft" {
-        at.checked_sub(1).unwrap_or(items.len().saturating_sub(1))
-    } else {
-        at.checked_add(1)
-            .filter(|&to| to < items.len())
-            .unwrap_or(0)
-    };
-    (to != at).then(|| items.get(to).cloned()).flatten()
-}
-
-/// Focuses `element` where the page stands.
-fn focus_quietly(element: &HtmlElement) {
-    let options = web_sys::FocusOptions::new();
-    options.set_prevent_scroll(true);
-    _ = element.focus_with_options(&options);
-}
-
-fn is_field(e: &Element) -> bool {
-    e.matches("input, textarea, select").unwrap_or(false)
-}
-
-/// Whether Tab (Shift+Tab with `back`) has another of the list's own
-/// controls to go to: only in a list that holds fields.
-fn tabs_within(list: &NodeRef, back: bool) -> bool {
-    let Some(list) = list.cast::<Element>() else {
-        return false;
-    };
-    if !list
-        .query_selector("input, textarea, select")
-        .is_ok_and(|f| f.is_some())
-    {
-        return false;
-    }
-    let Ok(found) = list.query_selector_all(TABBABLE) else {
-        return false;
-    };
-    let shown: Vec<Element> = (0..found.length())
-        .filter_map(|i| found.item(i)?.dyn_into::<Element>().ok())
-        .filter(|e| {
-            let r = e.get_bounding_client_rect();
-            r.width() > 0.0 || r.height() > 0.0
-        })
-        .collect();
-    let active = web_sys::window().and_then(|w| w.document()?.active_element());
-    let Some(at) = active.and_then(|a| shown.iter().position(|e| *e == a)) else {
-        return false;
-    };
-    if back {
-        at > 0
-    } else {
-        at.saturating_add(1) < shown.len()
-    }
-}
-
-/// Whether focus is in `list`, or nowhere.
-fn focus_in(list: &NodeRef) -> bool {
-    let active = web_sys::window().and_then(|w| w.document()?.active_element());
-    crate::placement::focus_lost()
-        || list
-            .get()
-            .is_some_and(|l| active.is_some_and(|a| l.contains(Some(a.as_ref()))))
-}
-
-/// The keyboard of an open menu's list: arrows, Home, End, type-ahead;
-/// Tab closes it and moves on from where focus goes `back` to, unless it
-/// moves between the list's own fields and buttons. A focused field keeps
-/// its keys. Escape is the popover layer's.
-#[hook]
-fn use_menu_keys(
-    list: NodeRef,
-    back: Callback<()>,
-    close: Callback<()>,
-) -> Callback<KeyboardEvent> {
-    let typed = use_mut_ref(Typeahead::default);
-    Callback::from(move |e: KeyboardEvent| {
-        if e.key() == "Tab" {
-            if tabs_within(&list, e.shift_key()) {
-                return;
-            }
-            // The browser's Tab then moves on from the opener.
-            back.emit(());
-            close.emit(());
-            return;
-        }
-        if e.target_dyn_into::<Element>().is_some_and(|t| is_field(&t)) {
-            return;
-        }
-        if matches!(e.key().as_str(), "ArrowLeft" | "ArrowRight") {
-            if let Some(item) = across(&e.key()) {
-                e.prevent_default();
-                _ = item.focus();
-                if item.has_attribute("data-stay")
-                    && item.get_attribute("role").as_deref() == Some("menuitemradio")
-                {
-                    item.click();
-                }
-            }
-            return;
-        }
-        let items = items_of(&list);
-        let at = focused(&items);
-        let next = match menu_step(&e.key(), at, items.len()) {
-            Some(next) => Some(next),
-            None => {
-                let Some(c) = printable(&e) else { return };
-                let mut typed = typed.borrow_mut();
-                // Space activates the item unless a search is under way.
-                let Some(query) = typed.push(c, e.time_stamp()) else {
-                    // A button does so itself, a link does not.
-                    if let Some(link) = at
-                        .and_then(|i| items.get(i))
-                        .filter(|item| item.tag_name() == "A")
-                    {
-                        e.prevent_default();
-                        link.click();
-                    }
-                    return;
-                };
-                let labels: Vec<_> = items.iter().map(label_of).collect();
-                typeahead(&labels, at, query)
-            }
-        };
-        e.prevent_default();
-        if let Some(item) = next.and_then(|i| items.get(i)) {
-            _ = item.focus();
-        }
-    })
-}
-
-/// Focuses the list's checked radio once the menu is placed, else its
-/// first item, else (a menu holding only fields) its first control.
-#[hook]
-fn use_focus_first(list: NodeRef, placed: bool) {
-    use_effect_with(placed, move |&placed| {
-        if !placed {
-            return;
-        }
-        let items = items_of(&list);
-        let checked = items.iter().find(|i| {
-            i.get_attribute("role").as_deref() == Some("menuitemradio")
-                && i.get_attribute("aria-checked").as_deref() == Some("true")
-        });
-        let control = || {
-            list.cast::<Element>()?
-                .query_selector(TABBABLE)
-                .ok()??
-                .dyn_into::<HtmlElement>()
-                .ok()
-        };
-        if let Some(item) = checked
-            .cloned()
-            .or_else(|| items.first().cloned())
-            .or_else(control)
-        {
-            _ = item.focus();
-        }
-    });
 }
 
 /// Holds the width a menu opened at while it stays open.
@@ -340,13 +123,26 @@ fn MenuList(props: &ListProps) -> Html {
         props.within.clone(),
         props.on_dismiss.clone(),
     );
-    use_focus_first(list.clone(), placed.is_some());
+    {
+        let list = list.clone();
+        use_effect_with(placed.is_some(), move |&placed| {
+            if placed && let Some(list) = list.cast::<Element>() {
+                focus_first(&list);
+            }
+        });
+    }
     let held = use_held_width(list.clone(), placed.is_some());
-    let onkeydown = use_menu_keys(
-        list.clone(),
-        props.back.clone(),
-        props.on_dismiss.reform(|()| Dismiss::Close),
-    );
+    let keys = use_memo((), |()| MenuKeys::default());
+    let onkeydown = {
+        let (list, back) = (list.clone(), props.back.clone());
+        let on_dismiss = props.on_dismiss.clone();
+        Callback::from(move |e: KeyboardEvent| {
+            if list.cast::<Element>().is_some_and(|l| keys.press(&l, &e)) {
+                back.emit(());
+                on_dismiss.emit(Dismiss::Close);
+            }
+        })
+    };
 
     if !props.open && !props.keep_mounted {
         return Html::default();
@@ -355,11 +151,8 @@ fn MenuList(props: &ListProps) -> Html {
     let onclick = {
         let (on_dismiss, back, list) = (props.on_dismiss.clone(), props.back.clone(), list.clone());
         Callback::from(move |e: MouseEvent| {
-            let picked = e
-                .target_dyn_into::<Element>()
-                .and_then(|t| t.closest(PICKS).ok().flatten());
-            if picked.is_some() {
-                if focus_in(&list) {
+            if picks(&e) {
+                if list.cast::<Element>().is_some_and(|l| focus_in(&l)) {
                     back.emit(());
                 }
                 on_dismiss.emit(Dismiss::Close);
@@ -1334,44 +1127,6 @@ pub struct ContextMenuProps {
     pub children: Html,
 }
 
-/// Where a context menu opens: a point in viewport coordinates.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Point(i32, i32);
-
-/// The press that closed a context menu, until the next press or key. The
-/// press comes before its `contextmenu` event, which by then finds the menu
-/// closed.
-struct ClosingPress {
-    latest: Rc<Cell<bool>>,
-    _listeners: Vec<Listener>,
-}
-
-impl ClosingPress {
-    fn new() -> Self {
-        let latest = Rc::new(Cell::new(true));
-        let document = web_sys::window().and_then(|w| w.document());
-        let listeners = document.into_iter().flat_map(|document| {
-            ["pointerdown", "keydown"].map(|kind| {
-                let latest = latest.clone();
-                Listener::new(document.clone().into(), kind, true, move |_| {
-                    latest.set(false);
-                })
-            })
-        });
-        Self {
-            _listeners: listeners.collect(),
-            latest,
-        }
-    }
-}
-
-/// Whether a right-click is the context menu's own, not the browser's: a
-/// second one, with the menu open or just closed by its press, reaches the
-/// browser's. A touch's long press is always its own.
-fn takes_right_click(disabled: bool, open: bool, closed_by_press: bool, touch: bool) -> bool {
-    !disabled && (touch || !(open || closed_by_press))
-}
-
 /// A menu opened at the pointer by a right-click on its children, or a
 /// long press on a touch screen; otherwise a [`Menu`]'s list. A second
 /// right-click closes it and reaches the browser's own menu. Closed by
@@ -1381,7 +1136,7 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
     let overlays = use_overlays();
     let at = use_state_eq(|| None::<Point>);
     let point = use_node_ref();
-    let press = use_mut_ref(|| None::<(Timer, Point)>);
+    let press = use_memo((), |()| LongPress::default());
     let closing = use_mut_ref(|| None::<ClosingPress>);
     // What had focus when it opened, and whether its close gives it back.
     let before = use_mut_ref(|| None::<HtmlElement>);
@@ -1404,8 +1159,8 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
         let (show, disabled, open) = (show.clone(), props.disabled, at.is_some());
         let (press, closing) = (press.clone(), closing.clone());
         Callback::from(move |e: MouseEvent| {
-            let closed = closing.take().is_some_and(|c| c.latest.get());
-            let touch = press.borrow().is_some();
+            let closed = closing.take().is_some_and(|c| c.is_latest());
+            let touch = press.is_held();
             if takes_right_click(disabled, open, closed, touch) {
                 e.prevent_default();
                 show.emit(Some(Point(e.client_x(), e.client_y())));
@@ -1414,44 +1169,23 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
     };
     {
         let press = press.clone();
-        use_effect_with((), move |()| move || drop(press.borrow_mut().take()));
+        use_effect_with((), move |()| move || press.cancel());
     }
-    let cancel = {
-        let press = press.clone();
-        Rc::new(move || {
-            press.borrow_mut().take();
-        })
-    };
     let onpointerdown = {
-        let (show, press, cancel, disabled) =
-            (show.clone(), press.clone(), cancel.clone(), props.disabled);
+        let (show, press, disabled) = (show.clone(), press.clone(), props.disabled);
         Callback::from(move |e: PointerEvent| {
-            cancel();
-            if disabled || e.pointer_type() != "touch" {
-                return;
+            press.cancel();
+            if !disabled {
+                let show = show.clone();
+                press.start(&e, move |at| show.emit(Some(at)));
             }
-            let p = Point(e.client_x(), e.client_y());
-            let show = show.clone();
-            let timer = Timer::start(LONG_PRESS_MS, move || show.emit(Some(p)));
-            *press.borrow_mut() = timer.map(|t| (t, p));
         })
     };
     let onpointermove = {
-        let (press, cancel) = (press.clone(), cancel.clone());
-        Callback::from(move |e: PointerEvent| {
-            let moved = press.borrow().as_ref().is_some_and(|(_, Point(x, y))| {
-                e.client_x().abs_diff(*x) > LONG_PRESS_SLOP
-                    || e.client_y().abs_diff(*y) > LONG_PRESS_SLOP
-            });
-            if moved {
-                cancel();
-            }
-        })
+        let press = press.clone();
+        Callback::from(move |e: PointerEvent| press.moved(&e))
     };
-    let onpointerup = {
-        let cancel = cancel.clone();
-        Callback::from(move |_: PointerEvent| cancel())
-    };
+    let onpointerup = Callback::from(move |_: PointerEvent| press.cancel());
     let on_dismiss = {
         let (show, restore) = (show.clone(), restore.clone());
         Callback::from(move |why: Dismiss| {
@@ -1483,7 +1217,7 @@ pub fn ContextMenu(props: &ContextMenuProps) -> Html {
             }
         });
     }
-    let point_style = at.map(|Point(x, y)| format!("--menu-x: {x}px; --menu-y: {y}px;"));
+    let point_style = at.map(Point::style);
     let open = at.is_some();
 
     html! {
@@ -1649,18 +1383,6 @@ mod tests {
         for part in [class::MENU_HEADING, class::MENU_SEPARATOR, class::MENU_NOTE] {
             assert!(html.contains(part), "{part} in {html}");
         }
-    }
-
-    #[test]
-    fn a_disabled_row_neither_moves_nor_closes() {
-        assert!(ITEMS.contains("[aria-disabled=true]"));
-        assert!(PICKS.contains("[aria-disabled=true]"));
-    }
-
-    #[test]
-    fn an_item_marked_stay_moves_but_does_not_close() {
-        assert!(PICKS.contains("[data-stay]"));
-        assert!(!ITEMS.contains("data-stay"));
     }
 
     #[test]
@@ -2090,19 +1812,6 @@ mod tests {
     }
 
     #[test]
-    fn tab_reaches_every_control_of_a_field_menu() {
-        for part in [
-            "input:not(:disabled)",
-            "textarea",
-            "select",
-            "button:not(:disabled)",
-            "a[href]",
-        ] {
-            assert!(TABBABLE.contains(part), "{part}");
-        }
-    }
-
-    #[test]
     fn a_check_and_a_radio_keep_their_marks_box() {
         let off = render::<MenuCheck>(yew::props!(MenuCheckProps {
             checked: false,
@@ -2199,17 +1908,6 @@ mod tests {
         assert!(html.contains(class::SPLIT_BUTTON_TOGGLE), "{html}");
         assert!(html.contains("aria-label=\"More options\""), "{html}");
         assert_eq!(html.matches(class::PRIMARY).count(), 2, "{html}");
-    }
-
-    #[test]
-    fn a_second_right_click_is_the_browsers() {
-        assert!(takes_right_click(false, false, false, false));
-        assert!(!takes_right_click(false, true, false, false));
-        assert!(!takes_right_click(false, false, true, false));
-        // A touch's `contextmenu` can follow the long press that opened it.
-        assert!(takes_right_click(false, true, false, true));
-        assert!(takes_right_click(false, false, true, true));
-        assert!(!takes_right_click(true, false, false, true));
     }
 
     #[test]

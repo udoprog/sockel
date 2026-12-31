@@ -2,7 +2,9 @@
 //! in its page that follows what the page's controls set.
 
 pub mod confirms;
+pub mod menus;
 pub mod overlays;
+pub mod shortcuts;
 pub mod switch;
 
 use leptos::prelude::*;
@@ -37,6 +39,7 @@ twins! {
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
     Fit { Scroll, Slide }
+    MenuWidth { Regular, Wide, Wider, Panel }
     PopoverAlign { Start, Center, End }
     Side { Below, Above, Start, End }
 }

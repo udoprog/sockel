@@ -574,6 +574,8 @@ mod manual;
 mod mask_icon;
 #[cfg(feature = "menu")]
 mod menu;
+#[cfg(feature = "menu")]
+mod menu_keys;
 #[cfg(feature = "overlay")]
 mod modal;
 #[cfg(feature = "tabs")]

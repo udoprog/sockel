@@ -14,7 +14,7 @@ use web_sys::{HtmlElement, MutationObserver, MutationObserverInit};
 use crate::l10n::{id, use_phrases};
 use crate::local::{Local, after_render};
 use crate::modal::Modal;
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::testid::ATTR;
 use crate::timer::Timer;
 use crate::{
@@ -220,8 +220,8 @@ pub fn Dialog(
         let foot = (actions.is_some() || actions_start.is_some()).then(|| {
             view! {
                 <div class=class::DIALOG_FOOT>
-                    {actions_start.map(|start| view! { <ActionGroup>{start.run()}</ActionGroup> })}
-                    <ActionGroup end=true>{actions.map(|actions| actions.run())}</ActionGroup>
+                    {actions_start.map(|start| view! { <ActionGroup>{live(start)}</ActionGroup> })}
+                    <ActionGroup end=true>{actions.map(live)}</ActionGroup>
                 </div>
             }
         });
@@ -242,7 +242,7 @@ pub fn Dialog(
             .title(move || get(title))
             .children(Box::new(move || {
                 view! {
-                    {head_actions.map(|actions| actions.run())}
+                    {head_actions.map(live)}
                     {close}
                 }
                 .into_any()

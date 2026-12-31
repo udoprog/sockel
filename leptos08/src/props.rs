@@ -92,3 +92,8 @@ macro_rules! classes {
         out
     }};
 }
+
+/// A slot's view, rendered again whenever a signal it reads changes.
+pub(crate) fn live(view: ViewFn) -> impl Fn() -> AnyView + Clone + Send + 'static {
+    move || view.run()
+}

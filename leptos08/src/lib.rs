@@ -126,6 +126,10 @@ mod listener;
 mod loadable;
 #[cfg(feature = "mask-icon")]
 mod mask_icon;
+#[cfg(feature = "menu")]
+mod menu;
+#[cfg(feature = "menu")]
+mod menu_keys;
 #[cfg(feature = "overlay")]
 #[allow(unexpected_cfgs)]
 mod modal;
@@ -237,6 +241,13 @@ pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "mask-icon")]
 pub use mask_icon::{MaskIcon, MaskIconProps, mask_icon_style};
+#[cfg(feature = "menu")]
+pub use menu::{
+    ContextMenu, ContextMenuProps, Menu, MenuCheck, MenuCheckProps, MenuHeading, MenuHeadingProps,
+    MenuItem, MenuItemProps, MenuNote, MenuNoteProps, MenuPopup, MenuPopupProps, MenuProps,
+    MenuRadio, MenuRadioProps, MenuSeparator, MenuSeparatorProps, MenuSurface, MenuWidth,
+    RowAction, RowActions, RowActionsProps, SplitButton, SplitButtonProps, menu_item,
+};
 #[cfg(feature = "notice")]
 pub use notice::{Notice, NoticeProps, notice};
 #[cfg(feature = "checkbox")]

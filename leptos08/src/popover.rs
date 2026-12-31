@@ -25,13 +25,13 @@ use crate::{Button, ButtonSize, ButtonVariant, ElementRef, Glyph, Icon, class, u
 /// sheet's close, and after its owner closed it if focus or a press was
 /// inside it (not after a press outside, nor for a card the pointer only
 /// passed over). `None` until it is placed.
-pub fn use_popover(
+pub fn use_popover<M>(
     open: impl Into<Signal<bool>>,
     anchor: impl Into<ElementRef>,
     popover: impl Into<ElementRef>,
     side: impl Into<Signal<Side>>,
     align: impl Into<Signal<PopoverAlign>>,
-    on_dismiss: impl Into<Callback<Dismiss>>,
+    on_dismiss: impl IntoReactiveValue<Callback<Dismiss>, M>,
 ) -> Signal<Option<Placed>> {
     use_popover_within(
         open,
@@ -47,14 +47,14 @@ pub fn use_popover(
 /// `use_popover` kept inside `anchor`'s closest ancestor matching the
 /// selector `within` (see [`placement_bounds`](crate::placement_bounds)), not
 /// the viewport alone.
-pub fn use_popover_within(
+pub fn use_popover_within<M>(
     open: impl Into<Signal<bool>>,
     anchor: impl Into<ElementRef>,
     popover: impl Into<ElementRef>,
     side: impl Into<Signal<Side>>,
     align: impl Into<Signal<PopoverAlign>>,
     within: impl Into<MaybeProp<String>>,
-    on_dismiss: impl Into<Callback<Dismiss>>,
+    on_dismiss: impl IntoReactiveValue<Callback<Dismiss>, M>,
 ) -> Signal<Option<Placed>> {
     let (side, align, within) = (side.into(), align.into(), within.into());
     let stance = move || Stance {
@@ -68,7 +68,7 @@ pub fn use_popover_within(
         anchor.into(),
         popover.into(),
         stance,
-        on_dismiss.into(),
+        on_dismiss.into_reactive_value(),
     )
     .placed
 }

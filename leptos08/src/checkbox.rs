@@ -1,6 +1,6 @@
 //! Checkbox (`style/_checkbox.scss`).
 
-use crate::props::{get, is, own, text};
+use crate::props::{get, is, live, own, text};
 use crate::testid::ATTR;
 use crate::{Glyph, Icon, class};
 use leptos::attr::custom::custom_attribute;
@@ -58,7 +58,7 @@ pub fn Checkbox(
     });
     let own_mark = move || {
         mark.clone().filter(|_| marked()).map(|mark| {
-            view! { <span class=class::CHECKBOX_OWN aria-hidden="true">{mark.run()}</span> }
+            view! { <span class=class::CHECKBOX_OWN aria-hidden="true">{live(mark)}</span> }
         })
     };
     let on_input = move |e: leptos::ev::Event| {

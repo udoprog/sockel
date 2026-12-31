@@ -1,7 +1,7 @@
 //! Choice (`style/_choice.scss`).
 
 use crate::class;
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::roving::{self, Arrows};
 use crate::testid::ATTR;
 use leptos::attr::custom::custom_attribute;
@@ -258,7 +258,7 @@ pub fn Choice(
                 on:click=move |_| { on_change.try_run(picked.clone()); }
                 {..custom_attribute(ATTR, option.testid)}>
                 {option.icon.map(|icon| view! {
-                    <span class=class::CHOICE_ICON aria-hidden="true">{icon.run()}</span>
+                    <span class=class::CHOICE_ICON aria-hidden="true">{live(icon)}</span>
                 })}
                 {(!option.icon_only).then(|| view! { <span class=class::CHOICE_LABEL>{name}</span> })}
             </button>

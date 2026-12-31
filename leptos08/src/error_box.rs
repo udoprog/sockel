@@ -1,7 +1,7 @@
 //! ErrorBox (`style/_notices.scss`).
 
 use crate::l10n::{id, use_phrases};
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::testid::ATTR;
 use crate::{Button, ButtonSize, ButtonVariant, Glyph, Icon, class};
 use leptos::attr::custom::custom_attribute;
@@ -89,7 +89,7 @@ pub fn ErrorBox(
         let name = phrases.label(dismiss_label, id!("sockel-error-box-dismiss"));
         view! {
             {icon.map(|icon| {
-                view! { <span class=class::ERROR_BOX_ICON aria-hidden="true">{icon.run()}</span> }
+                view! { <span class=class::ERROR_BOX_ICON aria-hidden="true">{live(icon)}</span> }
             })}
             <div class=class::ERROR_BOX_BODY>{content}</div>
             {on_dismiss.map(|on_dismiss| view! {

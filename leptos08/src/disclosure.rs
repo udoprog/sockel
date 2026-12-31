@@ -1,6 +1,6 @@
 //! Disclosure (`style/_disclosure.scss`).
 
-use crate::props::{get, is, own, text};
+use crate::props::{get, is, live, own, text};
 use crate::testid::ATTR;
 use crate::{Glyph, HeadLevel, Icon, class};
 use leptos::attr::custom::custom_attribute;
@@ -67,7 +67,7 @@ pub fn Disclosure(
     };
     let detail = move || {
         summary.clone().filter(|_| !get(open)).map(|summary| {
-            view! { <span class=class::DISCLOSURE_DETAIL>{summary.run()}</span> }
+            view! { <span class=class::DISCLOSURE_DETAIL>{live(summary)}</span> }
         })
     };
     let row = view! {
@@ -79,7 +79,7 @@ pub fn Disclosure(
                 aria-hidden="true">
                 <Icon glyph=Glyph::ChevronRight />
             </span>
-            <span class=class::DISCLOSURE_TITLE>{title.run()}</span>
+            <span class=class::DISCLOSURE_TITLE>{live(title)}</span>
             {detail}
         </button>
     };
@@ -103,7 +103,7 @@ pub fn Disclosure(
         <div class=move || classes!(disclosure(get(open)), own(class)) {..custom_attribute(ATTR, text(testid))}>
             <div class=class::DISCLOSURE_HEAD>
                 {heading}
-                <span class=class::DISCLOSURE_ACTIONS>{actions.map(|actions| actions.run())}</span>
+                <span class=class::DISCLOSURE_ACTIONS>{actions.map(live)}</span>
             </div>
             {body}
         </div>

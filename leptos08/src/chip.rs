@@ -1,7 +1,7 @@
 //! Chip, ChipToggle and ChipList (`style/_chip.scss`).
 
 use crate::l10n::{id, use_phrases};
-use crate::props::{get, is, own, text};
+use crate::props::{get, is, live, own, text};
 use crate::testid::ATTR;
 use crate::{Glyph, Icon, class, use_navigate};
 use leptos::attr::custom::custom_attribute;
@@ -114,10 +114,10 @@ pub fn Chip(
         children.into_any()
     };
     let content = view! {
-        {media.map(|media| view! { <span class=class::CHIP_MEDIA>{media.run()}</span> })}
-        {icon.map(|icon| view! { <span class=class::CHIP_ICON aria-hidden="true">{icon.run()}</span> })}
+        {media.map(|media| view! { <span class=class::CHIP_MEDIA>{live(media)}</span> })}
+        {icon.map(|icon| view! { <span class=class::CHIP_ICON aria-hidden="true">{live(icon)}</span> })}
         <span class=class::CHIP_LABEL>{children}</span>
-        {after.map(|after| after.run())}
+        {after.map(live)}
         {remove}
     };
     let click = move |e: MouseEvent| {

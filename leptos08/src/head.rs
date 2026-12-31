@@ -1,7 +1,7 @@
 //! PageHead and SectionHead (`style/_heads.scss`).
 
 use crate::class;
-use crate::props::{own, text};
+use crate::props::{live, own, text};
 use crate::testid::ATTR;
 use leptos::attr::custom::custom_attribute;
 use leptos::html::custom;
@@ -133,12 +133,12 @@ macro_rules! heads {
                 .class(move || classes!(title_own, own(title_class)))
                 .add_any_attr(custom_attribute(ATTR, text(testid)))
                 .child((
-                    icon.map(|icon| view! { <span class=class::HEAD_ICON>{icon.run()}</span> }),
+                    icon.map(|icon| view! { <span class=class::HEAD_ICON>{live(icon)}</span> }),
                     title.run(),
                 ));
             let trail = (!crumbs.is_empty()).then(|| {
                 let crumbs = crumbs.iter().map(|crumb| {
-                    view! { <li class=class::HEAD_TRAIL_ITEM>{crumb.run()}</li> }
+                    view! { <li class=class::HEAD_TRAIL_ITEM>{live(crumb.clone())}</li> }
                 });
                 view! {
                     <nav class=class::HEAD_TRAIL aria-label=text(crumbs_label)>
@@ -147,11 +147,11 @@ macro_rules! heads {
                 }
             });
             let crumb = back.is_some();
-            let (help, suffix) = (help.map(|help| help.run()), suffix.map(|suffix| suffix.run()));
+            let (help, suffix) = (help.map(live), suffix.map(live));
             let heading = match back {
                 Some(back) => view! {
                     <nav class=class::PAGE_HEAD_CRUMBS aria-label=text(back_label)>
-                        {back.run()}
+                        {live(back)}
                         <span class=class::PAGE_HEAD_SEP aria-hidden="true">"/"</span>
                         {title}{help}{suffix}
                     </nav>
@@ -160,7 +160,7 @@ macro_rules! heads {
                 None => view! { <div class=class::HEAD_HEADING>{title}{help}{suffix}</div> }
                     .into_any(),
             };
-            let meta = meta.map(|meta| meta.run());
+            let meta = meta.map(live);
             let (heading, meta) = if meta_below {
                 let lead = view! { <div class=class::HEAD_LEAD>{heading}{meta}</div> };
                 (lead.into_any(), None)
@@ -181,7 +181,7 @@ macro_rules! heads {
                     {meta}
                     {children.map(|children| view! { <div class=actions>{children()}</div> })}
                     {subtitle.map(|subtitle| {
-                        view! { <p class=class::HEAD_SUBTITLE>{subtitle.run()}</p> }
+                        view! { <p class=class::HEAD_SUBTITLE>{live(subtitle)}</p> }
                     })}
                 </header>
             }

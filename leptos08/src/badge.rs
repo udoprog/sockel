@@ -6,7 +6,7 @@ use leptos::prelude::*;
 
 use crate::Tone;
 use crate::class;
-use crate::props::{get, is, own, text};
+use crate::props::{get, is, live, own, text};
 use crate::testid::ATTR;
 
 class_options! {
@@ -116,7 +116,7 @@ pub fn Pill(
         classes!(options.classes(), own(class))
     };
     let label = view! {
-        {icon.map(|icon| view! { <span class=class::PILL_ICON aria-hidden="true">{icon.run()}</span> })}
+        {icon.map(|icon| view! { <span class=class::PILL_ICON aria-hidden="true">{live(icon)}</span> })}
         <span class=class::PILL_LABEL>{children.map(|children| children())}</span>
     };
     match on_click {

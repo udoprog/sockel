@@ -27,11 +27,11 @@ pub(crate) type Text = String;
 /// newest binding of a chord wins where several apply. A press it takes has
 /// its default prevented; one already prevented (a component handled it) or
 /// composing is left alone.
-pub fn use_shortcut(
+pub fn use_shortcut<M>(
     shortcut: impl Into<Signal<Shortcut>>,
-    run: impl Into<Callback<KeyboardEvent>>,
+    run: impl IntoReactiveValue<Callback<KeyboardEvent>, M>,
 ) {
-    let (shortcut, run) = (shortcut.into(), run.into());
+    let (shortcut, run) = (shortcut.into(), run.into_reactive_value());
     let overlays = SendWrapper::new(use_overlays());
     Effect::new(move |_| {
         if let Some(shortcut) = shortcut.try_get() {

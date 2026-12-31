@@ -2,7 +2,7 @@
 
 use crate::class;
 use crate::field_context::{FieldContext, FieldSlot};
-use crate::props::{get, own, text};
+use crate::props::{get, live, own, text};
 use crate::testid::ATTR;
 use leptos::attr::custom::custom_attribute;
 use leptos::context::Provider;
@@ -118,9 +118,9 @@ impl Parts {
 
         let name = if group {
             let id = format!("{id}-label");
-            view! { <span class=class::FIELD_LABEL id=id>{label.run()}</span> }.into_any()
+            view! { <span class=class::FIELD_LABEL id=id>{live(label)}</span> }.into_any()
         } else {
-            view! { <label class=class::FIELD_LABEL for=id.clone()>{label.run()}</label> }
+            view! { <label class=class::FIELD_LABEL for=id.clone()>{live(label)}</label> }
                 .into_any()
         };
         let star = move || {
@@ -128,7 +128,7 @@ impl Parts {
                 view! { <span class=class::FIELD_REQUIRED aria-hidden="true">"*"</span> }
             })
         };
-        let help = help.map(|help| view! { <span class=class::FIELD_HELP>{help.run()}</span> });
+        let help = help.map(|help| view! { <span class=class::FIELD_HELP>{live(help)}</span> });
 
         let has_hint = hint.is_some();
         let has_error = Memo::new(move |_| own(error).is_some() || get(reserve_error));
@@ -161,7 +161,7 @@ impl Parts {
 
         let hint = hint.map(|hint| {
             let id = format!("{id}-hint");
-            view! { <p id=id class=class::FIELD_HINT>{hint.run()}</p> }
+            view! { <p id=id class=class::FIELD_HINT>{live(hint)}</p> }
         });
         let message = move || {
             has_error.get().then(|| {
@@ -360,8 +360,8 @@ pub fn Fieldset(
 ) -> impl IntoView {
     view! {
         <fieldset class=move || classes!(class::FIELDSET, own(class)) {..custom_attribute(ATTR, text(testid))}>
-            <legend class=class::LEGEND>{legend.run()}</legend>
-            {hint.map(|hint| view! { <p class=class::FIELD_HINT>{hint.run()}</p> })}
+            <legend class=class::LEGEND>{live(legend)}</legend>
+            {hint.map(|hint| view! { <p class=class::FIELD_HINT>{live(hint)}</p> })}
             {children.map(|children| children())}
         </fieldset>
     }
@@ -389,7 +389,7 @@ pub fn FieldCheck(
     view! {
         <label class=classes>
             {children.map(|children| children())}
-            <span>{label.run()}</span>
+            <span>{live(label)}</span>
         </label>
     }
 }

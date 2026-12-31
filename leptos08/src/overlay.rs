@@ -148,8 +148,11 @@ pub fn use_overlays() -> Overlays {
 /// stack while `open`, so the overlays opened over it close first: Escape
 /// calls `on_escape` only while nothing opened after it is open, and not
 /// when an element in it acted on the key itself (prevented its default).
-pub fn use_overlay(open: impl Into<Signal<bool>>, on_escape: impl Into<Callback<()>>) {
-    let (open, on_escape) = (open.into(), on_escape.into());
+pub fn use_overlay<M>(
+    open: impl Into<Signal<bool>>,
+    on_escape: impl IntoReactiveValue<Callback<()>, M>,
+) {
+    let (open, on_escape) = (open.into(), on_escape.into_reactive_value());
     let overlays = SendWrapper::new(use_overlays());
     let open = Memo::new(move |_| get(open));
     Effect::new(move |_| {

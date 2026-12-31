@@ -4,7 +4,7 @@ use leptos::attr::custom::custom_attribute;
 use leptos::prelude::*;
 
 use crate::class;
-use crate::props::{get, is, own, state, text};
+use crate::props::{get, is, live, own, state, text};
 use crate::testid::ATTR;
 use crate::{ElementRef, Glyph, Icon, Spinner, use_navigate};
 
@@ -232,7 +232,7 @@ pub fn Button(
     };
 
     let icon = icon.map(|icon| {
-        view! { <span class=class::BUTTON_ICON aria-hidden="true">{icon.run()}</span> }
+        view! { <span class=class::BUTTON_ICON aria-hidden="true">{live(icon)}</span> }
     });
     let text_label = children.map(|children| {
         view! {
@@ -243,7 +243,7 @@ pub fn Button(
         }
     });
     let (leading, trailing) = if trailing { (None, icon) } else { (icon, None) };
-    let after = after.map(|after| view! { <span class=class::BUTTON_AFTER>{after.run()}</span> });
+    let after = after.map(|after| view! { <span class=class::BUTTON_AFTER>{live(after)}</span> });
     let end = move || {
         get(chevron).then(|| {
             view! {
