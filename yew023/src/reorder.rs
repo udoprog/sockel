@@ -268,11 +268,11 @@ pub struct ReorderProps {
     #[prop_or_default]
     pub children: ChildrenWithProps<ReorderItem>,
     /// A row moved from `from` to `to`, an index in the list without it:
-    /// apply it with [`move_item`].
+    /// apply it with [`move_item`](crate::move_item).
     pub on_move: Callback<(usize, usize)>,
     /// Picked rows ([`ReorderItemProps::picked`]) moved together, one of
     /// several lifted: their indices in order and `to`, an index in the list
-    /// without them; apply it with [`move_items`]. A row lifted alone is
+    /// without them; apply it with [`move_items`](crate::move_items). A row lifted alone is
     /// `on_move`'s.
     #[prop_or_default]
     pub on_move_picked: Callback<(Vec<usize>, usize)>,

@@ -107,7 +107,8 @@ pub(crate) fn beside(stays: &[bool], from: usize, to: usize) -> Option<usize> {
         .find(|i| stays.get(*i) == Some(&true))
 }
 
-/// Moves `list[from]` to `to`, as [`Reorder`]'s `on_move` reports it.
+/// Moves `list[from]` to `to`, as [`Reorder`](crate::Reorder)'s `on_move`
+/// reports it.
 pub fn move_item<T>(list: &mut Vec<T>, from: usize, to: usize) {
     if from < list.len() {
         let item = list.remove(from);
@@ -116,8 +117,8 @@ pub fn move_item<T>(list: &mut Vec<T>, from: usize, to: usize) {
 }
 
 /// Moves the rows at `rows` (indices in `list`, in order) together to `to`, an
-/// index in the list without them, as [`Reorder`]'s `on_move_picked` reports
-/// it.
+/// index in the list without them, as [`Reorder`](crate::Reorder)'s
+/// `on_move_picked` reports it.
 pub fn move_items<T>(list: &mut Vec<T>, rows: &[usize], to: usize) {
     let mut moved = Vec::new();
     let mut rest = Vec::new();

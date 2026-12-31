@@ -52,7 +52,7 @@ pub(crate) fn position(left: f64, top: f64) -> String {
     format!("--tooltip-left: {left}px; --tooltip-top: {top}px;")
 }
 
-/// The tip a [`ReasonButton`] shows: its reason, else, while busy, what it
+/// The tip a [`ReasonButton`](crate::ReasonButton) shows: its reason, else, while busy, what it
 /// is doing.
 pub fn reason_text(reason: Option<&str>, busy: bool, working: Option<&str>) -> String {
     reason

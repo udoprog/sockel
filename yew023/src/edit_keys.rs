@@ -1,6 +1,6 @@
 //! The keys of an `InlineEdit`.
 
-/// What a key in an [`InlineEdit`]'s field does.
+/// What a key in an [`InlineEdit`](crate::InlineEdit)'s field does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum EditKey {

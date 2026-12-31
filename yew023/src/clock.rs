@@ -11,7 +11,7 @@ use wasm_bindgen::closure::Closure;
 
 use crate::l10n::{Args, Id, id};
 
-/// How a [`Time`] says its moment.
+/// How a [`Time`](crate::Time) says its moment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TimeStyle {
@@ -28,7 +28,7 @@ pub enum TimeStyle {
     At,
 }
 
-/// What a [`Time`] says, before the language words it.
+/// What a [`Time`](crate::Time) says, before the language words it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TimeText {
