@@ -4,6 +4,7 @@ use crate::class;
 use crate::props::{get, live, own, text};
 use crate::roving::{self, Arrows};
 use crate::testid::ATTR;
+use leptos::attr::any_attribute::{AnyAttribute, IntoAnyAttribute};
 use leptos::attr::custom::custom_attribute;
 use leptos::ev::KeyboardEvent;
 use leptos::prelude::*;
@@ -94,6 +95,8 @@ pub struct ChoiceOption {
     pub tip: Option<String>,
     /// The app's classes on the option.
     pub class: String,
+    /// More `data-*` attributes (`("data-shape", ..)`) the app's code reads.
+    pub data: Vec<(&'static str, String)>,
 }
 
 impl ChoiceOption {
@@ -108,7 +111,14 @@ impl ChoiceOption {
             testid: None,
             tip: None,
             class: String::new(),
+            data: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub fn data(mut self, name: &'static str, value: impl Into<String>) -> Self {
+        self.data.push((name, value.into()));
+        self
     }
 
     #[must_use]
@@ -232,6 +242,9 @@ pub fn Choice(
             }
         };
         let off = option.disabled;
+        let data = option.data.into_iter();
+        let data = data.map(|(name, value)| custom_attribute(name, value).into_any_attr());
+        let data: Vec<AnyAttribute> = data.collect();
         let name = option.label.clone();
         let named = option.icon_only.then(|| name.clone());
         let title = named.clone().filter(|_| option.tip.is_none());
@@ -256,7 +269,7 @@ pub fn Choice(
                 tabindex=tabindex
                 disabled=move || get(all_disabled) || off
                 on:click=move |_| { on_change.try_run(picked.clone()); }
-                {..custom_attribute(ATTR, option.testid)}>
+                {..custom_attribute(ATTR, option.testid)} {..data}>
                 {option.icon.map(|icon| view! {
                     <span class=class::CHOICE_ICON aria-hidden="true">{live(icon)}</span>
                 })}

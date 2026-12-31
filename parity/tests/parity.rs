@@ -320,7 +320,10 @@ same! { chips:
 fn yew_options() -> Vec<y::ChoiceOption> {
     vec![
         y::ChoiceOption::new("a", "A").icon(icon()).testid("t"),
-        y::ChoiceOption::new("b", "B").disabled(true).tip("P"),
+        y::ChoiceOption::new("b", "B")
+            .disabled(true)
+            .tip("P")
+            .data("data-kind", "k"),
         y::ChoiceOption::new("c", "C")
             .icon_only(icon())
             .class("mine"),
@@ -330,7 +333,10 @@ fn yew_options() -> Vec<y::ChoiceOption> {
 fn leptos_options() -> Vec<l::ChoiceOption> {
     vec![
         l::ChoiceOption::new("a", "A").icon(mark()).testid("t"),
-        l::ChoiceOption::new("b", "B").disabled(true).tip("P"),
+        l::ChoiceOption::new("b", "B")
+            .disabled(true)
+            .tip("P")
+            .data("data-kind", "k"),
         l::ChoiceOption::new("c", "C")
             .icon_only(mark())
             .class("mine"),
