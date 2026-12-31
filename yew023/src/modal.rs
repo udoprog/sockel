@@ -224,7 +224,8 @@ fn control_in(panel: &HtmlElement, target: web_sys::EventTarget) -> Option<HtmlE
 pub(crate) struct Modal {
     root: Element,
     panel: HtmlElement,
-    layer: Rc<Layer>,
+    /// Its place on the stack, while it is open.
+    layer: Option<Rc<Layer>>,
     /// Whether a press began on the scrim.
     pressed: Cell<bool>,
     /// The last control in it that had the focus.
@@ -290,7 +291,7 @@ impl Modal {
         Self {
             root,
             panel,
-            layer,
+            layer: Some(layer),
             pressed: Cell::new(false),
             last: RefCell::new(focused),
             before,
@@ -301,13 +302,17 @@ impl Modal {
         }
     }
 
+    fn is_top(&self) -> bool {
+        self.layer.as_ref().is_some_and(|layer| layer.is_top())
+    }
+
     fn on_scrim(&self, e: &web_sys::Event) -> bool {
         let target = e.target().and_then(|t| t.dyn_into::<web_sys::Node>().ok());
         self.root.is_same_node(target.as_ref())
     }
 
     pub(crate) fn press(&self, e: &web_sys::Event) {
-        self.pressed.set(self.layer.is_top() && self.on_scrim(e));
+        self.pressed.set(self.is_top() && self.on_scrim(e));
     }
 
     /// Whether a click was pressed and let go on the scrim, so a drag out of
@@ -327,7 +332,7 @@ impl Modal {
     /// it was removed or disabled) comes back to the last control in it that
     /// had it, else to the box.
     pub(crate) fn come_back(&self) {
-        if !self.layer.is_top() || !focus_lost() {
+        if !self.is_top() || !focus_lost() {
             return;
         }
         let back = self.last.borrow().clone().filter(|l| {
@@ -342,6 +347,8 @@ impl Modal {
     /// [`leave`](Shown::leave) once it is out of the document.
     pub(crate) fn close(&mut self) -> Option<Shown> {
         self.keys.take();
+        // An app that hears of the focus finds it closed.
+        self.layer.take();
         self.inert.take();
         ORIGINS.with_borrow_mut(|open| open.retain(|(layer, _)| *layer != self.root));
         self.lock.take();
