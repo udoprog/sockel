@@ -473,8 +473,9 @@ pub fn Dialog(props: &DialogProps) -> Html {
     let last = use_mut_ref(|| None::<HtmlElement>);
     {
         let (panel_ref, layer, last) = (panel_ref.clone(), layer.clone(), last.clone());
+        let open = props.open;
         use_effect(move || {
-            let timer = Timer::start(0, move || {
+            let come_back = move || {
                 let top = layer.borrow().as_ref().is_some_and(|l| l.is_top());
                 let Some(panel) = panel_ref.cast::<HtmlElement>() else {
                     return;
@@ -488,7 +489,8 @@ pub fn Dialog(props: &DialogProps) -> Html {
                         && !l.matches(":disabled").unwrap_or(true)
                 });
                 focus(back.as_ref().unwrap_or(&panel));
-            });
+            };
+            let timer = open.then(|| Timer::start(0, come_back));
             move || drop(timer)
         });
     }
