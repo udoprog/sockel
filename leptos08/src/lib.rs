@@ -10,9 +10,47 @@
 //! its Framework control shows each one, and the code that renders it, in
 //! Leptos.
 //!
-//! The app loads the styles with `@forward "pkg:sockel-leptos08";`, as the
-//! docs of sockel-yew023 say for that crate, and picks how Leptos renders
-//! with its own `leptos` dependency's `csr`, `hydrate` or `ssr` feature.
+//! <br>
+//!
+//! ## Getting started
+//!
+//! An app is set up as the docs of [sockel-yew023] say for that crate, and loads
+//! the styles with `@forward "pkg:sockel-leptos08";`. Two of its files differ.
+//! In `Cargo.toml`, the app picks how Leptos renders with its own `leptos`
+//! dependency's `csr`, `hydrate` or `ssr` feature:
+//!
+//! <!-- check: Cargo.toml -->
+//! ```toml
+//! [dependencies]
+//! leptos = { version = "0.8", features = ["csr"] }
+//! sockel-leptos08 = { version = "0.26", default-features = false, features = ["button", "layout", "overlay"] }
+//! ```
+//!
+//! And `src/main.rs` renders with Leptos:
+//!
+//! <!-- check: src/main.rs -->
+//! ```rust,ignore
+//! use leptos::prelude::*;
+//! use sockel_leptos08::{Button, OverlayHost, Stack};
+//!
+//! #[path = "style.rs"]
+//! mod class;
+//!
+//! #[component]
+//! fn App() -> impl IntoView {
+//!     view! {
+//!         <OverlayHost>
+//!             <Stack class=format!("{} {}", sockel_leptos08::class::CARD, class::SIDEBAR)>
+//!                 <Button>"Save"</Button>
+//!             </Stack>
+//!         </OverlayHost>
+//!     }
+//! }
+//!
+//! fn main() {
+//!     leptos::mount::mount_to_body(App);
+//! }
+//! ```
 //!
 //! Each framework has a crate of its own because `view!` names leptos as
 //! `::leptos`, so a crate can only render with one version of it.
