@@ -9,8 +9,8 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 use crate::l10n::label;
+use crate::listbox::scroll_to;
 use crate::listbox::{ListKey, Listbox, listbox_option, listbox_sized, option_id};
-use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
 
 /// One option of a [`SearchSelect`].

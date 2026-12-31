@@ -120,6 +120,10 @@ mod layout;
 mod leaving;
 #[cfg(feature = "lightbox")]
 mod lightbox;
+#[cfg(feature = "select")]
+mod listbox;
+#[cfg(feature = "select")]
+mod listbox_keys;
 #[cfg(feature = "overlay")]
 mod listener;
 #[cfg(feature = "loadable")]
@@ -149,6 +153,8 @@ mod popover;
 mod popup;
 #[cfg(feature = "input")]
 mod secret_input;
+#[cfg(feature = "select")]
+mod select;
 #[cfg(feature = "shortcuts")]
 mod shortcuts;
 #[cfg(feature = "skeleton")]
@@ -237,6 +243,8 @@ pub use layout::{
 };
 #[cfg(feature = "lightbox")]
 pub use lightbox::{Lightbox, LightboxItem, LightboxProps, lightbox};
+#[cfg(feature = "select")]
+pub use listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 #[cfg(feature = "loadable")]
 pub use loadable::{LoadState, Loadable, LoadableProps};
 #[cfg(feature = "mask-icon")]
@@ -266,6 +274,10 @@ pub use placement::{
 pub use popover::{Popover, PopoverProps, PopoverSurface, use_popover, use_popover_within};
 #[cfg(feature = "input")]
 pub use secret_input::{Reveal, SecretInput, SecretInputProps};
+#[cfg(feature = "select")]
+pub use select::{
+    Select, SelectFace, SelectOption, SelectProps, SelectWidth, chosen, filter_matches, picked,
+};
 #[cfg(feature = "shortcuts")]
 pub use shortcuts::{
     Kbd, KbdProps, ShortcutHelp, ShortcutHelpProps, kbd, use_shortcut, use_shortcut_layer,

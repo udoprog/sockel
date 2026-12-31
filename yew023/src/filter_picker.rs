@@ -8,10 +8,10 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 
 use crate::l10n::label;
+use crate::listbox::scroll_to;
 use crate::listbox::{ListKey, Listbox, listbox, listbox_option, option_id};
 use crate::picker::{ChoiceList, ChoicePopup, PickerOption, SEARCH_FROM};
 use crate::roving::printable;
-use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, PopoverAlign, Side, class, use_overlays};
 
 /// One choice of a [`FilterPicker`].

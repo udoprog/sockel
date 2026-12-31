@@ -55,6 +55,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "popover",
     "reason-button",
     "row-actions",
+    "select",
     "shortcuts",
     "split-button",
     "switch",

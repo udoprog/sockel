@@ -11,11 +11,11 @@ use yew::prelude::*;
 
 use crate::input::size_class;
 use crate::l10n::label;
+use crate::listbox::scroll_to;
 use crate::listbox::{
     ListKey, Listbox, group_runs, heading_id, listbox_group, listbox_option, option_id,
 };
 use crate::roving::{menu_step, printable};
-use crate::select::scroll_to;
 use crate::{
     Button, ButtonSize, ButtonVariant, Dialog, DialogSize, Dismiss, Glyph, Icon, InputBox,
     InputSize, Pager, PopoverAlign, SearchField, Side, class, page_count, use_overlays,

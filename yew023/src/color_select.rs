@@ -6,9 +6,9 @@ use crate::use_field;
 use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 
+use crate::listbox::scroll_to;
 use crate::listbox::{self, ListKey, Listbox, option_id};
 use crate::roving::printable;
-use crate::select::scroll_to;
 use crate::{Dismiss, Glyph, Icon, InputBox, InputSize, PopoverAlign, Side, class, use_overlays};
 
 /// One colour of a palette.
@@ -518,7 +518,7 @@ pub fn ColorSelect(props: &ColorSelectProps) -> Html {
                 role="combobox" aria-haspopup="listbox" aria-expanded={open.to_string()}
                 aria-controls={open.then(|| list_id.clone())}
                 aria-activedescendant={open.then(|| active.map(|i| option_id(&id, i))).flatten()}
-                aria-label={listbox::face_label(props.label.as_ref(), face_label.as_deref())}
+                aria-label={listbox::face_label(props.label.as_deref(), face_label.as_deref())}
                 aria-describedby={describedby.clone()}
                 aria-invalid={invalid.then_some("true")}
                 aria-busy={props.busy.then_some("true")}

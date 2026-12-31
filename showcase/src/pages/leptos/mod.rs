@@ -4,6 +4,7 @@
 pub mod confirms;
 pub mod menus;
 pub mod overlays;
+pub mod select;
 pub mod shortcuts;
 pub mod switch;
 
@@ -39,8 +40,10 @@ twins! {
     DialogDismiss { Any, NoOutside, Actions }
     DialogSize { Default, Wide, Tall, WideTall }
     Fit { Scroll, Slide }
+    InputSize { Regular, Small, Touch }
     MenuWidth { Regular, Wide, Wider, Panel }
     PopoverAlign { Start, Center, End }
+    SelectWidth { Widest, Fill }
     Side { Below, Above, Start, End }
 }
 

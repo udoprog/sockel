@@ -12,6 +12,7 @@ use yew::prelude::*;
 use crate::l10n::label;
 use crate::listbox::{
     ListKey, Listbox, face_label, listbox_group, listbox_option, listbox_sized, option_id,
+    scroll_to, summarize,
 };
 use crate::roving::printable;
 use crate::{
@@ -301,15 +302,6 @@ pub fn picked<T: PartialEq>(
         .collect()
 }
 
-/// A multiple face's text while several are picked: `summary`, else the
-/// first and how many more.
-fn summarize(first: &str, picked: usize, summary: Option<&AttrValue>) -> Option<AttrValue> {
-    (picked > 1).then(|| match summary {
-        Some(summary) => summary.clone(),
-        None => format!("{first} +{}", picked.saturating_sub(1)).into(),
-    })
-}
-
 /// The WAI-ARIA select-only combobox: a face in the tab order (a button,
 /// `role="combobox"`) showing what is chosen, opening a listbox in the
 /// overlay layer while focus stays on it. The arrows, Enter, Space, Home,
@@ -422,7 +414,7 @@ where
     let many = summarize(
         current_label.unwrap_or_default(),
         checked.len(),
-        props.summary.as_ref(),
+        props.summary.as_deref(),
     );
     let shown: Vec<usize> = options
         .iter()
@@ -814,7 +806,7 @@ where
                 aria-controls={open.then(|| list_id.clone())}
                 aria-activedescendant={(*open && !filtering).then(|| active.map(|i| option_id(&id, i))).flatten()}
                 aria-label={face_label(
-                    props.label.as_ref(),
+                    props.label.as_deref(),
                     many.as_deref().or(current_label),
                 )}
                 aria-describedby={describedby.clone()}
@@ -834,18 +826,6 @@ where
             { popup.unwrap_or_default() }
         </>
     }
-}
-
-pub(crate) fn scroll_to(id: &str) {
-    let Some(element) = web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.get_element_by_id(id))
-    else {
-        return;
-    };
-    let options = web_sys::ScrollIntoViewOptions::new();
-    options.set_block(web_sys::ScrollLogicalPosition::Nearest);
-    element.scroll_into_view_with_scroll_into_view_options(&options);
 }
 
 #[cfg(test)]
@@ -998,8 +978,8 @@ mod tests {
         assert_eq!(picked(&options, false, Some(&3), &[1]), [2]);
         assert_eq!(summarize("S", 1, None), None);
         assert_eq!(summarize("S", 3, None).as_deref(), Some("S +2"));
-        let summary = AttrValue::Static("12 units");
-        assert_eq!(summarize("S", 2, Some(&summary)), Some(summary));
+        let summary = summarize("S", 2, Some("12 units"));
+        assert_eq!(summary.as_deref(), Some("12 units"));
 
         let html = render(yew::props!(SelectProps<u32> {
             options: sizes(),

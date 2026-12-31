@@ -562,6 +562,8 @@ mod library_toolbar;
 mod lightbox;
 #[cfg(feature = "select")]
 mod listbox;
+#[cfg(feature = "select")]
+mod listbox_keys;
 #[cfg(feature = "overlay")]
 mod listener;
 #[cfg(feature = "loadable")]

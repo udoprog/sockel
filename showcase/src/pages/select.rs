@@ -6,10 +6,12 @@ use sockel_yew023::{
 };
 
 use super::fields::use_control_id;
+use super::leptos::select as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select as Control, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const WIDTHS: &[(&str, SelectWidth)] =
     &[("Widest", SelectWidth::Widest), ("Fill", SelectWidth::Fill)];
@@ -34,20 +36,34 @@ const VALUES: &[(&str, Option<usize>)] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq)]
-struct Settings {
-    text: Text,
-    width: SelectWidth,
-    size: InputSize,
-    placeholder: bool,
-    invalid: bool,
-    disabled: bool,
-    busy: bool,
-    option_disabled: bool,
-    descriptions: bool,
-    groups: bool,
-    filter: bool,
-    multiple: bool,
-    sheet: bool,
+pub struct Settings {
+    pub text: Text,
+    pub width: SelectWidth,
+    pub size: InputSize,
+    pub placeholder: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub busy: bool,
+    pub option_disabled: bool,
+    pub descriptions: bool,
+    pub groups: bool,
+    pub filter: bool,
+    pub multiple: bool,
+    pub sheet: bool,
+}
+
+/// What the Leptos sample shows.
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub settings: Settings,
+    pub value: Option<usize>,
+    pub values: Vec<usize>,
+}
+
+#[derive(Clone, PartialEq)]
+pub enum Picked {
+    One(usize),
+    Several(Vec<usize>),
 }
 
 #[derive(Properties, PartialEq)]
@@ -117,6 +133,7 @@ fn Sample(props: &SampleProps) -> Html {
 
 #[function_component]
 pub fn SelectPage() -> Html {
+    let framework = use_framework();
     let settings = use_state(|| Settings {
         text: Text::Short,
         width: SelectWidth::Widest,
@@ -180,7 +197,8 @@ pub fn SelectPage() -> Html {
         </>
     };
 
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[
             "let options = vec![".to_owned(),
             "    SelectOption::new(Size::Small, \"Small\"),".to_owned(),
@@ -219,6 +237,27 @@ pub fn SelectPage() -> Html {
             .flag("sheet", s.sheet),
     );
 
+    let demo = match framework {
+        Framework::Yew023 => html! {
+            <Sample settings={s} value={*value} on_change={pick}
+                values={(*values).clone()} on_change_values={pick_many} />
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                settings: s,
+                value: *value,
+                values: (*values).clone(),
+            };
+            let on_event = Callback::from(move |picked: Picked| match picked {
+                Picked::One(value) => pick.emit(value),
+                Picked::Several(values) => pick_many.emit(values),
+            });
+            html! {
+                <Island<Shown, Picked> {state} {on_event} view={leptos::select as fn(_, _) -> _} />
+            }
+        }
+    };
+
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -234,10 +273,7 @@ pub fn SelectPage() -> Html {
                    custom list keyboard state. Try the controls below and copy the generated Yew \
                    markup from the Code panel.") }
             </p>
-            <Demo {controls} {code}>
-                <Sample settings={s} value={*value} on_change={pick}
-                    values={(*values).clone()} on_change_values={pick_many} />
-            </Demo>
+            <Demo {controls} {code}>{ demo }</Demo>
         </Stack>
     }
 }

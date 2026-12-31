@@ -629,3 +629,39 @@ same! { menu_popups:
     { <y::MenuPopup open=true at={Some((3, 4))} on_dismiss={yew::Callback::noop()} label="Cell" width={y::MenuWidth::Panel} testid="t">{ "a" }</y::MenuPopup> }
         => { <l::MenuPopup open=true at=(3, 4) on_dismiss=|_| {} label="Cell" width=l::MenuWidth::Panel testid="t">"a"</l::MenuPopup> },
 }
+
+fn yew_sizes() -> Vec<y::SelectOption<u8>> {
+    vec![
+        y::SelectOption::new(0, "Small").group("Everyday"),
+        y::SelectOption::new(1, "Medium")
+            .icon(icon())
+            .disabled(true),
+        y::SelectOption::new(2, "Large")
+            .description(html! { "d" })
+            .testid("large"),
+    ]
+}
+
+fn leptos_sizes() -> Vec<l::SelectOption<u8>> {
+    vec![
+        l::SelectOption::new(0, "Small").group("Everyday"),
+        l::SelectOption::new(1, "Medium")
+            .icon(mark())
+            .disabled(true),
+        l::SelectOption::new(2, "Large")
+            .description(|| "d")
+            .testid("large"),
+    ]
+}
+
+same! { selects:
+    { <y::Select<u8> options={yew_sizes()} /> } => { <l::Select options=leptos_sizes() /> },
+    { <y::Select<u8> options={yew_sizes()} value={Some(2)} label="Size" placeholder="Pick" width={y::SelectWidth::Fill} size={y::InputSize::Small} invalid=true disabled=true busy=true class="mine" testid="t" id="i" describedby="d" /> }
+        => { <l::Select options=leptos_sizes() value=2 label="Size" placeholder="Pick" width=l::SelectWidth::Fill size=l::InputSize::Small invalid=true disabled=true busy=true class="mine" testid="t" id="i" describedby="d" /> },
+    { <y::Select<u8> options={yew_sizes()} placeholder="Pick" value={Some(9)} label="Size" /> }
+        => { <l::Select options=leptos_sizes() placeholder="Pick" value=9 label="Size" /> },
+    { <y::Select<u8> options={yew_sizes()} multiple=true values={vec![0, 2]} label="Size" /> }
+        => { <l::Select options=leptos_sizes() multiple=true values=vec![0, 2] label="Size" /> },
+    { <y::Select<u8> options={yew_sizes()} multiple=true values={vec![0, 2]} summary="two" /> }
+        => { <l::Select options=leptos_sizes() multiple=true values=vec![0, 2] summary="two" /> },
+}
