@@ -3,6 +3,7 @@
 
 pub mod color_select;
 pub mod confirms;
+pub mod lanes;
 pub mod library;
 pub mod menus;
 pub mod overlays;
@@ -10,6 +11,8 @@ pub mod pagers;
 pub mod picker;
 pub mod pickers;
 pub mod property_list;
+pub mod reorder;
+pub mod reorder_tree;
 pub mod rows;
 pub mod select;
 pub mod shell;
@@ -66,6 +69,19 @@ twins! {
     SortDirection { Ascending, Descending }
     TimeStyle { Ago, Since, Until, Left, At }
     Tone { Neutral, Accent, Success, Warning, Danger, Busy, Unset }
+}
+
+fn spot(spot: l::ReorderSpot) -> y::ReorderSpot {
+    let to = y::ReorderSpot::new(spot.list, spot.index);
+    match spot.group {
+        Some(group) => to.group(group),
+        None => to,
+    }
+}
+
+/// A move in a tree, as the page hears it.
+pub fn moved(m: l::ReorderTreeMove) -> y::ReorderTreeMove {
+    y::ReorderTreeMove::new(spot(m.from), spot(m.to))
 }
 
 /// What a page's controls set, a field at a time.

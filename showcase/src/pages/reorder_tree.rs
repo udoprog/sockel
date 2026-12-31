@@ -5,16 +5,32 @@ use sockel_yew023::{
     Stack,
 };
 
+use super::leptos::reorder_tree as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const GROUPS: &[(&str, &[&str])] = &[
     ("Fruit", &["Apple", "Banana", "Cherry"]),
     ("Roots", &["Beet", "Carrot"]),
     ("Empty", &[]),
 ];
+
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub groups: Vec<(String, Vec<String>)>,
+    pub disabled: bool,
+    pub titles: bool,
+    pub body_drag: bool,
+}
+
+/// What a Leptos tree tells its page.
+pub enum Told {
+    Move(ReorderTreeMove),
+    Aim(Option<ReorderTreeMove>),
+}
 
 type Groups = Vec<(AttrValue, Vec<AttrValue>)>;
 
@@ -38,6 +54,7 @@ fn apply(groups: &mut Groups, m: &ReorderTreeMove) {
 
 #[function_component]
 pub fn ReorderTreePage() -> Html {
+    let framework = use_framework();
     let groups = use_state(|| {
         GROUPS
             .iter()
@@ -83,36 +100,27 @@ pub fn ReorderTreePage() -> Html {
             <Toggle label="body_drag" value={*body_drag} on_change={bind(&body_drag)} />
         </>
     };
-    let code = snippet(
+    let code = snippet_in(
+        framework,
         &[],
         El::new("ReorderTree")
             .expr("on_move", "on_move.clone()")
             .expr("on_aim", "on_aim.clone()")
-            .expr("accepts", "Some(accepts)")
+            .expr(
+                "accepts",
+                match framework {
+                    Framework::Yew023 => "Some(accepts)",
+                    Framework::Leptos08 => "accepts",
+                },
+            )
             .flag("disabled", *disabled)
             .flag("titles", *titles)
             .flag("body_drag", *body_drag),
     );
     let spot = ReorderSpot::new("groups", 0);
 
-    html! {
-        <Stack gap={Gap::Loose}>
-            <p class={class::PROSE}>
-                { prose("Use `ReorderTree` when items can move both within a list and across \
-                   nested `ReorderList` containers, such as groups containing child entries. Give \
-                   each `ReorderList` a unique `id` (and optional `name` for screen-reader \
-                   announcements), render each draggable row as a `ReorderItem` containing a \
-                   `ReorderTreeHandle`, and handle moves in `on_move` (`ReorderTreeMove` gives \
-                   `from` and `to` `ReorderSpot`s). `on_aim` hears where a lifted row would land, \
-                   as it changes, and `None` once it is set down. Pass `accepts` to restrict which lists may \
-                   receive a row (for example, keeping groups at the top level and entries inside \
-                   groups), `body_drag=true` to drag rows from anywhere off their controls with a \
-                   mouse, and `disabled` or `titles` as needed. Keyboard users press Space to \
-                   lift a handle, arrow keys to step into and out of nested lists, Space to drop, \
-                   and Escape to cancel. Try reordering below and copy the generated Yew markup \
-                   from the Code panel.") }
-            </p>
-            <Demo {controls} {code}>
+    let sample = match framework {
+        Framework::Yew023 => html! {
                 <ReorderTree {on_move} {on_aim} accepts={Some(accepts)} disabled={*disabled} titles={*titles} body_drag={*body_drag}>
                     <ReorderList id="groups" class={class::REORDER_ITEMS}>
                         { for groups.iter().map(|(name, entries)| html_nested! {
@@ -133,6 +141,49 @@ pub fn ReorderTreePage() -> Html {
                         }) }
                     </ReorderList>
                 </ReorderTree>
+        },
+        Framework::Leptos08 => {
+            let own = |(name, entries): &(AttrValue, Vec<AttrValue>)| {
+                (
+                    name.to_string(),
+                    entries.iter().map(ToString::to_string).collect(),
+                )
+            };
+            let state = Shown {
+                groups: groups.iter().map(own).collect(),
+                disabled: *disabled,
+                titles: *titles,
+                body_drag: *body_drag,
+            };
+            let on_event = Callback::from(move |told| match told {
+                Told::Move(m) => on_move.emit(m),
+                Told::Aim(m) => on_aim.emit(m),
+            });
+            html! {
+                <Island<Shown, Told> {state} {on_event} view={leptos::reorder_tree as fn(_, _) -> _} />
+            }
+        }
+    };
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `ReorderTree` when items can move both within a list and across \
+                   nested `ReorderList` containers, such as groups containing child entries. Give \
+                   each `ReorderList` a unique `id` (and optional `name` for screen-reader \
+                   announcements), render each draggable row as a `ReorderItem` containing a \
+                   `ReorderTreeHandle`, and handle moves in `on_move` (`ReorderTreeMove` gives \
+                   `from` and `to` `ReorderSpot`s). `on_aim` hears where a lifted row would land, \
+                   as it changes, and `None` once it is set down. Pass `accepts` to restrict which lists may \
+                   receive a row (for example, keeping groups at the top level and entries inside \
+                   groups), `body_drag=true` to drag rows from anywhere off their controls with a \
+                   mouse, and `disabled` or `titles` as needed. Keyboard users press Space to \
+                   lift a handle, arrow keys to step into and out of nested lists, Space to drop, \
+                   and Escape to cancel. Try reordering below and copy the generated Yew markup \
+                   from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { sample }
                 <p class={class::CONTROL_LABEL}>
                     { if let Some(m) = &*aimed {
                         format!("Aims at: {} {}", m.to.list, m.to.index)

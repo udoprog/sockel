@@ -56,6 +56,12 @@ mod testid;
 #[allow(unexpected_cfgs)]
 mod timer;
 mod tone;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "reorder")]
+mod tree_drag;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "reorder")]
+mod tree_slide;
 
 pub use breakpoint::use_breakpoint;
 pub use element_ref::ElementRef;
@@ -126,6 +132,11 @@ mod icons;
 mod image;
 #[cfg(feature = "input")]
 mod input;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "lanes")]
+mod lane_cells;
+#[cfg(feature = "lanes")]
+mod lanes;
 #[cfg(feature = "overlay")]
 mod layer;
 #[cfg(feature = "layout")]
@@ -181,6 +192,16 @@ mod popover;
 mod popup;
 #[cfg(feature = "property-list")]
 mod property_list;
+#[cfg(feature = "reorder")]
+mod reorder;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "reorder")]
+mod reorder_drag;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "reorder")]
+mod reorder_text;
+#[cfg(feature = "reorder")]
+mod reorder_tree;
 #[cfg(feature = "rows")]
 mod rows;
 #[cfg(feature = "search-select")]
@@ -199,6 +220,9 @@ mod shell;
 mod shortcuts;
 #[cfg(feature = "skeleton")]
 mod skeleton;
+#[allow(clippy::useless_conversion)]
+#[cfg(feature = "reorder")]
+mod slide;
 #[cfg(feature = "table")]
 mod sort_header;
 #[cfg(feature = "skeleton")]
@@ -221,6 +245,8 @@ mod tips;
 mod tooltip;
 #[cfg(feature = "lightbox")]
 mod viewer;
+#[cfg(feature = "reorder")]
+mod window_listener;
 
 #[cfg(feature = "action-group")]
 pub use action_group::{ActionGroup, ActionGroupBox, ActionGroupProps};
@@ -300,6 +326,11 @@ pub use input::{
     SearchFieldProps, TextInput, TextInputField, TextInputProps, Textarea, TextareaField,
     TextareaProps, group_classes,
 };
+#[cfg(feature = "lanes")]
+pub use lanes::{
+    GroupedLanes, GroupedLanesProps, Lane, LaneCell, LaneGroup, LaneHead, LaneProps, Lanes,
+    LanesProps, lanes,
+};
 #[cfg(feature = "layout")]
 pub use layout::{
     Align, Card, CardBox, CardProps, Cluster, ClusterBox, ClusterProps, Gap, Inset, Justify, Stack,
@@ -354,6 +385,20 @@ pub use property_list::{
     InlineEdit, InlineEditField, InlineEditProps, PropertyList, PropertyListProps, PropertyRow,
     PropertyRowProps, property_list, property_row,
 };
+#[cfg(feature = "reorder")]
+pub use reorder::{
+    DragHandle, DragHandleProps, Reorder, ReorderHandle, ReorderHandleProps, ReorderItem,
+    ReorderProps, ReorderRow, drag_handle, reorder_row, use_reorder_text,
+};
+#[cfg(feature = "reorder")]
+pub use reorder_drag::{drag_target, move_item, move_items};
+#[cfg(feature = "reorder")]
+pub use reorder_text::{ReorderText, reorder_text};
+#[cfg(feature = "reorder")]
+pub use reorder_tree::{
+    ReorderList, ReorderListProps, ReorderTree, ReorderTreeHandle, ReorderTreeHandleProps,
+    ReorderTreeProps,
+};
 #[cfg(feature = "rows")]
 pub use rows::{
     PickRow, PickRowProps, RowList, RowListBox, RowListItem, RowListItemProps, RowListProps,
@@ -404,6 +449,13 @@ pub use table::{
 pub use tabs::{LinkTabs, LinkTabsProps, SubTabs, TabItem, Tabs, TabsProps, tabs};
 #[cfg(feature = "time")]
 pub use time::{Time, TimeProps, time, use_wake_at};
+#[cfg(feature = "reorder")]
+pub use tree_drag::{ReorderSpot, ReorderTreeMove};
+
+/// The text of what a list says, shared with the other frameworks' crates.
+#[cfg(feature = "reorder")]
+pub(crate) use std::string::String as Str;
+
 #[cfg(feature = "tooltip")]
 pub use tips::{HOVER_CARD_DELAY, reason_text};
 #[cfg(feature = "tooltip")]

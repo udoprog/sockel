@@ -1,22 +1,21 @@
 //! What slides while a row is moved among the lists of a tree
-//! (`reorder_tree.rs`). Lists nest, stretch and collapse as the app's styles
+//! (`tree_drag.rs`). Lists nest, stretch and collapse as the app's styles
 //! have it, so the places are not worked out but laid out: the row is taken
 //! out of the flow and a stand-in put where it would land, what moved is
 //! measured, and both are undone before anything is painted.
 
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
-use yew::AttrValue;
 
-use crate::class;
 use crate::slide::{self, Cell, Point};
+use crate::{Str, class};
 
 pub(crate) const LIST: &str = "data-reorder-list";
 pub(crate) const ACROSS: &str = "data-reorder-across";
 pub(crate) const KEY: &str = "data-reorder-key";
 
 /// The lists of a tree and the keys of their rows.
-pub(crate) type Arrangement = Vec<(AttrValue, Vec<AttrValue>)>;
+pub(crate) type Arrangement = Vec<(Str, Vec<Str>)>;
 
 /// An element that slides as one: a row, or what stands beside one of the
 /// elements a list is in.
@@ -33,13 +32,13 @@ pub(crate) struct Piece {
     lifted: bool,
     /// Held in place by what scrolls (`sticky`, `fixed`).
     stuck: bool,
-    pub(crate) key: Option<AttrValue>,
+    pub(crate) key: Option<Str>,
 }
 
 /// One list, as a row may be moved into it.
 pub(crate) struct List {
     piece: usize,
-    pub(crate) id: AttrValue,
+    pub(crate) id: Str,
     across: bool,
     rtl: bool,
     /// Its rows, the lifted one too.
@@ -129,7 +128,7 @@ struct Probe {
 impl Scan {
     /// Reads the tree in `root`, `key`'s row the lifted one, moved by `drag`
     /// besides its slide.
-    pub(crate) fn of(root: &HtmlElement, key: Option<&AttrValue>, drag: Point) -> Self {
+    pub(crate) fn of(root: &HtmlElement, key: Option<&Str>, drag: Point) -> Self {
         let mut scan = Self {
             pieces: Vec::new(),
             lists: Vec::new(),
@@ -157,7 +156,7 @@ impl Scan {
         scan
     }
 
-    fn walk(&mut self, parent: usize, origin: Point, key: Option<&AttrValue>, drag: Point) {
+    fn walk(&mut self, parent: usize, origin: Point, key: Option<&Str>, drag: Point) {
         let Some((outer, inside)) = self.pieces.get(parent).map(|p| (p.el.clone(), p.lifted))
         else {
             return;
@@ -184,9 +183,7 @@ impl Scan {
             else {
                 continue;
             };
-            let own = list
-                .and_then(|_| el.get_attribute(KEY))
-                .map(AttrValue::from);
+            let own = list.and_then(|_| el.get_attribute(KEY)).map(Str::from);
             let lifted = own.is_some() && own.as_ref() == key;
             let rect = el.get_bounding_client_rect();
             let seen = Cell {
@@ -245,7 +242,7 @@ impl Scan {
     }
 
     /// The list and the index of the lifted row.
-    pub(crate) fn home(&self) -> Option<(AttrValue, usize)> {
+    pub(crate) fn home(&self) -> Option<(Str, usize)> {
         self.lists
             .iter()
             .find_map(|l| Some((l.id.clone(), l.from?)))
@@ -462,8 +459,8 @@ impl Scan {
         &self,
         corner: Point,
         at: Point,
-        allows: impl Fn(&AttrValue, usize) -> bool,
-    ) -> Option<(AttrValue, usize)> {
+        allows: impl Fn(&Str, usize) -> bool,
+    ) -> Option<(Str, usize)> {
         let marks = self.marks();
         let width = self.pieces.get(self.row?)?.rest.width;
         // Lists close up as the row leaves, so the row's top is held against
@@ -510,7 +507,8 @@ impl Scan {
                         _ => f64::NAN,
                     })
                     .collect();
-                let slot = crate::reorder::slot_at(&middles, if list.across { at.0 } else { at.1 });
+                let slot =
+                    crate::reorder_drag::slot_at(&middles, if list.across { at.0 } else { at.1 });
                 let mut all: Vec<usize> = (0..=list.rows.len()).collect();
                 all.sort_by_key(|i| i.abs_diff(slot));
                 return all;

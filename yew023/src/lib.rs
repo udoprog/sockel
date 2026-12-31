@@ -557,6 +557,8 @@ mod image;
 #[cfg(feature = "input")]
 mod input;
 #[cfg(feature = "lanes")]
+mod lane_cells;
+#[cfg(feature = "lanes")]
 mod lanes;
 #[cfg(feature = "overlay")]
 mod layer;
@@ -620,6 +622,10 @@ mod property_list;
 mod quantity;
 #[cfg(feature = "reorder")]
 mod reorder;
+#[cfg(feature = "reorder")]
+mod reorder_drag;
+#[cfg(feature = "reorder")]
+mod reorder_text;
 #[cfg(feature = "reorder")]
 mod reorder_tree;
 mod roving;
@@ -686,6 +692,8 @@ mod tips;
 mod toast;
 #[cfg(feature = "tooltip")]
 mod tooltip;
+#[cfg(feature = "reorder")]
+mod tree_drag;
 #[cfg(feature = "reorder")]
 mod tree_slide;
 #[cfg(feature = "lightbox")]
@@ -872,14 +880,20 @@ pub use quantity::{
 #[cfg(feature = "reorder")]
 pub use reorder::{
     DragHandle, DragHandleProps, Reorder, ReorderHandle, ReorderHandleProps, ReorderItem,
-    ReorderItemProps, ReorderProps, ReorderRow, ReorderText, drag_handle, drag_target, move_item,
-    move_items, reorder_row, reorder_text, use_reorder_text,
+    ReorderItemProps, ReorderProps, ReorderRow, drag_handle, reorder_row, use_reorder_text,
 };
 #[cfg(feature = "reorder")]
+pub use reorder_drag::{drag_target, move_item, move_items};
+#[cfg(feature = "reorder")]
+pub use reorder_text::{ReorderText, reorder_text};
+#[cfg(feature = "reorder")]
 pub use reorder_tree::{
-    ReorderList, ReorderListProps, ReorderSpot, ReorderTree, ReorderTreeHandle,
-    ReorderTreeHandleProps, ReorderTreeMove, ReorderTreeProps,
+    ReorderList, ReorderListProps, ReorderTree, ReorderTreeHandle, ReorderTreeHandleProps,
+    ReorderTreeProps,
 };
+#[cfg(feature = "reorder")]
+pub use tree_drag::{ReorderSpot, ReorderTreeMove};
+
 pub use roving::{menu_step, printable, typeahead};
 #[cfg(feature = "rows")]
 pub use rows::{
@@ -961,6 +975,9 @@ pub use tooltip::{
 };
 #[cfg(feature = "lightbox")]
 pub use viewer::{LightboxKey, backdrop_close, lightbox_key};
+/// The text of what a list says, shared with the other frameworks' crates.
+#[cfg(feature = "reorder")]
+pub(crate) use yew::AttrValue as Str;
 
 #[cfg(test)]
 #[cfg(all(feature = "card-grid", feature = "media"))]

@@ -112,6 +112,10 @@ fn attributes(tag: &str) -> (&str, String) {
         if let Some(quoted) = rest.strip_prefix("=\"") {
             (value, rest) = quoted.split_once('"').unwrap();
         }
+        // Leptos writes a class list of none.
+        if key == "class" && value.is_empty() {
+            continue;
+        }
         // Yew spells a boolean attribute out, and Leptos ends a style.
         let value = if value == key { "" } else { value };
         all.push(format!(" {key}=\"{}\"", value.trim_end_matches(';')));
@@ -1148,4 +1152,189 @@ same! { times:
         => { <l::Time at=1000 now=400 style=l::TimeStyle::At /> },
     { <y::Time at=0 now=7300 end=true inline=true title="Then" class="mine" testid="t" /> }
         => { <l::Time at=0 now=7300 end=true inline=true title="Then" class="mine" testid="t" /> },
+}
+
+same! { drag_handles:
+    { <y::DragHandle label="Move" /> }
+        => { <l::DragHandle label="Move" /> },
+    { <y::DragHandle label="Move" lifted=true disabled=true describedby="d" title="t" tip="p" class="mine" testid="t" /> }
+        => { <l::DragHandle label="Move" lifted=true disabled=true describedby="d" title="t" tip="p" class="mine" testid="t" /> },
+    { <y::ReorderHandle /> }
+        => { <l::ReorderHandle /> },
+    { <y::ReorderTreeHandle /> }
+        => { <l::ReorderTreeHandle /> },
+}
+
+fn rows() -> Vec<l::ReorderRow> {
+    vec![
+        l::ReorderRow::new("a", "Alpha")
+            .detail(|| "one")
+            .end(mark()),
+        l::ReorderRow::new("b", "Bravo"),
+    ]
+}
+
+fn yew_rows() -> Vec<y::ReorderRow> {
+    vec![
+        y::ReorderRow::new("a", "Alpha")
+            .detail(html! { "one" })
+            .end(icon()),
+        y::ReorderRow::new("b", "Bravo"),
+    ]
+}
+
+fn items() -> Vec<l::ReorderItem> {
+    let handle = || view! { <l::ReorderHandle class="grip" testid="h" /> };
+    vec![
+        l::ReorderItem::new("a", "Alpha")
+            .picked(true)
+            .current(true)
+            .class("mine")
+            .testid("t")
+            .role("row")
+            .data("data-shape", "round")
+            .content(handle),
+        l::ReorderItem::new("b", "Bravo")
+            .picked(true)
+            .disabled(true)
+            .content(handle),
+        l::ReorderItem::new("c", "Later")
+            .fixed(true)
+            .content(handle),
+        l::ReorderItem::new("d", "End")
+            .fixed(true)
+            .lifted_only(true)
+            .content(|| "Here"),
+    ]
+}
+
+fn yew_items() -> Vec<yew::virtual_dom::VChild<y::ReorderItem>> {
+    use yew::html_nested;
+    let handle = || html! { <y::ReorderHandle class="grip" testid="h" /> };
+    vec![
+        html_nested! { <y::ReorderItem id="a" name="Alpha" picked=true current=true class="mine" testid="t" role="row" data={vec![("data-shape", "round".into())]}>{ handle() }</y::ReorderItem> },
+        html_nested! { <y::ReorderItem id="b" name="Bravo" picked=true disabled=true>{ handle() }</y::ReorderItem> },
+        html_nested! { <y::ReorderItem id="c" name="Later" fixed=true>{ handle() }</y::ReorderItem> },
+        html_nested! { <y::ReorderItem id="d" name="End" fixed=true lifted_only=true>{ "Here" }</y::ReorderItem> },
+    ]
+}
+
+same! { reorders:
+    { <y::Reorder rows={yew_rows()} on_move={yew::Callback::noop()} /> }
+        => { <l::Reorder rows=rows() on_move=|_| {} /> },
+    { <y::Reorder rows={yew_rows()} on_move={yew::Callback::noop()} divided=true boxed=true titles=true tips=true body_drag=true class="mine" testid="t" /> }
+        => { <l::Reorder rows=rows() on_move=|_| {} divided=true boxed=true titles=true tips=true body_drag=true class="mine" testid="t" /> },
+    { <y::Reorder rows={yew_rows()} on_move={yew::Callback::noop()} disabled=true body_drag=true text={yew::Callback::from(|_| "Said".to_owned())} /> }
+        => { <l::Reorder rows=rows() on_move=|_| {} disabled=true body_drag=true text=|_| "Said".to_owned() /> },
+    { <y::Reorder on_move={yew::Callback::noop()}>{ for yew_items() }</y::Reorder> }
+        => { <l::Reorder items=items() on_move=|_| {} /> },
+    { <y::Reorder on_move={yew::Callback::noop()} grid=true body_drag=true role="rowgroup" tail={icon()} class="mine" testid="l">{ for yew_items() }</y::Reorder> }
+        => { <l::Reorder items=items() on_move=|_| {} grid=true body_drag=true role="rowgroup" tail=mark() class="mine" testid="l" /> },
+}
+
+fn tree_items() -> Vec<l::ReorderItem> {
+    let handle = || view! { <l::ReorderTreeHandle class="grip" testid="h" /> };
+    vec![
+        l::ReorderItem::new("a", "Alpha")
+            .current(true)
+            .class("mine")
+            .testid("t")
+            .data("data-shape", "round")
+            .content(handle),
+        l::ReorderItem::new("b", "Bravo")
+            .disabled(true)
+            .content(handle),
+        l::ReorderItem::new("c", "Later")
+            .fixed(true)
+            .content(handle),
+        l::ReorderItem::new("d", "End")
+            .fixed(true)
+            .lifted_only(true)
+            .content(|| "Here"),
+    ]
+}
+
+fn yew_tree_items() -> Vec<yew::virtual_dom::VChild<y::ReorderItem>> {
+    use yew::html_nested;
+    let handle = || html! { <y::ReorderTreeHandle class="grip" testid="h" /> };
+    vec![
+        html_nested! { <y::ReorderItem id="a" name="Alpha" current=true class="mine" testid="t" data={vec![("data-shape", "round".into())]}>{ handle() }</y::ReorderItem> },
+        html_nested! { <y::ReorderItem id="b" name="Bravo" disabled=true>{ handle() }</y::ReorderItem> },
+        html_nested! { <y::ReorderItem id="c" name="Later" fixed=true>{ handle() }</y::ReorderItem> },
+        html_nested! { <y::ReorderItem id="d" name="End" fixed=true lifted_only=true>{ "Here" }</y::ReorderItem> },
+    ]
+}
+
+same! { reorder_trees:
+    { <y::ReorderTree on_move={yew::Callback::noop()}><y::ReorderList id="x">{ for yew_tree_items() }</y::ReorderList></y::ReorderTree> }
+        => { <l::ReorderTree on_move=|_| {}><l::ReorderList id="x" items=tree_items() /></l::ReorderTree> },
+    { <y::ReorderTree on_move={yew::Callback::noop()} titles=true tips=true body_drag=true class="mine" testid="t"><y::ReorderList id="x" name="X" across=true focusable=true class="own" testid="l">{ for yew_tree_items() }</y::ReorderList></y::ReorderTree> }
+        => { <l::ReorderTree on_move=|_| {} titles=true tips=true body_drag=true class="mine" testid="t"><l::ReorderList id="x" name="X" across=true focusable=true class="own" testid="l" items=tree_items() /></l::ReorderTree> },
+    { <y::ReorderTree on_move={yew::Callback::noop()} disabled=true body_drag=true><y::ReorderList id="x">{ for yew_tree_items() }</y::ReorderList><y::ReorderList id="y" /></y::ReorderTree> }
+        => { <l::ReorderTree on_move=|_| {} disabled=true body_drag=true><l::ReorderList id="x" items=tree_items() /><l::ReorderList id="y" items=Vec::new() /></l::ReorderTree> },
+}
+
+same! { lane_lists:
+    { <y::Lanes on_move={yew::Callback::noop()}><y::Lane id="a" name="Todo">{ for yew_tree_items() }</y::Lane><y::Lane id="b" name="Done" empty={icon()} /></y::Lanes> }
+        => { <l::Lanes on_move=|_| {}><l::Lane id="a" name="Todo" items=tree_items() /><l::Lane id="b" name="Done" empty=mark() items=Vec::new() /></l::Lanes> },
+    { <y::Lanes on_move={yew::Callback::noop()} body_drag=false tips=true disabled=true class="mine" testid="t"><y::Lane id="a" name="Todo" count=7 end={icon()} foot={icon()} current=true class="own" testid="l">{ for yew_tree_items() }</y::Lane></y::Lanes> }
+        => { <l::Lanes on_move=|_| {} body_drag=false tips=true disabled=true class="mine" testid="t"><l::Lane id="a" name="Todo" count=7 end=mark() foot=mark() current=true class="own" testid="l" items=tree_items() /></l::Lanes> },
+}
+
+fn lane_heads() -> Vec<l::LaneHead> {
+    vec![
+        l::LaneHead::new("todo", "Todo"),
+        l::LaneHead::new("done", "Done")
+            .count(40)
+            .current(true)
+            .end(mark())
+            .foot(mark())
+            .class("own")
+            .testid("d"),
+    ]
+}
+
+fn yew_lane_heads() -> Vec<y::LaneHead> {
+    vec![
+        y::LaneHead::new("todo", "Todo"),
+        y::LaneHead::new("done", "Done")
+            .count(40)
+            .current(true)
+            .end(icon())
+            .foot(icon())
+            .class("own")
+            .testid("d"),
+    ]
+}
+
+fn groups() -> Vec<l::LaneGroup> {
+    vec![
+        l::LaneGroup::new("one", "One").cell(l::LaneCell::new("todo").items(tree_items())),
+        l::LaneGroup::new("two", "Two")
+            .count(9)
+            .accent("#123456")
+            .menu(mark())
+            .end(mark())
+            .class("own")
+            .testid("g")
+            .cell(
+                l::LaneCell::new("done")
+                    .count(5)
+                    .class("cell")
+                    .testid("c")
+                    .items(tree_items()),
+            ),
+    ]
+}
+
+same! { grouped_lanes:
+    { <y::GroupedLanes lanes={yew_lane_heads()} on_move={yew::Callback::noop()} class="mine" testid="t">
+        <y::LaneGroup id="one" name="One"><y::LaneCell lane="todo">{ for yew_tree_items() }</y::LaneCell></y::LaneGroup>
+        <y::LaneGroup id="two" name="Two" count=9 accent="#123456" menu={icon()} end={icon()} class="own" testid="g">
+            <y::LaneCell lane="done" count=5 class="cell" testid="c">{ for yew_tree_items() }</y::LaneCell>
+        </y::LaneGroup>
+    </y::GroupedLanes> }
+        => { <l::GroupedLanes lanes=lane_heads() groups=groups() on_move=|_| {} class="mine" testid="t" /> },
+    { <y::GroupedLanes lanes={Vec::new()} on_move={yew::Callback::noop()}>{ for std::iter::empty::<yew::virtual_dom::VChild<y::LaneGroup>>() }</y::GroupedLanes> }
+        => { <l::GroupedLanes lanes=Vec::new() groups=Vec::new() on_move=|_| {} /> },
 }

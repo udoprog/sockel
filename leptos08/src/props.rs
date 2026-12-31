@@ -4,6 +4,7 @@
 //!
 //! What renders or runs on a change reads a signal before a memo made of it:
 //! the other way round, a change that leaves the memo as it was goes unseen.
+//! It gets the value, too: a memo that was only tracked follows nothing yet.
 
 use leptos::attr::custom::custom_attribute;
 use leptos::html::custom;

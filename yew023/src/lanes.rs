@@ -5,14 +5,15 @@
 use std::rc::Rc;
 
 use crate::l10n::{Say, args, id, use_translator};
+use crate::lane_cells::{Cells, cell_id};
 use crate::reorder_tree::{Grid, ReorderTreeProps, use_lifting, use_tree};
 use crate::testid::with_testid;
 use web_sys::Node;
 use yew::prelude::*;
 
 use crate::{
-    ButtonSize, ButtonVariant, Count, Menu, ReorderItem, ReorderList, ReorderSpot, ReorderText,
-    ReorderTree, ReorderTreeMove, class,
+    ButtonSize, ButtonVariant, Count, Menu, ReorderItem, ReorderList, ReorderText, ReorderTree,
+    ReorderTreeMove, class,
 };
 
 #[derive(Properties, PartialEq)]
@@ -319,7 +320,10 @@ impl Default for GroupedLanesProps {
 pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
     let phrases = use_translator();
     let groups: Vec<Rc<LaneGroupProps>> = props.children.iter().map(|g| g.props).collect();
-    let cells = Rc::new(Cells::of(&props.lanes, &groups));
+    let cells = Rc::new(Cells::of(
+        props.lanes.iter().map(|lane| lane.id.clone()).collect(),
+        groups.iter().map(|group| group.id.clone()).collect(),
+    ));
     let on_move = cells.naming(&props.on_move);
     let on_aim = cells.naming_aim(&props.on_aim);
     let accepts = props.accepts.as_ref().map(|a| cells.naming(a));
@@ -403,7 +407,7 @@ pub fn GroupedLanes(props: &GroupedLanesProps) -> Html {
             </GroupedTrack>
         },
     });
-    html! { <GridTree {tree} grid={cells.grid()} /> }
+    html! { <GridTree {tree} grid={Rc::new(cells.grid.clone())} /> }
 }
 
 #[derive(Properties, PartialEq)]
@@ -439,55 +443,22 @@ fn total(counts: impl Iterator<Item = u32>) -> u32 {
     counts.fold(0, u32::saturating_add)
 }
 
-/// The list of a group's rows in a lane, which no other pair of ids shares.
-fn cell_id(group: &str, lane: &str) -> AttrValue {
-    format!("{}:{group}:{lane}", group.len()).into()
-}
-
-/// The lists of [`GroupedLanes`], by the ids the app gave their lanes and
-/// groups.
-struct Cells {
-    lanes: Vec<AttrValue>,
-    groups: Vec<AttrValue>,
-    grid: Grid,
-}
-
-impl Cells {
-    fn of(lanes: &[LaneHead], groups: &[Rc<LaneGroupProps>]) -> Self {
-        let grid = lanes.iter().enumerate().flat_map(|(l, lane)| {
-            let list = move |(g, group): (usize, &Rc<LaneGroupProps>)| {
-                (cell_id(&group.id, &lane.id), l, g)
-            };
-            groups.iter().enumerate().map(list)
-        });
-        Self {
-            grid: Rc::new(grid.collect()),
-            lanes: lanes.iter().map(|lane| lane.id.clone()).collect(),
-            groups: groups.iter().map(|group| group.id.clone()).collect(),
-        }
-    }
-
-    fn grid(&self) -> Grid {
-        self.grid.clone()
-    }
-
-    /// `spot` by lane and group; as it is in a list nested in a row.
-    fn spot(&self, spot: &ReorderSpot) -> ReorderSpot {
-        let cell = self.grid.iter().find(|(id, ..)| *id == spot.list);
-        let cell = cell.and_then(|(_, l, g)| self.lanes.get(*l).zip(self.groups.get(*g)));
-        match cell {
-            Some((lane, group)) => ReorderSpot::new(lane.clone(), spot.index).group(group.clone()),
-            None => spot.clone(),
-        }
-    }
-
-    fn named(&self, m: &ReorderTreeMove) -> ReorderTreeMove {
-        ReorderTreeMove::new(self.spot(&m.from), self.spot(&m.to))
-    }
-
-    /// The app's callback, for the tree's moves.
+/// Has the app's callbacks name the lanes and groups of the tree's moves.
+trait Naming {
     fn naming<T: 'static>(
-        self: &Rc<Self>,
+        &self,
+        app: &Callback<ReorderTreeMove, T>,
+    ) -> Callback<ReorderTreeMove, T>;
+
+    fn naming_aim(
+        &self,
+        app: &Callback<Option<ReorderTreeMove>>,
+    ) -> Callback<Option<ReorderTreeMove>>;
+}
+
+impl Naming for Rc<Cells> {
+    fn naming<T: 'static>(
+        &self,
         app: &Callback<ReorderTreeMove, T>,
     ) -> Callback<ReorderTreeMove, T> {
         let (cells, app) = (self.clone(), app.clone());
@@ -495,7 +466,7 @@ impl Cells {
     }
 
     fn naming_aim(
-        self: &Rc<Self>,
+        &self,
         app: &Callback<Option<ReorderTreeMove>>,
     ) -> Callback<Option<ReorderTreeMove>> {
         let (cells, app) = (self.clone(), app.clone());
@@ -638,6 +609,7 @@ fn GroupHead(props: &GroupHeadProps) -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ReorderSpot;
 
     #[derive(Properties, PartialEq)]
     struct BoardProps {
@@ -814,48 +786,10 @@ mod tests {
     }
 
     fn todo_and_done() -> Cells {
-        let lanes = [LaneHead::new("todo", "Todo"), LaneHead::new("done", "Done")];
-        let group = |id: &'static str| Rc::new(yew::props!(LaneGroupProps { id, name: id }));
-        Cells::of(&lanes, &[group("one"), group("two")])
-    }
-
-    #[test]
-    fn a_move_names_the_lane_and_the_group_at_both_ends() {
-        let spot = |group, lane, at| ReorderSpot::new(cell_id(group, lane), at);
-        let m = ReorderTreeMove::new(spot("one", "todo", 2), spot("two", "done", 0));
-        assert_eq!(
-            todo_and_done().named(&m),
-            ReorderTreeMove::new(
-                ReorderSpot::new("todo", 2).group("one"),
-                ReorderSpot::new("done", 0).group("two"),
-            )
-        );
-    }
-
-    #[test]
-    fn a_nested_list_keeps_its_id_in_a_move_and_has_no_group() {
-        let cells = todo_and_done();
-        let cell = ReorderSpot::new(cell_id("one", "todo"), 2);
-        let named = ReorderSpot::new("todo", 2).group("one");
-        // Its id may be a lane's too.
-        for id in ["box", "todo"] {
-            let inner = |at| ReorderSpot::new(id, at);
-            let is = |from: &ReorderSpot, to: &ReorderSpot| {
-                cells.named(&ReorderTreeMove::new(from.clone(), to.clone()))
-            };
-            assert_eq!(
-                is(&cell, &inner(1)),
-                ReorderTreeMove::new(named.clone(), inner(1))
-            );
-            assert_eq!(
-                is(&inner(0), &inner(1)),
-                ReorderTreeMove::new(inner(0), inner(1))
-            );
-            assert_eq!(
-                is(&inner(0), &cell),
-                ReorderTreeMove::new(inner(0), named.clone())
-            );
-        }
+        Cells::of(
+            vec!["todo".into(), "done".into()],
+            vec!["one".into(), "two".into()],
+        )
     }
 
     #[test]
@@ -897,11 +831,6 @@ mod tests {
                 None,
             ]
         );
-    }
-
-    #[test]
-    fn no_two_cells_share_a_list() {
-        assert_ne!(cell_id("a:b", "c"), cell_id("a", "b:c"));
     }
 
     #[test]

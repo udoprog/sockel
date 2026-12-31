@@ -6,17 +6,50 @@ use sockel_yew023::{
     Stack,
 };
 
+use super::leptos::lanes as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
-const LANES: &[(&str, &[&str])] = &[
+pub const LANES: &[(&str, &[&str])] = &[
     ("Todo", &["Write the brief", "Book the room", "Order paper"]),
     ("Doing", &["Draft the plan"]),
     ("Review", &[]),
     ("Done", &["Pick a date", "Ask the team"]),
 ];
+
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    pub board: Vec<(String, Vec<String>)>,
+    pub body_drag: bool,
+    pub disabled: bool,
+    pub guarded: bool,
+    pub text: Text,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct GroupsShown {
+    /// Each group's rows by lane.
+    pub cells: Vec<Vec<Vec<String>>>,
+    pub boxed: Vec<String>,
+    pub menu: bool,
+    pub foot: bool,
+    pub guarded: bool,
+    pub text: Text,
+}
+
+/// What Leptos lanes tell their page.
+pub enum Told {
+    Move(ReorderTreeMove),
+    Aim(Option<ReorderTreeMove>),
+    Said(String),
+}
+
+fn strings(rows: &[AttrValue]) -> Vec<String> {
+    rows.iter().map(ToString::to_string).collect()
+}
 
 type Board = Vec<(AttrValue, Vec<AttrValue>)>;
 
@@ -64,6 +97,7 @@ fn aim_text(aimed: Option<&ReorderTreeMove>) -> Html {
 
 #[function_component]
 pub fn LanesPage() -> Html {
+    let framework = use_framework();
     let board = use_state(board);
     let body_drag = use_state(|| true);
     let disabled = use_state(|| false);
@@ -98,7 +132,32 @@ pub fn LanesPage() -> Html {
     };
     let accepts = guarded.then(|| Callback::from(|m: ReorderTreeMove| m.to.list != "Done"));
 
-    let code = snippet(
+    let leptos_code = || {
+        let lanes = El::new("Lanes")
+            .expr("on_move", "on_move")
+            .expr("on_aim", "on_aim")
+            .flag("body_drag", !*body_drag)
+            .flag("disabled", *disabled)
+            .expr_if(
+                *guarded,
+                "accepts",
+                "|m: ReorderTreeMove| m.to.list != \"Done\"",
+            )
+            .line("<For each=move || lanes.get() key=|lane| lane.id.clone() let:lane>")
+            .line(
+                "    <Lane id=lane.id name=lane.name items=lane.rows empty=|| \"Nothing here\" />",
+            )
+            .line("</For>");
+        let setup = [
+            "// Each row of a lane:".to_owned(),
+            "ReorderItem::new(row.id, row.name.clone())".to_owned(),
+            "    .content(move || view! { <ReorderTreeHandle /> {row.name.clone()} })".to_owned(),
+        ];
+        snippet_in(Framework::Leptos08, &setup, lanes)
+    };
+    let yew_code = || {
+        snippet_in(
+        Framework::Yew023,
         &["let board = use_state(board);".to_owned()],
         El::new("Lanes")
             .expr("on_move", "apply_to(&board)")
@@ -119,9 +178,52 @@ pub fn LanesPage() -> Html {
             .line("        }) }")
             .line("    </Lane>")
             .line("}) }"),
-    );
+    )
+    };
+
+    let code = match framework {
+        Framework::Yew023 => yew_code(),
+        Framework::Leptos08 => leptos_code(),
+    };
 
     let text = *text;
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                    <Lanes {on_move} {on_aim} {accepts} body_drag={*body_drag} disabled={*disabled}>
+                        { for board.iter().map(|(id, rows)| html_nested! {
+                            <Lane id={id.clone()} name={id.clone()}
+                                empty={html! { { text.of("Nothing here") } }}
+                                end={html! { <button type="button" class={class::BUTTON}>{ "+" }</button> }}>
+                                { for rows.iter().map(|row| html_nested! {
+                                    <ReorderItem id={row.clone()} name={row.clone()} class={class::LANE_CARD}>
+                                        <ReorderTreeHandle />
+                                        <span>{ text.of(row) }</span>
+                                    </ReorderItem>
+                                }) }
+                            </Lane>
+                        }) }
+                    </Lanes>
+        },
+        Framework::Leptos08 => {
+            let own =
+                |(name, rows): &(AttrValue, Vec<AttrValue>)| (name.to_string(), strings(rows));
+            let state = Shown {
+                board: board.iter().map(own).collect(),
+                body_drag: *body_drag,
+                disabled: *disabled,
+                guarded: *guarded,
+                text,
+            };
+            let on_event = Callback::from(move |told| match told {
+                Told::Move(m) => on_move.emit(m),
+                Told::Aim(m) => on_aim.emit(m),
+                Told::Said(_) => {}
+            });
+            html! {
+                <Island<Shown, Told> {state} {on_event} view={leptos::lanes as fn(_, _) -> _} />
+            }
+        }
+    };
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
@@ -140,20 +242,7 @@ pub fn LanesPage() -> Html {
             </p>
             <Demo {controls} {code}>
                 <div class={class::LANES_BOX}>
-                    <Lanes {on_move} {on_aim} {accepts} body_drag={*body_drag} disabled={*disabled}>
-                        { for board.iter().map(|(id, rows)| html_nested! {
-                            <Lane id={id.clone()} name={id.clone()}
-                                empty={html! { { text.of("Nothing here") } }}
-                                end={html! { <button type="button" class={class::BUTTON}>{ "+" }</button> }}>
-                                { for rows.iter().map(|row| html_nested! {
-                                    <ReorderItem id={row.clone()} name={row.clone()} class={class::LANE_CARD}>
-                                        <ReorderTreeHandle />
-                                        <span>{ text.of(row) }</span>
-                                    </ReorderItem>
-                                }) }
-                            </Lane>
-                        }) }
-                    </Lanes>
+                    { sample }
                 </div>
                 { aim_text((*aimed).as_ref()) }
             </Demo>
@@ -163,14 +252,14 @@ pub fn LanesPage() -> Html {
 }
 
 /// A group's id, name, colour and rows by lane.
-type Group = (
+pub type Group = (
     &'static str,
     &'static str,
     Option<&'static str>,
     [&'static [&'static str]; 4],
 );
 
-const GROUPS: &[Group] = &[
+pub const GROUPS: &[Group] = &[
     (
         "beta",
         "Public beta",
@@ -197,8 +286,8 @@ const GROUPS: &[Group] = &[
 ];
 
 /// The row with a list of its own, and that list's rows at first.
-const BOX: (&str, &[&str]) = ("Fix the sign-up", &["Check the form", "Test the mail"]);
-const BOX_LIST: &str = "sign-up";
+pub const BOX: (&str, &[&str]) = ("Fix the sign-up", &["Check the form", "Test the mail"]);
+pub const BOX_LIST: &str = "sign-up";
 
 #[derive(Clone)]
 struct Rows {
@@ -246,6 +335,7 @@ impl Rows {
 
 #[function_component]
 fn Grouped() -> Html {
+    let framework = use_framework();
     let rows = use_state(Rows::new);
     let menu = use_state(|| true);
     let foot = use_state(|| true);
@@ -278,32 +368,63 @@ fn Grouped() -> Html {
     };
     let accepts = guarded.then(|| Callback::from(|m: ReorderTreeMove| m.to.list != "Done"));
 
-    let code = snippet(
-        &[format!(
-            "let lanes = vec![LaneHead::new(\"todo\", \"Todo\"), LaneHead::new(\"done\", \"Done\"){}];",
-            if *foot { ".foot(more)" } else { "" }
-        )],
-        El::new("GroupedLanes")
+    let leptos_code = || {
+        let lanes = El::new("GroupedLanes")
             .expr("lanes", "lanes")
-            .expr("on_move", "apply_to(&groups)")
+            .expr("groups", "groups")
+            .expr("on_move", "on_move")
             .expr("on_aim", "on_aim")
             .expr_if(
                 *guarded,
                 "accepts",
-                "Some(Callback::from(|m: ReorderTreeMove| m.to.list != \"done\"))",
-            )
-            .line("{ for groups.iter().map(|group| html_nested! {")
-            .line("    <LaneGroup id={group.id.clone()} name={group.name.clone()}")
-            .line_if(*menu, "        menu={group_menu(group)}")
-            .line("        accent={group.colour.clone()}>")
-            .line("        { for group.lanes.iter().map(|(lane, rows)| html_nested! {")
-            .line("            <LaneCell lane={lane.clone()}>")
-            .line("                { for rows.iter().map(row) }")
-            .line("            </LaneCell>")
-            .line("        }) }")
-            .line("    </LaneGroup>")
-            .line("}) }"),
-    );
+                "|m: ReorderTreeMove| m.to.list != \"done\"",
+            );
+        let setup = [
+            "// Each group:".to_owned(),
+            "LaneGroup::new(group.id, group.name)".to_owned(),
+            format!(
+                "    .accent(group.colour){}",
+                if *menu { ".menu(group_menu)" } else { "" }
+            ),
+            "    .cell(LaneCell::new(\"todo\").items(todo))".to_owned(),
+            "    .cell(LaneCell::new(\"done\").items(done))".to_owned(),
+        ];
+        snippet_in(Framework::Leptos08, &setup, lanes)
+    };
+    let yew_code = || {
+        snippet_in(
+            Framework::Yew023,
+            &[format!(
+                "let lanes = vec![LaneHead::new(\"todo\", \"Todo\"), LaneHead::new(\"done\", \"Done\"){}];",
+                if *foot { ".foot(more)" } else { "" }
+            )],
+            El::new("GroupedLanes")
+                .expr("lanes", "lanes")
+                .expr("on_move", "apply_to(&groups)")
+                .expr("on_aim", "on_aim")
+                .expr_if(
+                    *guarded,
+                    "accepts",
+                    "Some(Callback::from(|m: ReorderTreeMove| m.to.list != \"done\"))",
+                )
+                .line("{ for groups.iter().map(|group| html_nested! {")
+                .line("    <LaneGroup id={group.id.clone()} name={group.name.clone()}")
+                .line_if(*menu, "        menu={group_menu(group)}")
+                .line("        accent={group.colour.clone()}>")
+                .line("        { for group.lanes.iter().map(|(lane, rows)| html_nested! {")
+                .line("            <LaneCell lane={lane.clone()}>")
+                .line("                { for rows.iter().map(row) }")
+                .line("            </LaneCell>")
+                .line("        }) }")
+                .line("    </LaneGroup>")
+                .line("}) }"),
+        )
+    };
+
+    let code = match framework {
+        Framework::Yew023 => yew_code(),
+        Framework::Leptos08 => leptos_code(),
+    };
 
     let text = *text;
     let boxed = &rows.boxed;
@@ -359,6 +480,43 @@ fn Grouped() -> Html {
             </ReorderItem>
         }
     };
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                    <GroupedLanes {lanes} {on_move} {on_aim} {accepts}>
+                        { for GROUPS.iter().zip(&rows.cells).map(|((id, name, accent, _), rows)| html_nested! {
+                            <LaneGroup id={*id} name={text.of(name)} accent={accent.map(AttrValue::from)}
+                                menu={if *menu { items(name) } else { Html::default() }}>
+                                { for LANES.iter().zip(rows).map(|((lane, _), rows)| html_nested! {
+                                    <LaneCell lane={*lane}>
+                                        { for rows.iter().map(&item) }
+                                    </LaneCell>
+                                }) }
+                            </LaneGroup>
+                        }) }
+                    </GroupedLanes>
+        },
+        Framework::Leptos08 => {
+            let own =
+                |group: &[Vec<AttrValue>; 4]| group.iter().map(|rows| strings(rows)).collect();
+            let state = GroupsShown {
+                cells: rows.cells.iter().map(own).collect(),
+                boxed: strings(&rows.boxed),
+                menu: *menu,
+                foot: *foot,
+                guarded: *guarded,
+                text,
+            };
+            let said = said.clone();
+            let on_event = Callback::from(move |told| match told {
+                Told::Move(m) => on_move.emit(m),
+                Told::Aim(m) => on_aim.emit(m),
+                Told::Said(words) => said.set(words),
+            });
+            html! {
+                <Island<GroupsShown, Told> {state} {on_event} view={leptos::grouped as fn(_, _) -> _} />
+            }
+        }
+    };
     html! {
         <>
             <p class={class::PROSE}>
@@ -377,18 +535,7 @@ fn Grouped() -> Html {
             </p>
             <Demo {controls} {code}>
                 <div class={class::LANES_BOX}>
-                    <GroupedLanes {lanes} {on_move} {on_aim} {accepts}>
-                        { for GROUPS.iter().zip(&rows.cells).map(|((id, name, accent, _), rows)| html_nested! {
-                            <LaneGroup id={*id} name={text.of(name)} accent={accent.map(AttrValue::from)}
-                                menu={if *menu { items(name) } else { Html::default() }}>
-                                { for LANES.iter().zip(rows).map(|((lane, _), rows)| html_nested! {
-                                    <LaneCell lane={*lane}>
-                                        { for rows.iter().map(&item) }
-                                    </LaneCell>
-                                }) }
-                            </LaneGroup>
-                        }) }
-                    </GroupedLanes>
+                    { sample }
                 </div>
                 { aim_text((*aimed).as_ref()) }
             </Demo>

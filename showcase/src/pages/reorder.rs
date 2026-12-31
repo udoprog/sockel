@@ -10,10 +10,12 @@ use sockel_yew023::{
     move_items, reorder_row, use_reorder_text,
 };
 
+use super::leptos::reorder as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, each, snippet};
+use crate::code::{El, each, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind, section_head};
+use crate::framework::{Framework, Island, use_framework};
 
 const NAMES: &[&str] = &[
     "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel",
@@ -84,7 +86,7 @@ fn say(
 }
 
 /// The fixed heading's place in the order, among the names' indices.
-const HEADING: usize = usize::MAX;
+pub const HEADING: usize = usize::MAX;
 
 const COUNTS: &[(&str, usize)] = &[
     ("5", 5),
@@ -98,7 +100,7 @@ const COUNTS: &[(&str, usize)] = &[
 const MOST: usize = 100;
 
 /// A row's name, the first eight by `NAMES`.
-fn name_of(i: usize) -> String {
+pub fn name_of(i: usize) -> String {
     NAMES
         .get(i)
         .map_or_else(|| format!("Row {}", i + 1), |name| (*name).to_owned())
@@ -112,6 +114,35 @@ const TAKES: &[(&str, Option<u32>)] = &[
     ("After 4 s", Some(4000)),
     ("Never", None),
 ];
+
+#[derive(Clone, PartialEq)]
+pub struct Shown {
+    /// The entries, `HEADING` among them.
+    pub entries: Vec<usize>,
+    pub as_items: bool,
+    pub text: Text,
+    pub detail: bool,
+    pub end: bool,
+    pub mixed: bool,
+    pub divided: bool,
+    pub boxed: bool,
+    pub disabled: bool,
+    pub quick_keys: bool,
+    pub titles: bool,
+    pub body_drag: bool,
+    pub auto_scroll: bool,
+    pub grid: bool,
+    pub picked: bool,
+    pub fixed: bool,
+}
+
+/// What a Leptos list tells its page.
+pub enum Told {
+    Move((usize, usize)),
+    MovePicked((Vec<usize>, usize)),
+    PastEnd((Vec<usize>, bool)),
+    Said(String),
+}
 
 /// Keys pressed on the second row's handle in each frame: the probe cannot
 /// drag, so it lifts and aims by keyboard.
@@ -163,6 +194,7 @@ fn shown(call: &str, classes: &Classes) -> Html {
 
 #[function_component]
 pub fn ReorderPage() -> Html {
+    let framework = use_framework();
     let count = use_state(|| 5usize);
     let text = use_state(|| Text::Short);
     let detail = use_state(|| true);
@@ -325,7 +357,39 @@ pub fn ReorderPage() -> Html {
     } else {
         reorder
     };
-    let code = snippet(&[], reorder);
+    let reorder = match framework {
+        Framework::Yew023 => reorder,
+        Framework::Leptos08 => El::new("Reorder")
+            .expr(
+                if as_items { "items" } else { "rows" },
+                if as_items { "items" } else { "rows" },
+            )
+            .expr("on_move", "on_move")
+            .expr_if(*picked, "on_move_picked", "on_move_picked")
+            .flag("divided", *divided && !as_items)
+            .flag("boxed", *boxed && !as_items)
+            .flag("disabled", *disabled)
+            .flag("quick_keys", *quick_keys)
+            .flag("titles", *titles)
+            .flag("body_drag", *body_drag)
+            .flag("auto_scroll", *auto_scroll)
+            .flag("grid", *grid),
+    };
+    let setup: &[String] = match framework {
+        Framework::Yew023 => &[],
+        Framework::Leptos08 if as_items => &[
+            "let items = Signal::derive(move || steps.get().into_iter().map(|step| {".to_owned(),
+            "    ReorderItem::new(step.id, step.name.clone())".to_owned(),
+            "        .content(move || view! { <ReorderHandle /> {step.name.clone()} })".to_owned(),
+            "}).collect::<Vec<_>>());".to_owned(),
+        ],
+        Framework::Leptos08 => &[
+            "let rows = Signal::derive(move || steps.get().into_iter()".to_owned(),
+            "    .map(|step| ReorderRow::new(step.id, step.name))".to_owned(),
+            "    .collect::<Vec<_>>());".to_owned(),
+        ],
+    };
+    let code = snippet_in(framework, setup, reorder);
     let lifted = (1, 3);
     let scroll_box = classes!(auto_scroll.then_some(class::REORDER_SCROLL));
 
@@ -360,23 +424,9 @@ pub fn ReorderPage() -> Html {
         });
     }
 
-    html! {
-        <Stack gap={Gap::Loose}>
-            <p class={class::PROSE}>
-                { prose("Use `Reorder` to let users reorder a single list or wrapping grid. In \
-                   rows mode, pass `rows` (`Vec<ReorderRow>`) with `divided` and `boxed` to \
-                   render `RowListItem` rows automatically; in children mode, pass `ReorderItem` \
-                   children containing a `ReorderHandle` (supporting custom layouts, `grid=true`, \
-                   `fixed` markers, `lifted_only` drop targets, and multi-item `picked` drags via \
-                   `on_move_picked`). Apply moves in `on_move` with `move_item` (or `move_items` \
-                   for picked rows), and customise `body_drag`, `auto_scroll`, `quick_keys`, \
-                   `titles`, or `text` (falling back to `use_reorder_text()`). Press Space on a \
-                   handle to lift, arrow keys to aim, Space to drop, Escape to cancel, or \
-                   Alt+Arrow to move in one step. The other rows slide out of the \
-                   lifted one's way, so the gap is where it lands. Experiment with the modes below and copy the \
-                   generated Yew markup from the Code panel.") }
-            </p>
-            <Demo {controls} {code}>
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <>
                 if rows.iter().all(|row| row.key == "Later") {
                     <EmptyState compact={true} title="Nothing to order" />
                 } else if as_items {
@@ -395,6 +445,58 @@ pub fn ReorderPage() -> Html {
                         body_drag={*body_drag} auto_scroll={*auto_scroll} />
                     </div>
                 }
+            </>
+        },
+        Framework::Leptos08 => {
+            let state = Shown {
+                entries: shown_at.iter().map(|at| order[*at]).collect(),
+                as_items,
+                text: *text,
+                detail: *detail,
+                end: *end,
+                mixed: *mixed,
+                divided: *divided,
+                boxed: *boxed,
+                disabled: *disabled,
+                quick_keys: *quick_keys,
+                titles: *titles,
+                body_drag: *body_drag,
+                auto_scroll: *auto_scroll,
+                grid: *grid,
+                picked: *picked,
+                fixed: *fixed,
+            };
+            let said = said.clone();
+            let on_event = Callback::from(move |told| match told {
+                Told::Move(m) => on_move.emit(m),
+                Told::MovePicked(m) => on_move_picked.emit(m),
+                Told::Said(words) => said.set(words),
+                Told::PastEnd(_) => {}
+            });
+            html! {
+                <Island<Shown, Told> {state} {on_event} view={leptos::reorder as fn(_, _) -> _} />
+            }
+        }
+    };
+
+    html! {
+        <Stack gap={Gap::Loose}>
+            <p class={class::PROSE}>
+                { prose("Use `Reorder` to let users reorder a single list or wrapping grid. In \
+                   rows mode, pass `rows` (`Vec<ReorderRow>`) with `divided` and `boxed` to \
+                   render `RowListItem` rows automatically; in children mode, pass `ReorderItem` \
+                   children containing a `ReorderHandle` (supporting custom layouts, `grid=true`, \
+                   `fixed` markers, `lifted_only` drop targets, and multi-item `picked` drags via \
+                   `on_move_picked`). Apply moves in `on_move` with `move_item` (or `move_items` \
+                   for picked rows), and customise `body_drag`, `auto_scroll`, `quick_keys`, \
+                   `titles`, or `text` (falling back to `use_reorder_text()`). Press Space on a \
+                   handle to lift, arrow keys to aim, Space to drop, Escape to cancel, or \
+                   Alt+Arrow to move in one step. The other rows slide out of the \
+                   lifted one's way, so the gap is where it lands. Experiment with the modes below and copy the \
+                   generated Yew markup from the Code panel.") }
+            </p>
+            <Demo {controls} {code}>
+                { sample }
                 <p class={class::CONTROL_LABEL}>
                     { if said.is_empty() {
                         "Screen-reader announcement: lift or move a row to see it.".to_owned()
@@ -432,9 +534,19 @@ const ANSWERS: &[(&str, Answer)] = &[
     ("Never", (None, None)),
 ];
 
+#[derive(Clone, PartialEq)]
+pub struct PageShown {
+    pub entries: Vec<usize>,
+    pub first: bool,
+    pub last: bool,
+    pub quick_keys: bool,
+    pub picked: bool,
+}
+
 /// One page of a longer list: an arrow at its end takes a row on to the next.
 #[function_component]
 fn Paged() -> Html {
+    let framework = use_framework();
     let order = use_state(|| (0..LISTED).collect::<Vec<_>>());
     let page = use_state(|| 0usize);
     let quick_keys = use_state(|| true);
@@ -488,16 +600,27 @@ fn Paged() -> Html {
             <Toggle label="picked" value={*picked} on_change={bind(&picked)} />
         </>
     };
-    let code = snippet(
-        &[],
-        El::new("Reorder")
+    let setup: &[String] = match framework {
+        Framework::Yew023 => &[],
+        Framework::Leptos08 => {
+            &["let items = Signal::derive(move || page_items(steps, page));".to_owned()]
+        }
+    };
+    let element = El::new("Reorder").expr_if(framework == Framework::Leptos08, "items", "items");
+    let code = snippet_in(
+        framework,
+        setup,
+        element
             .expr("on_move", "on_move.clone()")
             .expr_if(*picked, "on_move_picked", "on_move_picked.clone()")
             .expr("on_past_end", "on_past_end.clone()")
             .expr_if(*picked, "on_past_end_picked", "on_past_end_picked.clone()")
             .flag("quick_keys", *quick_keys)
             .text("class", class::REORDER_ITEMS)
-            .line(each("steps", "step_item", PAGE, "ReorderItem")),
+            .line_if(
+                framework == Framework::Yew023,
+                each("steps", "step_item", PAGE, "ReorderItem"),
+            ),
     );
     let items = order.iter().skip(start).take(PAGE).map(|i| {
         let name = name_of(*i);
@@ -509,6 +632,34 @@ fn Paged() -> Html {
             </ReorderItem>
         }
     });
+    let sample = match framework {
+        Framework::Yew023 => html! {
+                <Reorder {on_move} {on_move_picked} {on_past_end} {on_past_end_picked}
+                    quick_keys={*quick_keys} class={class::REORDER_ITEMS}>
+                    { for items }
+                </Reorder>
+        },
+        Framework::Leptos08 => {
+            let state = PageShown {
+                entries: order.iter().skip(start).take(PAGE).copied().collect(),
+                first: *page == 0,
+                last: (*page + 1) * PAGE >= LISTED,
+                quick_keys: *quick_keys,
+                picked: *picked,
+            };
+            let on_event = Callback::from(move |told| match told {
+                Told::Move(m) => on_move.emit(m),
+                Told::MovePicked(m) => on_move_picked.emit(m),
+                Told::PastEnd(m) => {
+                    on_past_end_picked.emit(m);
+                }
+                Told::Said(_) => {}
+            });
+            html! {
+                <Island<PageShown, Told> {state} {on_event} view={leptos::paged as fn(_, _) -> _} />
+            }
+        }
+    };
     html! {
         <>
             { section_head("reorder", "Pages") }
@@ -519,10 +670,7 @@ fn Paged() -> Html {
                    there is no such page.") }
             </p>
             <Demo {controls} {code}>
-                <Reorder {on_move} {on_move_picked} {on_past_end} {on_past_end_picked}
-                    quick_keys={*quick_keys} class={class::REORDER_ITEMS}>
-                    { for items }
-                </Reorder>
+                { sample }
                 <Pager page={*page} pages={LISTED.div_ceil(PAGE)} on_page={bind(&page)} />
             </Demo>
         </>

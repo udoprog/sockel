@@ -1,11 +1,11 @@
-//! Where rows slide while one is moved among them (`reorder.rs`,
+//! Where rows slide while one is moved among them (`reorder_drag.rs`,
 //! `tree_slide.rs`): the places
 //! an order gives them, worked out from their boxes, and the transforms that
 //! take them there.
 
 use web_sys::{Element, HtmlElement};
 
-use crate::reorder::{carried_landing, carried_rows, move_item, move_items};
+use crate::reorder_drag::{carried_landing, carried_rows, move_item, move_items};
 
 /// A shift or a place, across and down.
 pub(crate) type Point = (f64, f64);
