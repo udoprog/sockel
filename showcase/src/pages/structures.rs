@@ -1,5 +1,6 @@
 use yew::prelude::*;
 
+use super::leptos::structures as leptos;
 use super::reference::prose;
 use crate::class;
 
@@ -7,8 +8,9 @@ use sockel_yew023::{
     Gap, Panel, PanelGround, Seam, SeamAxis, Stack, Toolbar, ToolbarPart, ToolbarSpacer, use_width,
 };
 
-use crate::code::{El, each, snippet, text_node};
+use crate::code::{El, each, snippet, snippet_in, text_node};
 use crate::controls::{COUNTS, Demo, Select, Text, Toggle, bind};
+use crate::framework::{Framework, Island, use_framework};
 
 const GROUNDS: &[(&str, PanelGround)] = &[
     ("Sunk", PanelGround::Sunk),
@@ -174,8 +176,25 @@ pub fn PanelPage() -> Html {
     }
 }
 
+/// What the seam page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct SeamShown {
+    pub axis: SeamAxis,
+    pub at: f64,
+    pub min: f64,
+    pub max: f64,
+    pub text: Text,
+}
+
+/// What the seam told.
+pub enum SeamTold {
+    Changed(f64),
+    Settled(f64),
+}
+
 #[function_component]
 pub fn SeamPage() -> Html {
+    let framework = use_framework();
     let axis = use_state(|| SeamAxis::Columns);
     let at = use_state(|| 0.35);
     let settled = use_state(|| 0.35);
@@ -195,23 +214,59 @@ pub fn SeamPage() -> Html {
     };
 
     let (min, max) = if *narrowed { (0.25, 0.75) } else { (0.0, 1.0) };
-    let code = snippet(
-        &["let at = use_state(|| 0.35);".to_owned()],
+    let (state, value, on_change) = match framework {
+        Framework::Yew023 => ("let at = use_state(|| 0.35);", "*at", "bind(&at)"),
+        Framework::Leptos08 => (
+            "let at = RwSignal::new(0.35);",
+            "at",
+            "move |share| at.set(share)",
+        ),
+    };
+    let pane = |name: &str| {
+        let text = text.of(name);
+        match framework {
+            Framework::Yew023 => format!("html! {{ {} }}", text_node(&text)),
+            Framework::Leptos08 => format!("|| {text:?}"),
+        }
+    };
+    let code = snippet_in(
+        framework,
+        &[state.to_owned()],
         El::new("Seam")
-            .expr("at", "*at")
-            .expr("on_change", "bind(&at)")
+            .expr("at", value)
+            .expr("on_change", on_change)
             .variant("axis", *axis)
             .expr_if(*narrowed, "min", "0.25")
             .expr_if(*narrowed, "max", "0.75")
-            .expr(
-                "start",
-                format!("html! {{ {} }}", text_node(&text.of("Start pane"))),
-            )
-            .expr(
-                "end",
-                format!("html! {{ {} }}", text_node(&text.of("End pane"))),
-            ),
+            .expr("start", pane("Start pane"))
+            .expr("end", pane("End pane")),
     );
+    let sample = match framework {
+        Framework::Yew023 => html! {
+            <Seam class={class::SEAM_BOX} at={*at} on_change={bind(&at)}
+                on_settle={bind(&settled)} axis={*axis} {min} {max}
+                start={html! { <div class={class::SAMPLE}>{ text.of("Start pane") }</div> }}
+                end={html! { <div class={class::SAMPLE}>{ text.of("End pane") }</div> }} />
+        },
+        Framework::Leptos08 => {
+            let state = SeamShown {
+                axis: *axis,
+                at: *at,
+                min,
+                max,
+                text: *text,
+            };
+            let (at, settled) = (at.clone(), settled.clone());
+            let on_event = Callback::from(move |told: SeamTold| match told {
+                SeamTold::Changed(share) => at.set(share),
+                SeamTold::Settled(share) => settled.set(share),
+            });
+            html! {
+                <Island<SeamShown, SeamTold> {state} {on_event}
+                    view={leptos::seam as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
@@ -224,13 +279,10 @@ pub fn SeamPage() -> Html {
                    range with `min` and `max` (each pane also honours `--seam-min` so neither \
                    collapses), set `reset` for the double-click target (default `0.5`), and pass \
                    `label` for the divider's accessible name. Try dragging or using the controls \
-                   below, then copy the generated Yew markup from the Code panel.") }
+                   below, then copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
-                <Seam class={class::SEAM_BOX} at={*at} on_change={bind(&at)}
-                    on_settle={bind(&settled)} axis={*axis} {min} {max}
-                    start={html! { <div class={class::SAMPLE}>{ text.of("Start pane") }</div> }}
-                    end={html! { <div class={class::SAMPLE}>{ text.of("End pane") }</div> }} />
+                { sample }
             </Demo>
         </Stack>
     }

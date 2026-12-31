@@ -1432,3 +1432,20 @@ same! { composers:
     { <y::Composer label="Reply" disabled=true on_send={yew::Callback::noop()} /> }
         => { <l::Composer label="Reply" disabled=true on_send=|_| () /> },
 }
+
+same! { seams:
+    { <y::Seam start={html! { "a" }} end={html! { "b" }} at={0.25} on_change={yew::Callback::noop()} /> }
+        => { <l::Seam start=|| "a" end=|| "b" at=0.25 on_change=|_| () /> },
+    { <y::Seam start={icon()} end={icon()} at={1.5} axis={y::SeamAxis::Rows} label="Resize" class="mine" testid="t"
+        on_change={yew::Callback::noop()} /> }
+        => { <l::Seam start=mark() end=mark() at=1.5 axis=l::SeamAxis::Rows label="Resize" class="mine" testid="t"
+            on_change=|_| () /> },
+}
+
+same! { split_views:
+    { <y::SplitView list={html! { "a" }} /> } => { <l::SplitView list=|| "a" /> },
+    { <y::SplitView list={html! { "a" }} empty={icon()} alone=true at={0.3} label="Resize" class="mine" testid="t" /> }
+        => { <l::SplitView list=|| "a" empty=mark() alone=true at=0.3 label="Resize" class="mine" testid="t" /> },
+    { <y::SplitView list={html! { "a" }} detail={Some(icon())} empty={html! { "b" }} alone=true /> }
+        => { <l::SplitView list=|| "a" detail=slot() empty=|| "b" alone=true /> },
+}

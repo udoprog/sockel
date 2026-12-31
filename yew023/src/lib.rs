@@ -532,6 +532,8 @@ mod dialog;
 mod diff_view;
 #[cfg(feature = "disclosure")]
 mod disclosure;
+#[cfg(feature = "seam")]
+mod divider;
 #[cfg(feature = "drop-zone")]
 mod drop_files;
 #[cfg(feature = "drop-zone")]
@@ -778,6 +780,8 @@ pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
 pub use diff_view::{Change, ChangeKind, DiffView, DiffViewProps, diff_view};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
+#[cfg(feature = "seam")]
+pub use divider::SeamAxis;
 #[cfg(feature = "drop-zone")]
 pub use drop_files::{DropState, Refusal, accepts, refusal};
 #[cfg(feature = "drop-zone")]
@@ -915,7 +919,7 @@ pub use rows::{
 #[cfg(feature = "save-bar")]
 pub use save_bar::{SaveBar, SaveBarBox, SaveBarProps, use_unload_guard};
 #[cfg(feature = "seam")]
-pub use seam::{Seam, SeamAxis, SeamProps, seam};
+pub use seam::{Seam, SeamProps, seam};
 #[cfg(feature = "search-select")]
 pub use search_select::{
     Listed, SearchOption, SearchSelect, SearchSelectField, SearchSelectProps, SearchSelectRow,

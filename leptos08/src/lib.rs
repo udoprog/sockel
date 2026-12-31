@@ -116,6 +116,8 @@ mod confirm;
 mod dialog;
 #[cfg(feature = "disclosure")]
 mod disclosure;
+#[cfg(feature = "seam")]
+mod divider;
 #[cfg(feature = "drop-zone")]
 mod drop_files;
 #[cfg(feature = "drop-zone")]
@@ -220,6 +222,8 @@ mod reorder_tree;
 mod rows;
 #[cfg(feature = "save-bar")]
 mod save_bar;
+#[cfg(feature = "seam")]
+mod seam;
 #[cfg(feature = "search-select")]
 mod search_keys;
 #[cfg(feature = "search-select")]
@@ -243,6 +247,8 @@ mod slide;
 mod sort_header;
 #[cfg(feature = "skeleton")]
 mod spinner;
+#[cfg(feature = "split-view")]
+mod split_view;
 #[cfg(feature = "badge")]
 mod status;
 #[cfg(feature = "stepper")]
@@ -324,6 +330,8 @@ pub use confirm::{
 pub use dialog::{Dialog, DialogDismiss, DialogProps, DialogSize, dialog};
 #[cfg(feature = "disclosure")]
 pub use disclosure::{Disclosure, DisclosureProps, disclosure, disclosure_summary};
+#[cfg(feature = "seam")]
+pub use divider::SeamAxis;
 #[cfg(feature = "drop-zone")]
 pub use drop_files::{DropState, Refusal, accepts, refusal};
 #[cfg(feature = "drop-zone")]
@@ -444,6 +452,8 @@ pub use rows::{
 };
 #[cfg(feature = "save-bar")]
 pub use save_bar::{SaveBar, SaveBarBox, SaveBarProps, use_unload_guard};
+#[cfg(feature = "seam")]
+pub use seam::{Seam, SeamProps, seam};
 #[cfg(feature = "search-select")]
 pub use search_select::{
     Listed, SearchOption, SearchSelect, SearchSelectField, SearchSelectProps, SearchSelectRow,
@@ -476,6 +486,8 @@ pub use sort_header::{
 };
 #[cfg(feature = "skeleton")]
 pub use spinner::{Spinner, SpinnerProps};
+#[cfg(feature = "split-view")]
+pub use split_view::{SplitView, SplitViewProps, split_view};
 #[cfg(feature = "badge")]
 pub use status::{StatusLabel, StatusLabelProps, status_label};
 #[cfg(feature = "stepper")]

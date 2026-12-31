@@ -19,6 +19,7 @@ pub mod rows;
 pub mod select;
 pub mod shell;
 pub mod shortcuts;
+pub mod structures;
 pub mod switch;
 pub mod tables;
 pub mod tabs;
@@ -67,6 +68,7 @@ twins! {
     MenuWidth { Regular, Wide, Wider, Panel }
     PickerVariant { Field, Small }
     PopoverAlign { Start, Center, End }
+    SeamAxis { Columns, Rows }
     SelectWidth { Widest, Fill }
     Side { Below, Above, Start, End }
     SortDirection { Ascending, Descending }

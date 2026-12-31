@@ -7,7 +7,7 @@ use sockel_yew023::{
 use super::leptos::shell as leptos;
 use super::reference::prose;
 use crate::class;
-use crate::code::{El, snippet, snippet_in};
+use crate::code::{El, snippet_in};
 use crate::controls::{Demo, Select, Text, Toggle, bind};
 use crate::framework::{Framework, Island, use_framework};
 
@@ -325,8 +325,25 @@ const OPENED: &[(&str, Option<usize>)] =
 
 const SHARES: &[(&str, f64)] = &[("0.4", 0.4), ("0.3", 0.3), ("0.6", 0.6)];
 
+/// What the split view page's controls set.
+#[derive(Clone, PartialEq)]
+pub struct SplitShown {
+    pub open: Option<usize>,
+    pub at: f64,
+    pub alone: bool,
+    pub back: bool,
+    pub text: Text,
+}
+
+/// What the split view told.
+pub enum SplitTold {
+    Opened(Option<usize>),
+    Settled(f64),
+}
+
 #[function_component]
 pub fn SplitViewPage() -> Html {
+    let framework = use_framework();
     let open = use_state(|| Some(0usize));
     let at = use_state(|| 0.4);
     let alone = use_state(|| false);
@@ -347,71 +364,110 @@ pub fn SplitViewPage() -> Html {
         </>
     };
 
-    let list = html! {
-        <div>
-            { for (0..6).map(|n| {
-                let current = *open == Some(n);
-                let open = open.clone();
-                let onclick = Callback::from(move |_| open.set(Some(n)));
-                html! {
-                    <PickRow name={html! { { text.of(&format!("Item {}", n + 1)) } }}
-                        {current} {onclick} />
-                }
-            }) }
-        </div>
+    let (state, list, detail, empty) = match framework {
+        Framework::Yew023 => (
+            "let open = use_state(|| Some(0));",
+            "html! { <div>{ rows }</div> }",
+            "open.map(|n| html! { <Detail {n} /> })",
+            "html! { <EmptyState title=\"Nothing open\" /> }",
+        ),
+        Framework::Leptos08 => (
+            "let open = RwSignal::new(Some(0));",
+            "move || view! { <div>{rows}</div> }",
+            "MaybeProp::derive(move || open.get().map(|n| ViewFn::from(move || view! { <Detail n /> })))",
+            "|| view! { <EmptyState title=\"Nothing open\" /> }",
+        ),
     };
-    let detail = open.map(|n| {
-        let close = {
-            let open = open.clone();
-            Callback::from(move |_| open.set(None))
-        };
-        html! {
-            <div class={class::SAMPLE}>
-                if *back {
-                    <button type="button" class={classes!(class::BUTTON, sockel_yew023::class::SPLIT_VIEW_BACK)}
-                        onclick={close}>{ "Back" }</button>
-                }
-                <p>{ text.of(&format!("Item {} in detail", n + 1)) }</p>
-            </div>
-        }
-    });
-
-    let code = snippet(
-        &["let open = use_state(|| Some(0));".to_owned()],
+    let code = snippet_in(
+        framework,
+        &[state.to_owned()],
         El::new("SplitView")
-            .expr("list", "html! { <div>{ rows }</div> }")
-            .expr("detail", "open.map(|n| html! { <Detail {n} /> })")
-            .expr_if(
-                !*alone,
-                "empty",
-                "html! { <EmptyState title=\"Nothing open\" /> }",
-            )
+            .expr("list", list)
+            .expr("detail", detail)
+            .expr_if(!*alone, "empty", empty)
             .flag("alone", *alone)
             .expr_if(*at != 0.4, "at", format!("{:.1}", *at))
             .expr("on_settle", "keep"),
     );
+
+    let on_settle = {
+        let settled = settled.clone();
+        Callback::from(move |share| settled.set(Some(share)))
+    };
+    let sample = match framework {
+        Framework::Yew023 => {
+            let list = html! {
+                <div>
+                    { for (0..6).map(|n| {
+                        let current = *open == Some(n);
+                        let open = open.clone();
+                        let onclick = Callback::from(move |_| open.set(Some(n)));
+                        html! {
+                            <PickRow name={html! { { text.of(&format!("Item {}", n + 1)) } }}
+                                {current} {onclick} />
+                        }
+                    }) }
+                </div>
+            };
+            let detail = open.map(|n| {
+                let close = {
+                    let open = open.clone();
+                    Callback::from(move |_| open.set(None))
+                };
+                html! {
+                    <div class={class::SAMPLE}>
+                        if *back {
+                            <button type="button" class={classes!(class::BUTTON, sockel_yew023::class::SPLIT_VIEW_BACK)}
+                                onclick={close}>{ "Back" }</button>
+                        }
+                        <p>{ text.of(&format!("Item {} in detail", n + 1)) }</p>
+                    </div>
+                }
+            });
+            html! {
+                <SplitView {list} {detail} at={*at} alone={*alone} {on_settle}
+                    empty={html! { <div class={class::SAMPLE}>{ text.of("Nothing open") }</div> }} />
+            }
+        }
+        Framework::Leptos08 => {
+            let state = SplitShown {
+                open: *open,
+                at: *at,
+                alone: *alone,
+                back: *back,
+                text: *text,
+            };
+            let open = open.clone();
+            let on_event = Callback::from(move |told: SplitTold| match told {
+                SplitTold::Opened(item) => open.set(item),
+                SplitTold::Settled(share) => on_settle.emit(share),
+            });
+            html! {
+                <Island<SplitShown, SplitTold> {state} {on_event}
+                    view={leptos::split_view as fn(_, _) -> _} />
+            }
+        }
+    };
 
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
                 { prose("Use `SplitView` for master-detail views driven by your app's route or \
                    selection state. Pass the list pane in `list`, the selected item in `detail` \
-                   (`Option<Html>`), and a placeholder in `empty` (shown beside the list on wide \
+                   (`Option<Html>` in Yew, `MaybeProp<ViewFn>` in Leptos), and a placeholder in `empty` (shown beside the list on wide \
                    screens when `detail` is `None`). Above the tablet container breakpoint \
                    (`64rem`), both panes sit side by side on a `Seam` starting at `at` (default \
                    `0.4`, clamped by `min` and `max`, with `on_settle` to save user adjustments); \
                    below it, only the active pane is shown while both stay mounted so the list \
                    keeps its scroll offset. Set `alone` for a list that takes all the room, \
                    without the divider and `empty`, until a detail opens. Give a back button \
-                   `sockel_yew023::class::SPLIT_VIEW_BACK` so it appears only in single-pane mode, and \
+                   `class::SPLIT_VIEW_BACK` so it appears only in single-pane mode, and \
                    give `SplitView` an explicit height. Try the controls and narrow frame below, \
-                   then copy the generated Yew markup from the Code panel.") }
+                   then copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::SPLIT_BOX}>
-                    <SplitView {list} {detail} at={*at} alone={*alone}
-                        on_settle={Callback::from({ let settled = settled.clone(); move |s| settled.set(Some(s)) })}
-                        empty={html! { <div class={class::SAMPLE}>{ text.of("Nothing open") }</div> }} />
+                    { sample }
                 </div>
             </Demo>
         </Stack>
