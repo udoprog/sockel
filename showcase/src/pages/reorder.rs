@@ -1,4 +1,4 @@
-use sockel_yew023::l10n::{Args, Translator};
+use sockel_yew023::l10n::{Args, Message, Translator};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 use web_sys::{Element, KeyboardEvent, KeyboardEventInit};
@@ -76,7 +76,10 @@ fn say(
         args.set("position", position).set("count", count);
     }
     translator
-        .and_then(|t| t.message(id, &args))
+        .and_then(|t| {
+            t.translate(&Message::new(id).with_args(&args))
+                .map(String::from)
+        })
         .unwrap_or_else(|| fallback.emit(text.clone()))
 }
 

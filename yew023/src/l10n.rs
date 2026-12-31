@@ -26,7 +26,7 @@ use std::rc::Rc;
 use yew::AttrValue;
 use yew::prelude::*;
 
-pub use sockel_core::l10n::{Args, Source, Translate, Translator, Value};
+pub use sockel_core::l10n::{Args, Message, Source, Text, Translate, Translator, Value, ValueKind};
 
 /// sockel's catalogs: every message its components say, in English and
 /// Swedish, in Fluent. A translation engine loads them, under [`PREFIX`],
@@ -157,16 +157,22 @@ pub(crate) trait Say {
 impl Say for Option<Translator> {
     fn say(&self, id: Id) -> Rc<str> {
         #[cfg(feature = "l10n")]
-        if let Some(text) = self.as_ref().and_then(|t| t.text(id.id)) {
-            return text;
+        if let Some(text) = self
+            .as_ref()
+            .and_then(|t| t.translate(&Message::new(id.id)))
+        {
+            return text.into();
         }
         Rc::from(id.en().render(&Args::new()))
     }
 
     fn say_with(&self, id: Id, args: &Args<'_>) -> String {
         #[cfg(feature = "l10n")]
-        if let Some(text) = self.as_ref().and_then(|t| t.message(id.id, args)) {
-            return text;
+        if let Some(text) = self
+            .as_ref()
+            .and_then(|t| t.translate(&Message::new(id.id).with_args(args)))
+        {
+            return text.into();
         }
         id.en().render(args)
     }
@@ -175,11 +181,9 @@ impl Say for Option<Translator> {
 /// A translator over phrasebook and sockel's [`SOURCES`], for tests.
 #[cfg(test)]
 pub(crate) mod testing {
-    use std::rc::Rc;
-
     use phrasebook::{Catalog, Lang, Phrasebook, Phrases, Source, lang};
 
-    use super::{Args, Translate, Translator, Value};
+    use super::{Args, Message, Text, Translate, Translator, ValueKind};
 
     pub(crate) const SV_SE: Lang = lang!("sv-SE");
 
@@ -197,22 +201,22 @@ pub(crate) mod testing {
     pub(crate) struct Book(pub(crate) Phrases);
 
     impl Translate for Book {
-        fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
-            self.0.try_msg(id, &convert(args))
-        }
-
-        fn text(&self, id: &str) -> Option<Rc<str>> {
-            self.0.try_text(id)
+        fn translate(&self, message: &Message<'_>) -> Option<Text> {
+            if message.args().is_empty() {
+                return self.0.try_text(message.id()).map(Text::from);
+            }
+            let text = self.0.try_msg(message.id(), &convert(message.args()));
+            text.map(Text::from)
         }
     }
 
     pub(crate) fn convert<'a>(args: &'a Args<'_>) -> phrasebook::Args<'a> {
         let mut out = phrasebook::Args::new();
         for (name, value) in args.iter() {
-            match value {
-                Value::Str(text) => out.set(name, &**text),
-                Value::Int(n) => out.set(name, *n),
-                Value::Float(n) => out.set(name, *n),
+            match value.kind() {
+                ValueKind::Str(text) => out.set(name, text),
+                ValueKind::Int(n) => out.set(name, n),
+                ValueKind::Float(n) => out.set(name, n),
                 _ => out.set(name, value.to_string()),
             };
         }
@@ -408,14 +412,14 @@ mod catalog_tests {
     #[cfg(feature = "save-bar")]
     #[test]
     fn a_translator_without_the_id_leaves_it_english() {
-        use super::{Args, Translate};
+        use super::{Message, Text, Translate};
         use crate::SaveBar;
 
         #[derive(PartialEq)]
         struct Nothing;
 
         impl Translate for Nothing {
-            fn message(&self, _: &str, _: &Args<'_>) -> Option<String> {
+            fn translate(&self, _: &Message<'_>) -> Option<Text> {
                 None
             }
         }

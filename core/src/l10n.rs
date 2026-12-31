@@ -10,6 +10,7 @@
 use std::any::Any;
 use std::borrow::Cow;
 use std::fmt;
+use std::ops::Deref;
 use std::rc::Rc;
 
 #[cfg(feature = "yew023")]
@@ -17,14 +18,134 @@ use yew023::html::ImplicitClone;
 
 /// Says sockel's messages: what a translation engine implements.
 pub trait Translate {
-    /// The message `id` with `args`, or `None` to leave it to sockel's own
-    /// English.
-    fn message(&self, id: &str, args: &Args<'_>) -> Option<String>;
+    /// What `message` asks for in the engine's language, or `None` to leave it
+    /// to sockel's own English. One without arguments may be a cached string.
+    fn translate(&self, message: &Message<'_>) -> Option<Text>;
+}
 
-    /// The message `id` without arguments. Override it to hand out a cached
-    /// string.
-    fn text(&self, id: &str) -> Option<Rc<str>> {
-        self.message(id, &Args::new()).map(Rc::from)
+/// A message a component asks a [`Translate`] for.
+#[derive(Clone, Copy, Debug)]
+pub struct Message<'a> {
+    id: &'a str,
+    args: &'a Args<'a>,
+}
+
+static NO_ARGS: Args<'static> = Args::new();
+
+impl<'a> Message<'a> {
+    /// The message `id`, without arguments.
+    pub fn new(id: &'a str) -> Self {
+        Self { id, args: &NO_ARGS }
+    }
+
+    /// With the arguments `args`.
+    #[must_use]
+    pub fn with_args(mut self, args: &'a Args<'a>) -> Self {
+        self.args = args;
+        self
+    }
+
+    /// Its id, such as `sockel-save-bar-save`.
+    pub fn id(&self) -> &'a str {
+        self.id
+    }
+
+    /// Its arguments, empty for one without any.
+    pub fn args(&self) -> &'a Args<'a> {
+        self.args
+    }
+}
+
+/// A translated text, made from a string of any kind: a `&'static str`, a
+/// `String`, or a shared one, which is not copied.
+#[derive(Clone)]
+pub struct Text(Repr);
+
+#[derive(Clone)]
+enum Repr {
+    Static(&'static str),
+    Owned(String),
+    Shared(Rc<str>),
+}
+
+impl Text {
+    /// The text.
+    pub fn as_str(&self) -> &str {
+        match &self.0 {
+            Repr::Static(text) => text,
+            Repr::Owned(text) => text,
+            Repr::Shared(text) => text,
+        }
+    }
+}
+
+impl Deref for Text {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl AsRef<str> for Text {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl PartialEq for Text {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl Eq for Text {}
+
+impl fmt::Debug for Text {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
+
+impl fmt::Display for Text {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
+
+impl From<&'static str> for Text {
+    fn from(text: &'static str) -> Self {
+        Self(Repr::Static(text))
+    }
+}
+
+impl From<String> for Text {
+    fn from(text: String) -> Self {
+        Self(Repr::Owned(text))
+    }
+}
+
+impl From<Rc<str>> for Text {
+    fn from(text: Rc<str>) -> Self {
+        Self(Repr::Shared(text))
+    }
+}
+
+impl From<Text> for String {
+    fn from(text: Text) -> Self {
+        match text.0 {
+            Repr::Owned(text) => text,
+            _ => text.as_str().to_owned(),
+        }
+    }
+}
+
+impl From<Text> for Rc<str> {
+    fn from(text: Text) -> Self {
+        match text.0 {
+            Repr::Shared(text) => text,
+            _ => Rc::from(text.as_str()),
+        }
     }
 }
 
@@ -45,14 +166,9 @@ impl Translator {
         Self(Rc::new(translate))
     }
 
-    /// The message `id` with `args`, if the translator has it.
-    pub fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
-        self.0.message(id, args)
-    }
-
-    /// The message `id` without arguments, if the translator has it.
-    pub fn text(&self, id: &str) -> Option<Rc<str>> {
-        self.0.text(id)
+    /// What `message` asks for, if the translator has it.
+    pub fn translate(&self, message: &Message<'_>) -> Option<Text> {
+        self.0.translate(message)
     }
 }
 
@@ -72,9 +188,7 @@ impl fmt::Debug for Translator {
 }
 
 trait DynTranslate {
-    fn message(&self, id: &str, args: &Args<'_>) -> Option<String>;
-
-    fn text(&self, id: &str) -> Option<Rc<str>>;
+    fn translate(&self, message: &Message<'_>) -> Option<Text>;
 
     fn as_any(&self) -> &dyn Any;
 
@@ -85,12 +199,8 @@ impl<T> DynTranslate for T
 where
     T: Translate + PartialEq + 'static,
 {
-    fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
-        Translate::message(self, id, args)
-    }
-
-    fn text(&self, id: &str) -> Option<Rc<str>> {
-        Translate::text(self, id)
+    fn translate(&self, message: &Message<'_>) -> Option<Text> {
+        Translate::translate(self, message)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -110,7 +220,7 @@ pub struct Args<'a> {
 
 impl<'a> Args<'a> {
     /// No arguments.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self { values: Vec::new() }
     }
 
@@ -138,6 +248,11 @@ impl<'a> Args<'a> {
             .map(|(_, value)| value)
     }
 
+    /// Whether there are none.
+    pub fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
+
     /// The arguments in the order they were first set.
     pub fn iter(&self) -> impl Iterator<Item = (&'a str, &Value<'a>)> {
         self.values.iter().map(|(name, value)| (*name, value))
@@ -159,12 +274,36 @@ where
 
 /// An argument's value.
 ///
-/// Its [`Display`](fmt::Display) is how sockel's English says it.
+/// Made from a text or a number, and read as a [`ValueKind`]. Its
+/// [`Display`](fmt::Display) is how sockel's English says it, and what an
+/// engine falls back to for a kind it does not know.
 #[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
-pub enum Value<'a> {
-    /// Text.
+pub struct Value<'a>(Inner<'a>);
+
+#[derive(Clone, Debug, PartialEq)]
+enum Inner<'a> {
     Str(Cow<'a, str>),
+    Int(i64),
+    Float(f64),
+}
+
+impl Value<'_> {
+    /// What it is.
+    pub fn kind(&self) -> ValueKind<'_> {
+        match &self.0 {
+            Inner::Str(text) => ValueKind::Str(text),
+            Inner::Int(n) => ValueKind::Int(*n),
+            Inner::Float(n) => ValueKind::Float(*n),
+        }
+    }
+}
+
+/// What a [`Value`] is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum ValueKind<'a> {
+    /// Text.
+    Str(&'a str),
     /// A whole number.
     Int(i64),
     /// A number with a fraction, or a whole one too large for an `i64`.
@@ -173,10 +312,10 @@ pub enum Value<'a> {
 
 impl fmt::Display for Value<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Value::Str(text) => f.write_str(text),
-            Value::Int(n) => n.fmt(f),
-            Value::Float(n) => n.fmt(f),
+        match &self.0 {
+            Inner::Str(text) => f.write_str(text),
+            Inner::Int(n) => n.fmt(f),
+            Inner::Float(n) => n.fmt(f),
         }
     }
 }
@@ -185,7 +324,7 @@ macro_rules! int {
     ($($ty:ty),*) => {$(
         impl From<$ty> for Value<'_> {
             fn from(value: $ty) -> Self {
-                Value::Int(i64::from(value))
+                Self(Inner::Int(i64::from(value)))
             }
         }
     )*};
@@ -198,7 +337,7 @@ macro_rules! wide {
         impl From<$ty> for Value<'_> {
             #[allow(clippy::cast_precision_loss)]
             fn from(value: $ty) -> Self {
-                i64::try_from(value).map_or(Value::Float(value as f64), Value::Int)
+                Self(i64::try_from(value).map_or(Inner::Float(value as f64), Inner::Int))
             }
         }
     )*};
@@ -208,37 +347,37 @@ wide!(u64, usize, isize);
 
 impl From<f32> for Value<'_> {
     fn from(value: f32) -> Self {
-        Value::Float(f64::from(value))
+        Self(Inner::Float(f64::from(value)))
     }
 }
 
 impl From<f64> for Value<'_> {
     fn from(value: f64) -> Self {
-        Value::Float(value)
+        Self(Inner::Float(value))
     }
 }
 
 impl<'a> From<&'a str> for Value<'a> {
     fn from(value: &'a str) -> Self {
-        Value::Str(Cow::Borrowed(value))
+        Self(Inner::Str(Cow::Borrowed(value)))
     }
 }
 
 impl<'a> From<&'a String> for Value<'a> {
     fn from(value: &'a String) -> Self {
-        Value::Str(Cow::Borrowed(value))
+        Self(Inner::Str(Cow::Borrowed(value)))
     }
 }
 
 impl From<String> for Value<'_> {
     fn from(value: String) -> Self {
-        Value::Str(Cow::Owned(value))
+        Self(Inner::Str(Cow::Owned(value)))
     }
 }
 
 impl<'a> From<Cow<'a, str>> for Value<'a> {
     fn from(value: Cow<'a, str>) -> Self {
-        Value::Str(value)
+        Self(Inner::Str(value))
     }
 }
 
@@ -276,9 +415,9 @@ mod tests {
     struct Fixed(&'static str);
 
     impl Translate for Fixed {
-        fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
-            let n = args.get("n").map(ToString::to_string).unwrap_or_default();
-            (id == "a").then(|| format!("{}{n}", self.0))
+        fn translate(&self, message: &Message<'_>) -> Option<Text> {
+            let n = message.args().get("n").map(ToString::to_string);
+            (message.id() == "a").then(|| format!("{}{}", self.0, n.unwrap_or_default()).into())
         }
     }
 
@@ -286,11 +425,12 @@ mod tests {
     fn a_translator_says_what_it_has() {
         let t = Translator::new(Fixed("A"));
         assert_eq!(
-            t.message("a", &Args::new().with("n", 3)).as_deref(),
+            t.translate(&Message::new("a").with_args(&Args::new().with("n", 3)))
+                .as_deref(),
             Some("A3")
         );
-        assert_eq!(t.text("a").as_deref(), Some("A"));
-        assert_eq!(t.text("b"), None);
+        assert_eq!(t.translate(&Message::new("a")).as_deref(), Some("A"));
+        assert_eq!(t.translate(&Message::new("b")), None);
     }
 
     #[test]
@@ -302,7 +442,7 @@ mod tests {
         struct Other;
 
         impl Translate for Other {
-            fn message(&self, _: &str, _: &Args<'_>) -> Option<String> {
+            fn translate(&self, _: &Message<'_>) -> Option<Text> {
                 None
             }
         }
@@ -319,6 +459,15 @@ mod tests {
             all,
             [("a", (u64::MAX as f64).to_string()), ("b", "2".into())]
         );
-        assert_eq!(args.get("b"), Some(&Value::Int(2)));
+        assert_eq!(args.get("b").map(Value::kind), Some(ValueKind::Int(2)));
+    }
+
+    #[test]
+    fn a_shared_text_is_not_copied() {
+        let shared: Rc<str> = Rc::from("a");
+        let back: Rc<str> = Text::from(shared.clone()).into();
+        assert!(Rc::ptr_eq(&shared, &back));
+        assert_eq!(Text::from("a"), Text::from(String::from("a")));
+        assert_eq!(String::from(Text::from("a")), "a");
     }
 }

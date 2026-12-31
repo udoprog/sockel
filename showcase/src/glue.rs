@@ -2,11 +2,9 @@
 //! implement the traits of the sockel-core on crates.io, which are not those of
 //! the one in this repository that the showcase builds against.
 
-use std::rc::Rc;
-
 use phrasebook::{Catalog, Phrases, Source, lang};
-use sockel_yew023::l10n::{Args, Translate, Translator, Value};
-use sockel_yew023::{ManualGroup, ManualItem, ManualPage, ManualSource};
+use sockel_yew023::l10n::{Message, Text, Translate, Translator, ValueKind};
+use sockel_yew023::{ManualGroup, ManualItem, ManualNavigation, ManualPage, ManualSource};
 use yew::prelude::*;
 
 macro_rules! source {
@@ -29,21 +27,20 @@ pub static CATALOG: Catalog =
 struct Words(Phrases);
 
 impl Translate for Words {
-    fn message(&self, id: &str, args: &Args<'_>) -> Option<String> {
+    fn translate(&self, message: &Message<'_>) -> Option<Text> {
+        if message.args().is_empty() {
+            return self.0.try_text(message.id()).map(Text::from);
+        }
         let mut out = phrasebook::Args::new();
-        for (name, value) in args.iter() {
-            match value {
-                Value::Str(text) => out.set(name, &**text),
-                Value::Int(n) => out.set(name, *n),
-                Value::Float(n) => out.set(name, *n),
+        for (name, value) in message.args().iter() {
+            match value.kind() {
+                ValueKind::Str(text) => out.set(name, text),
+                ValueKind::Int(n) => out.set(name, n),
+                ValueKind::Float(n) => out.set(name, n),
                 _ => out.set(name, value.to_string()),
             };
         }
-        self.0.try_msg(id, &out)
-    }
-
-    fn text(&self, id: &str) -> Option<Rc<str>> {
-        self.0.try_text(id)
+        self.0.try_msg(message.id(), &out).map(Text::from)
     }
 }
 
@@ -75,24 +72,24 @@ impl ManualSource for Manual {
 
     fn page(&self, route: &str) -> Option<ManualPage<'_>> {
         let page = self.0.page(route)?;
-        let view = ManualPage::new(&page.title, &page.html).heading(page.heading);
+        let view = ManualPage::new(&page.title, &page.html).with_heading(page.heading);
         Some(match &page.blob {
-            Some(blob) => view.blob(blob),
+            Some(blob) => view.with_blob(blob),
             None => view,
         })
     }
 
-    fn navigation(&self) -> Vec<ManualGroup<'_>> {
+    fn navigation(&self) -> ManualNavigation<'_> {
         self.0
             .navigation
             .iter()
-            .map(|group| ManualGroup::new(&group.title, items(&group.items)))
+            .map(|group| ManualGroup::new(&group.title).with_items(items(&group.items)))
             .collect()
     }
 }
 
 fn items(list: &[trug_manual::Item]) -> Vec<ManualItem<'_>> {
     list.iter()
-        .map(|item| ManualItem::new(&item.route, &item.label).children(items(&item.children)))
+        .map(|item| ManualItem::new(&item.route, &item.label).with_children(items(&item.children)))
         .collect()
 }

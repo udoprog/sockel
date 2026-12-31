@@ -1,21 +1,22 @@
 [package]
 name = "sockel-core"
-version = "0.26.3"
+version = "1.0.0"
 authors = ["John-John Tedro <udoprog@tedro.se>"]
 edition = "2024"
 rust-version = "1.88"
 description = "The integration points of sockel: the traits and data a translation engine or a manual implements to plug into sockel's components."
-documentation = "https://docs.rs/sockel"
+documentation = "https://docs.rs/sockel-core"
 readme = "README.md"
 repository = "https://github.com/udoprog/sockel"
 license = "MIT OR Apache-2.0"
-keywords = ["components", "l10n", "wasm", "yew"]
+keywords = ["components", "l10n", "leptos", "wasm", "yew"]
 categories = ["gui", "wasm", "web-programming"]
 
+[package.metadata.docs.rs]
+all-features = true
+
 [features]
-default = ["yew023"]
 yew023 = ["dep:yew023"]
 
 [dependencies]
 yew023 = { package = "yew", version = "0.23.0", optional = true }
-

@@ -18,6 +18,10 @@ for crate in leptos08 yew023; do
         fi
     done
 done
+echo "== core: (none)"
+cargo test --quiet -p sockel-core || failed+=("core: (none)")
+echo "== core: yew023"
+cargo test --quiet -p sockel-core --features yew023 || failed+=("core: yew023")
 cargo test --quiet -p sockel-style --test features || failed+=("tests/features.rs")
 if ((${#failed[@]})); then
     echo "failed: ${failed[*]}" >&2

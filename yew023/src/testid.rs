@@ -9,7 +9,7 @@ use std::rc::Rc;
 use yew::virtual_dom::{AttributeOrProperty, VNode};
 use yew::{AttrValue, Html};
 
-pub(crate) use sockel_core::testid::ATTR;
+pub(crate) use crate::test_attr::ATTR;
 
 /// `node` with the test id `id` on it, when it is one element and there is an
 /// id. A node that is not one element is returned as it is.

@@ -216,7 +216,7 @@
 //! [Translations](#translations)); without it they are English, and their message
 //! ids are left out. `manual` renders a manual the app already has, any
 //! [`ManualSource`], such as one `trug_manual::include!()` gives with
-//! trug-manual's `sockel-core026` feature; `manual-loading` adds its loading, error and
+//! trug-manual's sockel-core feature; `manual-loading` adds its loading, error and
 //! retry views, for one fetched at run time.
 //!
 //! The stylesheet follows the features: trug emits only the CSS of the features
@@ -301,15 +301,15 @@
 //! takes a few lines:
 //!
 //! ```rust
-//! use sockel_yew023::l10n::{Args, Translate, Translator};
+//! use sockel_yew023::l10n::{Message, Text, Translate, Translator};
 //! use yew::prelude::*;
 //!
 //! #[derive(PartialEq)]
 //! struct Swedish;
 //!
 //! impl Translate for Swedish {
-//!     fn message(&self, id: &str, _: &Args<'_>) -> Option<String> {
-//!         (id == "sockel-save-bar-save").then(|| String::from("Spara"))
+//!     fn translate(&self, message: &Message<'_>) -> Option<Text> {
+//!         (message.id() == "sockel-save-bar-save").then(|| "Spara".into())
 //!     }
 //! }
 //!
@@ -396,8 +396,8 @@
 //!   Rust or trug version is a minor one.
 //! - **Integrations:** the types a translation engine or a manual format
 //!   implements, such as [`l10n::Translate`] and [`ManualSource`], live in
-//!   [sockel-core], which sockel re-exports and releases in lockstep. An
-//!   integration depends on sockel-core alone. The `cast-player`, `diff`,
+//!   [sockel-core], which sockel re-exports and which has a version of its
+//!   own. An integration depends on sockel-core alone. The `cast-player`, `diff`,
 //!   `l10n`, `manual`, `manual-loading` and `terminal` features are covered
 //!   like every other.
 //!
@@ -461,6 +461,7 @@ mod breakpoint;
 mod field_context;
 mod ids;
 mod navigate;
+mod test_attr;
 #[allow(dead_code)]
 mod testid;
 mod tone;
@@ -862,7 +863,9 @@ pub use shortcuts::{
 pub use size::use_width;
 #[cfg(feature = "skeleton")]
 pub use skeleton::{Skeleton, SkeletonProps, SkeletonShape, skeleton};
-pub use sockel_core::{ManualGroup, ManualItem, ManualPage, ManualRef, ManualSource};
+pub use sockel_core::{
+    ManualGroup, ManualItem, ManualNavigation, ManualPage, ManualRef, ManualSource,
+};
 #[cfg(feature = "table")]
 pub use sort_header::{
     SortDirection, SortHeader, SortHeaderProps, next_sort, sort_header, sort_mark,

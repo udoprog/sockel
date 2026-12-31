@@ -1,8 +1,8 @@
 //! Switch (`style/_switch.scss`).
 
+use crate::testid::ATTR;
 use leptos::attr::custom::custom_attribute;
 use leptos::prelude::*;
-use sockel_core::testid::ATTR;
 
 use crate::class;
 use crate::{Glyph, Icon};

@@ -17,76 +17,127 @@ pub trait ManualSource {
     fn page(&self, route: &str) -> Option<ManualPage<'_>>;
 
     /// The navigation: the groups shown after the contents.
-    fn navigation(&self) -> Vec<ManualGroup<'_>>;
+    fn navigation(&self) -> ManualNavigation<'_>;
 }
 
 /// A page of a [`ManualSource`], borrowed from it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ManualPage<'a> {
-    /// The page's title, for its head and the window title.
-    pub title: &'a str,
-    /// Whether `html` starts with its own heading, so the page shows no head
-    /// of its own.
-    pub heading: bool,
-    /// The page's content, as trusted HTML.
-    pub html: &'a str,
-    /// A link to the page's source.
-    pub blob: Option<&'a str>,
+    title: &'a str,
+    html: &'a str,
+    heading: bool,
+    blob: Option<&'a str>,
 }
 
 impl<'a> ManualPage<'a> {
-    /// The page `title` with the content `html`, without a heading of its own
-    /// and without a link to its source.
-    pub const fn new(title: &'a str, html: &'a str) -> Self {
+    /// The page `title` with the content `html`, trusted as it is, without a
+    /// heading of its own and without a link to its source.
+    pub fn new(title: &'a str, html: &'a str) -> Self {
         Self {
             title,
-            heading: false,
             html,
+            heading: false,
             blob: None,
         }
     }
 
-    /// Whether `html` starts with its own heading.
-    pub const fn heading(mut self, heading: bool) -> Self {
+    /// Whether `html` starts with its own heading, so the page shows no head
+    /// of its own.
+    #[must_use]
+    pub fn with_heading(mut self, heading: bool) -> Self {
         self.heading = heading;
         self
     }
 
-    /// The link to the page's source.
-    pub const fn blob(mut self, blob: &'a str) -> Self {
+    /// With a link to the page's source.
+    #[must_use]
+    pub fn with_blob(mut self, blob: &'a str) -> Self {
         self.blob = Some(blob);
         self
     }
-}
 
-/// A group of a [`ManualSource`]'s navigation, under a title.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ManualGroup<'a> {
-    /// The group's title.
-    pub title: &'a str,
-    /// The pages in the group.
-    pub items: Vec<ManualItem<'a>>,
-}
+    /// The page's title, for its head and the window title.
+    pub fn title(&self) -> &'a str {
+        self.title
+    }
 
-impl<'a> ManualGroup<'a> {
-    /// The group `title` with `items`.
-    pub fn new(title: &'a str, items: Vec<ManualItem<'a>>) -> Self {
-        Self { title, items }
+    /// The page's content, as trusted HTML.
+    pub fn html(&self) -> &'a str {
+        self.html
+    }
+
+    /// Whether [`html`](Self::html) starts with its own heading.
+    pub fn has_heading(&self) -> bool {
+        self.heading
+    }
+
+    /// The link to the page's source.
+    pub fn blob(&self) -> Option<&'a str> {
+        self.blob
     }
 }
 
-/// A page in a [`ManualSource`]'s navigation, and the pages under it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
+/// The navigation of a [`ManualSource`]: groups of pages, collected from them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ManualNavigation<'a> {
+    groups: Vec<ManualGroup<'a>>,
+}
+
+impl<'a> ManualNavigation<'a> {
+    /// The groups, in order.
+    pub fn groups(&self) -> &[ManualGroup<'a>] {
+        &self.groups
+    }
+}
+
+impl<'a> FromIterator<ManualGroup<'a>> for ManualNavigation<'a> {
+    fn from_iter<I: IntoIterator<Item = ManualGroup<'a>>>(groups: I) -> Self {
+        Self {
+            groups: groups.into_iter().collect(),
+        }
+    }
+}
+
+/// A group of a [`ManualNavigation`], under a title.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ManualGroup<'a> {
+    title: &'a str,
+    items: Vec<ManualItem<'a>>,
+}
+
+impl<'a> ManualGroup<'a> {
+    /// The group `title`, with no pages in it.
+    pub fn new(title: &'a str) -> Self {
+        Self {
+            title,
+            items: Vec::new(),
+        }
+    }
+
+    /// With the pages `items` in it.
+    #[must_use]
+    pub fn with_items(mut self, items: impl IntoIterator<Item = ManualItem<'a>>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+
+    /// The group's title.
+    pub fn title(&self) -> &'a str {
+        self.title
+    }
+
+    /// The pages in the group.
+    pub fn items(&self) -> &[ManualItem<'a>] {
+        &self.items
+    }
+}
+
+/// A page in a [`ManualNavigation`], and the pages under it.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ManualItem<'a> {
-    /// The page's route.
-    pub route: &'a str,
-    /// The page's name in the navigation.
-    pub label: &'a str,
-    /// The pages under it.
-    pub children: Vec<ManualItem<'a>>,
+    route: &'a str,
+    label: &'a str,
+    children: Vec<ManualItem<'a>>,
 }
 
 impl<'a> ManualItem<'a> {
@@ -99,10 +150,26 @@ impl<'a> ManualItem<'a> {
         }
     }
 
-    /// The pages under it.
-    pub fn children(mut self, children: Vec<ManualItem<'a>>) -> Self {
-        self.children = children;
+    /// With the pages `children` under it.
+    #[must_use]
+    pub fn with_children(mut self, children: impl IntoIterator<Item = ManualItem<'a>>) -> Self {
+        self.children = children.into_iter().collect();
         self
+    }
+
+    /// The page's route.
+    pub fn route(&self) -> &'a str {
+        self.route
+    }
+
+    /// The page's name in the navigation.
+    pub fn label(&self) -> &'a str {
+        self.label
+    }
+
+    /// The pages under it.
+    pub fn children(&self) -> &[ManualItem<'a>] {
+        &self.children
     }
 }
 
@@ -115,13 +182,14 @@ impl<'a> ManualItem<'a> {
 /// add the conversion, which the orphan rule leaves to the crate defining the
 /// manual type:
 ///
-/// ```
-/// # use sockel_core::{ManualGroup, ManualPage, ManualRef, ManualSource};
+#[cfg_attr(feature = "yew023", doc = "```")]
+#[cfg_attr(not(feature = "yew023"), doc = "```ignore")]
+/// # use sockel_core::{ManualNavigation, ManualPage, ManualRef, ManualSource};
 /// # struct Manual;
 /// # impl ManualSource for Manual {
 /// #     fn href(&self, route: &str) -> String { route.to_owned() }
 /// #     fn page(&self, _: &str) -> Option<ManualPage<'_>> { None }
-/// #     fn navigation(&self) -> Vec<ManualGroup<'_>> { Vec::new() }
+/// #     fn navigation(&self) -> ManualNavigation<'_> { ManualNavigation::default() }
 /// # }
 /// # use yew023 as yew;
 /// impl yew::html::IntoPropValue<ManualRef> for &'static Manual {
@@ -260,8 +328,8 @@ mod tests {
             (route.is_empty()).then(|| ManualPage::new("Contents", "<p>Hi</p>"))
         }
 
-        fn navigation(&self) -> Vec<ManualGroup<'_>> {
-            Vec::new()
+        fn navigation(&self) -> ManualNavigation<'_> {
+            ManualNavigation::default()
         }
     }
 
@@ -282,6 +350,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "yew023")]
     #[test]
     fn a_manual_is_a_prop_value() {
         let manual: ManualRef = Some(&ONE).into_prop_value();

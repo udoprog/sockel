@@ -75,7 +75,7 @@ pub fn manual_title(
 
     match manual.page(route) {
         Some(page) => {
-            args.set("page", page.title);
+            args.set("page", page.title());
             phrases.say_with(id!("sockel-manual-title"), &args)
         }
         None => phrases.say_with(id!("sockel-manual-title-not-found"), &args),
@@ -157,13 +157,13 @@ fn article(
 
     html! {
         <>
-            if !page.heading {
-                <PageHead title={html! { page.title.to_owned() }} />
+            if !page.has_heading() {
+                <PageHead title={html! { page.title().to_owned() }} />
             }
             <div class={class::MARKDOWN}>
-                { Html::from_html_unchecked(AttrValue::from(page.html.to_owned())) }
+                { Html::from_html_unchecked(AttrValue::from(page.html().to_owned())) }
             </div>
-            if let Some(blob) = page.blob {
+            if let Some(blob) = page.blob() {
                 <a href={blob.to_owned()} class={class::MANUAL_SOURCE}>
                     { label(phrases, source_label, id!("sockel-manual-source-link")) }
                 </a>
@@ -184,10 +184,10 @@ fn navigation(
         <Stack gap={Gap::Loose}>
             <NavList label={label.clone()} value={route.clone()}
                 items={vec![NavItem::new("", contents).href(manual.href(""))]} />
-            { for manual.navigation().iter().map(|group| html! {
+            { for manual.navigation().groups().iter().map(|group| html! {
                 <Stack gap={Gap::Snug}>
-                    <SectionHead title={html! { group.title.to_owned() }} class={class::LABEL} />
-                    { nav_tree(manual, group.title, &group.items, route) }
+                    <SectionHead title={html! { group.title().to_owned() }} class={class::LABEL} />
+                    { nav_tree(manual, group.title(), group.items(), route) }
                 </Stack>
             }) }
         </Stack>
@@ -213,15 +213,15 @@ fn nav_tree(
 
     for item in items {
         run.push(
-            NavItem::new(item.route.to_owned(), item.label.to_owned())
-                .href(manual.href(item.route)),
+            NavItem::new(item.route().to_owned(), item.label().to_owned())
+                .href(manual.href(item.route())),
         );
 
-        if !item.children.is_empty() {
+        if !item.children().is_empty() {
             parts.push(list(&mut run));
             parts.push(html! {
                 <Stack gap={Gap::Snug} class={class::MANUAL_BRANCH}>
-                    { nav_tree(manual, item.label, &item.children, current) }
+                    { nav_tree(manual, item.label(), item.children(), current) }
                 </Stack>
             });
         }
@@ -239,31 +239,33 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
-    use crate::{ManualGroup, ManualPage};
+    use crate::{ManualGroup, ManualNavigation, ManualPage};
     use yew::LocalServerRenderer;
 
     /// A manual of three pages, as trug-manual's would be.
     #[derive(PartialEq)]
     struct Sample;
 
-    const PAGES: [(&str, ManualPage<'static>); 3] = [
-        (
-            "",
-            ManualPage::new("Contents", "<h1 id=\"contents\">Contents</h1>")
-                .heading(true)
-                .blob("https://example.com/blob/main/manual/README.md"),
-        ),
-        (
-            "guide",
-            ManualPage::new("Guide", "<p>Read <code>this</code>.</p>")
-                .heading(false)
-                .blob("https://example.com/blob/main/manual/guide.md"),
-        ),
-        (
-            "guide/deep",
-            ManualPage::new("Deep", "<h1 id=\"deep\">Deep</h1>").heading(true),
-        ),
-    ];
+    fn pages() -> [(&'static str, ManualPage<'static>); 3] {
+        [
+            (
+                "",
+                ManualPage::new("Contents", "<h1 id=\"contents\">Contents</h1>")
+                    .with_heading(true)
+                    .with_blob("https://example.com/blob/main/manual/README.md"),
+            ),
+            (
+                "guide",
+                ManualPage::new("Guide", "<p>Read <code>this</code>.</p>")
+                    .with_heading(false)
+                    .with_blob("https://example.com/blob/main/manual/guide.md"),
+            ),
+            (
+                "guide/deep",
+                ManualPage::new("Deep", "<h1 id=\"deep\">Deep</h1>").with_heading(true),
+            ),
+        ]
+    }
 
     impl ManualSource for Sample {
         fn href(&self, route: &str) -> String {
@@ -271,20 +273,18 @@ mod tests {
         }
 
         fn page(&self, route: &str) -> Option<ManualPage<'_>> {
-            PAGES
-                .iter()
+            pages()
+                .into_iter()
                 .find(|(r, _)| *r == route)
-                .map(|(_, page)| *page)
+                .map(|(_, page)| page)
         }
 
-        fn navigation(&self) -> Vec<ManualGroup<'_>> {
-            vec![ManualGroup::new(
-                "Learning",
-                vec![
-                    ManualItem::new("guide", "Guide")
-                        .children(vec![ManualItem::new("guide/deep", "Deep")]),
-                ],
-            )]
+        fn navigation(&self) -> ManualNavigation<'_> {
+            let deep = ManualItem::new("guide/deep", "Deep");
+            let guide = ManualItem::new("guide", "Guide").with_children([deep]);
+            [ManualGroup::new("Learning").with_items([guide])]
+                .into_iter()
+                .collect()
         }
     }
 

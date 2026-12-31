@@ -2,13 +2,15 @@
 //! [<img alt="crates.io" src="https://img.shields.io/crates/v/sockel-core.svg?style=for-the-badge&color=fc8d62&logo=rust" height="20">](https://crates.io/crates/sockel-core)
 //! [<img alt="docs.rs" src="https://img.shields.io/badge/docs.rs-sockel--core-66c2a5?style=for-the-badge&logoColor=white&logo=data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPjxwYXRoIGZpbGw9IiNmNWY1ZjUiIGQ9Ik00ODguNiAyNTAuMkwzOTIgMjE0VjEwNS41YzAtMTUtOS4zLTI4LjQtMjMuNC0zMy43bC0xMDAtMzcuNWMtOC4xLTMuMS0xNy4xLTMuMS0yNS4zIDBsLTEwMCAzNy41Yy0xNC4xIDUuMy0yMy40IDE4LjctMjMuNCAzMy43VjIxNGwtOTYuNiAzNi4yQzkuMyAyNTUuNSAwIDI2OC45IDAgMjgzLjlWMzk0YzAgMTMuNiA3LjcgMjYuMSAxOS45IDMyLjJsMTAwIDUwYzEwLjEgNS4xIDIyLjEgNS4xIDMyLjIgMGwxMDMuOS01MiAxMDMuOSA1MmMxMC4xIDUuMSAyMi4xIDUuMSAzMi4yIDBsMTAwLTUwYzEyLjItNi4xIDE5LjktMTguNiAxOS45LTMyLjJWMjgzLjljMC0xNS05LjMtMjguNC0yMy40LTMzLjd6TTM1OCAyMTQuOGwtODUgMzEuOXYtNjguMmw4NS0zN3Y3My4zek0xNTQgMTA0LjFsMTAyLTM4LjIgMTAyIDM4LjJ2LjZsLTEwMiA0MS40LTEwMi00MS40di0uNnptODQgMjkxLjFsLTg1IDQyLjV2LTc5LjFsODUtMzguOHY3NS40em0wLTExMmwtMTAyIDQxLjQtMTAyLTQxLjR2LS42bDEwMi0zOC4yIDEwMiAzOC4ydi42em0yNDAgMTEybC04NSA0Mi41di03OS4xbDg1LTM4Ljh2NzUuNHptMC0xMTJsLTEwMiA0MS40LTEwMi00MS40di0uNmwxMDItMzguMiAxMDIgMzguMnYuNnoiPjwvcGF0aD48L3N2Zz4K" height="20">](https://docs.rs/sockel-core)
 //!
-//! The integration points of [sockel], the [Yew] component crate.
+//! The integration points of [sockel], a component library for [Yew] and
+//! [Leptos].
 //!
 //! sockel depends on no translation engine and no documentation format.
 //! Instead it defines what it needs from one, here, and the engine implements
-//! that. This crate holds only those definitions, with yew as its one
-//! dependency (the `yew023` feature, on by default), so an integration builds against it alone and keeps working
-//! across sockel's releases for as long as these few types stay the same.
+//! that. This crate holds only those definitions and depends on nothing by
+//! default, so an integration builds against it alone. It has a version of its
+//! own, which changes only when these few types do, so the integration keeps
+//! working across sockel's releases.
 //!
 //! - **Translation.** [`l10n::Translate`] says sockel's messages by id. An app
 //!   provides one as a [`l10n::Translator`] context; components without one
@@ -17,32 +19,37 @@
 //!   sockel's `Manual` component reads them, and [`ManualRef`] the prop that
 //!   holds one.
 //!
-//! Apps don't need this crate: sockel re-exports all of it. It is released in
-//! lockstep with sockel.
+//! Apps don't need this crate: sockel re-exports all of it.
+//!
+//! <br>
+//!
+//! ## Features
+//!
+//! - `yew023`: the types as Yew 0.23's props and contexts, `ImplicitClone` and,
+//!   for [`ManualRef`], `IntoPropValue`. `sockel-yew023` turns it on.
 //!
 //! <br>
 //!
 //! ## Implementing an integration
 //!
 //! A translation engine implements [`l10n::Translate`] for its handle, and an
-//! app provides it to sockel's components with
-//! `ContextProvider<Translator>`:
+//! app provides a [`l10n::Translator`] of it to sockel's components:
 //!
 //! ```
-//! use sockel_core::l10n::{Args, Translate, Translator};
+//! use sockel_core::l10n::{Message, Text, Translate, Translator};
 //!
 //! #[derive(PartialEq)]
 //! struct Shouting;
 //!
 //! impl Translate for Shouting {
-//!     fn message(&self, id: &str, _: &Args<'_>) -> Option<String> {
-//!         (id == "sockel-save-bar-save").then(|| String::from("SAVE"))
+//!     fn translate(&self, message: &Message<'_>) -> Option<Text> {
+//!         (message.id() == "sockel-save-bar-save").then(|| "SAVE".into())
 //!     }
 //! }
 //!
 //! let translator = Translator::new(Shouting);
-//! assert_eq!(translator.text("sockel-save-bar-save").as_deref(), Some("SAVE"));
-//! // <ContextProvider<Translator> context={translator}>{ "…" }</ContextProvider<Translator>>
+//! let save = translator.translate(&Message::new("sockel-save-bar-save"));
+//! assert_eq!(save.as_deref(), Some("SAVE"));
 //! ```
 //!
 //! A manual format implements [`ManualSource`] for its manual type. Then a
@@ -50,12 +57,12 @@
 //! `manual` prop.
 //!
 //! [sockel]: https://docs.rs/sockel
+//! [Leptos]: https://leptos.dev
 //! [Yew]: https://yew.rs
 
 pub mod l10n;
-#[allow(dead_code)]
-#[doc(hidden)]
-pub mod testid;
 
 mod manual;
-pub use self::manual::{ManualGroup, ManualItem, ManualPage, ManualRef, ManualSource};
+pub use self::manual::{
+    ManualGroup, ManualItem, ManualNavigation, ManualPage, ManualRef, ManualSource,
+};

@@ -1221,6 +1221,7 @@ pub const PAGES: &[Page] = &[
             "Manual",
             "ManualGroup",
             "ManualItem",
+            "ManualNavigation",
             "ManualPage",
             "ManualProps",
             "ManualRef",

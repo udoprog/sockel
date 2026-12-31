@@ -117,6 +117,41 @@ const RUST_0_24: &[Change] = &[
     ),
 ];
 
+const CORE_1_0: &[Change] = &[
+    (
+        "sockel-core's `yew023` feature, on by default",
+        "off by default: a crate using the types as Yew props or contexts turns it on",
+    ),
+    (
+        "`Translate::message(&self, id, args) -> Option<String>` and `Translate::text(&self, id) -> Option<Rc<str>>`",
+        "`Translate::translate(&self, message: &Message) -> Option<Text>`, with `message.id()` and `message.args()`; a `Text` is made from a `&'static str`, `String` or `Rc<str>`",
+    ),
+    (
+        "`translator.message(id, &args)`, `translator.text(id)`",
+        "`translator.translate(&Message::new(id).with_args(&args))`, `translator.translate(&Message::new(id))`",
+    ),
+    (
+        "matching a `Value`",
+        "matching its `value.kind()`, a `ValueKind`",
+    ),
+    (
+        "`ManualSource::navigation(&self) -> Vec<ManualGroup>`",
+        "`-> ManualNavigation`, collected from the groups",
+    ),
+    (
+        "`ManualGroup::new(title, items)`, `ManualItem::children(items)`",
+        "`ManualGroup::new(title).with_items(items)`, `ManualItem::with_children(items)`",
+    ),
+    (
+        "`ManualPage::heading(true)`, `ManualPage::blob(url)`",
+        "`ManualPage::with_heading(true)`, `ManualPage::with_blob(url)`",
+    ),
+    (
+        "the fields of `ManualPage`, `ManualGroup` and `ManualItem`",
+        "methods of the same names; `heading` is `has_heading()`",
+    ),
+];
+
 /// The translator in 0.24, with phrasebook.
 const L10N_0_24: &str = r#"// 0.23
 let book = Phrasebook::builder()
@@ -569,6 +604,15 @@ pub fn MigratingPage() -> Html {
                        `sockel-yew023`.") }
                 </p>
                 { table("From sockel to sockel-yew023", &["sockel", "sockel-yew023"], FRAMEWORK_CRATES) }
+                { sub_head("sockel-core 1.0") }
+                <p class={class::PROSE}>
+                    { prose("The types a translation engine or a manual format implements are \
+                       in sockel-core 1.0, which no longer follows sockel's version. An app \
+                       that takes its translator or manual from another crate needs a \
+                       version of that crate for sockel-core 1. One that implements \
+                       `Translate` or `ManualSource` itself changes this:") }
+                </p>
+                { table("sockel-core, 0.26 to 1.0", &["0.26", "1.0"], CORE_1_0) }
             </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "0.25 to 0.26") }

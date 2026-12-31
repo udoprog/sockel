@@ -13,7 +13,7 @@ use leptos::prelude::*;
 
 use crate::props::own;
 
-pub use sockel_core::l10n::{Args, Source, Translate, Translator, Value};
+pub use sockel_core::l10n::{Args, Message, Source, Text, Translate, Translator, Value, ValueKind};
 
 /// sockel's catalogs: every message its components say, in English and
 /// Swedish, in Fluent. A translation engine loads them, under [`PREFIX`],
@@ -145,9 +145,9 @@ impl Phrases {
         if let Some(text) = self
             .provided
             .and_then(|p| p.translator.try_get())
-            .and_then(|t| t.message(id.id, args))
+            .and_then(|t| t.translate(&Message::new(id.id).with_args(args)))
         {
-            return text;
+            return text.into();
         }
         id.en().render(args)
     }

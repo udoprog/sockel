@@ -2,4 +2,4 @@ kick = "1.0"
 name = "sockel-yew023"
 
 [[version_group]]
-crates = ["sockel", "sockel-core", "sockel-leptos08", "sockel-style", "sockel-yew023"]
+crates = ["sockel", "sockel-leptos08", "sockel-style", "sockel-yew023"]

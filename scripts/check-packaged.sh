@@ -31,7 +31,9 @@ cargo package --offline --no-verify --allow-dirty --exclude-lockfile --quiet -p 
 sockel_version=$(cargo pkgid --offline -p sockel-yew023 | sed 's/.*[@#]//')
 # Fresh mtimes, so a changed package rebuilds in the kept target.
 tar -xzmf "target/package/sockel-$sockel_version.crate" -C "$scratch/crates/sockel"
-for crate in core style yew023; do
+core_version=$(cargo pkgid --offline -p sockel-core | sed 's/.*[@#]//')
+tar -xzmf "target/package/sockel-core-$core_version.crate" -C "$scratch/crates/sockel"
+for crate in style yew023; do
     tar -xzmf "target/package/sockel-$crate-$sockel_version.crate" -C "$scratch/crates/sockel"
 done
 
@@ -76,7 +78,7 @@ cat >> Cargo.toml <<EOF
 
 [patch.crates-io]
 $deprecated_patch
-sockel-core = { path = "$scratch/crates/sockel/sockel-core-$sockel_version" }
+sockel-core = { path = "$scratch/crates/sockel/sockel-core-$core_version" }
 sockel-style = { path = "$scratch/crates/sockel/sockel-style-$sockel_version" }
 sockel-yew023 = { path = "$scratch/crates/sockel/sockel-yew023-$sockel_version" }
 

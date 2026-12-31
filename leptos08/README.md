@@ -6,8 +6,8 @@
 [<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/udoprog/sockel/ci.yml?branch=main&style=for-the-badge" height="20">](https://github.com/udoprog/sockel/actions?query=branch%3Amain)
 
 sockel's components for [Leptos] 0.8: components that hold still, each
-shipped with its Sass. An experiment so far: only [`Switch`] is here, and
-[sockel-yew023] has them all.
+shipped with its Sass. Not all are ported yet; [sockel-yew023] has
+them all.
 
 The app loads the styles with `@forward "pkg:sockel-leptos08";`, as the
 docs of sockel-yew023 say for that crate, and picks how Leptos renders
@@ -16,6 +16,5 @@ with its own `leptos` dependency's `csr`, `hydrate` or `ssr` feature.
 Each framework has a crate of its own because `view!` names leptos as
 `::leptos`, so a crate can only render with one version of it.
 
-[`Switch`]: https://docs.rs/sockel-leptos08/latest/sockel_leptos08/fn.Switch.html
 [sockel-yew023]: https://docs.rs/sockel-yew023
 [Leptos]: https://leptos.dev

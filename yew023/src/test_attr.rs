@@ -2,7 +2,7 @@
 //! `data-testid` unless the app builds with `SOCKEL_TEST_ID_ATTR` set.
 
 /// The attribute name test ids are written to.
-pub const ATTR: &str = match option_env!("SOCKEL_TEST_ID_ATTR") {
+pub(crate) const ATTR: &str = match option_env!("SOCKEL_TEST_ID_ATTR") {
     Some(name) => name,
     None => "data-testid",
 };

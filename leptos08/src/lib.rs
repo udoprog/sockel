@@ -44,6 +44,7 @@ mod field_context;
 mod navigate;
 #[allow(unexpected_cfgs)]
 mod roving;
+mod test_attr;
 mod testid;
 #[allow(unexpected_cfgs)]
 mod timer;
