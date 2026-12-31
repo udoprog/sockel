@@ -412,16 +412,21 @@ pub fn Menu(
         .on_click(click)
         .build();
     button.children = text.map(|text| Box::new(move || live(text).into_any()) as Children);
-    let button =
-        Button(button).add_any_attr((aria_haspopup("menu"), on(leptos::ev::keydown, keydown)));
-    let button = if on_click.is_some() || untrack(|| own(pressed)).is_some() {
-        let menu = move |e: MouseEvent| {
-            if !disabled.try_get_untracked().unwrap_or_default() && !opened() {
-                e.prevent_default();
-                set_open(true);
-            }
-        };
-        view! { <span class=class::CONTEXT_TARGET on:contextmenu={menu}>{button}</span> }.into_any()
+    // A tool of its own, which a right-click opens the menu of.
+    let is_tool = move || on_click.is_some() || untrack(|| own(pressed)).is_some();
+    let right_click = move |e: MouseEvent| {
+        if is_tool() && !disabled.try_get_untracked().unwrap_or_default() && !opened() {
+            e.prevent_default();
+            set_open(true);
+        }
+    };
+    let button = Button(button).add_any_attr((
+        aria_haspopup("menu"),
+        on(leptos::ev::keydown, keydown),
+        on(leptos::ev::contextmenu, right_click),
+    ));
+    let button = if is_tool() {
+        view! { <span class=class::CONTEXT_TARGET>{button}</span> }.into_any()
     } else {
         button.into_any()
     };
