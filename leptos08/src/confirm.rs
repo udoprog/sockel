@@ -85,11 +85,10 @@ impl Pair {
     /// The button that takes the focus.
     fn safe(&self) -> ElementRef {
         let (danger, cancel, accept) = (self.danger, self.cancel_ref, self.accept_ref);
-        Signal::derive(move || {
+        ElementRef::reading(move || {
             let node = if get(danger) { cancel } else { accept };
             node.get().map(SendWrapper::new)
         })
-        .into()
     }
 
     fn buttons(&self) -> impl IntoView + use<> {
@@ -215,9 +214,10 @@ pub fn Confirm(
         accept_ref: ElementRef::new(),
     };
     let safe = pair.safe();
+    let is_open = Memo::new(move |_| get(open));
     Effect::new(move |_| {
         let node = safe.cast::<HtmlElement>().filter(|e| e.is_connected());
-        if get(open)
+        if is_open.get()
             && let Some(node) = node
         {
             // After the dialog has taken the focus itself.

@@ -30,6 +30,15 @@ impl ElementRef {
         Self(Kind::Filled(RwSignal::new(None)))
     }
 
+    /// The element `read` gives, telling only of another one.
+    pub(crate) fn reading(read: impl Fn() -> Held + Send + Sync + 'static) -> Self {
+        let element = Memo::new_with_compare(
+            move |_| read(),
+            |before, now| before.map(Option::as_deref) != now.map(Option::as_deref),
+        );
+        Self(Kind::Read(element.into()))
+    }
+
     /// The element once it is there, followed by what reads it.
     pub fn get(self) -> Option<Element> {
         let held = match self.0 {
@@ -57,10 +66,10 @@ where
     E::Output: JsCast + Clone + 'static,
 {
     fn from(node: NodeRef<E>) -> Self {
-        Self(Kind::Read(Signal::derive(move || {
+        Self::reading(move || {
             let element = node.try_get().flatten()?;
             Some(SendWrapper::new(element.unchecked_into()))
-        })))
+        })
     }
 }
 
