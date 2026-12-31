@@ -13,7 +13,7 @@ keywords = ["components", "css", "leptos", "ui", "wasm"]
 categories = ["gui", "wasm", "web-programming"]
 
 [package.metadata.docs.rs]
-features = ["diff", "terminal"]
+features = ["cast-player", "diff", "terminal"]
 
 [package.metadata.trug]
 classes = "src/class.rs"
@@ -28,6 +28,7 @@ badge = ["icons", "sockel-style/badge"]
 brand-logo = ["sockel-style/brand-logo"]
 button = ["icons", "skeleton", "sockel-style/button"]
 card-grid = ["sockel-style/card-grid"]
+cast-player = ["button", "dep:serde_json", "terminal", "sockel-style/cast-player"]
 checkbox = ["icons", "sockel-style/checkbox"]
 chip = ["icons", "sockel-style/chip"]
 chip-select = ["chip", "layout", "search-select", "sockel-style/chip-select"]
@@ -86,6 +87,7 @@ toggles = ["checkbox", "chip", "choice", "switch", "sockel-style/toggles"]
 avt = { version = "0.21.0", optional = true }
 leptos = { version = "0.8.23", default-features = false }
 send_wrapper = "0.6.0"
+serde_json = { version = "1.0.158", optional = true }
 similar = { version = "3.3.0", default-features = false, optional = true }
 sockel-core = { version = "1.0.0", path = "../core" }
 sockel-style = { version = "0.26.3", path = "../style", default-features = false }

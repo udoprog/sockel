@@ -1671,3 +1671,28 @@ same! { terminals:
     { <y::Terminal handle={written!(y)} title="Shell" prompt="$ " busy=true input_label="Line" /> }
         => { <l::Terminal handle=written!(l) title="Shell" prompt="$ " busy=true input_label="Line" /> },
 }
+
+const CAST: &str = "{\"version\": 2, \"width\": 12, \"height\": 2, \"title\": \"Demo\", \"theme\": \
+    {\"fg\": \"#111111\", \"bg\": \"#eeeeee\", \"palette\": \
+    \"#000000:#000001:#000002:#000003:#000004:#000005:#000006:#000007\"}}\n\
+    [1, \"o\", \"a\\u001b[1;31mb\"]\n[92.5, \"o\", \"\\u001b[m日\"]";
+
+fn yew_cast() -> std::rc::Rc<y::Cast> {
+    std::rc::Rc::new(y::Cast::parse(CAST).unwrap())
+}
+
+fn leptos_cast() -> std::sync::Arc<l::Cast> {
+    std::sync::Arc::new(l::Cast::parse(CAST).unwrap())
+}
+
+const SECOND: std::time::Duration = std::time::Duration::from_secs(1);
+
+same! { cast_players:
+    { <y::CastPlayer cast={yew_cast()} /> } => { <l::CastPlayer cast=leptos_cast() /> },
+    { <y::CastPlayer cast={yew_cast()} at={SECOND} start={SECOND} idle_limit={2.0} speed={2.0} looped=true
+        autoplay=true ignore_theme=true title="Given" label="Named" class="mine" testid="t" /> }
+        => { <l::CastPlayer cast=leptos_cast() at=SECOND start=SECOND idle_limit=2.0 speed=2.0 looped=true
+            autoplay=true ignore_theme=true title="Given" label="Named" class="mine" testid="t" /> },
+    { <y::CastPlayer cast={yew_cast()} controls=false handle={y::CastPlayerHandle::new()} /> }
+        => { <l::CastPlayer cast=leptos_cast() controls=false handle=l::CastPlayerHandle::new() /> },
+}

@@ -1,6 +1,7 @@
 //! The pages' components in Leptos, each an [`Island`](crate::framework::Island)
 //! in its page that follows what the page's controls set.
 
+pub mod cast_player;
 pub mod code;
 pub mod color_select;
 pub mod confirms;

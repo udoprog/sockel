@@ -14,6 +14,15 @@ pub fn use_breakpoint(name: impl Into<Signal<String>>) -> Signal<bool> {
     use_media(Signal::derive(move || above_query(&get(name))))
 }
 
+/// Whether the user asks for less motion, following the setting. False when
+/// rendered on a server.
+#[cfg(feature = "cast-player")]
+pub(crate) fn use_reduced_motion() -> Signal<bool> {
+    use_media(Signal::stored(Some(
+        "(prefers-reduced-motion: reduce)".to_owned(),
+    )))
+}
+
 /// Whether the media query holds. False for none, and when rendered on a
 /// server.
 fn use_media(query: Signal<Option<String>>) -> Signal<bool> {

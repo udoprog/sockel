@@ -98,6 +98,16 @@ mod brand_logo;
 mod button;
 #[cfg(feature = "card-grid")]
 mod card_grid;
+#[cfg(feature = "cast-player")]
+mod cast;
+#[cfg(feature = "cast-player")]
+mod cast_playback;
+#[cfg(feature = "cast-player")]
+mod cast_player;
+#[cfg(feature = "cast-player")]
+mod cast_screen;
+#[cfg(feature = "cast-player")]
+mod cast_state;
 #[cfg(feature = "diff")]
 mod changes;
 #[cfg(feature = "checkbox")]
@@ -344,6 +354,12 @@ pub use brand_logo::{BrandLogo, BrandLogoProps, Theme};
 pub use button::{Button, ButtonFace, ButtonProps, ButtonSize, ButtonVariant};
 #[cfg(feature = "card-grid")]
 pub use card_grid::{CardGrid, CardGridProps, GridSize, card_grid};
+#[cfg(feature = "cast-player")]
+pub use cast::{Cast, CastError, CastErrorKind};
+#[cfg(feature = "cast-player")]
+pub use cast_playback::CastPlayback;
+#[cfg(feature = "cast-player")]
+pub use cast_player::{CastPlayer, CastPlayerHandle, CastPlayerProps, cast_player};
 #[cfg(feature = "diff")]
 pub use changes::{Change, ChangeKind};
 #[cfg(feature = "checkbox")]

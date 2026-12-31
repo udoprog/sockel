@@ -49,6 +49,7 @@ pub const LEPTOS_PAGES: &[&str] = &[
     "app-shell",
     "bottom-nav-more",
     "card-grid",
+    "cast-player",
     "chip-select",
     "choice-popup",
     "code-editor",
