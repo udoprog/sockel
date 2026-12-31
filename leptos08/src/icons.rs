@@ -187,6 +187,19 @@ pub fn use_icons() -> IconSet {
     use_context::<IconSet>().unwrap_or_default()
 }
 
+/// The icon for `glyph`, from the app's set or the built-in one.
+pub fn use_icon(glyph: Glyph) -> AnyView {
+    use_icons().get(glyph)
+}
+
+/// The app icon `name`; empty, with a debug warning, when the set lacks it.
+pub fn use_icon_named(name: &str) -> AnyView {
+    use_icons().get_named(name).unwrap_or_else(|| {
+        missing(name);
+        ().into_any()
+    })
+}
+
 fn missing(name: &str) {
     if cfg!(all(debug_assertions, target_arch = "wasm32")) {
         leptos::logging::warn!("sockel: no icon named {name:?} in the IconSet");
@@ -235,4 +248,26 @@ pub fn Icon(
         (None, None) => None,
     };
     view! { <span class=classes aria-hidden="true">{content}</span> }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_icon_functions_read_the_apps_set() {
+        Owner::new().with(|| {
+            assert!(use_icon(Glyph::Close).to_html().contains("M4 4l8 8"));
+
+            let set = IconSet::default()
+                .with(Glyph::Close, || view! { <b>"close"</b> })
+                .with_named("trash", || view! { <b>"bin"</b> });
+            provide_context(set);
+
+            assert!(use_icon(Glyph::Close).to_html().contains("<b>close</b>"));
+            assert!(use_icon(Glyph::Check).to_html().contains("M3.5 8.5"));
+            assert!(use_icon_named("trash").to_html().contains("<b>bin</b>"));
+            assert!(!use_icon_named("nope").to_html().contains("<b>"));
+        });
+    }
 }

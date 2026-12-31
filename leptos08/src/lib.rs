@@ -487,7 +487,7 @@ pub use head::{Head, HeadLevel, PageHead, PageHeadProps, SectionHead, SectionHea
 #[cfg(feature = "button")]
 pub use icon_button::{IconButton, IconButtonProps, icon_button};
 #[cfg(feature = "icons")]
-pub use icons::{Glyph, Icon, IconProps, IconSet, icon, use_icons};
+pub use icons::{Glyph, Icon, IconProps, IconSet, icon, use_icon, use_icon_named, use_icons};
 #[cfg(feature = "media")]
 pub use image::{
     Avatar, AvatarProps, AvatarSize, Image, ImageProps, Ratio, Status, avatar, image, initials,
