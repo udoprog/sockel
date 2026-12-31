@@ -118,6 +118,10 @@ pub fn Button(
     /// The icon comes after the label.
     #[prop(optional)]
     trailing: bool,
+    /// Keep the label's place when there are no children, so `trailing`,
+    /// `spread` and `justify` work with an icon alone.
+    #[prop(optional)]
+    labelled: bool,
     /// Ends in a chevron after the label, as a menu's opener does, beside
     /// a leading icon too.
     #[prop(into, optional)]
@@ -206,7 +210,8 @@ pub fn Button(
     #[prop(optional)]
     children: Option<Children>,
 ) -> impl IntoView {
-    let (has_icon, has_label, has_after) = (icon.is_some(), children.is_some(), after.is_some());
+    let (has_icon, has_after) = (icon.is_some(), after.is_some());
+    let has_label = labelled || children.is_some();
     let both = has_icon && has_label;
     let classes = move || {
         let options = ButtonFace::default()
@@ -234,11 +239,11 @@ pub fn Button(
     let icon = icon.map(|icon| {
         view! { <span class=class::BUTTON_ICON aria-hidden="true">{live(icon)}</span> }
     });
-    let text_label = children.map(|children| {
+    let text_label = has_label.then(|| {
         view! {
             <span class=move || classes!(class::BUTTON_LABEL, folds())
                 {..custom_attribute(ATTR, text(label_testid))}>
-                {children()}
+                {children.map(|children| children())}
             </span>
         }
     });

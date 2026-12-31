@@ -250,6 +250,8 @@ same! { buttons:
         => { <l::Button icon=mark() wide=true label="Close" pressed=false /> },
     { <y::Button icon={html! { <i>{ "m" }</i> }} trailing=true chevron=true fold=true fold_wide=true spread=true justify=true expanded=true after={html! { <b>{ "2" }</b> }}>{ "Save" }</y::Button> }
         => { <l::Button icon=mark() trailing=true chevron=true fold=true fold_wide=true spread=true justify=true expanded=true after=|| view! { <b>"2"</b> }>"Save"</l::Button> },
+    { <y::Button icon={html! { <i>{ "m" }</i> }} labelled=true justify=true label="Close" /> }
+        => { <l::Button icon=mark() labelled=true justify=true label="Close" /> },
     { <y::Button href="/a" selected=true link=true unavailable=true busy_mark=true autofocus=true>{ "Go" }</y::Button> }
         => { <l::Button href="/a" selected=true link=true unavailable=true busy_mark=true autofocus=true>"Go"</l::Button> },
     { <y::Button href="/a" disabled=true controls="m" tabindex="-1">{ "Go" }</y::Button> }
