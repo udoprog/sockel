@@ -34,9 +34,9 @@ that checks nothing moves.
 ## Getting started
 
 sockel has a crate per framework, as each framework's macros name its own
-crate: this is `sockel-yew023`, for Yew 0.23, and [`sockel-leptos08`] is an
-experiment for Leptos 0.8 with its first component. The `sockel` crate is
-deprecated: it re-exports `sockel-yew023`.
+crate: this is `sockel-yew023`, for Yew 0.23, and [`sockel-leptos08`] has
+most of the components for Leptos 0.8. The `sockel` crate is deprecated: it
+re-exports `sockel-yew023`.
 
 An app depends on `sockel-yew023`, and [trug] builds it: trug compiles the app's
 Sass with sockel's into one stylesheet, links it in the page, and writes a
@@ -355,7 +355,7 @@ build and a provided translator changes nothing.
   renders each with [`MaskIcon`], in the text's colour. Another brand's
   logo, which may not be recoloured, is a [`BrandLogo`] of its owner's files.
   sockel ships GitHub's as the named set `github`, kept apart in
-  [`brands/`](https://github.com/udoprog/sockel/tree/main/brands) under
+  [`brands/`](https://github.com/udoprog/sockel/tree/main/style/brands) under
   GitHub's terms rather than sockel's license: grant
   `read = ["icons/*.svg", "pkg:sockel-style/brands/github/*.svg"]` (trug-icons
   lists the app's `icons` folder even when there is none), list the files
