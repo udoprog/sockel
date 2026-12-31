@@ -220,7 +220,7 @@ fn App() -> Html {
                         </Cluster>
                     }
                     if unported {
-                        <Notice>{ format!("Not ported to {} yet: shown in Yew.", *framework) }</Notice>
+                        <Notice>{ "The examples on this page are in Yew." }</Notice>
                     }
                     <div key={page.id} class={sockel_yew023::class::CONTENTS}>{ (page.render)() }</div>
                 </Stack>

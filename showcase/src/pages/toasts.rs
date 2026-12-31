@@ -192,7 +192,7 @@ pub fn ToastPage() -> Html {
                    (default `TOAST_MS`, `8000` ms, or `0` until dismissed), and provide `action`, \
                    `on_action`, and `on_dismiss`. Hovering or focusing a toast pauses its timer, and \
                    enabling `shortcut` wires Ctrl+Z or Cmd+Z outside text inputs to trigger the \
-                   action. Use the controls below—including Live toast—and copy the generated Yew \
+                   action. Use the controls below—including Live toast—and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -318,7 +318,7 @@ pub fn SaveBarPage() -> Html {
                    focused fields clear of it. By default `guard` is enabled and holds an \
                    `UnloadGuard` (also available via `use_unload_guard`) while `dirty` is true so \
                    the browser warns before closing the tab. Try the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("SaveBarBox::default().dirty(dirty).sticky(sticky).classes()", &SaveBarBox::default().dirty(*dirty).sticky(*sticky).classes()) }

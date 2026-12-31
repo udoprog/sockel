@@ -251,7 +251,7 @@ pub fn ColorSelectPage() -> Html {
                    choose `width` (`ColorSelectWidth::Fixed`, `Fill`, or `Swatch` for an \
                    icon-like swatch button), and match form controls with `size`, `placeholder`, \
                    `invalid`, `disabled`, and `busy`. The trigger holds a fixed width even while \
-                   the palette is loading. Try the controls below and copy the generated Yew \
+                   the palette is loading. Try the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>

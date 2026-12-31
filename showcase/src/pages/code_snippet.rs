@@ -138,7 +138,7 @@ pub fn CodeSnippetPage() -> Html {
                    its message as a tooltip. Set `inline` to render a `<code>` element instead of \
                    a `<pre>` block, or place a block snippet directly inside an `ErrorBox` to \
                    point at the offending expression. Toggle the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }

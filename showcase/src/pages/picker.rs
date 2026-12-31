@@ -537,7 +537,7 @@ pub fn PickerPage() -> Html {
                    set—a search field appears with prefix matches ranked first, while the popup \
                    holds a fixed `--picker-rows` height. Use `variant` (`PickerVariant::Field` or \
                    `Small`), `detail_below`, `page_size`, `filter`, `busy`, `fit`, or `sheet` to \
-                   tailor the popup. Try the controls below and copy the generated Yew markup \
+                   tailor the popup. Try the controls below and copy the generated markup \
                    from the Code panel.") }
             </p>
             <Demo controls={settings_controls(&settings)} {code}>
@@ -622,7 +622,7 @@ pub fn PickerMenuPage() -> Html {
                    `on_toggle`, and footer children (such as a Done button) when users should \
                    toggle several items before closing, or set `field=true` and `chevron=true` to \
                    style the trigger like a field. Try the controls below and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }
@@ -700,7 +700,7 @@ pub fn PickerDialogPage() -> Html {
                    `chosen`, and footer `actions` such as a Done button). You can also embed the \
                    underlying `ChoiceList<T>` directly inline on a page, as shown below; in both \
                    places its height stays steady as you filter or see an empty result. Try the \
-                   inline list and dialog below, then copy the generated Yew markup from the Code \
+                   inline list and dialog below, then copy the generated markup from the Code \
                    panel.") }
             </p>
             <Demo {controls} {code}>
@@ -750,7 +750,7 @@ pub fn ChoicePopupPage() -> Html {
                    `anchor`, control visibility with `open` and `on_dismiss`, and optionally set \
                    `align`, `width`, `fit`, or `sheet` (with `title` on phones). Pressing Escape, \
                    tabbing away, or clicking outside dismisses the popup and returns focus to the \
-                   trigger. Click the button below to try it out and copy the generated Yew \
+                   trigger. Click the button below to try it out and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo controls={Html::default()} {code}>

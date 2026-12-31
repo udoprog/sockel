@@ -102,7 +102,7 @@ pub fn ImagePage() -> Html {
                    `src` (`Option<AttrValue>`), descriptive `alt` text, `lazy` (enabled by \
                    default for `loading=\"lazy\"`), and optional `onload` or `onerror` callbacks; \
                    while loading, broken, or `None`, Sockel displays a status placeholder inside \
-                   the same box. Switch the source and ratio below, then copy the generated Yew \
+                   the same box. Switch the source and ratio below, then copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -188,7 +188,7 @@ pub fn AvatarPage() -> Html {
                    `Huge`, driven by `--avatar-*` tokens), and `lazy` (enabled by default). The \
                    initials sit behind the image so loading, missing, or failed URLs never change \
                    the avatar's box. Try changing the source, name, and size below, then copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {

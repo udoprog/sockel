@@ -212,7 +212,7 @@ pub fn PopoverPage() -> Html {
                    trigger's width with `match_anchor`, or disable the mobile bottom sheet with \
                    `sheet=false`. Use `focus_first`, `focus`, or `keep_focus` to control focus on \
                    open, and `flush` to remove default padding. Try the controls below and copy \
-                   the generated Yew markup from the Code panel.") }
+                   the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { demo }

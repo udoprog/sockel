@@ -112,7 +112,7 @@ pub fn TooltipPage() -> Html {
                    hover delay with `delay`. For lightweight tips across many elements without \
                    wiring up individual `NodeRef`s, mount `DataTips` once in your app and add a \
                    `data-tip` attribute to any element. Test both modes below by hovering or \
-                   tabbing to the button, then copy the generated Yew markup from the Code panel.") }
+                   tabbing to the button, then copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 if *attribute && framework == Framework::Leptos08 {
@@ -209,7 +209,7 @@ pub fn HoverCardPage() -> Html {
                    adjust placement with `side`, `align`, `title`, and `delay` (defaulting to \
                    `HOVER_CARD_DELAY`, 400 ms). Unlike a tooltip, the card stays open while you \
                    move the pointer onto it so interactive elements inside remain usable. Hover or \
-                   focus the button below, adjust the options, and copy the generated Yew markup \
+                   focus the button below, adjust the options, and copy the generated markup \
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -301,7 +301,7 @@ pub fn ReasonButtonPage() -> Html {
                    show a loading spinner and status tooltip while work runs. Because it \
                    remains the same button across available, unavailable, and busy states, its \
                    size and focus stay put. Use the controls below to switch states and copy \
-                   the generated Yew markup from the Code panel.") }
+                   the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Cluster>

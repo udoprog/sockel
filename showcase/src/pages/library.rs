@@ -211,7 +211,7 @@ pub fn LibraryToolbarPage() -> Html {
                    `filters_icon` and `filters_label`; with no children, only the search field renders. By default \
                    the toolbar manages its own open state (opening automatically when `active > \
                    0`), or you can control it with `open` and `on_toggle`. Try searching and \
-                   toggling filters below, then copy the generated Yew markup from the Code \
+                   toggling filters below, then copy the generated markup from the Code \
                    panel.") }
             </p>
             <Demo {controls} {code}>

@@ -327,7 +327,7 @@ pub fn FileBrowserPage() -> Html {
                    filter or append suffixes via `extensions` (in Save mode the first extension \
                    is added automatically and overwriting asks first), and override `folder_icon` \
                    or `file_icon`. Open the simulated filesystem below to browse, filter `.gz` \
-                   files, or test Save and Folder modes, then copy the generated Yew markup from \
+                   files, or test Save and Folder modes, then copy the generated markup from \
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>

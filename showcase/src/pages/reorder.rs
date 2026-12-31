@@ -493,7 +493,7 @@ pub fn ReorderPage() -> Html {
                    handle to lift, arrow keys to aim, Space to drop, Escape to cancel, or \
                    Alt+Arrow to move in one step. The other rows slide out of the \
                    lifted one's way, so the gap is where it lands. Experiment with the modes below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }

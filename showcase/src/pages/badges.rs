@@ -100,7 +100,7 @@ pub fn PillPage() -> Html {
                    `disabled`) to render the pill as an interactive button without changing its \
                    size, or call `PillFace::default().tone(tone).plain(plain).button(button).classes()` if you need the classes \
                    on your own element. \
-                   Try the controls below and copy the generated Yew markup from the Code panel.") }
+                   Try the controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
@@ -201,7 +201,7 @@ pub fn BadgePage() -> Html {
                    parent such as an icon or tab. On `Dot`, toggle `on` (enabled by default) \
                    between a filled circle and a hollow ring of the exact same size, and pass \
                    `label` whenever screen readers should announce the status instead of treating \
-                   it as decorative. Experiment with the controls below and copy the generated Yew \
+                   it as decorative. Experiment with the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -293,7 +293,7 @@ pub fn CountPage() -> Html {
                    preventing neighbouring text from shifting as numbers grow. Enable `hide_zero` \
                    to hide the figure at zero while keeping its space, or set `inherit` when \
                    placing a count inside a coloured or selected control so it matches its \
-                   parent's text colour. Adjust the controls below and copy the generated Yew \
+                   parent's text colour. Adjust the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -403,7 +403,7 @@ pub fn StatusLabelPage() -> Html {
                    wide as its longest message. Set `tone` for semantic colouring, enable `spinner` \
                    to reserve a leading spinner slot that activates with `busy`, and set `pill` to \
                    render it with pill styling. Use the controls below to switch states and copy \
-                   the generated Yew markup from the Code panel.") }
+                   the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>

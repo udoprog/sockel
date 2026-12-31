@@ -103,7 +103,7 @@ pub fn StackPage() -> Html {
                    `section`, `ul`, or `ol`—list tags automatically strip default browser bullets \
                    and padding. Pass `flush=true` to remove top and bottom margins on direct \
                    children such as paragraphs so the gap stays even. Adjust the controls below \
-                   to preview spacing and elements, then copy the generated Yew markup from the \
+                   to preview spacing and elements, then copy the generated markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -209,7 +209,7 @@ pub fn ClusterPage() -> Html {
                    inside surrounding text, `lines=true` to pull wrapped lines closer together \
                    (`--space-1`), `flush=true` to zero direct children's vertical margins, or \
                    `tag` for a semantic wrapper such as `ul`. Try the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {
@@ -319,7 +319,7 @@ pub fn ToolbarPage() -> Html {
                    children to push trailing controls to the far end. For toolbars whose groups \
                    should wrap cleanly onto multiple lines instead of scrolling, see `ToolBand`. \
                    Use the controls below to experiment with spacing and layout, then copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {
@@ -418,7 +418,7 @@ pub fn CardPage() -> Html {
                    vertically like a `Stack` without nesting an extra wrapper, and `tag` to pick \
                    the HTML element (`div`, `section`, `li`, and so on). For a card that acts as \
                    a link or button itself, apply `CardBox::default().link(true).classes()` \
-                   directly to your element. Try the controls below and copy the generated Yew markup from \
+                   directly to your element. Try the controls below and copy the generated markup from \
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -536,8 +536,8 @@ pub fn ClassesPage() -> Html {
                    `CardBox` when you want Sockel's layout styling on an existing HTML \
                    element—such as a `<ul>`, `<nav>`, or `<a>`—without adding an extra wrapper \
                    node. Start from `default()` and set the options you need with their \
-                   setters; each returns a Yew `Classes` value. Adjust the controls \
-                   below to inspect the generated class lists and copy the Yew markup from the \
+                   setters; `classes()` gives a `Classes` in Yew and a `String` in Leptos. Adjust the controls \
+                   below to inspect the generated class lists and copy the markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>

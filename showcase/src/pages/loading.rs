@@ -53,7 +53,7 @@ pub fn SpinnerPage() -> Html {
                    the spinner stands on its own so screen readers announce it with \
                    `role=\"status\"`; omit `label` when adjacent text already describes the \
                    activity so it stays hidden as decoration. Try the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {
@@ -159,7 +159,7 @@ pub fn SkeletonPage() -> Html {
                    to stack several placeholders (with the last line shortened automatically), and \
                    pass `width` for a custom CSS length. Skeletons are hidden from screen readers, \
                    so pair them with a status message or wrap them in `Loadable`. Use the controls \
-                   below to compare shapes and copy the generated Yew markup from the Code panel.") }
+                   below to compare shapes and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown(&format!("skeleton({name}, short)"), &skeleton(*shape, false)) }
@@ -294,7 +294,7 @@ pub fn LoadablePage() -> Html {
                    before data arrives. Set `rows` or pass a custom `placeholder` for the loading \
                    view, customise the empty view with `empty` or `empty_title`, and wire up \
                    `error`, `error_cause`, `on_retry`, and `retrying` for error recovery. Switch \
-                   states with the controls below and copy the generated Yew markup from the Code \
+                   states with the controls below and copy the generated markup from the Code \
                    panel.") }
             </p>
             <Demo {controls} {code}>

@@ -319,7 +319,7 @@ pub fn DialogPage() -> Html {
                    its own layout and scrolling, or `sheet=false` to keep a centred modal on \
                    phones. Tab stays trapped inside, Escape closes nested overlays from innermost \
                    to outermost, and focus returns to the trigger when closed. Use the controls \
-                   below and copy the generated Yew markup from the Code panel.") }
+                   below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { demo }

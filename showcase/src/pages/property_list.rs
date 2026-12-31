@@ -240,7 +240,7 @@ pub fn PropertyListPage() -> Html {
                    place a `Picker` or `Select` (`fill`) that saves immediately on selection. \
                    Press Enter or blur to commit a single line, Ctrl+Enter or Cmd+Enter to save \
                    multiline text, and Escape to cancel. Try the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }

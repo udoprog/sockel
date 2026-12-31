@@ -425,7 +425,7 @@ pub fn TablePage() -> Html {
                    breakpoint. Enable `top=true` where rows run to several lines, so their \
                    cells, checkboxes and actions share the first one. `flagged` marks a row's \
                    edge, in its `tone`. Mark cells with `numeric`, `title`, `actions`, `full`, `wrap`, or \
-                   `hidden` as needed. Try the controls below and copy the generated Yew markup \
+                   `hidden` as needed. Try the controls below and copy the generated markup \
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -538,7 +538,7 @@ pub fn SortHeaderPage() -> Html {
                    numeric headings, and `on_sort` to receive the next `Option<SortDirection>` \
                    computed by `next_sort`. Clicking a header cycles from unsorted to `first`, \
                    then to the reverse direction, and back to unsorted while updating \
-                   `aria-sort`. Use the controls below and copy the generated Yew markup from the \
+                   `aria-sort`. Use the controls below and copy the generated markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>

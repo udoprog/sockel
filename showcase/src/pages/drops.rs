@@ -175,7 +175,7 @@ pub fn DropZonePage() -> Html {
                    and `on_refused` to react to `Refusal::Type` or `Refusal::TooLarge`. Pass \
                    `pick` to include a file-picker button, `paste` to accept pasted files outside \
                    text inputs, and `tall` to keep the overlay label visible when the zone \
-                   scrolls. Try the controls below and copy the generated Yew markup from the \
+                   scrolls. Try the controls below and copy the generated markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>

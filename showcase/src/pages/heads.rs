@@ -332,7 +332,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
              `meta_below`), and either a `crumbs` trail or a `back` link. Place action buttons \
              as children to align them at the end, and apply modifier classes such as \
              `sockel_yew023::class::COMPACT` or `sockel_yew023::class::ONE_ROW` via `class`. Toggle the \
-             controls below to combine slots and copy the generated Yew markup from the Code panel.",
+             controls below to combine slots and copy the generated markup from the Code panel.",
         ),
         _ => prose(
             "Use `SectionHead` to introduce a subsection inside a page or card; it accepts the \
@@ -341,7 +341,7 @@ pub fn HeadPage(props: &HeadPageProps) -> Html {
              `back`, or `meta`, and place section actions as children. You can also pass section \
              modifier classes such as `sockel_yew023::class::LABEL`, `sockel_yew023::class::LIST`, \
              `sockel_yew023::class::NESTED`, `COMPACT`, or `ONE_ROW` via `class`. Toggle the controls \
-             below and copy the generated Yew markup from the Code panel.",
+             below and copy the generated markup from the Code panel.",
         ),
     };
 

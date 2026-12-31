@@ -179,7 +179,7 @@ pub fn ReorderTreePage() -> Html {
                    groups), `body_drag=true` to drag rows from anywhere off their controls with a \
                    mouse, and `disabled` or `titles` as needed. Keyboard users press Space to \
                    lift a handle, arrow keys to step into and out of nested lists, Space to drop, \
-                   and Escape to cancel. Try reordering below and copy the generated Yew markup \
+                   and Escape to cancel. Try reordering below and copy the generated markup \
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>

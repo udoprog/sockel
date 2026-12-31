@@ -282,7 +282,7 @@ pub fn ConfirmPage() -> Html {
                    destructive action by accident). To ask from async event handlers without \
                    managing open state yourself, mount `ConfirmHost` once near your app root and \
                    await `ask(ConfirmRequest::new(title, explanation))`. Try both approaches below \
-                   and copy the generated Yew markup from the Code panel.") }
+                   and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
             { opened }
@@ -460,7 +460,7 @@ pub fn ConfirmPopoverPage() -> Html {
                    with an optional `explanation_icon`, or use `ConfirmButton` to bundle the \
                    trigger button and popover into one component. On phones it adapts into a \
                    bottom sheet, and closing it returns focus to the trigger. Try the modes below \
-                   and copy the generated Yew markup from the Code panel.") }
+                   and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {
@@ -582,7 +582,7 @@ pub fn ConfirmInlinePage() -> Html {
                    `busy` while the action runs; pass `asking` and `on_ask` to control the \
                    confirmation state from the parent, or `no_label` and `yes_label` to \
                    customise the button text. Try the controls below and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack>

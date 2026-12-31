@@ -207,7 +207,7 @@ pub fn RowListPage() -> Html {
                    `start` (for a leading icon or drag handle), `top=true` for taller wrapped \
                    rows, and trailing controls such as `ActionRow` or a `Checkbox` as children. \
                    Use `RowListBox::default().divided(divided).boxed(boxed).classes()` and `row_list_item(top)` when applying classes \
-                   to your own elements. Try the controls below and copy the generated Yew markup \
+                   to your own elements. Try the controls below and copy the generated markup \
                    from the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -312,7 +312,7 @@ pub fn PickRowPage() -> Html {
                    `onclick` (plus optional `ondblclick` and `onkeydown`). Trailing content such \
                    as a chevron or badge goes in `children`, and `pick_row()` returns the base \
                    class if you style your own button. Click a row below or adjust the controls, \
-                   then copy the generated Yew markup from the Code panel.") }
+                   then copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("pick_row()", &pick_row()) }
@@ -423,7 +423,7 @@ pub fn SelectionBarPage() -> Html {
                    `role=\"status\"`, `inset=true` to align with list row padding, and \
                    `sticky=true` to pin it to the bottom of a scroll container. Place bulk action \
                    buttons in `children`, or use `SelectionBarBox::default().idle(idle).inset(inset).sticky(sticky).classes()` directly. \
-                   Toggle row checkboxes or controls below and copy the generated Yew markup from \
+                   Toggle row checkboxes or controls below and copy the generated markup from \
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>
@@ -502,7 +502,7 @@ pub fn ActionRowPage() -> Html {
                    line, or use `ActionRowBox::default().overlay(overlay).nowrap(nowrap).classes()` directly. This page also \
                    demonstrates the companion `REVEAL_HOST`/`REVEAL` hover-reveal classes and \
                    `MENU_ROW` button style. Try hovering or tabbing into the rows below, then \
-                   copy the generated Yew markup from the Code panel.") }
+                   copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("ActionRowBox::default().overlay(overlay).nowrap(nowrap).classes()", &ActionRowBox::default().overlay(*overlay).nowrap(*nowrap).classes()) }
@@ -597,7 +597,7 @@ pub fn CardGridPage() -> Html {
                    that fit two abreast on phones) and optionally change the wrapper element with \
                    `tag` (`ul` by default, so children should be `li` elements such as `<Card \
                    tag=\"li\">`). Use the `card_grid(size)` class helper when styling an existing \
-                   container directly. Adjust the controls below and copy the generated Yew \
+                   container directly. Adjust the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>

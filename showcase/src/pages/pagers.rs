@@ -139,7 +139,7 @@ pub fn PagerPage() -> Html {
                    minimum `5`), toggle `edges` for First/Last buttons or `phone_steps` on \
                    narrow screens, and pass `summary` (`PagerSummary`) or `counts` (`PagerCounts`) \
                    for an item-range readout. Set `busy` or `disabled` while fetching the next \
-                   page. Experiment with the controls below and copy the generated Yew markup from \
+                   page. Experiment with the controls below and copy the generated markup from \
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>

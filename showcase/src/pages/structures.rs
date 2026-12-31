@@ -117,7 +117,7 @@ pub fn ToolBandPage() -> Html {
                    with a bottom rule (`--band-chrome-ground`), `search=true` for smaller filter \
                    typography (`--band-search-text`), or call `classes()` on `ToolbarProps` and \
                    `ToolbarPartProps` for custom markup. Try the controls below \
-                   and copy the generated Yew markup from the Code panel.") }
+                   and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {
@@ -212,7 +212,7 @@ pub fn PanelPage() -> Html {
                    the panel horizontally, and `small=true` for `--text-sm` typography. Pass \
                    `label` to expose an accessible `group` name, or call `classes()` on `PanelProps` for \
                    custom markup. Use the controls below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {

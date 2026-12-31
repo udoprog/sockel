@@ -270,7 +270,7 @@ pub fn SelectPage() -> Html {
                    surrounding controls, and pair with `InputGroup` or `Field` cleanly. Add \
                    `filter_from` to show a search box once a list exceeds a threshold, or \
                    `sheet=true` for a mobile bottom sheet; Sockel also exports `Listbox` for \
-                   custom list keyboard state. Try the controls below and copy the generated Yew \
+                   custom list keyboard state. Try the controls below and copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>

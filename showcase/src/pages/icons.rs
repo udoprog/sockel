@@ -242,7 +242,7 @@ pub fn IconPage() -> Html {
                    built-in SVG set. Every icon fills `--glyph-size` (`1em` by default) and \
                    inherits `currentColor`, while hooks (`use_icons`, `use_icon`, \
                    `use_icon_named`) and `icon(classes, glyph)` let you read icons directly. Try \
-                   swapping the icon set and sizes below, then copy the generated Yew markup from \
+                   swapping the icon set and sizes below, then copy the generated markup from \
                    the Code panel.") }
             </p>
             <Demo {controls} {code}>

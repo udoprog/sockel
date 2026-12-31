@@ -117,7 +117,7 @@ pub fn DisclosurePage() -> Html {
                    children. You can add an optional one-line `summary` beside the title, trailing \
                    `actions` buttons that do not trigger the toggle, a heading `level` \
                    (`HeadLevel`) for document outlines, and an `id` to wire up `aria-controls`. \
-                   Try toggling the options below and copy the generated Yew markup from the Code \
+                   Try toggling the options below and copy the generated markup from the Code \
                    panel.") }
             </p>
             <Demo {controls} {code}>

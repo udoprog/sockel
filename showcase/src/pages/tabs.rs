@@ -209,7 +209,7 @@ pub fn TabsPage() -> Html {
                    `segmented`, `fill`, or `stacked` to adjust presentation; overflowing tabs \
                    scroll horizontally, and keyboard users can move between tabs with the Left and \
                    Right arrow keys, Home, and End. Configure the options below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>
@@ -404,7 +404,7 @@ pub fn NavListPage() -> Html {
                    the current `value`, an accessible `label`, and `on_select`. The active entry \
                    receives `aria-current` and a tinted highlight without changing font weight, \
                    and setting `fold` collapses it for narrow sidebars. Try the controls below and \
-                   copy the generated Yew markup from the Code panel.") }
+                   copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>

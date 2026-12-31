@@ -238,7 +238,7 @@ pub fn LanesPage() -> Html {
                    `foot` content. With a focused handle, press Space to lift, Up/Down to move \
                    within a lane, Left/Right to move across lanes, Space to drop, Escape to \
                    cancel, or Alt+Arrow to move immediately. Try dragging or using the controls \
-                   below, then copy the generated Yew markup from the Code panel.") }
+                   below, then copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::LANES_BOX}>

@@ -107,7 +107,7 @@ pub fn NoticePage() -> Html {
                    your app handles removing the notice from the page. Warnings and dangers are \
                    announced as `role=\"alert\"` automatically, while other tones use \
                    `role=\"status\"` (override with `alert` or `status` if needed). Try the \
-                   controls below and copy the generated Yew markup from the Code panel.") }
+                   controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("notice(tone)", &notice(*tone)) }
@@ -274,7 +274,7 @@ pub fn ErrorBoxPage() -> Html {
                    `on_retry` to show a Retry button whose `retrying` flag displays a spinner \
                    without resizing the button, and optionally add `icon` or `on_dismiss` (with \
                    custom `retry_label` or `dismiss_label` if needed). Use the controls below to \
-                   configure the error box and copy the generated Yew markup from the Code panel.") }
+                   configure the error box and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { match framework {
@@ -411,7 +411,7 @@ pub fn EmptyStatePage() -> Html {
                    `compact` to keep the empty state to a single row height inside lists and \
                    tables, or `bare_icon` when supplying a custom illustration that does not need \
                    the default icon container. Toggle the controls below and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("empty_state(compact)", &empty_state(*compact)) }

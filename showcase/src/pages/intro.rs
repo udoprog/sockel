@@ -76,7 +76,7 @@ pub fn IntroPage() -> Html {
     html! {
         <Stack gap={Gap::Loose}>
             <p class={class::PROSE}>
-                { "Sockel is a library of Yew components designed to stay visually steady as \
+                { "Sockel is a library of components for Yew and Leptos, designed to stay visually steady as \
                    content and state change. When a button starts loading, a badge count \
                    grows, or a form field shows an error, neighbouring elements stay in place \
                    instead of jumping around under the user's pointer." }
@@ -101,7 +101,7 @@ pub fn IntroPage() -> Html {
             <Playground />
             { section_head("intro", "Getting started") }
             <p class={class::PROSE}>
-                { prose("Add `sockel` with the component features you need, link `style/_index.scss` \
+                { prose("Add `sockel-yew023` with the component features you need (`sockel-leptos08` for Leptos), link `style/_index.scss` \
                    from `index.html` for trug to compile with sockel's Sass, and build with \
                    `trug build`. Copy the starter template from the Code panel below, \
                    then browse the sidebar for each component's props or visit docs.rs for \

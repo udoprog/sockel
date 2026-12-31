@@ -433,7 +433,7 @@ pub fn CodeEditorPage() -> Html {
                    for a single-line compact editor without a gutter that aligns with `TextInput`s \
                    in a row. Pass `node_ref` to insert text programmatically at the caret with \
                    `code_editor_insert`, as the buttons below demonstrate. Try the controls below \
-                   and copy the generated Yew markup from the Code panel.") }
+                   and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }

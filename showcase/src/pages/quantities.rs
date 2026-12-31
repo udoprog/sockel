@@ -145,7 +145,7 @@ pub fn QuantityPage() -> Html {
                    `byte_sizes()`, or custom `Unit::new(label, factor)` entries), `min`, `max`, \
                    and `label`. Add `off_label` to include an \"Off\" (`None`) choice in the unit \
                    selector, and `on_commit` to react once edits settle. Try the controls below \
-                   and copy the generated Yew markup from the Code panel.") }
+                   and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { field }

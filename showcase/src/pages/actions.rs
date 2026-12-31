@@ -109,7 +109,7 @@ pub fn ActionGroupPage() -> Html {
                    buttons, or `nowrap` to keep buttons on a single line. If you want the same \
                    classes on your own container element, call \
                    `ActionGroupBox::default().end(end).quiet(quiet).nowrap(nowrap).classes()` directly. Use the controls below to preview each option and copy \
-                   the generated Yew markup from the Code panel.") }
+                   the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("ActionGroupBox::default().end(end).quiet(quiet).nowrap(nowrap).classes()", &ActionGroupBox::default().end(*end).quiet(*quiet).nowrap(*nowrap).classes()) }
@@ -300,7 +300,7 @@ pub fn IconButtonPage() -> Html {
                    button shows an icon without visible text. Use `dialog`, `pressed`, or \
                    `expanded` to keep ARIA state attributes in sync, or call `icon_button` to \
                    build the classes yourself. Try the controls below and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { shown("icon_button(class, trailing)", &classes) }

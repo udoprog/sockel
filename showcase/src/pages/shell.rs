@@ -156,7 +156,7 @@ pub fn AppShellPage() -> Html {
                    optionally adding an `.icon(...)` or a badge `.count(...)` (capped at `max`, \
                    default `99`, and keeping its space even at zero). Because the active section is \
                    highlighted with colour rather than bold weight, switching sections never shifts \
-                   layout. Test the controls and narrow frame below, then copy the generated Yew \
+                   layout. Test the controls and narrow frame below, then copy the generated \
                    markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>

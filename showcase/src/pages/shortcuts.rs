@@ -311,7 +311,7 @@ pub fn ShortcutsPage() -> Html {
                        Display key combinations with `Kbd` (which renders Apple symbols on \
                        macOS and iOS and key names elsewhere) or with the `keys` prop on \
                        `MenuItem`. Try pressing `?`, `j`, `k`, or `e` below, adjust the \
-                       controls, and copy the generated Yew markup from the Code panel.") }
+                       controls, and copy the generated markup from the Code panel.") }
                 </p>
                 <Demo {controls} {code}>{ demo }</Demo>
             </Stack>

@@ -388,7 +388,7 @@ pub fn MenuPage() -> Html {
                    with `width` (`MenuWidth::Regular`, `Wide`, `Wider`, or `Panel`), `tight`, \
                    `sheet`, or `keep_mounted`. Arrow keys, Home, End, and type-ahead navigate the \
                    list, and Escape closes it while returning focus to the opener. Try the \
-                   controls and examples below, then copy the generated Yew markup from the Code \
+                   controls and examples below, then copy the generated markup from the Code \
                    panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
@@ -505,7 +505,7 @@ pub fn RowActionsPage() -> Html {
                    tooltips (requiring `DataTips` on the page) and `disabled` or `more_disabled` \
                    locks controls without changing row width. On a phone, `spread` fills the line \
                    with the destructive actions and the menu at its far end. Configure the \
-                   controls below and copy the generated Yew markup from the Code panel.") }
+                   controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
         </Stack>
@@ -587,7 +587,7 @@ pub fn SplitButtonPage() -> Html {
                    `ButtonVariant::Primary`) and `size`, and setting `busy` shows a spinner on \
                    the main button without shifting neighbouring controls while disabling the \
                    menu. Use the controls below to configure the button and copy the generated \
-                   Yew markup from the Code panel.") }
+                   markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
         </Stack>
@@ -657,7 +657,7 @@ pub fn ContextMenuPage() -> Html {
                    an accessible `label`, and `on_toggle`, or set `disabled=true` to restore the \
                    browser's native context menu. A second right-click while the menu is open \
                    reaches it too. Try right-clicking the sample box below and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
         </Stack>
@@ -749,7 +749,7 @@ pub fn MenuPopupPage() -> Html {
                    at specific pixel coordinates via `at` (`Option<(i32, i32)>`), and configure \
                    `side`, `align`, `width`, `tight`, `sheet`, and `keep_mounted`. Try opening \
                    the popup anchored to the button or at the click position below, then copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
         </Stack>

@@ -146,7 +146,7 @@ pub fn TimePage() -> Html {
                    width so surrounding columns never shift as time ticks; set `end` to \
                    right-align within a column, `inline` to let it flow naturally in prose, or \
                    `now` to freeze it against a fixed reference time. Try the controls below and \
-                   copy the generated Yew markup from the Code panel.") }
+                   copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack>

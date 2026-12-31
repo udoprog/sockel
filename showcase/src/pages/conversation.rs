@@ -140,7 +140,7 @@ pub fn LightboxPage() -> Html {
                    through 1×, 1.5×, 2×, 3× and 4× with `+`, `-`, or double-click, reset with `0`, pan \
                    zoomed images by scrolling, and press Escape or click the backdrop to close \
                    while focus returns to the trigger. Click any thumbnail below to try it, and \
-                   copy the generated Yew markup from the Code panel.") }
+                   copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::THUMBS}>
@@ -308,7 +308,7 @@ pub fn LogViewPage() -> Html {
                    rows added, removed, or folded above them do not move what they read. Wrap noisy runs of rows in `LogGroup` with a \
                    `summary`, optional `count`, and either uncontrolled (`default_open`) or \
                    controlled (`open` and `on_toggle`) expansion. Try adding rows and scrolling \
-                   up below, then copy the generated Yew markup from the Code panel.") }
+                   up below, then copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <div class={class::LOG_BOX}>{ log }</div>
@@ -513,7 +513,7 @@ pub fn ComposerPage() -> Html {
                    pasting, or dropping files, and customise the send button with `send_icon`, \
                    `send_icon_only`, `send_attached`, `send_tip`, `actions`, and `busy`; `send_hint` \
                    shows the chord that sends under it. Try the \
-                   controls below and copy the generated Yew markup from the Code panel.") }
+                   controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <Stack>

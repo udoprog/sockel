@@ -191,7 +191,7 @@ pub fn ButtonPage() -> Html {
                    to show a spinner without changing the button's size, `pressed` for a toggle \
                    button, `disabled` or `unavailable` when it cannot act, or `href` to render \
                    an anchor link. Use the controls below to combine these props and copy the \
-                   generated Yew markup from the Code panel.") }
+                   generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 <code class={class::CLASS_CALL}>

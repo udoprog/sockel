@@ -409,7 +409,7 @@ pub fn SearchSelectPage() -> Html {
                    `free_text`, `text`, and `on_text` to accept arbitrary input (`maxlength` caps it). \
                    `chevron` and `open_on_focus` make it read and open as a drop-down, and \
                    `detail_below` gives each option's detail a line of its own under the label. Try the controls \
-                   below and copy the generated Yew markup from the Code panel.") }
+                   below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }
@@ -500,7 +500,7 @@ pub fn ChipSelectPage() -> Html {
                    removing the last required chips, and pass `empty_label` for when every option \
                    has been picked. Pressing Backspace in an empty search box removes the last \
                    chip, and the chip row holds its height so the search input never jumps. Try \
-                   adding and removing items below, then copy the generated Yew markup from the \
+                   adding and removing items below, then copy the generated markup from the \
                    Code panel.") }
             </p>
             <Demo {controls} {code}>{ demo }</Demo>
@@ -618,7 +618,7 @@ pub fn FilterPickerPage() -> Html {
                    \"+N\" count even when nothing or only one item is selected, so neighbouring \
                    filters never shift. Clicking an option toggles it while keeping the popup \
                    open, and lists with more than eight choices gain a search box automatically. \
-                   Try the controls below and copy the generated Yew markup from the Code panel.") }
+                   Try the controls below and copy the generated markup from the Code panel.") }
             </p>
             <Demo {controls} {code}>
                 { sample }
