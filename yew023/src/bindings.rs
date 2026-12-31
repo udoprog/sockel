@@ -218,7 +218,9 @@ fn document() -> Option<web_sys::Document> {
 }
 
 /// A binding, for as long as this is held.
-pub(crate) struct Bound(u64);
+pub(crate) struct Bound {
+    id: u64,
+}
 
 /// Binds `shortcut` to `run`, not while one of `overlays` is open.
 pub(crate) fn bind(shortcut: Shortcut, run: Run, overlays: Overlays) -> Bound {
@@ -244,12 +246,12 @@ pub(crate) fn bind(shortcut: Shortcut, run: Run, overlays: Overlays) -> Bound {
         (id, r.watchers())
     });
     changed(watchers);
-    Bound(id)
+    Bound { id }
 }
 
 impl Drop for Bound {
     fn drop(&mut self) {
-        let id = self.0;
+        let id = self.id;
         let watchers = REGISTRY.try_with(|r| {
             let mut r = r.borrow_mut();
             r.entries.retain(|e| e.id != id);
@@ -269,7 +271,9 @@ impl Drop for Bound {
 }
 
 /// An active layer, for as long as this is held.
-pub(crate) struct Layered(u64);
+pub(crate) struct Layered {
+    id: u64,
+}
 
 /// Makes `name` the active layer.
 pub(crate) fn layer(name: Text) -> Layered {
@@ -279,14 +283,14 @@ pub(crate) fn layer(name: Text) -> Layered {
         (id, r.watchers())
     });
     changed(watchers);
-    Layered(id)
+    Layered { id }
 }
 
 impl Drop for Layered {
     fn drop(&mut self) {
         let watchers = REGISTRY.try_with(|r| {
             let mut r = r.borrow_mut();
-            r.layers.retain(|(o, _)| *o != self.0);
+            r.layers.retain(|(o, _)| *o != self.id);
             r.watchers()
         });
         changed(watchers.unwrap_or_default());
@@ -294,20 +298,22 @@ impl Drop for Layered {
 }
 
 /// Being told of changes, for as long as this is held.
-pub(crate) struct Watching(u64);
+pub(crate) struct Watching {
+    id: u64,
+}
 
 /// Calls `changed` as bindings and layers come and go.
 pub(crate) fn watch(changed: impl Fn() + 'static) -> Watching {
     REGISTRY.with_borrow_mut(|r| {
         let id = r.take_id();
         r.watchers.push((id, Rc::new(changed)));
-        Watching(id)
+        Watching { id }
     })
 }
 
 impl Drop for Watching {
     fn drop(&mut self) {
-        _ = REGISTRY.try_with(|r| r.borrow_mut().watchers.retain(|(o, _)| *o != self.0));
+        _ = REGISTRY.try_with(|r| r.borrow_mut().watchers.retain(|(o, _)| *o != self.id));
     }
 }
 

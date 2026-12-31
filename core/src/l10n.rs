@@ -59,7 +59,9 @@ impl<'a> Message<'a> {
 /// A translated text, made from a string of any kind: a `&'static str`, a
 /// `String`, or a shared one, which is not copied.
 #[derive(Clone)]
-pub struct Text(Repr);
+pub struct Text {
+    repr: Repr,
+}
 
 #[derive(Clone)]
 enum Repr {
@@ -71,7 +73,7 @@ enum Repr {
 impl Text {
     /// The text.
     pub fn as_str(&self) -> &str {
-        match &self.0 {
+        match &self.repr {
             Repr::Static(text) => text,
             Repr::Owned(text) => text,
             Repr::Shared(text) => text,
@@ -115,25 +117,31 @@ impl fmt::Display for Text {
 
 impl From<&'static str> for Text {
     fn from(text: &'static str) -> Self {
-        Self(Repr::Static(text))
+        Self {
+            repr: Repr::Static(text),
+        }
     }
 }
 
 impl From<String> for Text {
     fn from(text: String) -> Self {
-        Self(Repr::Owned(text))
+        Self {
+            repr: Repr::Owned(text),
+        }
     }
 }
 
 impl From<Rc<str>> for Text {
     fn from(text: Rc<str>) -> Self {
-        Self(Repr::Shared(text))
+        Self {
+            repr: Repr::Shared(text),
+        }
     }
 }
 
 impl From<Text> for String {
     fn from(text: Text) -> Self {
-        match text.0 {
+        match text.repr {
             Repr::Owned(text) => text,
             _ => text.as_str().to_owned(),
         }
@@ -142,7 +150,7 @@ impl From<Text> for String {
 
 impl From<Text> for Rc<str> {
     fn from(text: Text) -> Self {
-        match text.0 {
+        match text.repr {
             Repr::Shared(text) => text,
             _ => Rc::from(text.as_str()),
         }
@@ -278,7 +286,9 @@ where
 /// [`Display`](fmt::Display) is how sockel's English says it, and what an
 /// engine falls back to for a kind it does not know.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Value<'a>(Inner<'a>);
+pub struct Value<'a> {
+    inner: Inner<'a>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 enum Inner<'a> {
@@ -290,7 +300,7 @@ enum Inner<'a> {
 impl Value<'_> {
     /// What it is.
     pub fn kind(&self) -> ValueKind<'_> {
-        match &self.0 {
+        match &self.inner {
             Inner::Str(text) => ValueKind::Str(text),
             Inner::Int(n) => ValueKind::Int(*n),
             Inner::Float(n) => ValueKind::Float(*n),
@@ -312,7 +322,7 @@ pub enum ValueKind<'a> {
 
 impl fmt::Display for Value<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.0 {
+        match &self.inner {
             Inner::Str(text) => f.write_str(text),
             Inner::Int(n) => n.fmt(f),
             Inner::Float(n) => n.fmt(f),
@@ -324,7 +334,9 @@ macro_rules! int {
     ($($ty:ty),*) => {$(
         impl From<$ty> for Value<'_> {
             fn from(value: $ty) -> Self {
-                Self(Inner::Int(i64::from(value)))
+                Self {
+                    inner: Inner::Int(i64::from(value)),
+                }
             }
         }
     )*};
@@ -337,7 +349,8 @@ macro_rules! wide {
         impl From<$ty> for Value<'_> {
             #[allow(clippy::cast_precision_loss)]
             fn from(value: $ty) -> Self {
-                Self(i64::try_from(value).map_or(Inner::Float(value as f64), Inner::Int))
+                let inner = i64::try_from(value).map_or(Inner::Float(value as f64), Inner::Int);
+                Self { inner }
             }
         }
     )*};
@@ -347,37 +360,49 @@ wide!(u64, usize, isize);
 
 impl From<f32> for Value<'_> {
     fn from(value: f32) -> Self {
-        Self(Inner::Float(f64::from(value)))
+        Self {
+            inner: Inner::Float(f64::from(value)),
+        }
     }
 }
 
 impl From<f64> for Value<'_> {
     fn from(value: f64) -> Self {
-        Self(Inner::Float(value))
+        Self {
+            inner: Inner::Float(value),
+        }
     }
 }
 
 impl<'a> From<&'a str> for Value<'a> {
     fn from(value: &'a str) -> Self {
-        Self(Inner::Str(Cow::Borrowed(value)))
+        Self {
+            inner: Inner::Str(Cow::Borrowed(value)),
+        }
     }
 }
 
 impl<'a> From<&'a String> for Value<'a> {
     fn from(value: &'a String) -> Self {
-        Self(Inner::Str(Cow::Borrowed(value)))
+        Self {
+            inner: Inner::Str(Cow::Borrowed(value)),
+        }
     }
 }
 
 impl From<String> for Value<'_> {
     fn from(value: String) -> Self {
-        Self(Inner::Str(Cow::Owned(value)))
+        Self {
+            inner: Inner::Str(Cow::Owned(value)),
+        }
     }
 }
 
 impl<'a> From<Cow<'a, str>> for Value<'a> {
     fn from(value: Cow<'a, str>) -> Self {
-        Self(Inner::Str(value))
+        Self {
+            inner: Inner::Str(value),
+        }
     }
 }
 

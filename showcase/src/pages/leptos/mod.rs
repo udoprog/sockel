@@ -88,7 +88,9 @@ pub fn moved(m: l::ReorderTreeMove) -> y::ReorderTreeMove {
 }
 
 /// What a page's controls set, a field at a time.
-pub struct Fields<T: 'static>(RwSignal<T>);
+pub struct Fields<T: 'static> {
+    state: RwSignal<T>,
+}
 
 impl<T> Clone for Fields<T> {
     fn clone(&self) -> Self {
@@ -100,14 +102,16 @@ impl<T> Copy for Fields<T> {}
 
 impl<T: Send + Sync + 'static> Fields<T> {
     pub fn new(state: ArcRwSignal<T>) -> Self {
-        Self(state.into())
+        Self {
+            state: state.into(),
+        }
     }
 
     pub fn get<U>(self, field: impl Fn(&T) -> U + Send + Sync + 'static) -> Signal<U>
     where
         U: Clone + PartialEq + Send + Sync + 'static,
     {
-        Memo::new(move |_| self.0.with(&field)).into()
+        Memo::new(move |_| self.state.with(&field)).into()
     }
 
     pub fn twin<U: Twin + 'static>(

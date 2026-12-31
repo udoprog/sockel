@@ -14,7 +14,9 @@ type Held = Option<SendWrapper<Element>>;
 /// element or a component that takes one, or made from a `NodeRef` or an
 /// element.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct ElementRef(Kind);
+pub struct ElementRef {
+    kind: Kind,
+}
 
 #[derive(Clone, Copy, Debug, Default)]
 enum Kind {
@@ -27,7 +29,9 @@ enum Kind {
 impl ElementRef {
     #[must_use]
     pub fn new() -> Self {
-        Self(Kind::Filled(RwSignal::new(None)))
+        Self {
+            kind: Kind::Filled(RwSignal::new(None)),
+        }
     }
 
     /// The element `read` gives, telling only of another one.
@@ -36,12 +40,14 @@ impl ElementRef {
             move |_| read(),
             |before, now| before.map(Option::as_deref) != now.map(Option::as_deref),
         );
-        Self(Kind::Read(element.into()))
+        Self {
+            kind: Kind::Read(element.into()),
+        }
     }
 
     /// The element once it is there, followed by what reads it.
     pub fn get(self) -> Option<Element> {
-        let held = match self.0 {
+        let held = match self.kind {
             Kind::Nothing => None,
             Kind::Filled(held) => held.try_get().flatten(),
             Kind::Read(held) => held.try_get().flatten(),
@@ -75,19 +81,23 @@ where
 
 impl From<Element> for ElementRef {
     fn from(element: Element) -> Self {
-        Self(Kind::Read(Signal::stored(Some(SendWrapper::new(element)))))
+        Self {
+            kind: Kind::Read(Signal::stored(Some(SendWrapper::new(element)))),
+        }
     }
 }
 
 impl From<Signal<Option<SendWrapper<Element>>>> for ElementRef {
     fn from(element: Signal<Option<SendWrapper<Element>>>) -> Self {
-        Self(Kind::Read(element))
+        Self {
+            kind: Kind::Read(element),
+        }
     }
 }
 
 impl<E: ElementType> NodeRefContainer<E> for ElementRef {
     fn load(self, element: &Element) {
-        if let Kind::Filled(held) = self.0
+        if let Kind::Filled(held) = self.kind
             && self.get_untracked().as_ref() != Some(element)
         {
             held.try_set(Some(SendWrapper::new(element.clone())));

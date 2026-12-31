@@ -127,7 +127,9 @@ pub(crate) fn focus_in(list: &Element) -> bool {
 /// list's own fields and buttons. A focused field keeps its keys. Escape is
 /// the popover layer's.
 #[derive(Default)]
-pub(crate) struct MenuKeys(RefCell<Typeahead>);
+pub(crate) struct MenuKeys {
+    typed: RefCell<Typeahead>,
+}
 
 impl MenuKeys {
     /// Handles a key pressed in `list`. Whether it leaves the menu: focus
@@ -160,7 +162,7 @@ impl MenuKeys {
                 let Some(c) = printable(e) else {
                     return false;
                 };
-                let mut typed = self.0.borrow_mut();
+                let mut typed = self.typed.borrow_mut();
                 // Space activates the item unless a search is under way.
                 let Some(query) = typed.push(c, e.time_stamp()) else {
                     drop(typed);
@@ -229,7 +231,9 @@ impl Point {
 
 /// A touch being held, which opens a context menu once it is long enough.
 #[derive(Default)]
-pub(crate) struct LongPress(RefCell<Option<(Timer, Point)>>);
+pub(crate) struct LongPress {
+    held: RefCell<Option<(Timer, Point)>>,
+}
 
 impl LongPress {
     /// Calls `open` with where `e` pressed, once it has been held.
@@ -237,21 +241,21 @@ impl LongPress {
         if e.pointer_type() == "touch" {
             let at = Point(e.client_x(), e.client_y());
             let timer = Timer::start(LONG_PRESS_MS, move || open(at));
-            *self.0.borrow_mut() = timer.map(|timer| (timer, at));
+            *self.held.borrow_mut() = timer.map(|timer| (timer, at));
         }
     }
 
     pub(crate) fn is_held(&self) -> bool {
-        self.0.borrow().is_some()
+        self.held.borrow().is_some()
     }
 
     pub(crate) fn cancel(&self) {
-        self.0.borrow_mut().take();
+        self.held.borrow_mut().take();
     }
 
     /// Cancels it when `e` has moved too far.
     pub(crate) fn moved(&self, e: &PointerEvent) {
-        let moved = self.0.borrow().as_ref().is_some_and(|(_, Point(x, y))| {
+        let moved = self.held.borrow().as_ref().is_some_and(|(_, Point(x, y))| {
             e.client_x().abs_diff(*x) > LONG_PRESS_SLOP
                 || e.client_y().abs_diff(*y) > LONG_PRESS_SLOP
         });

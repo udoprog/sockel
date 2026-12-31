@@ -6,7 +6,9 @@ use leptos::task::{spawn_local, tick};
 use send_wrapper::SendWrapper;
 
 /// A place for something of the browser's, empty on a server.
-pub(crate) struct Local<T: 'static>(StoredValue<Option<SendWrapper<T>>>);
+pub(crate) struct Local<T: 'static> {
+    held: StoredValue<Option<SendWrapper<T>>>,
+}
 
 impl<T> Clone for Local<T> {
     fn clone(&self) -> Self {
@@ -18,13 +20,17 @@ impl<T> Copy for Local<T> {}
 
 impl<T> Local<T> {
     pub(crate) fn empty() -> Self {
-        Self(StoredValue::new(None))
+        Self {
+            held: StoredValue::new(None),
+        }
     }
 
     /// With what `make` gives, which is not asked on a server.
     pub(crate) fn new(make: impl FnOnce() -> T) -> Self {
         let made = cfg!(target_arch = "wasm32").then(|| SendWrapper::new(make()));
-        Self(StoredValue::new(made))
+        Self {
+            held: StoredValue::new(made),
+        }
     }
 
     /// Sets it, giving back what it held.
@@ -33,7 +39,7 @@ impl<T> Local<T> {
             return None;
         }
         let value = value.map(SendWrapper::new);
-        self.0
+        self.held
             .try_update_value(|held| std::mem::replace(held, value))
             .flatten()
             .map(SendWrapper::take)
@@ -46,7 +52,7 @@ impl<T> Local<T> {
 
 impl<T: Clone> Local<T> {
     pub(crate) fn get(self) -> Option<T> {
-        self.0
+        self.held
             .try_with_value(|held| held.as_ref().map(|held| (**held).clone()))
             .flatten()
     }

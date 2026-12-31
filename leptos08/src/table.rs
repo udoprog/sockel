@@ -130,17 +130,21 @@ impl<const N: usize> From<[Col; N]> for Columns {
 /// A [`Table`]'s `columns`: [`Columns`] or anything they are made from, or a
 /// signal of them.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct ColumnsProp(Signal<Columns>);
+pub struct ColumnsProp {
+    columns: Signal<Columns>,
+}
 
 impl<T: Into<Columns>> From<T> for ColumnsProp {
     fn from(columns: T) -> Self {
-        Self(Signal::stored(columns.into()))
+        Self {
+            columns: Signal::stored(columns.into()),
+        }
     }
 }
 
 impl From<Signal<Columns>> for ColumnsProp {
     fn from(columns: Signal<Columns>) -> Self {
-        Self(columns)
+        Self { columns }
     }
 }
 
@@ -264,7 +268,7 @@ pub fn Table(
     #[prop(optional)]
     children: Option<ChildrenFn>,
 ) -> impl IntoView {
-    let columns = columns.0;
+    let columns = columns.columns;
     let options = Memo::new(move |_| {
         TableBox::default()
             .columns(get(columns))

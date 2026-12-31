@@ -57,14 +57,14 @@ pub(crate) struct Kept {
 }
 
 /// Disconnected when dropped.
-struct Resizes(
-    web_sys::ResizeObserver,
-    #[allow(dead_code)] Closure<dyn Fn()>,
-);
+struct Resizes {
+    observer: web_sys::ResizeObserver,
+    _resized: Closure<dyn Fn()>,
+}
 
 impl Drop for Resizes {
     fn drop(&mut self) {
-        self.0.disconnect();
+        self.observer.disconnect();
     }
 }
 
@@ -247,11 +247,14 @@ impl Popup {
             Follow::new(at, move || measure())
         });
         let resized = Closure::<dyn Fn()>::new(move || measure());
-        if let Ok(watch) = web_sys::ResizeObserver::new(resized.as_ref().unchecked_ref()) {
+        if let Ok(observer) = web_sys::ResizeObserver::new(resized.as_ref().unchecked_ref()) {
             for element in [anchor(), popover()].into_iter().flatten().chain(clipped) {
-                watch.observe(&element);
+                observer.observe(&element);
             }
-            resizes = Some(Resizes(watch, resized));
+            resizes = Some(Resizes {
+                observer,
+                _resized: resized,
+            });
         }
 
         Self {
