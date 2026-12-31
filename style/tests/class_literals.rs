@@ -114,6 +114,8 @@ fn violations(source: &str, classes: &[String]) -> Vec<String> {
         } else if calls.iter().any(|&(a, b)| a <= offset && offset < b) {
             Some("in classes!")
         } else if !text.trim().is_empty()
+            // The id of a phrase.
+            && !line.ends_with("id!(")
             && text
                 .split_whitespace()
                 .all(|word| classes.iter().any(|class| class == word))
