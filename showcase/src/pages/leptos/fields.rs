@@ -92,7 +92,7 @@ fn case(settings: Signal<Settings>, row: bool, sockel: bool) -> impl IntoView {
                 .inputs(inputs)
                 .children(Box::new(control))
                 .build();
-            (props.help, props.hint) = (help, hint);
+            (props.help, props.hint) = (help, hint.into());
             FormRow(props).into_any()
         } else {
             let mut props = sockel_leptos08::FieldProps::builder()
@@ -107,7 +107,7 @@ fn case(settings: Signal<Settings>, row: bool, sockel: bool) -> impl IntoView {
                 .inputs(inputs)
                 .children(Box::new(control))
                 .build();
-            (props.help, props.hint) = (help, hint);
+            (props.help, props.hint) = (help, hint.into());
             Field(props).into_any()
         }
     }

@@ -87,7 +87,7 @@ struct FieldParts {
     label: ViewFn,
     required: Signal<bool>,
     help: Option<ViewFn>,
-    hint: Option<ViewFn>,
+    hint: MaybeProp<ViewFn>,
     error: MaybeProp<String>,
     reserve_error: Signal<bool>,
     group: bool,
@@ -130,7 +130,7 @@ impl Parts {
         };
         let help = help.map(|help| view! { <span class=class::FIELD_HELP>{live(help)}</span> });
 
-        let has_hint = hint.is_some();
+        let has_hint = Memo::new(move |_| own(hint).is_some());
         let has_error = Memo::new(move |_| own(error).is_some() || get(reserve_error));
         let slot = FieldSlot {
             field: Some(FieldContext {
@@ -141,7 +141,9 @@ impl Parts {
                 },
                 describedby: {
                     let id = id.clone();
-                    MaybeProp::derive(move || field_describedby(&id, has_hint, has_error.get()))
+                    MaybeProp::derive(move || {
+                        field_describedby(&id, has_hint.get(), has_error.get())
+                    })
                 },
                 invalid: Signal::derive(move || own(error).is_some()),
             }),
@@ -159,10 +161,12 @@ impl Parts {
             </Provider>
         };
 
-        let hint = hint.map(|hint| {
-            let id = format!("{id}-hint");
-            view! { <p id=id class=class::FIELD_HINT>{live(hint)}</p> }
-        });
+        let hint_id = format!("{id}-hint");
+        let hint = move || {
+            own(hint).map(|hint| {
+                view! { <p id=hint_id.clone() class=class::FIELD_HINT>{live(hint)}</p> }
+            })
+        };
         let message = move || {
             has_error.get().then(|| {
                 let id = format!("{id}-error");
@@ -202,7 +206,7 @@ pub fn Field(
     help: Option<ViewFn>,
     /// A hint under the control.
     #[prop(into, optional)]
-    hint: Option<ViewFn>,
+    hint: MaybeProp<ViewFn>,
     /// The error under the control and the hint.
     #[prop(into, optional)]
     error: MaybeProp<String>,
@@ -275,7 +279,7 @@ pub fn FormRow(
     help: Option<ViewFn>,
     /// A hint under the control.
     #[prop(into, optional)]
-    hint: Option<ViewFn>,
+    hint: MaybeProp<ViewFn>,
     /// The error under the control and the hint.
     #[prop(into, optional)]
     error: MaybeProp<String>,
