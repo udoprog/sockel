@@ -9,7 +9,7 @@ use leptos::prelude::*;
 use send_wrapper::SendWrapper;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
-use web_sys::{HtmlElement, MutationObserver, MutationObserverInit};
+use web_sys::{Element, HtmlElement, MutationObserver, MutationObserverInit};
 
 use crate::l10n::{id, use_phrases};
 use crate::local::{Local, after_render};
@@ -77,14 +77,15 @@ pub fn dialog(size: DialogSize, sheet: bool) -> String {
 
 type Slot = Rc<RefCell<Option<Modal>>>;
 
-/// Brings the focus back into a dialog when a change in it dropped it.
+/// Brings the focus back into a dialog when a change in it dropped it, or an
+/// overlay above it closed with nowhere to return it to.
 struct Changes {
     observer: MutationObserver,
     _changed: Closure<dyn Fn()>,
 }
 
 impl Changes {
-    fn new(panel: &HtmlElement, slot: Slot) -> Option<Self> {
+    fn new(root: &Element, panel: &HtmlElement, slot: Slot) -> Option<Self> {
         let timer = Rc::new(RefCell::new(None::<Timer>));
         let changed = Closure::<dyn Fn()>::new(move || {
             let slot = slot.clone();
@@ -100,6 +101,12 @@ impl Changes {
         what.set_subtree(true);
         what.set_attributes(true);
         observer.observe_with_options(panel, &what).ok()?;
+        // Where the overlays above it come and go.
+        if let Some(host) = root.parent_element() {
+            let what = MutationObserverInit::new();
+            what.set_child_list(true);
+            observer.observe_with_options(&host, &what).ok()?;
+        }
         Some(Self {
             observer,
             _changed: changed,
@@ -199,7 +206,7 @@ pub fn Dialog(
         if slot.borrow().is_some() {
             return;
         }
-        changes.put(Changes::new(&box_, slot.clone()));
+        changes.put(Changes::new(&root, &box_, slot.clone()));
         let modal = Modal::open(held.layer(), held.lock_scroll(), root, box_, move || {
             if allows(Dismiss::Escape) {
                 on_dismiss.try_run(Dismiss::Escape);
