@@ -6,7 +6,7 @@ publish = false
 [dependencies]
 js-sys = "0.3.77"
 leptos = { version = "0.8.23", default-features = false, features = ["csr"] }
-phrasebook = { version = "0.4.2", features = ["browser", "yew023"] }
+phrasebook = { version = "0.5.0", features = ["browser", "yew023"] }
 send_wrapper = "0.6.0"
 sockel-leptos08 = { path = "../leptos08", version = "0.26.3", features = ["cast-player", "diff", "manual-loading", "terminal"] }
 sockel-yew023 = { path = "../yew023", version = "0.26.3", features = ["cast-player", "diff", "manual-loading", "terminal"] }

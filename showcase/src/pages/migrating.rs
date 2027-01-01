@@ -628,23 +628,30 @@ pub fn MigratingPage() -> Html {
                        `Translate` or `ManualSource` itself changes this:") }
                 </p>
                 { table("sockel-core, 0.26 to 1.0", &["0.26", "1.0"], CORE_1_0) }
+                { sub_head("phrasebook 0.5") }
+                <p class={class::PROSE}>
+                    { prose("With `l10n`, an app on phrasebook takes phrasebook 0.5.0, which \
+                       needs Rust 1.95, and turns on `sockel` in place of `sockel026`; the \
+                       `phrasebook::sockel026` module becomes `phrasebook::sockel`. \
+                       `Phrases` is no longer itself a `Translate`, so \
+                       `Translator::new(phrases)` becomes \
+                       `phrasebook::sockel::translator(phrases)`. A fixed language is written \
+                       `lang!(\"sv-SE\")` rather than `Lang::new(\"sv-SE\")`, \
+                       `phrases.store()` is `browser::store(phrases.lang())`, \
+                       `html_around(phrases, id, args, name, element)` is \
+                       `html_msg(phrases, id, args, [(name, element)])`, and `Phrases::text` \
+                       returns a `Text` rather than an `Rc<str>`.") }
+                </p>
             </Stack>
             <Stack gap={Gap::Snug}>
                 { section_head(ID, "0.25 to 0.26") }
                 <p class={class::PROSE}>
                     { prose("Nothing in sockel itself changed, but the crates that implement its \
                        traits have a feature for each breaking release. With `l10n`, take \
-                       phrasebook 0.4.2, which needs Rust 1.95, and turn on `sockel026` in \
-                       place of `sockel024`; the `phrasebook::sockel024` module becomes \
-                       `phrasebook::sockel026`. In phrasebook 0.4, `Phrases` is not itself a \
-                       `Translate`, so an app that called `Translator::new(phrases)` calls \
-                       `phrasebook::sockel026::translator(phrases)`. A fixed language is \
-                       written `lang!(\"sv-SE\")` rather than `Lang::new(\"sv-SE\")`, \
-                       `phrases.store()` is `browser::store(phrases.lang())`, and \
-                       `html_around(phrases, id, args, name, element)` is \
-                       `html_msg(phrases, id, args, [(name, element)])`. With `manual`, take \
-                       trug-manual 0.4.2 and turn on `sockel-core026` in place of \
-                       `sockel-core024`.") }
+                       phrasebook 0.3.2 and turn on `sockel026` in place of `sockel024`; the \
+                       `phrasebook::sockel024` module becomes `phrasebook::sockel026`. With \
+                       `manual`, take trug-manual 0.4.2 and turn on `sockel-core026` in place \
+                       of `sockel-core024`.") }
                 </p>
             </Stack>
             <Stack gap={Gap::Snug}>
