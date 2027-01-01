@@ -634,7 +634,7 @@ pub fn MigratingPage() -> Html {
                 <p class={class::PROSE}>
                     { prose("Nothing in sockel itself changed, but the crates that implement its \
                        traits have a feature for each breaking release. With `l10n`, take \
-                       phrasebook 0.4.1, which needs Rust 1.95, and turn on `sockel026` in \
+                       phrasebook 0.4.2, which needs Rust 1.95, and turn on `sockel026` in \
                        place of `sockel024`; the `phrasebook::sockel024` module becomes \
                        `phrasebook::sockel026`. In phrasebook 0.4, `Phrases` is not itself a \
                        `Translate`, so an app that called `Translator::new(phrases)` calls \

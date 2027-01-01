@@ -181,8 +181,9 @@ impl Say for Option<Translator> {
 /// A translator over phrasebook and sockel's [`SOURCES`], for tests.
 #[cfg(test)]
 pub(crate) mod testing {
+    use std::sync::Arc;
+
     use phrasebook::{Catalog, Lang, Phrasebook, Phrases, Source, lang};
-    use send_wrapper::SendWrapper;
 
     use super::{Args, Message, Text, Translate, Translator, ValueKind};
 
@@ -198,22 +199,16 @@ pub(crate) mod testing {
 
     pub(crate) static CATALOG: Catalog = Catalog::new("sockel", SOURCES).with_prefix(super::PREFIX);
 
-    /// phrasebook's `Phrases` belongs to one thread, as each test does.
+    #[derive(PartialEq)]
     struct Book {
-        phrases: SendWrapper<Phrases>,
-    }
-
-    impl PartialEq for Book {
-        fn eq(&self, other: &Self) -> bool {
-            *self.phrases == *other.phrases
-        }
+        phrases: Phrases,
     }
 
     impl Translate for Book {
         fn translate(&self, message: &Message<'_>) -> Option<Text> {
             if message.args().is_empty() {
                 let text = self.phrases.try_text(message.id());
-                return text.map(|text| Text::from(String::from(&*text)));
+                return text.map(|text| Text::from(Arc::<str>::from(text)));
             }
             let text = self.phrases.try_msg(message.id(), &convert(message.args()));
             text.map(Text::from)
@@ -244,7 +239,7 @@ pub(crate) mod testing {
     /// sockel in `lang`, through phrasebook.
     pub(crate) fn translator(lang: Lang) -> Translator {
         Translator::new(Book {
-            phrases: SendWrapper::new(book().phrases(lang)),
+            phrases: book().phrases(lang),
         })
     }
 }

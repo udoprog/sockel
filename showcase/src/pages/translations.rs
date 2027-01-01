@@ -9,19 +9,11 @@ use sockel_yew023::{Card, Cluster, Gap, Inset, Pager, Stack, Stepper};
 /// The app's setup: any engine behind sockel's `Translator`, here a
 /// phrasebook loading sockel's catalogs after its own.
 const SETUP: &str = r#"use phrasebook::Phrases;
-use send_wrapper::SendWrapper;
 use sockel_yew023::l10n::{Message, Text, Translate, Translator};
 
-// A translator is `Send + Sync`, which phrasebook 0.4's `Phrases` is not: the
-// wrapper keeps it to the page's one thread.
+#[derive(PartialEq)]
 struct Words {
-    phrases: SendWrapper<Phrases>,
-}
-
-impl PartialEq for Words {
-    fn eq(&self, other: &Self) -> bool {
-        *self.phrases == *other.phrases
-    }
+    phrases: Phrases,
 }
 
 impl Translate for Words {
@@ -33,7 +25,6 @@ impl Translate for Words {
     }
 }
 
-let phrases = SendWrapper::new(phrases);
 html! {
     <ContextProvider<Translator> context={Translator::new(Words { phrases })}>
         <App />
