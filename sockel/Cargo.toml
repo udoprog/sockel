@@ -1,6 +1,6 @@
 [package]
 name = "sockel"
-version = "0.26.3"
+version = "0.27.0"
 authors = ["John-John Tedro <udoprog@tedro.se>"]
 edition = "2024"
 rust-version = "1.88"
@@ -94,4 +94,4 @@ toggles = ["checkbox", "chip", "choice", "switch", "sockel-yew023/toggles"]
 tooltip = ["overlay", "sockel-yew023/tooltip"]
 
 [dependencies]
-sockel-yew023 = { version = "0.26.3", path = "../yew023", default-features = false }
+sockel-yew023 = { version = "0.27.0", path = "../yew023", default-features = false }
